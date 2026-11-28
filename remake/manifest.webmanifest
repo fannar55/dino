@@ -2,6 +2,7 @@
   "id": "/remake/",
   "name": "Mosi",
   "short_name": "Mosi",
+  "description": "Ævintýraleikur með Mosa og Agli — sex kaflar, smáleikir og Stjörnuhátíðin, spilanlegur án nets.",
   "lang": "is",
   "start_url": "/remake/",
   "scope": "/remake/",
@@ -12,5 +13,11 @@
     { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
     { "src": "assets/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "screenshots": [
+    { "src": "assets/icons/shot-dalur-wide.jpg", "sizes": "1280x800", "type": "image/jpeg", "form_factor": "wide", "label": "Mosi og Egill í Grænadal" },
+    { "src": "assets/icons/shot-hatid-wide.jpg", "sizes": "1280x800", "type": "image/jpeg", "form_factor": "wide", "label": "Stjörnuhátíðin á fjallstoppnum" },
+    { "src": "assets/icons/shot-dalur-narrow.jpg", "sizes": "800x1280", "type": "image/jpeg", "form_factor": "narrow", "label": "Mosi og Egill í Grænadal" },
+    { "src": "assets/icons/shot-hatid-narrow.jpg", "sizes": "800x1280", "type": "image/jpeg", "form_factor": "narrow", "label": "Stjörnuhátíðin á fjallstoppnum" }
   ]
 }

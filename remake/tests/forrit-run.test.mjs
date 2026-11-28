@@ -250,3 +250,80 @@ test('a tab beside the installed app keeps the kept version fresh, quietly', asy
   assert.equal(tab.line.hidden, true);
   assert.deepEqual(tab.texts, [], 'no line in a tab');
 });
+
+test('the install prompt appears under Byrja on beforeinstallprompt, prompts on tap, hides after Byrja, and remembers dismiss', async () => {
+  const site = cloud(SITE()), dev = device();
+  const listeners = new Map();
+  const storage = new Map();
+  const makeEl = () => {
+    const clicks = [];
+    return {
+      hidden: true, textContent: '', disabled: false,
+      addEventListener: (t, fn) => { if (t === 'click') clicks.push(fn); },
+      click: async () => { for (const fn of clicks) await fn(); },
+    };
+  };
+  const ui = { box: makeEl(), btn: makeEl(), text: makeEl(), dismiss: makeEl(), detail: makeEl() };
+  const win = {
+    location: new URL('https://mosi.fannar55.workers.dev/remake/'),
+    matchMedia: () => ({ matches: false }),
+    navigator: {
+      userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) Chrome/130.0.0.0 Mobile Safari/537.36',
+      serviceWorker: {
+        register: async () => ({ active: null, unregister: async () => true }),
+        ready: Promise.resolve({ active: null }),
+        getRegistrations: async () => [],
+      },
+    },
+    localStorage: { getItem: k => storage.get(k) ?? null, setItem: (k, v) => storage.set(k, String(v)) },
+    addEventListener: (type, fn) => { listeners.set(type, fn); },
+  };
+  const forrit = createForrit({
+    win, doc: null, line: null,
+    installBox: ui.box, installBtn: ui.btn, installText: ui.text, dismissBtn: ui.dismiss, detailEl: ui.detail,
+    fetchImpl: site.fetchImpl, cachesImpl: dev.caches, subtle: globalThis.crypto.subtle,
+  });
+  await forrit.done;
+  assert.equal(ui.box.hidden, true, 'hidden before startScreen and beforeinstallprompt');
+
+  let prevented = false, prompted = 0;
+  listeners.get('beforeinstallprompt')({
+    preventDefault: () => { prevented = true; },
+    prompt: async () => { prompted++; },
+    userChoice: Promise.resolve({ outcome: 'accepted' }),
+  });
+  assert.equal(prevented, true);
+  assert.equal(ui.box.hidden, true, 'still hidden until Byrja shows');
+
+  forrit.startScreen();
+  assert.equal(ui.box.hidden, false, 'visible under Byrja');
+  assert.equal(ui.text.textContent, 'Setja upp forrit');
+  assert.equal(ui.btn.disabled, false);
+
+  await ui.btn.click();
+  assert.equal(prompted, 1, 'triggers native Android install prompt');
+  assert.equal(ui.box.hidden, true, 'hidden once accepted');
+
+  // Dismiss persists in localStorage
+  const ui2 = { box: makeEl(), btn: makeEl(), text: makeEl(), dismiss: makeEl(), detail: makeEl() };
+  const iosWin = {
+    ...win,
+    navigator: { ...win.navigator, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_6 like Mac OS X) Safari/604.1' },
+    addEventListener: () => {},
+  };
+  const iosForrit = createForrit({
+    win: iosWin, doc: null, line: null,
+    installBox: ui2.box, installBtn: ui2.btn, installText: ui2.text, dismissBtn: ui2.dismiss, detailEl: ui2.detail,
+    fetchImpl: site.fetchImpl, cachesImpl: dev.caches, subtle: globalThis.crypto.subtle,
+  });
+  await iosForrit.done;
+  iosForrit.startScreen();
+  assert.equal(ui2.box.hidden, false);
+  assert.equal(ui2.text.textContent, 'Setja á heimaskjá');
+  assert.equal(ui2.detail.hidden, true);
+  await ui2.btn.click();
+  assert.equal(ui2.detail.hidden, false, 'tapping reveals the one-line Safari hint');
+  await ui2.dismiss.click();
+  assert.equal(ui2.box.hidden, true, 'dismiss hides it');
+  assert.equal(storage.get('mosi:install-dismissed'), '1', 'and remembers across visits');
+});

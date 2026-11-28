@@ -10,11 +10,12 @@
 // The line under Byrja (index.html #forrit-lina) says how far it is, only on the start screen and only in the installed app.
 // A browser tab never downloads the game; a tab beside the installed app (a PC or Android, where the two share one store and the
 // worker answers both) keeps the kept version fresh, quietly. The rules themselves are in plan.js.
-import { lineFor, missingOf, percentOf, unusedOf, isInstalled, mayRegister } from './plan.js';
+import { lineFor, missingOf, percentOf, unusedOf, isInstalled, mayRegister, installHintFor } from './plan.js';
 
 const FILES = 'mosi-skrar';
 const LISTS = 'mosi-listar';
 const LIST_URL = '/remake/offline.json';
+const DISMISS_KEY = 'mosi:install-dismissed';
 const listKey = name => `/remake/__listar__/${name}`;
 const fileKey = hash => `/remake/__skrar__/${hash}`;
 const lastPart = url => url.slice(url.lastIndexOf('/') + 1);
@@ -53,6 +54,11 @@ function pool(items, limit, work) {
 
 export function createForrit({
   win = globalThis.window, doc = globalThis.document, line = doc?.getElementById('forrit-lina'),
+  installBox = doc?.getElementById?.('forrit-uppsetning') ?? null,
+  installBtn = doc?.getElementById?.('forrit-setja-upp') ?? null,
+  installText = doc?.getElementById?.('forrit-setja-upp-texti') ?? null,
+  dismissBtn = doc?.getElementById?.('forrit-loka') ?? null,
+  detailEl = doc?.getElementById?.('forrit-leidbeining') ?? null,
   fetchImpl, cachesImpl, subtle, reload, channel,
 } = {}) {
   let phase = null;        // { phase, percent } for lineFor
@@ -60,16 +66,78 @@ export function createForrit({
   let onStartScreen = false;
   let started = false;
   let gone = false;        // the brake
+  let deferredPrompt = null;
+  let appInstalled = false;
+  let showDetail = false;
+  let promptDismissed = (() => {
+    try { return win?.localStorage?.getItem?.(DISMISS_KEY) === '1'; } catch { return false; }
+  })();
 
   function show() {
-    if (!line) return;
-    if (installed && phase && !gone) {
-      const text = lineFor(phase);
-      if (line.textContent !== text) line.textContent = text;
+    if (line) {
+      if (installed && phase && !gone) {
+        const text = lineFor(phase);
+        if (line.textContent !== text) line.textContent = text;
+      }
+      line.hidden = !(installed && phase && onStartScreen && !started && !gone);
     }
-    line.hidden = !(installed && phase && onStartScreen && !started && !gone);
+    if (!installBox) return;
+    const hint = (!appInstalled && !gone && onStartScreen && !started)
+      ? installHintFor(win, { canPrompt: Boolean(deferredPrompt), dismissed: promptDismissed })
+      : null;
+    installBox.hidden = !hint;
+    if (!hint) {
+      if (detailEl) detailEl.hidden = true;
+      return;
+    }
+    if (installText) installText.textContent = hint.label;
+    else if (installBtn) installBtn.textContent = hint.label;
+    if (installBtn) installBtn.disabled = hint.kind === 'inapp';
+    if (detailEl) {
+      detailEl.textContent = hint.detail ?? '';
+      detailEl.hidden = !(hint.detail && showDetail);
+    }
   }
   const setPhase = next => { phase = next; show(); };
+
+  win?.addEventListener?.('beforeinstallprompt', event => {
+    if (isInstalled(win) || appInstalled) return;
+    event.preventDefault?.();
+    deferredPrompt = event;
+    show();
+  });
+  win?.addEventListener?.('appinstalled', () => {
+    appInstalled = true;
+    deferredPrompt = null;
+    showDetail = false;
+    show();
+  });
+  installBtn?.addEventListener?.('click', async () => {
+    if (deferredPrompt) {
+      const prompt = deferredPrompt;
+      deferredPrompt = null;
+      try {
+        await prompt.prompt?.();
+        const choice = await prompt.userChoice;
+        if (choice?.outcome === 'accepted') appInstalled = true;
+      } catch {
+        // user dismissed or browser declined the prompt
+      }
+      show();
+      return;
+    }
+    const hint = installHintFor(win, { canPrompt: false, dismissed: promptDismissed });
+    if (hint?.detail) {
+      showDetail = !showDetail;
+      show();
+    }
+  });
+  dismissBtn?.addEventListener?.('click', () => {
+    promptDismissed = true;
+    showDetail = false;
+    try { win?.localStorage?.setItem?.(DISMISS_KEY, '1'); } catch { /* private mode */ }
+    show();
+  });
 
   async function run() {
     if (!mayRegister(win)) return;

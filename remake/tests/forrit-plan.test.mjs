@@ -3,7 +3,7 @@
 // only the installed app, never a tab, and never the home server.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { lineFor, missingOf, percentOf, unusedOf, isInstalled, mayRegister } from '../engine/offline/plan.js';
+import { lineFor, missingOf, percentOf, unusedOf, isInstalled, mayRegister, installHintFor } from '../engine/offline/plan.js';
 
 const NB = ' ';
 
@@ -26,11 +26,11 @@ test('what to fetch, how far it is, and what to throw away', () => {
 });
 
 /** A window at `href`, shown as `display` (what the display-mode media query matches), with or without a service worker. */
-function win(href, { display = 'browser', standalone, serviceWorker = {} } = {}) {
+function win(href, { display = 'browser', standalone, serviceWorker = {}, userAgent = '', maxTouchPoints = 0 } = {}) {
   return {
     location: new URL(href),
     matchMedia: query => ({ matches: query === `(display-mode: ${display})` }),
-    navigator: { standalone, ...(serviceWorker ? { serviceWorker } : {}) },
+    navigator: { standalone, userAgent, maxTouchPoints, ...(serviceWorker ? { serviceWorker } : {}) },
   };
 }
 
@@ -49,4 +49,33 @@ test('only the installed app downloads, and the home server never registers', ()
   assert.equal(mayRegister(win('http://localhost:8797/remake/?forrit=uppsett')), true);
   assert.equal(mayRegister(win('http://192.168.1.10:4231/remake/?forrit=1')), false, 'a tablet at home');
   assert.equal(mayRegister(win(app, { serviceWorker: null })), false, 'a browser with no service workers');
+});
+
+test('installHintFor picks the right install button or hint per platform and stays quiet when installed or dismissed', () => {
+  const app = 'https://mosi.fannar55.workers.dev/remake/';
+  const androidChrome = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/130.0.0.0 Mobile Safari/537.36';
+  const androidFirefox = 'Mozilla/5.0 (Android 14; Mobile; rv:131.0) Gecko/131.0 Firefox/131.0';
+  const androidFb = 'Mozilla/5.0 (Linux; Android 14; Pixel 8; wv) AppleWebKit/537.36 [FBAN/MessengerForiOS;FBAV/450.0]';
+  const iosSafari = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_6 like Mac OS X) AppleWebKit/605.1.15 Version/17.6 Mobile/15E148 Safari/604.1';
+  const ipadDesktop = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/17.6 Safari/605.1.15';
+  const iosFb = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_6 like Mac OS X) AppleWebKit/605.1.15 [FBAN/FBIOS;FBAV/450.0]';
+
+  // Android Chrome: quiet before beforeinstallprompt, native prompt button once it fires
+  assert.equal(installHintFor(win(app, { userAgent: androidChrome })), null);
+  assert.deepEqual(installHintFor(win(app, { userAgent: androidChrome }), { canPrompt: true }), { kind: 'prompt', label: 'Setja upp forrit', detail: null });
+
+  // Already installed, dismissed, or home server without ?forrit=: never shown
+  assert.equal(installHintFor(win(app, { display: 'fullscreen', userAgent: androidChrome }), { canPrompt: true }), null);
+  assert.equal(installHintFor(win(app, { standalone: true, userAgent: iosSafari })), null);
+  assert.equal(installHintFor(win(app, { userAgent: androidChrome }), { canPrompt: true, dismissed: true }), null);
+  assert.equal(installHintFor(win('http://localhost:4190/remake/', { userAgent: androidChrome }), { canPrompt: true }), null);
+
+  // Embedded in-app browsers point to Chrome or Safari
+  assert.deepEqual(installHintFor(win(app, { userAgent: androidFb })), { kind: 'inapp', label: 'Opnaðu í Chrome til að setja upp', detail: null });
+  assert.deepEqual(installHintFor(win(app, { userAgent: iosFb })), { kind: 'inapp', label: 'Opnaðu í Safari til að setja upp', detail: null });
+
+  // iPhone / iPad Safari & Android Firefox offer a tap-to-reveal one-line hint
+  assert.equal(installHintFor(win(app, { userAgent: iosSafari }))?.kind, 'ios');
+  assert.equal(installHintFor(win(app, { userAgent: ipadDesktop, maxTouchPoints: 5 }))?.kind, 'ios');
+  assert.equal(installHintFor(win(app, { userAgent: androidFirefox }))?.kind, 'android-menu');
 });

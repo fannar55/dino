@@ -7,6 +7,19 @@ import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const pngSize = file => { const b = fs.readFileSync(file); return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
+const jpegSize = file => {
+  const b = fs.readFileSync(file);
+  for (let i = 2; i < b.length - 9;) {
+    if (b[i] !== 0xff) break;
+    const marker = b[i + 1];
+    const len = b.readUInt16BE(i + 2);
+    if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) {
+      return [b.readUInt16BE(i + 7), b.readUInt16BE(i + 5)];
+    }
+    i += 2 + len;
+  }
+  return [0, 0];
+};
 
 test('the manifest makes Mosi an app that opens full screen at the game', () => {
   const m = JSON.parse(fs.readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8'));
@@ -20,6 +33,15 @@ test('the manifest makes Mosi an app that opens full screen at the game', () => 
     ['assets/icons/icon-maskable-512.png', '512x512', 'maskable']]);
   for (const icon of m.icons) assert.deepEqual(pngSize(fileURLToPath(new URL(`../${icon.src}`, import.meta.url))), icon.sizes.split('x').map(Number));
   assert.deepEqual(pngSize(fileURLToPath(new URL('../assets/icons/apple-touch-icon.png', import.meta.url))), [180, 180]);
+  assert.ok(typeof m.description === 'string' && m.description.length >= 20, 'manifest has a description for Richer Install UI');
+  assert.ok(Array.isArray(m.screenshots) && m.screenshots.length >= 2, 'manifest has wide & narrow screenshots for Android Richer Install UI');
+  const forms = new Set(m.screenshots.map(s => s.form_factor));
+  assert.ok(forms.has('wide') && forms.has('narrow'), 'both wide and narrow screenshots present');
+  for (const shot of m.screenshots) {
+    const file = fileURLToPath(new URL(`../${shot.src}`, import.meta.url));
+    const size = shot.type === 'image/png' ? pngSize(file) : jpegSize(file);
+    assert.deepEqual(size, shot.sizes.split('x').map(Number), `${shot.src} matches ${shot.sizes}`);
+  }
 });
 
 test('only the game page asks to be an app', () => {

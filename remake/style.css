@@ -95,6 +95,37 @@ body:has(#book.child-open) .caption { display: none; }
   font-size: 15px; font-weight: 600; line-height: 1.2; color: var(--ink-soft); background: rgba(246, 239, 223, .8);
   white-space: nowrap; pointer-events: none;
 }
+/* Gentle install prompt on the start screen only (engine/offline/forrit.js): below Byrja, secondary to the big orange start button. */
+.forrit-uppsetning {
+  position: fixed; left: 50%; top: calc(66% + 52px); transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  max-width: calc(100vw - 32px); z-index: 2;
+}
+.forrit-uppsetning[hidden] { display: none; }
+.forrit-uppsetning-rad { display: flex; align-items: center; gap: 6px; }
+.forrit-setja-upp {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 18px;
+  border: 2.5px solid var(--ink); border-radius: 999px;
+  font-family: inherit; font-size: 16px; font-weight: 700; line-height: 1.2; color: var(--ink);
+  background: rgba(246, 239, 223, .92); box-shadow: 0 3px 0 rgba(59, 47, 37, .28), var(--shadow);
+  cursor: pointer; white-space: nowrap; -webkit-tap-highlight-color: transparent;
+}
+.forrit-setja-upp:active { transform: scale(.97); }
+.forrit-setja-upp:disabled { cursor: default; opacity: .95; }
+.forrit-setja-upp-takn { width: 18px; height: 18px; flex: 0 0 auto; }
+.forrit-loka {
+  width: 36px; height: 36px; display: grid; place-items: center; padding: 0;
+  border: 2px solid var(--ink); border-radius: 50%;
+  font-family: inherit; font-size: 20px; font-weight: 700; line-height: 1; color: var(--ink-soft);
+  background: rgba(246, 239, 223, .85); box-shadow: 0 2px 0 rgba(59, 47, 37, .22);
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.forrit-loka:active { transform: scale(.95); }
+.forrit-leidbeining {
+  margin: 0; padding: 7px 14px; border: 2px solid var(--ink); border-radius: 14px;
+  font-size: 14px; font-weight: 600; line-height: 1.3; text-align: center;
+  color: var(--ink); background: rgba(246, 239, 223, .95); box-shadow: var(--shadow);
+}
 
 /* The tray: pockets along the left edge with the things the child carries to a place in the world. */
 .tray {
