@@ -342,6 +342,8 @@ export const SHOTS = {
     moon_peek: shot(fp(-4.5, -20, 3.2), toSky(fp(-4.5, -20, 3.2), { azimuth: 45, elevation: 5 }), 34),
     // Scene 3. The party, all toward the stage from the child's side
     stage_front: shot(fp(2, 14, 1.6), fp(3, 30, 3), 44),
+    // Close-up of Flugeðla behind her glowing animated DJ booth & spinning vinyl turntables on the raised concert stage
+    stage_dj: shot(fp(4.4, 20.0, 2.4), fp(7.5, 28.4, 2.7), 44),
     party_wide: shot(fp(0, -36, 4.2), fp(1, 10, 3.6), 55),
     // (Task 17b: 4 degrees higher, from 7 down to 3, so the moon up to the right is whole under its top edge: it was cut there)
     party_high: shot(fp(-14, -28, 6.8), toSky(fp(-14, -28, 6.8), { azimuth: 66.8, elevation: -3 }), 52),
@@ -365,8 +367,8 @@ export const SHOTS = {
     // Uggeðla's catch as the picture: her head a third of the frame from her right front at its height, the fifth fish coming in
     // from the sea behind her, then across her jaws (fix 1: from low in front she was cut and the fish a blob at her lips)
     trick_uggedla: shot(fp(-6, -7.5, 6.6), fp(-11.2, -2.9, 5.9), 24),
-    // Þórseðla's head up in the lights and the berries raining past it, from below on her left
-    trick_thorsedla: shot(fp(13, 6, 1.6), fp(20.5, 18, 10), 52),
+    // Þórseðla's head up in the lights and the berries raining past it, from below on her left (well clear of Kambeðla's plates)
+    trick_thorsedla: shot(fp(20, 5, 1.6), fp(20.5, 18, 10), 52),
     // Flugeðla, the hero of her solo: low behind her stand looking up to the front, where the sky is clear of the drawings (they are
     // all on the stage's side), as she comes round her lap toward the lens with her firefly wake behind her and flies over it (fix
     // 1: from the front she was a small figure among the constellations' lines; her landing at b 10 is behind this lens)
@@ -442,6 +444,7 @@ export const SHOWS = {
   egill_down: ['gramedla', 'egill', 'mosi'],
   moon_peek: ['mosi'],
   stage_front: ['sloedla', 'flugedla'],
+  stage_dj: ['flugedla'],
   party_wide: FRIENDS8,
   party_high: ['gramedla', 'thorsedla', 'sloedla', 'mosi', 'egill'],
   floor_low: ['mosi', 'egill'],
@@ -475,7 +478,7 @@ const SCENES = {
   start: ['top_empty', ...ARRIVALS.flatMap(({ friend }) => [`arrive_${friend}`, ...(friend === 'flugedla' ? [] : [`home_${friend}`])])],
   farewell: ['home_flugedla', 'lineup_sun', 'sun_faces'],
   dark: ['dark_wait', 'first_star', 'roar_up', 'sea_ring', 'stars_wide', 'egill_down'],
-  party: ['moon_peek', 'stage_front', 'party_wide', 'party_high', 'floor_low', 'egill_mosi', 'sky_dance', ...Object.keys(STAR_ROW).map(f => `solo_${f}`), ...Object.keys(STAR_ROW).map(f => `trick_${f}`), 'moon_close', 'final_pose', 'dance_egill', 'dance_egill_b', 'chorus_sky', 'quiet_egill', 'quiet_wide'],
+  party: ['moon_peek', 'stage_front', 'stage_dj', 'party_wide', 'party_high', 'floor_low', 'egill_mosi', 'sky_dance', ...Object.keys(STAR_ROW).map(f => `solo_${f}`), ...Object.keys(STAR_ROW).map(f => `trick_${f}`), 'moon_close', 'final_pose', 'dance_egill', 'dance_egill_b', 'chorus_sky', 'quiet_egill', 'quiet_wide'],
   gather: ['gather', 'seventh_sky', 'lift_side', 'mosi_up', 'rise_down'],
 };
 export const SCENE = Object.fromEntries(Object.entries(SCENES).flatMap(([scene, names]) => names.map(name => [name, scene])));

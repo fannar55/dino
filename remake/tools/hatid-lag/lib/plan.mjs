@@ -154,8 +154,8 @@ export function gainsOf() {
     runBeat += beats;
   });
   const her = solosOf().find(solo => solo.who === 'sloedla');
-  step('other', her.startBeat, her.startBeat + her.beats, 10 ** (6 / 20), 0.25);
-  for (const stem of ['guitar', 'piano']) step(stem, her.startBeat, her.startBeat + her.beats, 10 ** (-5 / 20), 0.25);
+  step('other', her.startBeat, her.startBeat + her.beats, 10 ** (1.5 / 20), 0.25);
+  for (const stem of ['guitar', 'piano']) step(stem, her.startBeat, her.startBeat + her.beats, 10 ** (-3.5 / 20), 0.25);
   const quiet = part('quiet');
   step('drums', quiet.startBeat + 1, quiet.startBeat + quiet.beats, 0, 1); // fades over the quiet part's first beat
   return g;

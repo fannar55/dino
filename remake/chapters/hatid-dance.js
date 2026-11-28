@@ -24,6 +24,7 @@ import * as THREE from 'three';
 import { BEAT, END_BEAT, callAt, entered, soloAt } from './hatid-score.js';
 import { SONG } from './hatid-song.js';
 import { FRIENDS8 } from './hatid-route.js';
+import { stageGroundAt } from './hatid-stage.js';
 import { rotateBoneWorld } from '../engine/actor.js';
 import { reachTwoBones } from '../engine/ik.js';
 import { egillArms, layHands, HOP_CLIP } from '../engine/pose/egill-hands.js';
@@ -300,9 +301,13 @@ export function moveOf(who, move, n, out = {}, { reduced = false } = {}) {
         turn(out, 'Head', 10, 0, 0, pump);
         out.glow = u;
       } else if (who === 'sloedla') {
-        turn(out, 'Neck2', 9, 0, 0, pump);
-        turn(out, 'Neck3', 9, 0, 0, pump);
-        turn(out, 'Head', 26, 0, 0, pump);
+        // Proud spine/chest lift + gentle forward base-neck extension keeps her long crest well clear of her back
+        turn(out, 'Spine', 8, 0, 0, pump);
+        turn(out, 'Chest', 8, 0, 0, pump);
+        turn(out, 'Neck', -14, 0, 0, pump);
+        turn(out, 'Neck2', 2, 0, 0, pump);
+        turn(out, 'Neck3', 6, 0, 0, pump);
+        turn(out, 'Head', 18, 0, 0, pump);
       } else if (who === 'gramedla') {
         turn(out, 'LeftUpperArm', 70, 0, 0, pump);
         turn(out, 'RightUpperArm', 70, 0, 0, pump);
@@ -369,7 +374,7 @@ export function moveOf(who, move, n, out = {}, { reduced = false } = {}) {
       else if (who === 'uggedla') { turn(out, 'LeftUpperArm', 60, 30); turn(out, 'RightUpperArm', 60, -30); }
       else if (who === 'mosi') chain(out, body.tail, -5, 0, 0);
       else if (who === 'kambedla') chain(out, body.tail, -4, 0, 0);
-      else if (who === 'sloedla') { chain(out, body.tail, -4, 0, 0); turn(out, 'Head', 15); }
+      else if (who === 'sloedla') { chain(out, body.tail, -4, 0, 0); turn(out, 'Neck', -6); turn(out, 'Head', 14); }
       break;
     }
     case 'hop': {
@@ -390,7 +395,7 @@ export function moveOf(who, move, n, out = {}, { reduced = false } = {}) {
       else if (who === 'uggedla') { turn(out, 'LeftUpperArm', 50, 0, 0, air); turn(out, 'RightUpperArm', 50, 0, 0, air); }
       else if (who === 'mosi') { turn(out, 'Head', 12, 0, 0, air); chain(out, body.tail, -4, 0, 0, air); }
       else if (who === 'kambedla') chain(out, body.tail, -5, 0, 0, air);
-      else if (who === 'sloedla') { turn(out, 'Head', 14, 0, 0, air); chain(out, body.tail, -4, 0, 0, air); }
+      else if (who === 'sloedla') { turn(out, 'Neck', -6, 0, 0, air); turn(out, 'Head', 14, 0, 0, air); chain(out, body.tail, -4, 0, 0, air); }
       break;
     }
     default:
@@ -650,9 +655,10 @@ export function createDance(c, { reduced = Boolean(c.reduced) } = {}) {
   }
   // each held on her stand (actor.control: her root where the dance puts it and her feet as her clip has them, no footing stepping
   // by its own clock, so the same beat is the same pose), the pose laid over her clip
+  let beatNow = 0;
   for (const [who, rig] of rigs) {
     const { at, heading } = c.stands.party[who];
-    rig.actor.control(() => { rig.actor.root.position.set(at[0], heightAt(at[0], at[1]), at[1]); }, null);
+    rig.actor.control(() => { rig.actor.root.position.set(at[0], stageGroundAt(who, beatNow, heightAt), at[1]); }, null);
     rig.actor.place?.(at[0], at[1], heading);
     rig.actor.setOverlay(() => lay(rig, poses.get(who)));
   }
@@ -716,6 +722,7 @@ export function createDance(c, { reduced = Boolean(c.reduced) } = {}) {
 
   let on = true;
   function update(beat) {
+    beatNow = beat;
     if (!on) { for (const who of who8) { clipFor(who, beat); clear(poses.get(who)); hopClipFor(who, null); } now = { beat, move: null, weight: 0 }; return; }
     const m = moveAt(beat);
     for (const who of who8) {
@@ -723,12 +730,12 @@ export function createDance(c, { reduced = Boolean(c.reduced) } = {}) {
       const { at } = c.stands.party[who];
       const pose = poses.get(who);
       const taker = takers.get(who);
+      actor.root.position.set(at[0], stageGroundAt(who, beat, heightAt), at[1]);
       if (taker) {
         clear(pose);
         taker(beat, pose);
       } else {
         const solo = clipFor(who, beat); // 0 to 1: her own solo has her
-        actor.root.position.set(at[0], heightAt(at[0], at[1]), at[1]);
         grooveOf(who, beat, pose, (1 - solo) * grooveSize(who, beat), { reduced });
         pose.legs = smooth(Math.min(1, grooveSize(who, beat) / 0.1));
         if (m && solo < 1 && m.weight > 0) {
@@ -853,5 +860,5 @@ export function createDance(c, { reduced = Boolean(c.reduced) } = {}) {
   };
 }
 /** m round a foot's step of light; a hop's landing under all of her. */
-export const FOOT_RADIUS = { egill: 1.3, mosi: 2.4, thorsedla: 3.4, sloedla: 2.2, kambedla: 2.3, uggedla: 2.8, gramedla: 3.2, flugedla: 1.8 };
-export const HOP_RADIUS = { egill: 2.7, mosi: 4.5, thorsedla: 5, sloedla: 4, kambedla: 4.2, uggedla: 4.5, gramedla: 5, flugedla: 3.5 };
+export const FOOT_RADIUS = { egill: 2.2, mosi: 3.3, thorsedla: 5.2, sloedla: 2.2, kambedla: 3.5, uggedla: 4.3, gramedla: 4.3, flugedla: 1.8 };
+export const HOP_RADIUS = { egill: 2.9, mosi: 4.8, thorsedla: 5.8, sloedla: 4, kambedla: 4.5, uggedla: 5.0, gramedla: 5.2, flugedla: 3.5 };

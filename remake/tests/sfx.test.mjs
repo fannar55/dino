@@ -3,12 +3,13 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createSfx, SAMPLES, KAFLI6_PICKED } from '../engine/audio/sfx.js';
+import { PARTY_SOUNDS } from '../chapters/hatid-score.js';
 import { createScene } from '../engine/scene/scene.js';
 import { DONE } from '../engine/handle.js';
 import { centsFromKey, createFakeContext, peakThrough, pitchesOf } from './fake-audio.mjs';
 
 const THEME = JSON.parse(fs.readFileSync(new URL('../assets/audio/theme.json', import.meta.url), 'utf8'));
-const NAMES = ['forest', 'step', 'frog', 'snail', 'beetle', 'birds', 'butterfly', 'flower', 'plate', 'star', 'journal', 'saddle', 'float', 'mapOpen', 'mapPen', 'sloedlaHorn', 'littleRoar', 'starBell', 'blower'];
+const NAMES = ['forest', 'step', 'frog', 'snail', 'beetle', 'birds', 'butterfly', 'flower', 'plate', 'star', 'journal', 'saddle', 'float', 'mapOpen', 'mapPen', 'sloedlaHorn', 'littleRoar', 'starBell', 'blower', 'stageRise', 'fishGulp', 'starShimmer', 'fireworkWhistle'];
 const ONE_SHOTS = NAMES.filter(name => name !== 'forest');
 const MELODIC = ['plate', 'star', 'flower', 'journal', 'saddle', 'float']; // the sounds made of bells
 
@@ -686,5 +687,21 @@ test('stopping the scene fades the wind out even while it is still coming in', a
     assert.ok(volume.gain.valueAt(context.currentTime + 0.5) < at * 0.01, `it fades from ${at.toFixed(3)}, not up to its level: ${volume.gain.valueAt(context.currentTime + 0.5)}`);
     context.advance(1);
     assert.ok(wind.ended);
+  });
+});
+
+test('every sound in Stjörnuhátíðin PARTY_SOUNDS plays cleanly on a live audio context without non-finite AudioParam errors', async () => {
+  const { fetch } = fakeFetch();
+  await withFetch(fetch, async () => {
+    const context = createFakeContext({ state: 'running' });
+    const sfx = createSfx({ context, theme: THEME, random: seeded(11), recorded: true });
+    sfx.preload();
+    await settle();
+    for (const row of PARTY_SOUNDS) {
+      const before = context.started.length;
+      assert.equal(sfx.play(row.sample, { level: row.level, row: true }), true, `${row.sample} at beat ${row.beat} plays`);
+      assert.ok(context.started.length > before, `${row.sample} at beat ${row.beat} starts audio nodes`);
+      context.advance(10);
+    }
   });
 });

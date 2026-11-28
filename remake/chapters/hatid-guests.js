@@ -230,10 +230,10 @@ export function createGuests(world, { top, models, budget = 23, ways = {} }) {
     }
   }
 
-  function poseOf(m, time) {
+  function poseOf(m, time, movingOverride = null) {
     const { model } = m;
     const kind = KINDS[m.group];
-    const moving = (m.phase === 'coming' && m.u > 0 && m.u < 1) || (m.phase === 'hiding' && m.moving);
+    const moving = movingOverride ?? ((m.phase === 'coming' && m.u > 0 && m.u < 1) || (m.phase === 'hiding' && m.moving));
     if (kind.morphs) {
       // the frogs and turtles have three morphs, no clips: a breath as they sit, a leap or a stretch as they come
       const breathe = 0.5 + 0.5 * Math.sin((time + m.offset * 4) * Math.PI * 2 * 0.6);
@@ -282,7 +282,7 @@ export function createGuests(world, { top, models, budget = 23, ways = {} }) {
           m.at.set(...ridden.at);
           m.heading = ridden.heading;
           m.shown = true;
-          const pose = poseOf(m, time);
+          const pose = poseOf(m, time, ridden.moving ?? null);
           pose.pitch = ridden.pitch ?? 0;
           if (ridden.roll) pose.roll = ridden.roll;
           crowds.place(m.kind, m.at, m.heading, ridden.scale ?? m.scale, pose);

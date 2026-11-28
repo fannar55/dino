@@ -278,7 +278,7 @@ test('no arrival comes up within 30 degrees of another or of the south-west', ()
 
 const NAMES = [
   'top_empty', ...ARRIVALS.flatMap(a => [`arrive_${a.friend}`, `home_${a.friend}`]), 'lineup_sun', 'sun_faces', 'dark_wait', 'first_star', 'roar_up', 'sea_ring',
-  'stars_wide', 'egill_down', 'moon_peek', 'stage_front', 'party_wide', 'party_high', 'floor_low', 'egill_mosi', 'sky_dance',
+  'stars_wide', 'egill_down', 'moon_peek', 'stage_front', 'stage_dj', 'party_wide', 'party_high', 'floor_low', 'egill_mosi', 'sky_dance',
   ...FRIENDS.map(f => `solo_${f.key}`), ...FRIENDS.map(f => `trick_${f.key}`), 'moon_close', 'final_pose', 'gather', 'seventh_sky', 'lift_side', 'mosi_up', 'rise_down',
   'dance_egill', 'dance_egill_b', 'chorus_sky', 'quiet_wide', 'quiet_egill', // (Task 17; fix 1)
 ];

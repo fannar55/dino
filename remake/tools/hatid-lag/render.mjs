@@ -267,6 +267,7 @@ const SOURCES = {
   plate: 'remake/assets/audio/kafli6/hljod/hoofStone-1.mp3',
   tail: 'remake/assets/audio/tjorn3d/hljod/fish.mp3',
   deep: 'remake/assets/audio/kafli5/hljod/grazers-3.mp3',
+  horn: 'remake/assets/audio/kafli5/hljod/horn-1.mp3',
   roar: 'remake/assets/audio/kafli2/gramedla-roar.mp3',
 };
 const sound = Object.fromEntries(Object.entries(SOURCES).map(([k, f]) => [k, loadMono(path.join(ROOT, f))]));
@@ -339,6 +340,115 @@ for (const beat of roars) addMono(friends, sound.roar, at(beat) - attackSample(s
 // stone's click or the roar never turns the whole song down in the master's limiter
 const friendsLim = limit(friends.L, friends.R, PEAK_CAP);
 say(`laid ${laid.length} friends' sounds and ${roars.length} roars; levels (dB) ${Object.entries(level).map(([k, g]) => `${k} ${db(g).toFixed(1)}`).join(', ')}, roar ${db(roarGain).toFixed(1)}; their limiter at most ${db(friendsLim.most).toFixed(1)} dB`);
+
+// Slóeðla's real melodic horn solo (beats 184-196) + soft sky-horn call in Kyrra stundin (beat 217): built from her official
+// Chapter 5 alphorn recording (horn-1.mp3, 273.02 Hz, CC0) pitched cleanly to D major (quoting the 6-star motif D4-E4-F#4-A4-B4-D5),
+// layered with warm octave-below crest resonance and stereo mountain-top reverb so it blends organically with the band.
+const sloedlaHorn = stereo(n);
+{
+  const HORN_HZ = 273.02;
+  const raw = sound.horn;
+  const loopA = Math.round(0.32 * SR), loopB = Math.round(1.38 * SR), loopLen = loopB - loopA;
+  const renderNote = (midi, beats, gain = 1, vibrato = 0.0035) => {
+    const durS = beats * BEAT_S + 0.14; // gentle legato tail
+    const len = Math.round(durS * SR);
+    const hz = 440 * 2 ** ((midi - 69 + H_SONG.tuningCents / 100) / 12);
+    const rate = hz / HORN_HZ;
+    const subRate = (hz * 0.5) / HORN_HZ;
+    const sampleAt = (p) => {
+      const idx = p < loopB ? p : loopA + ((p - loopA) % loopLen);
+      const j = Math.floor(idx), f = idx - j;
+      const a = raw[Math.min(raw.length - 1, j)], b = raw[Math.min(raw.length - 1, j + 1)];
+      // crossfade smoothly across the loop seam
+      if (p >= loopB) {
+        const dist = (idx - loopA) / loopLen;
+        if (dist < 0.12) {
+          const w = dist / 0.12;
+          const tailIdx = Math.min(raw.length - 2, loopB + (idx - loopA));
+          const tj = Math.floor(tailIdx), tf = tailIdx - tj;
+          const tail = raw[tj] * (1 - tf) + raw[tj + 1] * tf;
+          return tail * (1 - w) + (a * (1 - f) + b * f) * w;
+        }
+      }
+      return a * (1 - f) + b * f;
+    };
+    const buf = new Float32Array(len);
+    const attN = Math.round(0.055 * SR), relN = Math.round(0.16 * SR);
+    let pMain = 0, pSub = 0;
+    for (let i = 0; i < len; i++) {
+      const t = i / SR;
+      const vib = 1 + vibrato * Math.min(1, t / 0.25) * Math.sin(2 * Math.PI * 4.8 * t);
+      const env = Math.min(1, i / attN) * Math.min(1, (len - i) / relN);
+      const breath = 0.88 + 0.12 * Math.sin(Math.PI * Math.min(1, i / Math.max(1, len - relN)));
+      const main = sampleAt(pMain);
+      const sub = sampleAt(pSub);
+      buf[i] = (main + 0.34 * sub) * env * breath * gain;
+      pMain += rate * vib;
+      pSub += subRate * vib;
+    }
+    // Warm French-horn / Parasaurolophus crest formant shaping (no harsh resampled hiss)
+    new Biquad('hp', 140, 0.707).run(buf);
+    new Biquad('peak', 620, 0.9, 2.8).run(buf);
+    new Biquad('peak', 1450, 1.0, 1.8).run(buf);
+    new Biquad('lp', 2700, 0.707).run(buf);
+    return buf;
+  };
+  const her = solosOf().find(s => s.who === 'sloedla');
+  const s0 = her.startBeat;
+  // Synced to her crest lighting note by note (b 0..5) and her big soaring finale (b 10..11.6)
+  const SOLO_MELODY = [
+    [s0 + 0.0, 62, 1.0, 0.90],  // D4  (star 1)
+    [s0 + 1.0, 64, 1.0, 0.94],  // E4  (star 2)
+    [s0 + 2.0, 66, 1.0, 0.98],  // F#4 (star 3)
+    [s0 + 3.0, 69, 1.0, 1.02],  // A4  (star 4)
+    [s0 + 4.0, 71, 1.0, 1.05],  // B4  (star 5)
+    [s0 + 5.0, 74, 1.5, 1.12],  // D5  (star 6 — radiant crest peak!)
+    [s0 + 6.5, 71, 0.5, 0.92],  // B4  (lyrical turn)
+    [s0 + 7.0, 69, 1.0, 0.98],  // A4
+    [s0 + 8.0, 66, 0.75, 0.95], // F#4
+    [s0 + 8.75, 69, 0.75, 1.02],// A4
+    [s0 + 9.5, 71, 0.5, 1.04],  // B4  (heroic leap into beat 10)
+    [s0 + 10.0, 74, 2.0, 1.18], // D5  (soaring final horn call!)
+  ];
+  // Plus a gentle, soulful sky-horn call during Kyrra stundin when trick_sloedla shows her lifting her horn (beat 217)
+  const QUIET_CALL = [
+    [217.0, 69, 2.2, 0.36],     // soft A4
+    [219.2, 66, 2.4, 0.30],     // gentle resolve to F#4
+  ];
+  const dry = new Float32Array(n);
+  for (const [beat, midi, beats, g] of [...SOLO_MELODY, ...QUIET_CALL]) {
+    const y = renderNote(midi, beats, g, beat >= 200 ? 0.0045 : 0.0032);
+    const start = Math.max(0, at(beat) - Math.round(0.025 * SR));
+    for (let i = 0; i < y.length && start + i < n; i++) dry[start + i] += y[i];
+  }
+  // Level Slóeðla's horn solo cleanly +2.0 LU over the solo accompaniment so she shines unmistakably as soloist
+  const soloSpanS = [at(s0), at(s0 + her.beats)];
+  const bandSoloLu = kLoud(base.L, base.R, ...soloSpanS);
+  const drySoloLu = kLoud(dry, dry, ...soloSpanS);
+  const hornGain = Math.min(10 ** ((bandSoloLu + 2.0 - drySoloLu) / 20), 0.75);
+  // Warm stereo mountain-hall reverb (multi-tap diffused reflections, darkened high end)
+  const wetL = new Float32Array(n), wetR = new Float32Array(n);
+  const tapsL = [[0.043, 0.24], [0.097, 0.19], [0.173, 0.14], [0.281, 0.10], [0.431, 0.06]];
+  const tapsR = [[0.053, 0.24], [0.113, 0.19], [0.199, 0.14], [0.317, 0.10], [0.467, 0.06]];
+  for (const [sec, g] of tapsL) {
+    const d = Math.round(sec * SR);
+    for (let i = d; i < n; i++) wetL[i] += dry[i - d] * g;
+  }
+  for (const [sec, g] of tapsR) {
+    const d = Math.round(sec * SR);
+    for (let i = d; i < n; i++) wetR[i] += dry[i - d] * g;
+  }
+  new Biquad('lp', 2100, 0.707).run(wetL);
+  new Biquad('lp', 2100, 0.707).run(wetR);
+  for (let i = 0; i < n; i++) {
+    const d = dry[i] * hornGain;
+    sloedlaHorn.L[i] = d * 0.96 + wetL[i] * hornGain * 0.55;
+    sloedlaHorn.R[i] = d * 1.04 + wetR[i] * hornGain * 0.55;
+    friends.L[i] += sloedlaHorn.L[i];
+    friends.R[i] += sloedlaHorn.R[i];
+  }
+  say(`laid Slóeðla horn solo (${SOLO_MELODY.length} notes, beats ${s0}-${s0 + her.beats}) + quiet call (beat 217): hornGain ${db(hornGain).toFixed(1)} dB, horn solo ${kLoud(sloedlaHorn.L, sloedlaHorn.R, ...soloSpanS).toFixed(1)} LU vs band ${bandSoloLu.toFixed(1)} LU`);
+}
 
 // ---------------------------------------------------------------- the whole: H with its stems' gains, the friends, the chorus lifted
 const sum = (...parts) => {

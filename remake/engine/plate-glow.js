@@ -19,6 +19,7 @@ import { DONE, Handle } from './handle.js';
 // setAll return a Handle (handle.js) that finishes when the ease ends.
 
 const ATTRIBUTE = '_platerow';
+const SOFT_ATTRIBUTE = '_platemask';
 export const MAX_ROWS = 8;
 const DURATION = 0.8; // seconds a row takes to light
 const GREY = 0.6; // an unlit plate heads for a grey this share of its own brightness
@@ -26,6 +27,7 @@ const PULSE_BASE = 2.6; // emissive boost so lit plates shine brightly in daylig
 const PULSE_SWING = 0.75; // gentle breathing swing around PULSE_BASE
 const PULSE_HZ = 1.1; // pulses per second
 const KEY = 'plate-glow';
+const SOFT_KEY = 'plate-glow-soft';
 
 const VERTEX_HEAD = `attribute float ${ATTRIBUTE};
 flat varying float vPlateRow;
@@ -37,6 +39,14 @@ uniform vec3 uPlateGlow;
 uniform float uPlateDull;
 uniform float uPlatePulse;
 flat varying float vPlateRow;
+`;
+const SOFT_VERTEX_HEAD = `attribute float ${SOFT_ATTRIBUTE};
+varying float vPlateMask;
+`;
+const SOFT_FRAGMENT_HEAD = `uniform float uRowLevel[ ${MAX_ROWS} ];
+uniform vec3 uPlateGlow;
+uniform float uPlatePulse;
+varying float vPlateMask;
 `;
 // After the maps have made the colour and before the lights read it. Shader source stays ASCII.
 const FRAGMENT_PLATES = `
@@ -51,12 +61,26 @@ const FRAGMENT_PLATES = `
 		totalEmissiveRadiance += ( uRowGlow[ plateRow ] - uPlateGlow ) * plateLevel * uPlatePulse * uRowOwn[ plateRow ];
 	}
 `;
+// Smoothly masked glow (e.g. Uggeðla's sail): interpolated mask prevents jagged triangle bleed onto the torso
+// while preserving the sail's 3D shading and ribs.
+const SOFT_FRAGMENT_PLATES = `
+	// Smooth skin glow (plate-glow.js soft mode): feathered edge and shading-preserving bioluminescent tint.
+	if ( vPlateMask > 0.002 ) {
+		float plateLevel = uRowLevel[ 0 ] * vPlateMask;
+		float luma = dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) );
+		vec3 sailTint = uPlateGlow * ( 0.42 + 0.95 * luma );
+		diffuseColor.rgb = mix( diffuseColor.rgb, sailTint, clamp( plateLevel * 0.85, 0.0, 0.85 ) );
+		float rim = 1.0 - abs( dot( normalize( normal ), normalize( vViewPosition ) ) );
+		float glowBoost = ( 0.36 + 0.48 * rim * rim ) * ( 0.52 + 0.75 * luma );
+		totalEmissiveRadiance += uPlateGlow * plateLevel * glowBoost * uPlatePulse;
+	}
+`;
 
 // Where the patch goes in three's standard shader. A three that has renamed one would leave the plates grey (or not compile), so
 // the patch checks them first, as the glow flowers do (world/props/glow-flower.js), and says so instead.
 const ANCHORS = { vertex: ['void main() {'], fragment: ['void main() {', '#include <emissivemap_fragment>'] };
 
-function patch(shader, uniforms) {
+function patch(shader, uniforms, soft = false) {
   const missing = [
     ...ANCHORS.vertex.filter(anchor => !shader.vertexShader.includes(anchor)).map(anchor => `"${anchor}" in the vertex shader`),
     ...ANCHORS.fragment.filter(anchor => !shader.fragmentShader.includes(anchor)).map(anchor => `"${anchor}" in the fragment shader`),
@@ -66,6 +90,14 @@ function patch(shader, uniforms) {
     return;
   }
   Object.assign(shader.uniforms, uniforms);
+  if (soft) {
+    shader.vertexShader = shader.vertexShader
+      .replace('void main() {', () => `${SOFT_VERTEX_HEAD}void main() {\n\tvPlateMask = ${SOFT_ATTRIBUTE};`);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('void main() {', () => `${SOFT_FRAGMENT_HEAD}void main() {`)
+      .replace('#include <emissivemap_fragment>', chunk => `${chunk}${SOFT_FRAGMENT_PLATES}`);
+    return;
+  }
   shader.vertexShader = shader.vertexShader
     .replace('void main() {', () => `${VERTEX_HEAD}void main() {\n\tvPlateRow = ${ATTRIBUTE};`);
   shader.fragmentShader = shader.fragmentShader
@@ -76,7 +108,7 @@ function patch(shader, uniforms) {
 // A copy of `source` that glows. clone() leaves the callbacks out, so the copy carries over what
 // patched `source` before: its onBeforeCompile runs first, and its program cache key (the source of its
 // onBeforeCompile, unless it set one) leads ours, so programs only match when every patch does.
-function glowing(source, uniforms) {
+function glowing(source, uniforms, soft = false) {
   const material = source.clone();
   const earlier = source.onBeforeCompile;
   const earlierKey = source.customProgramCacheKey === THREE.Material.prototype.customProgramCacheKey
@@ -84,9 +116,9 @@ function glowing(source, uniforms) {
     : () => source.customProgramCacheKey.call(material);
   material.onBeforeCompile = (shader, renderer) => {
     earlier.call(material, shader, renderer);
-    patch(shader, uniforms);
+    patch(shader, uniforms, soft);
   };
-  material.customProgramCacheKey = () => `${earlierKey()}|${KEY}`;
+  material.customProgramCacheKey = () => `${earlierKey()}|${soft ? SOFT_KEY : KEY}`;
   return material;
 }
 
@@ -107,39 +139,50 @@ const seconds = value => {
  * the glow's; `dull` (0 to 1) is how far an unlit plate's own colour goes toward a darker grey.
  * Adding the glow to an actor that has one starts over from the skin's own material.
  */
-export function addPlateGlow(actor, { colour = '#ab85c1', dull = 0.85 } = {}) {
+export function addPlateGlow(actor, { colour = '#ab85c1', dull = 0.85, soft = false, base = null } = {}) {
   // The skin: the meshes with the attribute that are drawn with a standard material (a shadow caster
   // sharing the geometry, say, has another).
+  const attrName = soft ? SOFT_ATTRIBUTE : ATTRIBUTE;
   const skins = [];
   actor.model.traverse(o => {
-    if (o.isMesh && o.geometry.attributes[ATTRIBUTE] && o.material.isMeshStandardMaterial) skins.push(o);
+    if (o.isMesh && o.geometry.attributes[attrName] && o.material.isMeshStandardMaterial) skins.push(o);
   });
   let rows = 0;
-  for (const { geometry } of skins) {
-    const attribute = geometry.attributes[ATTRIBUTE];
-    for (let i = 0; i < attribute.count; i++) rows = Math.max(rows, Math.round(attribute.getX(i)));
+  if (soft) {
+    let any = false;
+    for (const { geometry } of skins) {
+      const attribute = geometry.attributes[attrName];
+      for (let i = 0; i < attribute.count; i++) if (attribute.getX(i) > 0.002) { any = true; break; }
+    }
+    rows = any ? 1 : 0;
+  } else {
+    for (const { geometry } of skins) {
+      const attribute = geometry.attributes[attrName];
+      for (let i = 0; i < attribute.count; i++) rows = Math.max(rows, Math.round(attribute.getX(i)));
+    }
   }
-  if (rows < 1) throw new Error(`${actor.name} has no plates to light: no skin carries a ${ATTRIBUTE} attribute with a row of 1 or more`);
+  if (rows < 1) throw new Error(`${actor.name} has no plates to light: no skin carries a ${attrName} attribute with a row of 1 or more`);
   if (rows > MAX_ROWS) throw new RangeError(`${actor.name} has ${rows} plate rows; at most ${MAX_ROWS} can glow`);
 
   const levels = new Float32Array(MAX_ROWS); // what the shader reads: one level per row
   let pulseTime = 0;
   let pulseHz = PULSE_HZ;
-  let pulseSwing = PULSE_SWING;
+  const pulseBase = Number.isFinite(base) ? base : soft ? 1.1 : PULSE_BASE;
+  let pulseSwing = soft ? 0 : PULSE_SWING;
   const uniforms = {
     uRowLevel: { value: levels },
     uRowGlow: { value: Array.from({ length: MAX_ROWS }, () => new THREE.Color(colour)) },
     uRowOwn: { value: new Float32Array(MAX_ROWS) },
     uPlateGlow: { value: new THREE.Color(colour) },
     uPlateDull: { value: unit('dullness', dull) },
-    uPlatePulse: { value: PULSE_BASE },
+    uPlatePulse: { value: pulseBase },
   };
   for (const skin of skins) {
     const earlier = skinsBefore.get(skin);
     const own = earlier ?? skin.material;
     if (earlier) skin.material.dispose(); // the copy an earlier glow made
     skinsBefore.set(skin, own);
-    skin.material = glowing(own, uniforms);
+    skin.material = glowing(own, uniforms, soft);
   }
 
   // Each ease moves some rows together, from where they were to their targets, over one duration. A row
@@ -196,14 +239,14 @@ export function addPlateGlow(actor, { colour = '#ab85c1', dull = 0.85 } = {}) {
     setPulse({ hz = PULSE_HZ, swing = PULSE_SWING } = {}) {
       pulseHz = Number.isFinite(hz) ? hz : PULSE_HZ;
       pulseSwing = Number.isFinite(swing) ? swing : PULSE_SWING;
-      uniforms.uPlatePulse.value = PULSE_BASE + pulseSwing * Math.sin(pulseTime * Math.PI * 2 * pulseHz);
+      uniforms.uPlatePulse.value = pulseBase + pulseSwing * Math.sin(pulseTime * Math.PI * 2 * pulseHz);
     },
     /** Advance the eases and gentle glow pulse by dt game seconds. Returns false once disposed. */
     update(dt) {
       if (disposed) return false;
       if (!(dt > 0)) return true; // paused or frozen
       pulseTime += dt;
-      uniforms.uPlatePulse.value = PULSE_BASE + pulseSwing * Math.sin(pulseTime * Math.PI * 2 * pulseHz);
+      uniforms.uPlatePulse.value = pulseBase + pulseSwing * Math.sin(pulseTime * Math.PI * 2 * pulseHz);
       if (eases.size) {
         for (const ease of [...eases]) {
           ease.time += dt;

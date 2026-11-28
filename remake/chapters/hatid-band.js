@@ -15,10 +15,11 @@
 //
 // A friend plays only once she has come into the song (entered, from a beat before: Grameðla's first stomp lands on her entry).
 import * as THREE from 'three';
-import { BEAT, END_BEAT, cuesIn, entered, soloAt } from './hatid-score.js';
+import { BEAT, END_BEAT, callAt, cuesIn, energyAt, entered, sectionAt, soloAt } from './hatid-score.js';
 import { SONG } from './hatid-song.js';
 import { HEAD, partyStands } from './hatid-route.js';
 import { BODY, addHands, grooveOf, grooveSize, moveAt, moveOf } from './hatid-dance.js';
+import { stageGroundAt } from './hatid-stage.js';
 import { FRIENDS } from '../engine/scene/journal-data.js';
 import { addPlateGlow } from '../engine/plate-glow.js';
 import { createModel } from '../world/critters/models.js';
@@ -149,17 +150,18 @@ function scratchOf(beat) {
 }
 
 /**
- * Slóeðla's horn: on each horn cue her head goes up and her horn with it (HORN.up), turned to whoever she calls (HORN.calls: the
- * next to come into the song, or the child), held two beats and down over the next.
+ * Slóeðla's horn: on each horn cue her chest lifts and her base neck reaches slightly forward while her upper neck and head tilt
+ * upward (so her long backward crest stays cleanly above her back without ever clipping her shoulders), turned to whoever she calls,
+ * held two beats and down over the next.
  */
-export const HORN = { up: 30, neck: 10, turn: 38, before: 0.3, hold: 2, after: 1, calls: { 0: null, 23: 'gramedla', 47: 'thorsedla', 184: null, 217: 'sky', 252: null, 361: null } };
+export const HORN = { spine: 9, chest: 8, neck: -14, neck2: 2, neck3: 6, up: 18, sky: 1, turn: 38, before: 0.3, hold: 2, after: 1, calls: { 0: null, 23: 'gramedla', 47: 'thorsedla', 184: null, 217: 'sky', 252: null, 361: null } };
 function hornOf(beat) {
   for (const { i, t } of near(CUES.horn, beat, HORN.before, HORN.hold + HORN.after)) {
     if (CUES.horn[i] >= SOLO.sloedla.startBeat && CUES.horn[i] < SOLO.sloedla.startBeat + SOLO.sloedla.beats) continue; // her solo plays it
     const k = t < 0 ? smooth((t + HORN.before) / HORN.before) : t < HORN.hold ? 1 : 1 - smooth((t - HORN.hold) / HORN.after);
     const to = HORN.calls[CUES.horn[i]] ?? null;
     let yaw = 0, up = 0;
-    if (to === 'sky') up = 15;
+    if (to === 'sky') up = HORN.sky;
     else if (to && STANDS[to]) {
       const rel = wrap180(bearing(STANDS.sloedla.at, STANDS[to].at) - STANDS.sloedla.heading);
       yaw = -Math.max(-HORN.turn, Math.min(HORN.turn, rel));
@@ -192,17 +194,31 @@ export function roleOf(who, beat, out, k = 1) {
       const r = s.reach * p * (m ? 1 - m.weight : 1); // in a called move (wings up, a spin) the move wins
       turn(out, 'LeftUpperArm', SCRATCH.reach, 0, SCRATCH.scrub * s.scrub, r);
       turn(out, 'LeftForearm', SCRATCH.fore, 0, 0, r);
+      // Right wing taps gently onto her central DJ mixer / right platter in sync with her left-wing scratch
+      turn(out, 'RightUpperArm', 18, 0, -5 * s.scrub, r);
+      turn(out, 'RightForearm', -12, 0, 0, r);
       turn(out, 'Head', -6, 0, 9, r); // she looks down at the deck, on her left
+      // Hype DJ crowd call: when calling a dance move ("Hendur upp!", "Hoppa!", ...), lift both wings to fire up the dance floor!
+      const call = callAt(beat);
+      if (call && !call.doing) {
+        const hype = Math.sin(Math.PI * clamp01(call.u)) ** 0.7 * p * (1 - r);
+        turn(out, 'LeftUpperArm', 28, 34, 0, hype);
+        turn(out, 'RightUpperArm', 28, -34, 0, hype);
+        turn(out, 'Head', 10, 0, 0, hype);
+      }
       const u = fract(beat);
       turn(out, 'Head', -10 * (0.5 + 0.5 * Math.cos(TAU * u)), 0, 0, p); // her head nodding on the beat
       break;
     }
     case 'sloedla': {
       const h = hornOf(beat);
-      const kk = h.k * p;
-      turn(out, 'Neck2', HORN.neck, 0, h.yaw * 0.3, kk);
-      turn(out, 'Neck3', HORN.neck, 0, h.yaw * 0.3, kk);
-      turn(out, 'Head', HORN.up + h.up, 0, h.yaw * 0.4, kk);
+      const kk = h.k * p * (m?.move === 'up' ? 1 - m.weight : 1);
+      turn(out, 'Spine', HORN.spine, 0, 0, kk);
+      turn(out, 'Chest', HORN.chest, 0, 0, kk);
+      turn(out, 'Neck', HORN.neck, 0, h.yaw * 0.2, kk);
+      turn(out, 'Neck2', HORN.neck2, 0, h.yaw * 0.25, kk);
+      turn(out, 'Neck3', HORN.neck3, 0, h.yaw * 0.25, kk);
+      turn(out, 'Head', HORN.up + h.up, 0, h.yaw * 0.3, kk);
       break;
     }
     default: break;
@@ -299,12 +315,13 @@ export function lapAt(b, { reduced = false } = {}) {
 // she catches `held` m, longer than her snout, held side on to the lens with its tail flapping `flap` times a beat; 2 m was a pale
 // blob at her lips)
 export const FISH = {
-  length: 4.5, held: 3.4, flap: 2, sea: -6, rim: 58, arcs: [[0.5, 2.5, 24, -42], [1.8, 3.8, 28, -30], [3.1, 5.1, 30, -38], [4.4, 6.4, 32, -34], [6.2, 9, 2.5, 8]],
-  span: 7, catch: 9, gulp: 11.3, hold: [5, 4.85, 0],
+  length: 4.5, held: 2.25, heldHeight: 1.85, flap: 2, sea: -6, rim: 58,
+  arcs: [[0.5, 2.5, 24, -42], [1.8, 3.8, 28, -30], [3.1, 5.1, 30, -38], [4.4, 6.4, 32, -34], [6.2, 9, 2.5, 8]],
+  span: 7, catch: 9, swallow: 10.75, gulp: 11.45, holdUpper: [5.42, 4.74, 0], holdLower: [5.42, 4.66, 0], throat: [3.85, 4.92, 0],
 };
 const UGG_DIR = Math.atan2(STANDS.uggedla.at[1], STANDS.uggedla.at[0]) / deg;
 /** The jaws where she snaps (her head lunged up and forward: a first value, the real jaw takes the fish over its last half beat). */
-const SNAP = (() => { const [x, z] = onStand('uggedla', HEAD.uggedla[0] + 0.9); return { x, z, up: HEAD.uggedla[1] + 1.4 }; })();
+const SNAP = (() => { const [x, z] = onStand('uggedla', HEAD.uggedla[0] + 0.5); return { x, z, up: HEAD.uggedla[1] + 0.85 }; })();
 function fishOf(b, ground) {
   return FISH.arcs.map(([from, to, apex, off], k) => {
     const t = (b - from) / (to - from);
@@ -472,17 +489,26 @@ function soloPose(who, beat, out, o) {
       out.dip += 0.08 * (0.5 + 0.5 * Math.cos(TAU * u)) * w;
       break;
     case 'uggedla': {
-      // watching the fish, then the lunge (b 8.3 to 9: up and forward, jaws open), the snap, held proud, the gulp
-      const look = smooth((b - 1) / 1) * (1 - smooth((b - 8.2) / 0.3));
+      // watching the fish, then opening wide for the lunge & catch, holding cleanly between open teeth, tossing back and gulping
+      const look = smooth((b - 1) / 1) * (1 - smooth((b - 7.8) / 0.4));
       turn(out, 'Head', 12 * look, 0, -10 * look * Math.sin(TAU * b / 6), w);
-      const lunge = smooth((b - 8.1) / 0.8) * (1 - smooth((b - 10.6) / 1));
-      turn(out, 'Neck', 18, 0, 0, lunge * w);
-      turn(out, 'Head', 12, 0, 0, lunge * w);
-      turn(out, 'Spine', 6, 0, 0, lunge * w);
-      const open = smooth((b - 8.2) / 0.5) * (1 - smooth((b - 8.8) / 0.22));
-      turn(out, 'Jaw', -32 * open, 0, 0, w);
-      const gulp = Math.sin(Math.PI * clamp01((b - 11) / 0.6));
-      turn(out, 'Head', -10 * gulp, 0, 0, w);
+      const lunge = smooth((b - 7.8) / 0.85) * (1 - smooth((b - 10.65) / 0.95));
+      turn(out, 'Neck', 16, 0, 0, lunge * w);
+      turn(out, 'Head', 10, 0, 0, lunge * w);
+      turn(out, 'Spine', 5, 0, 0, lunge * w);
+      // mouth opens wide (-38 deg) as the fish flies in, clamps gently around it (-28 deg, clearly open!) while holding,
+      // opens wide again (-38 deg) as she tosses her head back to swallow, then snaps shut cleanly
+      const approach = smooth((b - 7.75) / 0.65);
+      const holdBite = smooth((b - 9.0) / 0.35) * (1 - smooth((b - 10.65) / 0.35));
+      const swallowClose = smooth((b - 11.2) / 0.45);
+      const jawDeg = -38 * approach * (1 - swallowClose) + 10 * holdBite;
+      turn(out, 'Jaw', jawDeg, 0, 0, w);
+      // head tilts up proudly as she tosses the fish into her throat, then nods down on the gulp
+      const toss = smooth((b - 10.65) / 0.35) * (1 - smooth((b - 11.25) / 0.45));
+      turn(out, 'Neck', 8 * toss, 0, 0, w);
+      turn(out, 'Head', 18 * toss, 0, 0, w);
+      const gulp = Math.sin(Math.PI * clamp01((b - 11.35) / 0.5));
+      turn(out, 'Head', -9 * gulp, 0, 0, w);
       // her tail on her cues goes on (the band's part, roleOf)
       break;
     }
@@ -505,9 +531,12 @@ function soloPose(who, beat, out, o) {
     }
     case 'sloedla': {
       const big = smooth((b - 10) / 0.6) * (1 - smooth((b - 11.4) / 0.5));
-      turn(out, 'Neck2', 10 + 6 * big, 0, 0, w);
-      turn(out, 'Neck3', 10 + 6 * big, 0, 0, w);
-      turn(out, 'Head', 22 + 14 * big + 4 * Math.cos(TAU * u), 0, 14 * Math.sin(TAU * b / 4), w);
+      turn(out, 'Spine', 8 + 2 * big, 0, 0, w);
+      turn(out, 'Chest', 7 + 2 * big, 0, 0, w);
+      turn(out, 'Neck', -14 - 2 * big, 0, 0, w);
+      turn(out, 'Neck2', 2, 0, 0, w);
+      turn(out, 'Neck3', 5 + 1 * big, 0, 0, w);
+      turn(out, 'Head', 15 + 3 * big + 2.5 * Math.cos(TAU * u), 0, 14 * Math.sin(TAU * b / 4), w);
       chain(out, BODY.sloedla.tail, -4, 0, 6 * Math.sin(TAU * b / 4), w);
       break;
     }
@@ -599,12 +628,72 @@ function addSkinGlow(actor, rowOf, colour) {
     dispose() { glow.dispose(); for (const geometry of given) geometry.deleteAttribute(ATTR); given.clear(); },
   };
 }
-/** Uggeðla's sail: her skin more than SAIL.over m over the spine bone that moves it (bind pose), in SAIL.rows rows head to tail. */
-export const SAIL = { over: 0.8, bones: ['Hips', 'Spine', 'Chest', 'Tail1', 'Neck'], from: 3.3, to: -3.3, rows: 6, level: 0.42, beat: 0.25, solo: 0.5 }; // (solo 0.8 washed her sail white in its close shots)
-const sailRow = (v, bone, rest) => {
-  if (!SAIL.bones.includes(bone) || v.y - rest.y <= SAIL.over) return 0;
-  return 1 + Math.min(SAIL.rows - 1, Math.max(0, Math.floor(((SAIL.from - v.x) / (SAIL.from - SAIL.to)) * SAIL.rows)));
+/** Uggeðla's sail: thin dorsal blade measured cleanly above her wide back ridge in bind pose, smoothly feathered so zero bleed reaches her torso, hips, or neck. */
+export const SAIL = {
+  bones: ['Hips', 'Spine', 'Chest', 'Tail1', 'Tail2'], from: 2.35, to: -2.75,
+  wideZ: 0.30, thinZ: [0.32, 0.22], over: [0.08, 0.48], level: 0.58, beat: 0.24, solo: 0.72,
 };
+/** Build a smooth [0..1] per-vertex mask on Uggeðla's sail blade (exported so hatid.js can warm her shader ahead of the party). */
+export function addSailGlow(actor, colour = HUES.uggedla) {
+  const ATTR = '_platemask';
+  let skin = null;
+  actor.model.traverse(o => { if (!skin && o.isSkinnedMesh && /_body$/.test(o.name)) skin = o; });
+  if (!skin) actor.model.traverse(o => { if (!skin && o.isSkinnedMesh) skin = o; });
+  if (!skin) return null;
+  const g = skin.geometry;
+  const pos = g.attributes.position, si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
+  const bones = skin.skeleton.bones;
+  const v = new THREE.Vector3();
+  const domBone = i => {
+    let best = 0, bi = 0;
+    for (let k = 0; k < 4; k++) { const wk = sw.getComponent(i, k); if (wk > best) { best = wk; bi = si.getComponent(i, k); } }
+    return bones[bi].name;
+  };
+  // Measure the exact top of her wide rounded back/hips along x (0.25 m slices)
+  const step = 0.25, xMin = -3.25, bins = 24;
+  const rawTop = new Float32Array(bins).fill(-Infinity);
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i);
+    if (Math.abs(v.z) < SAIL.wideZ) continue;
+    const b = Math.floor((v.x - xMin) / step);
+    if (b >= 0 && b < bins && v.y > rawTop[b]) rawTop[b] = v.y;
+  }
+  for (let b = 0; b < bins; b++) if (!Number.isFinite(rawTop[b])) rawTop[b] = b > 0 ? rawTop[b - 1] : 4.5;
+  const ridgeTop = new Float32Array(bins);
+  for (let b = 0; b < bins; b++) {
+    const prev = rawTop[Math.max(0, b - 1)], curr = rawTop[b], next = rawTop[Math.min(bins - 1, b + 1)];
+    ridgeTop[b] = 0.25 * prev + 0.5 * curr + 0.25 * next;
+  }
+  const backAt = x => {
+    const f = Math.min(bins - 1.001, Math.max(0, (x - xMin) / step - 0.5));
+    const i = Math.floor(f);
+    return lerp(ridgeTop[i], ridgeTop[i + 1], f - i);
+  };
+  const mask = new Float32Array(pos.count);
+  let lit = 0;
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i);
+    if (!SAIL.bones.includes(domBone(i))) continue;
+    const h = v.y - backAt(v.x);
+    const hMask = smooth((h - SAIL.over[0]) / (SAIL.over[1] - SAIL.over[0]));
+    const zMask = smooth((SAIL.thinZ[0] - Math.abs(v.z)) / (SAIL.thinZ[0] - SAIL.thinZ[1]));
+    const xMask = smooth((v.x - SAIL.to) / 0.5) * smooth((SAIL.from - v.x) / 0.35);
+    const m = hMask * zMask * xMask;
+    mask[i] = m;
+    if (m > 0.05) lit++;
+  }
+  const attribute = new THREE.BufferAttribute(mask, 1);
+  const given = new Set();
+  const give = geometry => { if (geometry && !geometry.attributes[ATTR]) { geometry.setAttribute(ATTR, attribute); given.add(geometry); } };
+  give(g);
+  const glow = addPlateGlow(actor, { colour, dull: 0, soft: true, base: 1.05 });
+  glow.setPulse({ swing: 0 });
+  return {
+    glow, lit, skin, mask,
+    keep() { give(skin.geometry); },
+    dispose() { glow.dispose(); for (const geometry of given) geometry.deleteAttribute(ATTR); given.clear(); },
+  };
+}
 /** Slóeðla's crest: her head's skin over CREST.over m in the bind pose, in rows from its base (front) to its tip (back). */
 export const CREST = { over: 3.15, front: 2.45, tip: 0.2, rows: 6 };
 const crestRow = (v, bone) => {
@@ -619,8 +708,8 @@ export const LIGHTS = { base: 0.55, step: 0.14, decay: 6 };
 // on its cue (a hop and a nod): [ahead m, right m, row] in her own frame, the height her back's (bind pose).
 export const LIZARDS = { group: 'lizards', who: [0, 1, 2, 3], on: [[1.15, -0.5, 0, 2.5], [0.35, 0.5, 1, 2.8], [-0.45, -0.5, 1, 2.8], [-1.55, 0.5, 2, 2.35]], scale: 3, travel: [22, 32], hop: 0.35 };
 
-// The deck Flugeðla scratches: a flat stone in front of her, at her left wing (the stage's tenth stone: hatid-stage.js).
-export const DECK = { ahead: 1.75, right: -0.6, size: [1.5, 0.9, 1.1], yaw: 0 };
+// The DJ booth & turntables Flugeðla scratches in front of her on the raised stage (`right: -0.6` is her left vinyl deck).
+export const DECK = { ahead: 1.8, right: -0.6, size: [2.72, 0.96, 1.08], yaw: 0 };
 
 // ---------------------------------------------------------------------------------------------
 // Task 17. Grameðla roars in the last chorus on each of the map's roar cues (spec 6: "Grameðla öskrar í takt"): over `before` beats
@@ -746,7 +835,7 @@ export function createBand(c, { reduced = Boolean(c.reduced) } = {}) {
   const heightAt = c.top?.heightAt ?? world.heightAt ?? (() => 0);
   const ground = who => heightAt(...STANDS[who].at);
   const actors = Object.fromEntries(Object.keys(ROLES).filter(w => c[w]?.raw).map(w => [w, c[w].raw]));
-  const o = { reduced, ground: actors.flugedla ? ground('flugedla') : GROUND };
+  const o = { reduced, ground: actors.flugedla ? stageGroundAt('flugedla', SOLO.flugedla.startBeat, heightAt) : GROUND };
   const captured = new Map(); // who -> { turns, lift, dip, spin } as her pose was laid this frame
   // Flugeðla's lap: her middle on the lap's point, as her root's frame has it
   let flyMiddle = null;
@@ -822,8 +911,9 @@ export function createBand(c, { reduced = Boolean(c.reduced) } = {}) {
   // the things of the solos (drawn only in their solo) and the glows
   const { things, fishModel, fishMaterial, fishGeometry, fish, held, flexAt, berryMaterial, berries } = bandThings();
   world.scene?.add(things);
-  // the glows on Uggeðla's sail and Slóeðla's crest
-  const sail = actors.uggedla ? addSkinGlow(actors.uggedla, sailRow, HUES.uggedla) : null;
+  // the glows on Uggeðla's sail (smooth feathered mask; reuses c.sail if pre-warmed by hatid.js) and Slóeðla's crest
+  const ownedSail = !c.sail;
+  const sail = c.sail ?? (actors.uggedla ? addSailGlow(actors.uggedla, HUES.uggedla) : null);
   const crest = actors.sloedla ? addSkinGlow(actors.sloedla, crestRow, HUES.sloedla) : null;
   const effect = world.effects?.add({ label: 'hatid band', update: () => { if (gone) return false; place(); return true; } });
   let gone = false;
@@ -832,12 +922,21 @@ export function createBand(c, { reduced = Boolean(c.reduced) } = {}) {
   let kambMiddle = null;
   if (actors.kambedla) { actors.kambedla.root.updateMatrixWorld(true); kambMiddle = actors.kambedla.root.worldToLocal(dance.middle('kambedla').clone()); }
   const guests = c.guests?.ride ? c.guests : c.top?.guests ?? null;
+  const bezier2 = (a, b, c, d, t) => {
+    const u = 1 - t;
+    return [
+      u * u * u * a[0] + 3 * u * u * t * b[0] + 3 * u * t * t * c[0] + t * t * t * d[0],
+      u * u * u * a[1] + 3 * u * u * t * b[1] + 3 * u * t * t * c[1] + t * t * t * d[1],
+    ];
+  };
   const lizardAt = (k, time) => {
     const beat = beatNow;
     if (beat === null || !actors.kambedla) return null;
     const [ahead, right, row, up] = LIZARDS.on[k];
-    // over to her back before she comes into the song (from their seats on the rim, hopping), on it until the song ends
-    const travel = smooth((beat - LIZARDS.travel[0]) / (LIZARDS.travel[1] - LIZARDS.travel[0]));
+    // over to her back before she comes into the song (from their seats on the rim, bounding round the stage clear of Slóeðla)
+    const t0 = LIZARDS.travel[0] + k * 0.45;
+    const t1 = LIZARDS.travel[1] - (3 - k) * 0.25;
+    const travel = smooth((beat - t0) / (t1 - t0));
     if (!(travel > 0) || beat >= END_BEAT) return null;
     const pose = captured.get('kambedla') ?? { lift: 0, dip: 0, spin: 0 };
     const a = (pose.spin ?? 0) * deg;
@@ -848,16 +947,32 @@ export function createBand(c, { reduced = Boolean(c.reduced) } = {}) {
     const p = actors.kambedla.root.localToWorld(new THREE.Vector3(lx, up + (pose.lift ?? 0) - (pose.dip ?? 0) + LIZARDS.hop * strike.hop, lz));
     const heading = STANDS.kambedla.heading - (pose.spin ?? 0) + (right > 0 ? -90 : 90); // facing her plates
     if (travel < 1) {
-      // hopping over from her seat
+      // curved ground run clear of Slóeðla & Grameðla, with natural bounds and a final leap up onto Kambeðla's back
       const seat = guestSeat(LIZARDS.group, LIZARDS.who[k]).at;
       if (seat) {
-        const sx = seat[0], sz = seat[1], gy = heightAt(sx, sz);
-        const hops = 8;
-        const q = new THREE.Vector3(lerp(sx, p.x, travel), lerp(gy, p.y, travel) + Math.abs(Math.sin(travel * hops * Math.PI)) ** 1.5 * 1.2, lerp(sz, p.z, travel));
-        return { at: q.toArray(), heading: bearing([sx, sz], [p.x, p.z]), pitch: 0, scale: LIZARDS.scale };
+        const cp1 = [27.5 - k * 0.7, 10.5 + k * 0.6];
+        const cp2 = [10.5 - k * 0.8, 6.5 + k * 0.9];
+        const end = [p.x, p.z];
+        const [qx, qz] = bezier2(seat, cp1, cp2, end, travel);
+        const [nx, nz] = bezier2(seat, cp1, cp2, end, Math.min(1, travel + 0.015));
+        const gy = heightAt(qx, qz);
+        const leapAt = 0.84;
+        let y, pitch;
+        if (travel < leapAt) {
+          const hops = 9;
+          const phase = ((travel / leapAt) * hops % 1) * Math.PI;
+          y = gy + Math.sin(phase) ** 1.3 * 0.45;
+          pitch = Math.sin(2 * phase) * 0.24;
+        } else {
+          const leap = smooth((travel - leapAt) / (1 - leapAt));
+          y = lerp(gy, p.y, leap) + Math.sin(leap * Math.PI) * 0.75;
+          pitch = Math.cos(leap * Math.PI) * 0.35;
+        }
+        const runHeading = Math.hypot(nx - qx, nz - qz) > 1e-4 ? bearing([qx, qz], [nx, nz]) : heading;
+        return { at: [qx, y, qz], heading: runHeading, pitch, moving: true, scale: LIZARDS.scale };
       }
     }
-    return { at: p.toArray(), heading, pitch: -0.5 * strike.nod, scale: LIZARDS.scale };
+    return { at: p.toArray(), heading, pitch: -0.5 * strike.nod, moving: false, scale: LIZARDS.scale };
   };
   function strikeOf(beat, row, k) {
     const solo = soloAt(beat);
@@ -882,20 +997,61 @@ export function createBand(c, { reduced = Boolean(c.reduced) } = {}) {
     const after = since >= 0 ? Math.exp(-7 * since) : 0;
     return { hop: before, nod: Math.max(before, after) };
   }
-  guests?.ride?.((group, k, time) => (group === LIZARDS.group && LIZARDS.who.includes(k) ? lizardAt(LIZARDS.who.indexOf(k), time) : null));
+  // Seated audience guests (frogs, turtles, flyers, grazers, and remaining lizards) dance & hop in rhythm with the concert!
+  const crowdBounceAt = (group, k) => {
+    const beat = beatNow;
+    if (reduced || beat === null || beat < 28 || beat >= END_BEAT) return null;
+    const sec = sectionAt(beat)?.id;
+    if (!sec || sec === 'quiet') return null;
+    const seat = guestSeat(group, k);
+    if (!seat) return null;
+    const energy = Math.max(0.25, energyAt(beat));
+    const mv = moveAt(beat);
+    const hopBoost = mv?.move === 'hop' ? 1 + 0.9 * mv.weight : sec === 'chorus' ? 1.35 : 1;
+    const phase = fract(beat * 0.5 + k * 0.19);
+    const bounce = Math.sin(phase * Math.PI) ** 1.5;
+    const sway = Math.sin((TAU * beat) / 4 + k * 1.1);
+    const [sx, sz] = seat.at;
+    const gy = heightAt(sx, sz);
+    let lift = 0, pitch = 0, heading = seat.heading + sway * 9 * energy, moving = false;
+    if (group === 'frogs' || group === 'lizards') {
+      lift = bounce * (group === 'frogs' ? 0.52 : 0.30) * energy * hopBoost;
+      pitch = Math.cos(phase * Math.PI) * 0.16 * energy;
+      moving = bounce > 0.35;
+    } else if (group === 'flyers') {
+      lift = bounce * 0.65 * energy * hopBoost;
+      pitch = 0.18 * bounce * energy;
+      moving = bounce > 0.25 || sec === 'chorus';
+    } else if (group === 'turtles') {
+      lift = bounce * 0.12 * energy * hopBoost;
+      pitch = -0.1 * bounce * energy;
+    } else if (group === 'grazers') {
+      lift = bounce * 0.14 * energy * hopBoost;
+      pitch = -0.08 * sway * energy;
+    }
+    return { at: [sx, gy + lift, sz], heading, pitch, moving };
+  };
+  guests?.ride?.((group, k, time) => {
+    if (group === LIZARDS.group && LIZARDS.who.includes(k)) return lizardAt(LIZARDS.who.indexOf(k), time);
+    return crowdBounceAt(group, k);
+  });
 
   const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), e4 = new THREE.Euler(), s4 = new THREE.Vector3(), p4 = new THREE.Vector3();
-  // where the caught fish lies: across her snout (FISH.hold, her bind pose's model metres), carried by her Jaw bone as her skin is
-  // (the Jaw bone's own origin is the hinge, under her eye: the first stills had the fish inside her head)
-  let jawBone = null;
-  const hold = new THREE.Vector3();
+  // where the caught fish lies: centred squarely inside the open mouth gap between Head (upper teeth) and Jaw (lower teeth),
+  // then sliding cleanly back into her throat as she swallows.
+  let jawBone = null, headBone = null;
+  const holdUpper = new THREE.Vector3(), holdLower = new THREE.Vector3(), holdThroat = new THREE.Vector3();
   if (actors.uggedla) {
     let skin = null;
     actors.uggedla.model.traverse(o => { if (o.isSkinnedMesh && !skin) skin = o; });
     const j = skin ? skin.skeleton.bones.findIndex(b => b.name === 'Jaw') : -1;
-    if (j >= 0) {
+    const h = skin ? skin.skeleton.bones.findIndex(b => b.name === 'Head') : -1;
+    if (j >= 0 && h >= 0) {
       jawBone = skin.skeleton.bones[j];
-      hold.fromArray(FISH.hold).applyMatrix4(skin.bindMatrix).applyMatrix4(skin.skeleton.boneInverses[j]);
+      headBone = skin.skeleton.bones[h];
+      holdUpper.fromArray(FISH.holdUpper).applyMatrix4(skin.bindMatrix).applyMatrix4(skin.skeleton.boneInverses[h]);
+      holdLower.fromArray(FISH.holdLower).applyMatrix4(skin.bindMatrix).applyMatrix4(skin.skeleton.boneInverses[j]);
+      holdThroat.fromArray(FISH.throat).applyMatrix4(skin.bindMatrix).applyMatrix4(skin.skeleton.boneInverses[h]);
     }
   }
   let now = null;
@@ -962,21 +1118,35 @@ export function createBand(c, { reduced = Boolean(c.reduced) } = {}) {
         e4.set(0, -f.heading * deg, f.pitch * deg, 'YXZ');
         q4.setFromEuler(e4);
         if (f.k !== 4) { fish.setMatrixAt(n++, m4.compose(p4, q4, s4.setScalar(k))); continue; }
-        if (jawBone && f.last > 0) {
-          // the last half beat into her jaws, and in them till she gulps it: across them side on to the lens (as a cartoon bear holds
-          // its salmon), whatever the angle
+        let sx = FISH.held / 0.3, sy = FISH.heldHeight / 0.3, sz = FISH.heldHeight / 0.3;
+        const swallow = smooth((t.b - FISH.swallow) / (FISH.gulp - FISH.swallow));
+        if (jawBone && headBone && f.last > 0) {
+          // the last half beat into her open jaws (midway between upper and lower teeth, vertically centred by half the fish's
+          // height since the fish model's pivot sits on its belly), then pulled cleanly back into her throat as she gulps
+          headBone.updateWorldMatrix(true, false);
           jawBone.updateWorldMatrix(true, false);
-          const jaw = hold.clone().applyMatrix4(jawBone.matrixWorld);
-          p4.lerp(jaw, f.last);
+          const upper = holdUpper.clone().applyMatrix4(headBone.matrixWorld);
+          const lower = holdLower.clone().applyMatrix4(jawBone.matrixWorld);
+          const mouthMid = upper.lerp(lower, 0.52);
+          const throatW = holdThroat.clone().applyMatrix4(headBone.matrixWorld);
+          mouthMid.lerp(throatW, swallow);
+          const shrink = 1 - 0.85 * swallow * swallow;
+          sx *= shrink; sy *= shrink; sz *= shrink;
+          mouthMid.y -= 0.056 * sy; // fish geometry spans y=0..0.112, so offset by half height to centre it between her teeth
+          p4.lerp(mouthMid, f.last);
           const cam = world.camera?.position;
           const side = cam ? Math.atan2(p4.z - cam.z, p4.x - cam.x) / deg + 90 : STANDS.uggedla.heading + 90;
-          const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -side * deg, 8 * deg, 'YXZ'));
-          q4.slerp(q, f.last);
+          const holdQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -side * deg, 6 * deg, 'YXZ'));
+          const throatDir = throatW.clone().sub(upper);
+          const inHead = Math.atan2(throatDir.z, throatDir.x) / deg;
+          const swallowQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -inHead * deg, -18 * deg, 'YXZ'));
+          holdQ.slerp(swallowQ, swallow);
+          q4.slerp(holdQ, f.last);
         }
         held.position.copy(p4);
         held.quaternion.copy(q4);
-        held.scale.setScalar(FISH.held / 0.3);
-        if (flexAt >= 0) held.morphTargetInfluences[flexAt] = Math.sin(TAU * FISH.flap * beat) * (f.caught ? 1 : 0.6);
+        held.scale.set(sx, sy, sz);
+        if (flexAt >= 0) held.morphTargetInfluences[flexAt] = Math.sin(TAU * FISH.flap * beat) * (f.caught ? 1 - 0.8 * swallow : 0.6);
         held.visible = true;
       }
     }
@@ -1047,12 +1217,15 @@ export function createBand(c, { reduced = Boolean(c.reduced) } = {}) {
       if (solo?.who === 'gramedla') out.prints = printsOf(solo.u * 12);
       return out;
     },
-    /** The deck (the stage draws it as its tenth stone): where, how big, how lit (her hue on a scratch). */
+    /** Flugeðla's real DJ booth & spinning turntables on the concert stage: where, how lit, and live scratch signal. */
     deck: actors.flugedla ? (() => {
       const [x, z] = onStand('flugedla', DECK.ahead, DECK.right);
+      const boothAt = onStand('flugedla', DECK.ahead, 0);
       return {
-        at: [x, z], size: DECK.size, yaw: (STANDS.flugedla.heading + DECK.yaw) * deg,
+        at: [x, z], boothAt, size: DECK.size, yaw: (STANDS.flugedla.heading + DECK.yaw) * deg,
         rise: beat => smooth(beat - ENTRY.flugedla + 1),
+        reach: beat => scratchOf(beat).reach * playing('flugedla', beat),
+        scrub: beat => scratchOf(beat).scrub * scratchOf(beat).reach * playing('flugedla', beat),
         glow: beat => 0.35 + 0.65 * scratchOf(beat).reach * playing('flugedla', beat),
         colour: HUES.flugedla,
       };
@@ -1070,7 +1243,8 @@ export function createBand(c, { reduced = Boolean(c.reduced) } = {}) {
       guests?.ride?.(null);
       for (let r = 0; r < (c.plates?.rows ?? 0); r++) c.plates.setRowColour?.(r, null);
       c.plates?.setAll?.(1, { duration: 0 });
-      sail?.dispose();
+      if (ownedSail) sail?.dispose();
+      else sail?.glow?.setAll?.(0, { duration: 0 });
       crest?.dispose();
       things.removeFromParent();
       fish.dispose(); berries.dispose(); fishGeometry.dispose(); fishModel.geometry.dispose();

@@ -608,6 +608,40 @@ export function createSfx({ context = null, theme = null, output, random = Math.
         });
       }
     },
+    // Concert stage rising out of the mountain over bar 1: deep warm stone swell + soft D-major fifth glow + light-rig click
+    stageRise({ level = 1 } = {}) {
+      const k = Number.isFinite(level) ? level : 1;
+      noise({ kind: 'warm', type: 'lowpass', frequency: 190, end: 380, q: 0.9, duration: 2.1, level: 0.16 * k, attack: 0.45 });
+      tone({ type: 'triangle', frequency: 73.42, end: 110, duration: 1.9, level: 0.14 * k, attack: 0.5 });
+      tone({ type: 'sine', frequency: 293.66, end: 440, duration: 1.5, level: 0.07 * k, attack: 0.4, delay: 0.45 });
+      bell(587.33, { duration: 1.1, level: 0.055 * k, delay: 1.65 });
+    },
+    // Uggeðla's playful cartoonish swallow of the fifth fish ("bloop-GULP!")
+    fishGulp({ level = 1 } = {}) {
+      const k = Number.isFinite(level) ? level : 1;
+      tone({ type: 'sine', frequency: 490, end: 175, duration: 0.14, level: 0.22 * k, attack: 0.01 });
+      tone({ type: 'sine', frequency: 185, end: 460, duration: 0.16, level: 0.24 * k, attack: 0.015, delay: 0.12 });
+      noise({ kind: 'white', type: 'bandpass', frequency: 1200, end: 650, q: 2.2, duration: 0.09, level: 0.08 * k, attack: 0.005, delay: 0.11 });
+    },
+    // Soft pentatonic D-major starlight chimes as the fireflies gather and spiral skyward in the quiet part
+    starShimmer({ level = 1 } = {}) {
+      const k = Number.isFinite(level) ? level : 1;
+      const notes = [587.33, 659.25, 739.99, 880, 987.77, 1174.66];
+      notes.forEach((freq, i) => {
+        bell(freq, { duration: 1.2, level: (0.045 + i * 0.004) * k, delay: i * 0.26, pan: -0.35 + i * 0.14 });
+      });
+    },
+    // Six pre-drop firework rockets whistling upward through the hushed quiet silence right into the beat-252 chorus explosion
+    fireworkWhistle({ level = 1 } = {}) {
+      const k = Number.isFinite(level) ? level : 1;
+      const pans = [-0.55, -0.25, 0.12, 0.48];
+      pans.forEach((pan, i) => {
+        const d = i * 0.11;
+        const dur = 1.28 - i * 0.08;
+        noise({ kind: 'white', type: 'bandpass', frequency: 900 + i * 160, end: 2900 + i * 240, q: 3.2, duration: dur, level: 0.065 * k, attack: 0.22, delay: d, pan });
+        tone({ type: 'sine', frequency: 580 + i * 75, end: 1850 + i * 150, duration: dur, level: 0.055 * k, attack: 0.28, delay: d, pan });
+      });
+    },
   };
 
   // An instance's own sounds (`sounds`) may not take a name of the ones above. Chapter 2's (engine/audio/fen-sounds.js) are the

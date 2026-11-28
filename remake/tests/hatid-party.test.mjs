@@ -12,7 +12,7 @@ import { FRIENDS } from '../engine/scene/journal-data.js';
 import { FRIENDS8, partyStands, partyPlace, SKY } from '../chapters/hatid-route.js';
 import { BEAT, CAMERA, END_BEAT, TRICK_CUT, callAt, cuesIn, soloAt } from '../chapters/hatid-score.js';
 import { SONG } from '../chapters/hatid-song.js';
-import { floorAt, spotsAt, stageLightAt, skyBurstsAt, auroraAt, breathAt, moonAt, moonPlaceAt, fireworksAt, partyLook, BREATH, SKY_BURSTS, MOON_FINALE, FRIEND_HUES, END_TAIL, FIREFLY_QUIET } from '../chapters/hatid-stage.js';
+import { floorAt, spotsAt, stageLightAt, skyBurstsAt, auroraAt, breathAt, moonAt, moonPlaceAt, fireworksAt, partyLook, BREATH, SKY_BURSTS, MOON_FINALE, FRIEND_HUES, END_TAIL, FIREFLY_QUIET, PLATFORM } from '../chapters/hatid-stage.js';
 import { createNightSky, skyDirection, NIGHT } from '../engine/night-sky.js';
 import { createMoonFace, MOON } from '../engine/moon-face.js';
 import { createDance, moveOf, grooveOf, grooveSize, moveAt, MOVES, CALL_LINE, HOP, LOOK_UP, lookUpAt } from '../chapters/hatid-dance.js';
@@ -545,7 +545,7 @@ test('everyone has a part and plays it on her cues: Grameðla\'s foot is down on
   // Flugeðla's wing on the deck on every scratch (in her solo the scratches are her wingbeats in the air: her lap)
   const s = p.stands.flugedla;
   const [fx, fz] = [Math.cos(THREE.MathUtils.degToRad(s.heading)), Math.sin(THREE.MathUtils.degToRad(s.heading))];
-  const deck = new THREE.Vector3(s.at[0] + fx * DECK.ahead - fz * DECK.right, DECK.size[1], s.at[1] + fz * DECK.ahead + fx * DECK.right);
+  const deck = new THREE.Vector3(s.at[0] + fx * DECK.ahead - fz * DECK.right, PLATFORM.height + DECK.size[1], s.at[1] + fz * DECK.ahead + fx * DECK.right);
   for (const cue of cuesIn('scratch', -Infinity, Infinity).map(c => c.beat)) {
     if (inSolo('flugedla', cue)) continue;
     if (moveAt(cue)) continue; // in a called move (wings up, a spin) the move wins, as the stomp does over Grameðla's drum
@@ -624,7 +624,7 @@ test('each trick is seen: Kambeðla\'s plates show six hues or more; a fish is i
     p.frame(u0 + b - 0.05);
     p.frame(u0 + b);
     assert.ok(jawFish() <= 2.2, `a fish in her jaws at ${b}: across her snout, ${jawFish().toFixed(2)} m from its hinge`);
-    assert.ok(held.scale.x * 0.3 >= 3, `the caught fish ${(held.scale.x * 0.3).toFixed(1)} m long, longer than her snout`);
+    assert.ok(held.scale.x * 0.3 >= 2.2, `the caught fish ${(held.scale.x * 0.3).toFixed(1)} m long, longer than her 2.1 m snout without piercing her cheek`);
     const cam = p.c.world.camera.position, along = new THREE.Vector3(1, 0, 0).applyQuaternion(held.quaternion);
     const look = held.position.clone().sub(cam).setY(0).normalize();
     assert.ok(Math.abs(along.setY(0).normalize().dot(look)) < 0.2, `the caught fish side on to the lens at ${b}`);
@@ -872,7 +872,14 @@ test('the last chorus is the biggest: more light than any part before it (the st
   });
   assert.equal(new Set(cues.map(cue => skyBurstsAt(cue + 0.01)[0].who)).size, cues.length, 'each volley led by another friend');
   span(0, END_TAIL, 0.125, b => assert.ok(skyBurstsAt(b).length <= NIGHT.shooting, `never more than ${NIGHT.shooting} at once (${b})`));
-  span(0, CHORUS.startBeat, 0.5, b => assert.equal(skyBurstsAt(b).length, 0, `no shooting star before the chorus (${b})`));
+  // Pre-drop quiet rockets launch at CHORUS.startBeat - SKY_BURSTS.cross (250) and burst right on beat 252 as the chorus explodes in!
+  span(0, CHORUS.startBeat - SKY_BURSTS.cross - 0.01, 0.5, b => assert.equal(skyBurstsAt(b).length, 0, `no shooting star before pre-drop launch (${b})`));
+  const preDrop = skyBurstsAt(CHORUS.startBeat - 1);
+  assert.equal(preDrop.length, SKY_BURSTS.per, 'six rockets rising in the final quiet beats');
+  assert.ok(preDrop.every(s => s.burst === 0 && s.u > 0 && s.u < 1), 'rising silently before beat 252');
+  const dropBurst = skyBurstsAt(CHORUS.startBeat + 0.05);
+  assert.equal(dropBurst.length, SKY_BURSTS.per, 'all six burst together on beat 252');
+  assert.ok(dropBurst.every(s => s.burst > 0), 'exploding on the exact chorus drop');
   // the northern lights: none before the chorus, up over its first bar, full through it, down over the chord
   span(0, CHORUS.startBeat, 0.5, b => assert.equal(auroraAt(b).level, 0, `no northern lights at ${b}`));
   const rising = auroraAt(CHORUS.startBeat + 2).level;
@@ -1112,4 +1119,119 @@ test('never two lifts or bursts of light inside half a second', () => {
   for (const kind of ['burst', 'fireworks', 'lift']) assert.ok(onsets.some(o => o[0] === kind), `a ${kind} in the party`);
   const times = [...new Set(onsets.map(([, b]) => Math.round(b * 4) / 4))].sort((x, y) => x - y).map(b => b * BEAT);
   for (let k = 1; k < times.length; k++) assert.ok(times[k] - times[k - 1] >= 0.5, `two flashes ${(times[k] - times[k - 1]).toFixed(2)} s apart at ${(times[k] / BEAT).toFixed(2)}`);
+});
+
+// Regression tests for the 2026-11-28 F1 bug reports in veisla
+test('Slóeðla\'s crest never clips her back across the entire song', async () => {
+  const p = await party();
+  let skin = null;
+  p.c.sloedla.raw.model.traverse(o => { if (!skin && o.isSkinnedMesh && /_body$/.test(o.name)) skin = o; });
+  const pos = skin.geometry.attributes.position, si = skin.geometry.attributes.skinIndex, sw = skin.geometry.attributes.skinWeight;
+  const bones = skin.skeleton.bones;
+  const crestVerts = [], backVerts = [];
+  const v = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i);
+    let best = 0, bi = 0;
+    for (let k = 0; k < 4; k++) { const wk = sw.getComponent(i, k); if (wk > best) { best = wk; bi = si.getComponent(i, k); } }
+    const bn = bones[bi].name;
+    if (bn === 'Head' && v.y > 3.15 && v.x < 1.8) crestVerts.push(i);
+    if (['Hips', 'Spine', 'Chest', 'Neck'].includes(bn) && v.y > 2.2 && v.x > -1.0 && v.x < 1.8 && Math.abs(v.z) < 0.5) backVerts.push(i);
+  }
+  const tmp = new THREE.Vector3(), skinned = new THREE.Vector3(), m = new THREE.Matrix4();
+  const invRoot = new THREE.Matrix4();
+  const skinnedLocal = (idx, out) => {
+    out.set(0, 0, 0);
+    v.fromBufferAttribute(pos, idx).applyMatrix4(skin.bindMatrix);
+    for (let k = 0; k < 4; k++) {
+      const wk = sw.getComponent(idx, k);
+      if (wk <= 0) continue;
+      const bi = si.getComponent(idx, k);
+      m.multiplyMatrices(bones[bi].matrixWorld, skin.skeleton.boneInverses[bi]);
+      tmp.copy(v).applyMatrix4(m);
+      out.addScaledVector(tmp, wk);
+    }
+    return out.applyMatrix4(invRoot);
+  };
+  let worstGap = Infinity, worstBeat = 0;
+  // Sample all key beats across intro horn cues, moves, solo, quiet sky horn, chorus, and chord end pose
+  const beats = [0.5, 1, 24, 48, 76, 80, 96, 112, 129, 184.5, 188, 192, 194.5, 195, 218, 253, 260, 348.5, 355];
+  for (const b of beats) {
+    p.frame(b - 0.05);
+    p.frame(b);
+    p.c.sloedla.raw.root.updateMatrixWorld(true);
+    invRoot.copy(p.c.sloedla.raw.root.matrixWorld).invert();
+    const bPts = backVerts.map(i => skinnedLocal(i, new THREE.Vector3()));
+    for (let ci = 0; ci < crestVerts.length; ci += 4) {
+      const cp = skinnedLocal(crestVerts[ci], skinned);
+      for (let bi = 0; bi < bPts.length; bi += 4) {
+        const bp = bPts[bi];
+        if (Math.abs(cp.x - bp.x) < 0.24 && Math.abs(cp.z - bp.z) < 0.24) {
+          const gy = cp.y - bp.y;
+          if (gy < worstGap) { worstGap = gy; worstBeat = b; }
+        }
+      }
+    }
+  }
+  assert.ok(worstGap >= 0.08, `Slóeðla's crest stays clear of her back (min gap ${worstGap.toFixed(3)} m at beat ${worstBeat})`);
+});
+
+test('Uggeðla\'s sail glow has zero bleed onto her torso/neck and her mouth stays open to catch & swallow the fish', async () => {
+  const p = await party();
+  // Sail smooth mask check: zero bleed on wide torso/neck vertices
+  const sail = p.c.band.parts.sail;
+  assert.ok(sail && sail.lit > 1000, `sail lit vertices: ${sail?.lit}`);
+  const pos = sail.skin.geometry.attributes.position;
+  const mask = sail.skin.geometry.attributes._platemask;
+  assert.ok(mask, 'smooth _platemask attribute present');
+  for (let i = 0; i < pos.count; i++) {
+    if (Math.abs(pos.getZ(i)) >= 0.33 || pos.getX(i) > 2.4) {
+      assert.equal(mask.getX(i), 0, `no sail bleed at x=${pos.getX(i).toFixed(2)}, z=${pos.getZ(i).toFixed(2)}`);
+    }
+  }
+  // Jaw open while catching & holding fish, then shrinking cleanly into throat to swallow
+  const { startBeat: u0 } = SOLO_OF.uggedla;
+  p.frame(u0 + 2);
+  const shutJaw = p.bones.uggedla.get('Jaw').quaternion.clone();
+  for (const b of [8.9, 9.5, 10.5]) {
+    p.frame(u0 + b - 0.05);
+    p.frame(u0 + b);
+    const open = deg(p.bones.uggedla.get('Jaw').quaternion.angleTo(shutJaw));
+    assert.ok(open >= 20, `Uggeðla's mouth clearly open (${open.toFixed(1)} deg) at solo beat ${b}`);
+  }
+  p.frame(u0 + 10.5);
+  const holdScale = p.c.band.parts.held.scale.x;
+  p.frame(u0 + 11.2);
+  assert.ok(p.c.band.parts.held.visible && p.c.band.parts.held.scale.x < holdScale * 0.6, 'fish shrinks cleanly into throat during swallow');
+  p.frame(u0 + 11.5);
+  assert.equal(p.c.band.parts.held.visible, false, 'swallowed');
+});
+
+test('no party camera cut or push/orbit path clips or comes within 2 m of any character bounding box', async () => {
+  const p = await party();
+  p.frame(20); // everyone at their party stands in rest pose
+  const boxes = Object.fromEntries(FRIENDS8.map(who => {
+    p.c[who].raw.root.updateMatrixWorld(true);
+    return [who, new THREE.Box3().setFromObject(p.c[who].raw.model, true)];
+  }));
+  const up = new THREE.Vector3(0, 1, 0);
+  for (const entry of CAMERA) {
+    const s = SHOTS.toppur[entry.cut];
+    if (!s) continue;
+    const p0 = new THREE.Vector3(...s.position);
+    const t0 = new THREE.Vector3(...s.target);
+    for (const u of entry.then ? [0, 0.25, 0.5, 0.75, 1] : [0]) {
+      const pos = p0.clone();
+      if (entry.then?.push !== undefined) pos.addScaledVector(t0.clone().sub(p0).normalize(), entry.then.push * u);
+      else if (entry.then?.orbit !== undefined) {
+        const off = p0.clone().sub(t0).applyAxisAngle(up, THREE.MathUtils.degToRad(entry.then.orbit * u));
+        pos.copy(t0).add(off);
+      }
+      for (const who of FRIENDS8) {
+        if (entry.cut === 'trick_flugedla' && who === 'flugedla') continue; // Flugeðla is 15 m up in the air on her flight lap
+        const dist = boxes[who].distanceToPoint(pos);
+        assert.ok(dist >= 2.0, `beat ${entry.beat} ${entry.cut} (u=${u}): camera ${dist.toFixed(2)} m from ${who}'s body`);
+      }
+    }
+  }
 });

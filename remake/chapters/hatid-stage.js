@@ -11,6 +11,7 @@ import { createRings } from '../engine/show/rings.js';
 import { createGlowFloor, FLOOR_LOOK } from '../world/props/glow-floor.js';
 import { createSpeciesLibrary } from '../world/forest/species.js';
 import { moonPose, MOON_HAT_LIFT } from '../engine/moon-face.js';
+import { createConcertStage, createDjBooth } from './hatid-stage-rig.js';
 
 // The festival's stage (spec 6, "Sviðið": "Sviðið birtist með ljósum", fireflies as lamps; the owner's rule for the party: fun before
 // realism). It lights up part by part as each friend comes into the song's intro (STAGE_PARTS), all of it at full when the choir
@@ -163,6 +164,27 @@ export function partsAt(beat) {
 // each string lands on its own friend's stone), Mosi's, Egill's and the choir's on the three at the ends (Mosi on his side, Egill on
 // his).
 export const STONES = { width: [1.9, 2.5], rise: 1, seed: 14, ring: 37, rels: [-116, -93, -70, -47, -22, 38, 60, 82, 104], height: [5.6, 8.2] };
+/**
+ * The rising stone concert stage under Slóeðla and Flugeðla (+ her DJ deck), spec 6 ("Þegar veislan byrjar birtist svið með ljósum,
+ * Slóeðla stendur á sviðinu ... Flugeðla situr við hlið hennar sem plötusnúður"). A two-tier flat-topped carved mountain-stone dais
+ * with a glowing concert rim that rises smoothly out of the ground over the song's first bar, lifting Slóeðla, Flugeðla and her deck.
+ */
+export const PLATFORM = {
+  height: 1.1, step: 0.55, skirt: 1.7, rise: BAR,
+  centre: floorPoint(2.8, 29.7), rx: 9.4, rz: 5.2, stepOut: 1.45,
+  on: ['sloedla', 'flugedla'],
+};
+export function platformRiseAt(beat) {
+  return smooth((beat - entryOf('sloedla')) / PLATFORM.rise);
+}
+/** World Y of `who`'s standing surface at `beat`: the raised stone stage for Slóeðla and Flugeðla, ground for everyone else. */
+export function stageGroundAt(who, beat, heightAt = () => GROUND) {
+  const [x, z] = STANDS[who].at;
+  const g = heightAt(x, z);
+  if (!PLATFORM.on.includes(who)) return g;
+  const topY = heightAt(...STAGE.centre) + PLATFORM.height;
+  return lerp(g, topY, platformRiseAt(beat));
+}
 const STONE_PLACES = Array.from({ length: STAGE.stones }, (_, k) => {
   const rel = STONES.rels[k]; // degrees from the stage's bearing
   const [x, z] = way(BEARING.stage + rel);
@@ -210,7 +232,7 @@ export function stoneLightsAt(beat) {
 export const CONE = { up: 15, width: 5, colour: '#fff1d6', quiet: 0.4, others: 0.35 };
 export function coneAt(beat, o = {}) {
   const [x, z] = STANDS.sloedla.at;
-  const y = groundOf(o)(x, z);
+  const y = stageGroundAt('sloedla', beat, groundOf(o));
   const solo = soloAt(beat);
   const others = solo && solo.who !== 'sloedla' ? CONE.others : 1;
   const level = partsAt(beat).cone * (0.75 + 0.25 * pulseAt(beat)) * lerp(1, CONE.quiet, quietAt(beat)) * others * finaleLight(beat);
@@ -227,16 +249,16 @@ export const SPOTS = {
   width: 3, swarm: 30, solo: 0.7, // swarm: fireflies a source; solo: m round the soloist the four land
 };
 const SPOT_FROM = SPOTS.from.map(([a, d, up]) => { const [x, z] = floorPoint(a, d); return [x, GROUND + up, z]; });
-function standPoint(who, o) {
+function standPoint(who, beat, o) {
   const [x, z] = STANDS[who].at;
-  return [x, groundOf(o)(x, z), z];
+  return [x, stageGroundAt(who, beat, groundOf(o)), z];
 }
 export function spotsAt(beat, o = {}) {
   const level = partsAt(beat).spots * spotGate(beat) * (0.6 + 0.4 * pulseAt(beat)) * (0.8 + 0.2 * energyAt(beat)) * finaleLight(beat);
   const solo = soloAt(beat);
   return SPOT_FROM.map((from, k) => {
     if (solo && STANDS[solo.who]) {
-      const [x, y, z] = standPoint(solo.who, o);
+      const [x, y, z] = standPoint(solo.who, beat, o);
       const [ox, oz] = way(45 + k * 90);
       return { from: [...from], to: [x + ox * SPOTS.solo, y, z + oz * SPOTS.solo], width: SPOTS.width, colour: rgbOf(hueOf(solo.who)), level };
     }
@@ -244,7 +266,7 @@ export function spotsAt(beat, o = {}) {
     const turn = o.reduced ? 0 : smooth(beat - bar * BAR - (BAR - 1)); // the bar's last beat
     const n = SPOTS.on.length;
     const a = SPOTS.on[(((k * 2 + bar) % n) + n) % n], b = SPOTS.on[(((k * 2 + bar + 1) % n) + n) % n];
-    const p = standPoint(a, o), q = standPoint(b, o);
+    const p = standPoint(a, beat, o), q = standPoint(b, beat, o);
     return {
       from: [...from], to: [lerp(p[0], q[0], turn), lerp(p[1], q[1], turn), lerp(p[2], q[2], turn)], width: SPOTS.width,
       colour: mixRgb(rgbOf(hueOf(a)), rgbOf(hueOf(b)), turn), level,
@@ -257,8 +279,83 @@ export function spotsAt(beat, o = {}) {
 // every lit spotlight's swarm throws FIREWORKS.per light points up and out in the hue of the friend it is on at the hit; they fly out
 // fast, slow in the air, fall and fade, gone a bar after the hit (`life` beats). None in the quiet part (no hit falls in it, and
 // a spotlight is dark there). Reduced: no flying points (createStage flashes the swarm softly instead: burstFlash).
-export const FIREWORKS = { per: 28, life: BAR, speed: [13, 21], drag: 1.3, fall: 5, size: 1.25, flash: 0.9 };
+export const FIREWORKS = { per: 24, life: BAR, speed: [13, 21], drag: 1.3, fall: 5, size: 1.25, flash: 0.9 };
 const BURSTS = cuesIn('hit', -Infinity, Infinity).map(c => c.beat);
+/** Stage pyro sparkler fountains flanking the front concert stairs on beat 252 (the grand drop) and big hits. */
+export const PYROS = { per: 16, life: 3.6, speed: [10.5, 15.5], spread: 1.65, fall: 9.5, size: 1.55, nozzles: [[-3.2, 0.14, 4.78], [3.2, 0.14, 4.78]] };
+const PYRO_CUES = [CHORUS.startBeat, ...BURSTS].sort((a, b) => a - b);
+export function pyrosAt(beat, { reduced = false, toWorld = null, stageY = GROUND + PLATFORM.height } = {}) {
+  const out = [];
+  if (!toWorld) return out;
+  for (const h of PYRO_CUES) {
+    const age = beat - h;
+    if (age < 0 || age >= PYROS.life) continue;
+    if (h !== CHORUS.startBeat && (quietAt(h) > 0 || spotGate(h) < 1)) continue;
+    const isDrop = h === CHORUS.startBeat;
+    const t = age * BEAT;
+    const fade = (1 - age / PYROS.life) ** 1.35;
+    const hueRgb = rgbOf(hueAt(h));
+    const gold = [1, 0.88, 0.48];
+    PYROS.nozzles.forEach((noz, s) => {
+      const origin = toWorld(new THREE.Vector3(...noz), stageY);
+      if (reduced) {
+        out.push({ at: [origin[0], origin[1] + 0.6, origin[2]], colour: gold, level: fade * (isDrop ? 1.0 : 0.7), size: 1.4 });
+        return;
+      }
+      for (let j = 0; j < PYROS.per; j++) {
+        const id = s * 100 + j + h * 13;
+        const delay = (j / PYROS.per) * 0.45; // staggered fountain stream over first half beat
+        const tt = t - delay;
+        if (tt < 0) continue;
+        const ang = rnd(id, 41) * Math.PI * 2;
+        const rad = PYROS.spread * (0.3 + 0.7 * rnd(id, 42));
+        const vy = lerp(PYROS.speed[0], PYROS.speed[1], rnd(id, 43)) * (isDrop ? 1.15 : 0.95);
+        const y = origin[1] + vy * tt - 0.5 * PYROS.fall * tt * tt;
+        if (y < origin[1] - 0.5) continue;
+        const c = j % 3 === 0 ? mixRgb(gold, hueRgb, 0.6) : gold;
+        out.push({
+          at: [origin[0] + Math.cos(ang) * rad * tt, y, origin[2] + Math.sin(ang) * rad * tt],
+          colour: c,
+          level: fade * (0.72 + 0.28 * Math.sin(beat * 12 + j * 1.9)),
+          size: PYROS.size * (0.75 + 0.45 * (1 - age / PYROS.life)),
+        });
+      }
+    });
+  }
+  return out;
+}
+/** Golden & friend-hued star confetti drifting gently down over the dance floor & stage during the finale and final pose. */
+export const CONFETTI = { count: 44, from: CHORUS.startBeat + 16 * BAR, fadeIn: 2 * BAR, radius: 24, top: 15.5, bottom: 1.8, speed: 1.55, size: 0.78 };
+export function confettiAt(beat, { reduced = false } = {}) {
+  const out = [];
+  if (beat < CONFETTI.from) return out;
+  const gate = smooth((beat - CONFETTI.from) / CONFETTI.fadeIn) * dieAt(beat);
+  if (!(gate > 0.01)) return out;
+  const n = reduced ? Math.floor(CONFETTI.count / 2) : CONFETTI.count;
+  const t = (beat - CONFETTI.from) * BEAT;
+  const spanY = CONFETTI.top - CONFETTI.bottom;
+  const gold = [1, 0.9, 0.52];
+  for (let i = 0; i < n; i++) {
+    const a = rnd(i, 61) * Math.PI * 2;
+    const r = 4 + Math.sqrt(rnd(i, 62)) * CONFETTI.radius;
+    const bx = Math.cos(a) * r + STAGE.centre[0] * 0.35;
+    const bz = Math.sin(a) * r + STAGE.centre[1] * 0.35;
+    const fall = reduced ? 0 : t * CONFETTI.speed * (0.7 + 0.6 * rnd(i, 63));
+    const y = CONFETTI.top - fract(rnd(i, 64) + fall / spanY) * spanY;
+    const sway = reduced ? 0 : 1.1 * Math.sin(t * (1.2 + rnd(i, 65)) + i * 2.3);
+    const swayZ = reduced ? 0 : 1.1 * Math.cos(t * (1.0 + rnd(i, 66)) + i * 1.7);
+    const edgeFade = smooth((CONFETTI.top - y) / 1.5) * smooth((y - CONFETTI.bottom) / 1.5);
+    const friendRgb = rgbOf(HUES[ORDER[i % ORDER.length]]);
+    const colour = i % 2 === 0 ? gold : mixRgb(gold, friendRgb, 0.65);
+    out.push({
+      at: [bx + sway, y, bz + swayZ],
+      colour,
+      level: gate * edgeFade * (0.68 + 0.32 * Math.sin(beat * 5.5 + i * 2.7)),
+      size: CONFETTI.size * (0.8 + 0.4 * rnd(i, 67)),
+    });
+  }
+  return out;
+}
 /** The burst points in the air at `beat`: [{ at, colour, level, size, hit, spot }]. */
 export function fireworksAt(beat, o = {}) {
   const out = [];
@@ -832,21 +929,25 @@ export function breathAt(beat) {
 export const SKY_BURSTS = {
   per: 6, cross: 2, last: 3, low: 4, spread: 8, size: 1.7,
   at: [[24, 37], [31, 45], [38, 35], [45, 44], [52, 36], [58, 45]],
+  // Grand drop volley launching in the final 2 beats of `quiet` (250..252) and bursting on beat 252 framed cleanly inside `party_wide`
+  dropAt: [[16, 21], [27, 24], [38, 22], [49, 24], [60, 21], [70, 23]],
   lean: [-16, -9, -3, 4, 10, 16],
 };
-const SKY_BURST_CUES = cuesIn('burst', -Infinity, Infinity).map(c => c.beat);
+const SKY_BURST_CUES = [CHORUS.startBeat, ...cuesIn('burst', -Infinity, Infinity).map(c => c.beat)];
 export function skyBurstsAt(beat, { reduced = false } = {}) {
   const out = [];
-  const { per, cross, last, low, at, lean } = SKY_BURSTS;
+  const { per, cross, last, low, at, dropAt, lean } = SKY_BURSTS;
   SKY_BURST_CUES.forEach((cue, n) => {
+    const isDrop = cue === CHORUS.startBeat;
+    const dur = isDrop ? last + 0.5 : last;
     const age = beat - cue;
-    if (age < (reduced ? 0 : -cross) || age >= last) return;
+    if (age < (reduced ? 0 : -cross) || age >= dur) return;
     for (let i = 0; i < per; i++) {
       const who = ORDER[(n + i) % ORDER.length];
-      const [az, el] = at[i];
+      const [az, el] = (isDrop ? dropAt : at)[i];
       out.push({
-        from: [az + lean[i], low], to: [az, el], u: age < 0 ? 1 + age / cross : 1, burst: age < 0 ? 0 : age / last,
-        colour: HUES[who], who, cue, spread: SKY_BURSTS.spread, size: SKY_BURSTS.size,
+        from: [az + lean[i], low], to: [az, el], u: age < 0 ? 1 + age / cross : 1, burst: age < 0 ? 0 : age / dur,
+        colour: HUES[who], who, cue, spread: isDrop ? SKY_BURSTS.spread * 1.25 : SKY_BURSTS.spread, size: isDrop ? SKY_BURSTS.size * 1.15 : SKY_BURSTS.size,
       });
     }
   });
@@ -942,28 +1043,49 @@ function stoneMesh(world) {
 }
 const STONE_GLOW = { tint: 0.7, body: 0.28, edge: 1.4, low: 0.35 };
 
+/** Keep discs for the dance floor's glow flowers: off the raised stage and clear of every standing friend's feet and body. */
+export const FLOOR_KEEP = (() => {
+  const [mfx, mfz] = way(STANDS.mosi.heading);
+  return [
+    { at: STAGE.centre, r: STAGE.radius + 1.5 },
+    { at: PLATFORM.centre, r: PLATFORM.rx + PLATFORM.stepOut + 0.6 },
+    { at: STANDS.flugedla.at, r: 5.5 },
+    { at: STANDS.egill.at, r: 1.2 },
+    { at: [STANDS.mosi.at[0] + mfx * 0.95, STANDS.mosi.at[1] + mfz * 0.95], r: 2.55 },
+    { at: STANDS.gramedla.at, r: 3.3 },
+    { at: STANDS.uggedla.at, r: 3.4 },
+    { at: STANDS.kambedla.at, r: 2.5 },
+    { at: STANDS.thorsedla.at, r: 4.6 },
+  ];
+})();
+
 /** The stage's drawn parts, made in `world.scene` (none when it has no scene): what createStage draws and stageWarmers warms. */
 function stageParts(world, { heightAt, reduced }) {
+  const stageDir = way(BEARING.stage);
   const stones = stoneMesh(world);
-  const floor = createGlowFloor(world, { heightAt, keep: [{ at: STAGE.centre, r: STAGE.radius + 1.5 }], from: FLOOR_FROM, size: FLOOR_STYLE.size, rest: FLOOR_STYLE.rest, own: FLOOR_STYLE.own, hop: !reduced });
+  const platform = createConcertStage(world, { platform: PLATFORM, stageDir, initialHue: HUES.sloedla });
+  const dj = createDjBooth(world, { stageDir, colour: HUES.flugedla });
+  const floor = createGlowFloor(world, { heightAt, keep: FLOOR_KEEP, from: FLOOR_FROM, size: FLOOR_STYLE.size, rest: FLOOR_STYLE.rest, own: FLOOR_STYLE.own, hop: !reduced });
   floor.mesh.name = 'Stage floor';
-  const beams = createBeams(world, { capacity: 1 + SPOT_FROM.length, name: 'Stage beams' });
+  const beams = createBeams(world, { capacity: 1 + SPOT_FROM.length + 4, name: 'Stage beams' });
   const points = createLightPoints(world, { capacity: BUDGET.lights, name: 'Stage lights' });
   const rings = createRings(world, { capacity: RINGS.capacity, name: 'Stage rings' });
   const feet = createPrintLight(world); // (fix 1) Grameðla's giant prints
-  const meshes = [stones.mesh, floor.mesh, beams.mesh ?? beams.object, points.mesh ?? points.object, rings.mesh ?? rings.object, feet.mesh].filter(Boolean);
+  const meshes = [stones.mesh, platform.mesh, dj.mesh, floor.mesh, beams.mesh ?? beams.object, points.mesh ?? points.object, rings.mesh ?? rings.object, feet.mesh].filter(Boolean);
   const dispose = () => {
     stones.mesh.removeFromParent();
     stones.geometry.dispose();
     stones.material.dispose();
     stones.mesh.dispose?.();
+    platform.dispose();
+    dj.dispose();
     floor.dispose();
     beams.dispose();
     points.dispose();
     rings.dispose();
     feet.dispose();
   };
-  return { stones, floor, beams, points, rings, feet, meshes, dispose };
+  return { stones, platform, dj, floor, beams, points, rings, feet, meshes, dispose };
 }
 
 /**
@@ -982,7 +1104,9 @@ export function createStage(c) {
   const heightAt = top?.heightAt ?? world.heightAt ?? (() => GROUND);
   const o = { reduced, heightAt };
   const parts = stageParts(world, { heightAt, reduced });
-  const { stones, floor, beams, points, rings, feet } = parts;
+  const { stones, platform, dj, floor, beams, points, rings, feet } = parts;
+  const [stageSx, stageSz] = way(BEARING.stage);
+  const defaultBoothAt = [STANDS.flugedla.at[0] - stageSx * 1.8, STANDS.flugedla.at[1] - stageSz * 1.8];
   const dusk = createDusk(world);
   const flies = reduced ? FIREFLIES.count / 2 : FIREFLIES.count;
   const matrix = new THREE.Matrix4(), quaternion = new THREE.Quaternion(), position = new THREE.Vector3(), scale = new THREE.Vector3();
@@ -1017,18 +1141,34 @@ export function createStage(c) {
       scale.set(s.width, s.height + 0.15, s.width * 0.8);
       stones.mesh.setMatrixAt(k, matrix.compose(position, quaternion, scale));
     });
-    // (Task 16) the deck Flugeðla scratches: a flat stone at her left wing, up with her, lit in her hue on each scratch
+    // the rising concert stage (decks, stairs, speakers, overhead truss & hanging spotlights) under Slóeðla and Flugeðla
+    const platRise = platformRiseAt(beat);
+    const stageTopY = heightAt(...STAGE.centre) + PLATFORM.height;
+    const stageY = lerp(heightAt(...STAGE.centre) - 0.15, stageTopY, platRise);
+    platform.mesh.visible = platRise > 0.001;
+    platform.mesh.position.set(PLATFORM.centre[0], stageY, PLATFORM.centre[1]);
+    platform.uniforms.uRimColour.value.set(hueAt(beat));
+    const quietDim = lerp(1, CONE.quiet, quietAt(beat));
+    const fin = finaleLight(beat) * dim;
+    platform.uniforms.uRimLevel.value = platRise * (0.48 + 0.52 * pulseAt(beat)) * quietDim * fin;
+    platform.uniforms.uLampLevel.value = platRise * (0.35 + 0.65 * Math.max(parts.cone, parts.spots)) * quietDim * fin;
+    // real animated DJ booth standing squarely in front of Flugeðla on the raised concert stage
     const deck = c.band?.deck ?? null;
-    const deckUp = deck ? deck.rise(beat) : 0;
-    if (deck) {
-      const [dx, dz] = deck.at;
-      position.set(dx, heightAt(dx, dz) - 0.05 - (1 - deckUp) * (deck.size[1] + 0.2), dz);
-      quaternion.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, -deck.yaw);
-      scale.set(deck.size[0], deck.size[1] + 0.05, deck.size[2]);
-    } else { position.set(0, -50, 0); quaternion.identity(); scale.set(0, 0, 0); }
+    const boothAt = deck?.boothAt ?? defaultBoothAt;
+    const djPower = deck ? deck.rise(beat) : parts.fireflies;
+    const djScratch = deck?.reach ? deck.reach(beat) : 0;
+    const djScrub = deck?.scrub ? deck.scrub(beat) : 0;
+    dj.mesh.visible = platRise > 0.001;
+    dj.mesh.position.set(boothAt[0], stageY, boothAt[1]);
+    dj.uniforms.uColour.value.set(deck?.colour ?? HUES.flugedla);
+    dj.uniforms.uPower.value = platRise * djPower * quietDim * fin;
+    dj.uniforms.uBeat.value = Math.max(0, beat);
+    dj.uniforms.uScratch.value = djScratch * fin;
+    dj.uniforms.uSpin.value = reduced ? 0 : Math.max(0, beat) * 2.1 - djScrub * 2.8;
+    // retire the old stone-instance deck placeholder (replaced by the real Stage dj console above)
+    position.set(0, -50, 0); quaternion.identity(); scale.set(0, 0, 0);
     stones.mesh.setMatrixAt(deckAt, matrix.compose(position, quaternion, scale));
     stones.mesh.instanceMatrix.needsUpdate = true;
-    if (deck) { linear.set(deck.colour); stones.glow.setXYZW(deckAt, linear.r, linear.g, linear.b, deck.glow(beat) * deckUp); }
     const stoneLights = stoneLightsAt(beat);
     stoneLights.forEach((l, k) => {
       linear.set(l.colour);
@@ -1046,10 +1186,38 @@ export function createStage(c) {
     points.begin();
     const cone = coneAt(beat, o);
     const spots = spotsAt(beat, o);
+    // Anchor Slóeðla's cone right to the overhead spotlight lamp above her once the stage rig is up
+    const sloLamp = platRise > 0.5 ? platform.toWorld(platform.lamps[1].local, stageY) : cone.from;
     for (const b of [cone, ...spots]) {
       if (!(b.level > 0)) continue;
-      beams.beam(b.from, b.to, b.width, ...b.colour, b.level * dim);
+      const from = b === cone ? sloLamp : b.from;
+      beams.beam(from, b.to, b.width, ...b.colour, b.level * dim);
       rings.disc(b.to[0], b.to[1] + 0.06, b.to[2], b.width / 2 + 1, ...b.colour, b.level * dim * (b === cone ? RINGS.cone : RINGS.spot));
+    }
+    // Dedicated overhead stage wash beams pouring straight out of the hanging truss spotlight lenses — gently sweeping in rhythm
+    // with the song, focusing together on Slóeðla in her horn solo and flashing pink onto Flugeðla's DJ booth on scratches
+    const solo = soloAt(beat);
+    const stageWashGate = platRise * spotGate(beat) * (solo && !PLATFORM.on.includes(solo.who) ? 0.22 : 1) * fin;
+    const djLampLvl = Math.max(parts.cone * 0.45, parts.spots * 0.72, djPower * 0.78) * (0.72 + 0.28 * pulseAt(beat)) * stageWashGate;
+    const bandRgb = rgbOf(hueAt(beat));
+    const flugRgb = rgbOf(HUES.flugedla);
+    if (djLampLvl > 0.02) {
+      const sweep = reduced ? 0 : Math.sin((Math.PI * 2 * beat) / (2 * BAR));
+      const sloFocus = solo?.who === 'sloedla' ? 1 : 0;
+      // Right overhead spotlights illuminating Flugeðla & her real DJ booth (sweeping gently, snapping bright on scratches!)
+      const fFrom = platform.toWorld(platform.lamps[4].local, stageY);
+      const fAimLocal = new THREE.Vector3(lerp(4.8 + sweep * 1.1, -2.8, sloFocus * 0.8), 0, lerp(1.0 + Math.cos(beat * 0.8) * 0.6, -0.2, sloFocus));
+      const fTo = platform.toWorld(fAimLocal, stageY);
+      beams.beam(fFrom, fTo, 3.6, ...mixRgb(flugRgb, bandRgb, 0.25 + 0.45 * sloFocus), djLampLvl * (0.82 + 0.18 * sloFocus));
+      rings.disc(fTo[0], stageY + 0.04, fTo[2], 2.4, ...mixRgb(flugRgb, bandRgb, sloFocus), djLampLvl * 0.34);
+      const djFrom = platform.toWorld(platform.lamps[5].local, stageY);
+      const djTo = [boothAt[0], stageY + 0.96, boothAt[1]];
+      beams.beam(djFrom, djTo, 2.5, ...mixRgb(flugRgb, [1, 0.94, 0.78], 0.35), djLampLvl * (0.62 + 0.42 * djScratch));
+      // Left outer overhead spotlight sweeping across stage left & focusing on Slóeðla in her solo
+      const lFrom = platform.toWorld(platform.lamps[0].local, stageY);
+      const lAimLocal = new THREE.Vector3(lerp(-3.8 - sweep * 1.4, -2.8, sloFocus), 0, lerp(0.5 + sweep * 0.7, -0.2, sloFocus));
+      const lTo = platform.toWorld(lAimLocal, stageY);
+      beams.beam(lFrom, lTo, 3.4, ...bandRgb, djLampLvl * (0.58 + 0.32 * sloFocus));
     }
     const floorRgb = rgbOf(f.colour);
     for (const [x, z, radius, level] of f.steps) rings.disc(x, heightAt(x, z) + 0.06, z, radius * 0.75, ...floorRgb, level * dim * RINGS.step);
@@ -1062,7 +1230,7 @@ export function createStage(c) {
     feet.end();
     rings.end();
     beams.end();
-    // the light points: the spotlights' swarms, the strings, the fireflies
+    // the light points: the spotlights' swarms, the strings, the fireflies, stage pyros & finale confetti (capped inside BUDGET.lights)
     let swarms = 0;
     spots.forEach((s, k) => {
       const level = dim * parts.spots * (0.35 + 0.65 * spotGate(beat)) * (reduced ? 1 + burstFlash(beat) : 1);
@@ -1084,6 +1252,16 @@ export function createStage(c) {
       firefliesAt(fly, i, bug, band ? { ...o, neck: band.neck, lap: band.lap } : o);
       points.add(bug.x, bug.y, bug.z, bug.size, bug.r, bug.g, bug.b, bug.level);
       if (bug.level > 0.003) fireflies++;
+    }
+    // Stage pyro sparkler fountains flanking the stairs on beat 252 & big hits (+0 draw calls)
+    for (const p of pyrosAt(beat, { reduced, toWorld: platform.toWorld, stageY })) {
+      if (points.count >= BUDGET.lights) break;
+      points.add(...p.at, p.size, ...p.colour, p.level * dim, 0);
+    }
+    // Golden & friend-hued star confetti drifting down over the finale & final pose (+0 draw calls)
+    for (const p of confettiAt(beat, { reduced })) {
+      if (points.count >= BUDGET.lights) break;
+      points.add(...p.at, p.size, ...p.colour, p.level * dim);
     }
     points.end();
     // the sea
@@ -1126,9 +1304,9 @@ export function createStage(c) {
      */
     rest(level, beat, fly = beat) { update(beat, { dim: Math.max(0, Math.min(1, level)), fly }); },
     state: () => (now ? structuredClone(now) : null),
-    /** The stage's own triangles: the stones', the floor's (a test's, the bench's). */
-    get triangles() { return stones.triangles * (STAGE.stones + (c.band?.deck ? 1 : 0)) + (floor.mesh.geometry.index.count / 3) * floor.mesh.geometry.instanceCount; },
-    parts: { stones, floor, beams, points, rings, dusk },
+    /** The stage's own triangles: the stones', the concert platform & rig's, the DJ booth's, the floor's (a test's, the bench's). */
+    get triangles() { return stones.triangles * STAGE.stones + platform.triangles + dj.triangles + (floor.mesh.geometry.index.count / 3) * floor.mesh.geometry.instanceCount; },
+    parts: { stones, platform, dj, floor, beams, points, rings, dusk },
     dispose() {
       dusk.restore();
       if (top?.sea) {

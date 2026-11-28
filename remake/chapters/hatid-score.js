@@ -87,8 +87,11 @@ export const cuesIn = (kind, from, to) => song.cues.filter(cue => cue.kind === k
 // down over 9.3 to 10.8 (LAP), and her trick's shot opens on beat 7 (TRICK_CUT), high over the floor.
 const SOLO_START = Object.fromEntries(song.solos.map(slot => [slot.who, slot.startBeat]));
 const GIANT = [2, 4, 6];
+const CHORUS_AT = song.sections.find(part => part.id === 'chorus').startBeat;
 const CHORD = song.sections.find(part => part.id === 'chord').startBeat; // the last chord's first beat
 export const PARTY_SOUNDS = [
+  // The concert stage rising out of the mountain over bar 1
+  { beat: 0.25, sample: 'stageRise', level: 0.42, who: 'stage', what: 'the concert stage rising out of the mountain' },
   // Grameðla: her drum foot in her solo (a thump on each of its stomps, the giant three louder), her solo's roar, and her roar on
   // each of the last chorus's roar cues
   ...cuesIn('stomp', SOLO_START.gramedla, SOLO_START.gramedla + 12).map(({ beat }) => {
@@ -97,11 +100,21 @@ export const PARTY_SOUNDS = [
   }),
   { beat: SOLO_START.gramedla + 6.4, sample: 'gramedlaRoar', level: 0.5, who: 'gramedla', what: 'her solo\'s roar' },
   ...cuesIn('roar', 0, Infinity).map(({ beat }) => ({ beat, sample: 'gramedlaRoar', level: 0.5, who: 'gramedla', what: 'her roar on the cue' })),
+  // Uggeðla: fish splashing out of the cloud sea and her playful gulp as she swallows the fifth fish
+  { beat: SOLO_START.uggedla + 1.5, sample: 'frogSplash', level: 0.35, who: 'uggedla', what: 'the leaping fish splashing out of the sea of cloud' },
+  { beat: SOLO_START.uggedla + 4.5, sample: 'frogSplash', level: 0.35, who: 'uggedla', what: 'more leaping fish splashing out of the sea of cloud' },
+  { beat: SOLO_START.uggedla + 11.1, sample: 'fishGulp', level: 0.48, who: 'uggedla', what: 'Uggeðla gulping the caught fish' },
   // Flugeðla: her wings as she takes off and as she lands, and her glad cry high over the floor (chapter 4's: the gorge's flyers'
   // cry, her kind's; she says no words in the party)
   ...[0, 1, 2].map(b => ({ beat: SOLO_START.flugedla + b, sample: 'wingbeat', level: 0.5, who: 'flugedla', what: 'her wings as she takes off' })),
   { beat: SOLO_START.flugedla + 7, sample: 'flyers', level: 0.5, who: 'flugedla', what: 'her glad cry at the top of her lap' },
   ...[9.5, 10.5].map(b => ({ beat: SOLO_START.flugedla + b, sample: 'wingbeat', level: 0.4, who: 'flugedla', what: 'her wings as she lands' })),
+  // Quiet part sparkle as the fireflies gather & spiral upward, then the six pre-drop firework rockets climbing in silence and bursting on beat 252
+  { beat: 232, sample: 'starShimmer', level: 0.34, who: 'sky', what: 'magical star shimmer as the fireflies gather and rise' },
+  { beat: CHORUS_AT - 2, sample: 'fireworkWhistle', level: 0.45, who: 'sky', what: 'six firework rockets whistling upward before the chorus drop' },
+  { beat: CHORUS_AT, sample: 'fireworkFar', level: 0.58, who: 'sky', what: 'grand drop fireworks bursting on the chorus downbeat' },
+  { beat: CHORUS_AT + 0.25, sample: 'grazers', level: 0.35, who: 'guests', what: 'the herd cheering as the chorus explodes back in' },
+  { beat: CHORUS_AT + 0.5, sample: 'flyers', level: 0.35, who: 'guests', what: 'the flyers cheering as the chorus explodes back in' },
   // The recordings the owner allowed and left the pick of to the controller (2026-11-27; assets/audio/hatid/CREDITS.md): a small
   // clap as each solo ends, fireworks far off under the last chorus's bursts of light (with her roar), and as the last chord rings
   // the forest claps, its animals call and a party blower sounds
@@ -125,8 +138,33 @@ export const PARTY_SOUNDS = [
 // (Task 17 fix of Task 16's: Flugeðla's trick shot on her solo's eighth beat, b 7, where she is in frame: from b 6 it opened on
 // a beat and a half of empty sky)
 export const TRICK_CUT = { flugedla: 7, others: 6 };
-const SOLO_CUTS = song.solos.flatMap(({ who, startBeat }) => [{ beat: startBeat, cut: `solo_${who}` }, { beat: startBeat + (TRICK_CUT[who] ?? TRICK_CUT.others), cut: `trick_${who}` }]);
-const ENTRY_CUTS = song.entries.filter(e => e.who !== 'choir' && e.beat > 0).map(({ who, beat }) => ({ beat, cut: `solo_${who}` }));
+const SOLO_MOTION = {
+  kambedla: [{ orbit: 5, beats: 5 }, { orbit: -6, beats: 5 }],
+  uggedla: [{ orbit: -5, beats: 5 }, { push: 0.65, beats: 5 }],
+  thorsedla: [{ push: 1.4, beats: 5 }, { push: 1.5, beats: 5 }],
+  flugedla: [null, null], // live-tracked by flugedlaFollowCut in hatid.js
+  sloedla: [{ push: 1.3, beats: 5 }, { orbit: -6, beats: 5 }],
+  gramedla: [{ push: 1.2, beats: 5 }, { orbit: 5, beats: 5 }],
+};
+const SOLO_CUTS = song.solos.flatMap(({ who, startBeat }) => {
+  const [m0, m1] = SOLO_MOTION[who] ?? [null, null];
+  return [
+    { beat: startBeat, cut: `solo_${who}`, ...(m0 ? { then: m0 } : {}) },
+    { beat: startBeat + (TRICK_CUT[who] ?? TRICK_CUT.others), cut: `trick_${who}`, ...(m1 ? { then: m1 } : {}) },
+  ];
+});
+const ENTRY_MOTION = {
+  gramedla: { push: 1.4, beats: 6 },
+  kambedla: { orbit: 5, beats: 6 },
+  uggedla: { orbit: -5, beats: 6 },
+  thorsedla: { push: 1.6, beats: 6 },
+  flugedla: { orbit: 6, beats: 6 },
+};
+const ENTRY_CUTS = song.entries.filter(e => e.who !== 'choir' && e.beat > 0).map(({ who, beat }) => ({
+  beat,
+  cut: who === 'flugedla' ? 'stage_dj' : `solo_${who}`,
+  ...(ENTRY_MOTION[who] ? { then: ENTRY_MOTION[who] } : {}),
+}));
 const at = id => song.sections.find(part => part.id === id).startBeat;
 // Task 17, the final cut (chunk-6 rulings 17 and 18). Each call: party_wide on its beat, so Slóeðla is in frame as she calls and no
 // cut falls in its gap; on the move's first beat a shot of Egill whole and big with Mosi beside him doing the move (dance_egill,
@@ -135,28 +173,28 @@ const at = id => song.sections.find(part => part.id === id).startBeat;
 // move's third bar is the sky (chorus_sky) on the burst cue, where the volley bursts, Grameðla roars and the moon's hat goes askew,
 // and then Egill again; quick runs of two beats only there. The quiet part is a small story (fix 1, below). The chord: Egill's end pose
 // close, then everyone wide while the lights die.
-const CALL_BLOCK = (call, egill, gap) => [
-  { beat: call, cut: 'party_wide' },
-  { beat: call + 4, cut: egill },
-  ...gap.map(([b, cut]) => ({ beat: call + b, cut })),
+const CALL_BLOCK = (call, egill, gap, dir = 1) => [
+  { beat: call, cut: 'party_wide', then: { orbit: dir * 2.2, beats: 4 } },
+  { beat: call + 4, cut: egill, then: { orbit: -dir * 3.5, beats: 6 } },
+  ...gap.map(([b, cut, then]) => ({ beat: call + b, cut, ...(then ? { then } : {}) })),
 ];
-const CHORUS_BLOCK = (call, first, second, tail) => [
-  { beat: call, cut: 'party_wide' },
-  { beat: call + 4, cut: first }, // the move from its first beat, the volley rising over them in its last two beats
-  { beat: call + 12, cut: 'chorus_sky' }, // the burst cue: the volley bursts, Grameðla roars, the moon's hat is knocked askew
-  { beat: call + 16, cut: second }, // the move's last bar
-  ...tail.map(([b, cut, quick]) => ({ beat: call + b, cut, ...(quick ? { quick: true } : {}) })),
+const CHORUS_BLOCK = (call, first, second, tail, dir = 1, dropPush = false) => [
+  { beat: call, cut: 'party_wide', then: dropPush ? { push: 1.6, beats: 4 } : { orbit: dir * 2.2, beats: 4 } },
+  { beat: call + 4, cut: first, then: { orbit: -dir * 3.5, beats: 6 } }, // the move from its first beat, the volley rising over them in its last two beats
+  { beat: call + 12, cut: 'chorus_sky', then: { orbit: dir * 2.4, beats: 4 } }, // the burst cue: the volley bursts, Grameðla roars, the moon's hat is knocked askew
+  { beat: call + 16, cut: second, then: { push: 0.75, beats: 4 } }, // the move's last bar
+  ...tail.map(([b, cut, quick, then]) => ({ beat: call + b, cut, ...(quick ? { quick: true } : then ? { then } : {}) })),
 ];
 export const CAMERA = [
   { beat: 0, cut: 'stage_front', then: { push: 2, beats: 16 } }, // (Task 17: over by the cut at 16; it ran 24)
-  { beat: 16, cut: 'solo_sloedla' },
+  { beat: 16, cut: 'solo_sloedla', then: { orbit: -6, beats: 10 } },
   ...ENTRY_CUTS,
-  { beat: 68, cut: 'stage_front' },
+  { beat: 68, cut: 'stage_front', then: { push: 1.1, beats: 4 } },
   // the first dance
-  ...CALL_BLOCK(at('dance'), 'dance_egill', [[12, 'solo_gramedla']]), // up; then her drum foot
-  ...CALL_BLOCK(88, 'dance_egill_b', [[12, 'trick_kambedla']]), // stomp; then the lizards on her plates
-  ...CALL_BLOCK(104, 'dance_egill', [[12, 'solo_flugedla']]), // spin; then Flugeðla at her deck
-  ...CALL_BLOCK(120, 'dance_egill_b', [[12, 'party_high']]), // hop; then the floor from high
+  ...CALL_BLOCK(at('dance'), 'dance_egill', [[12, 'solo_gramedla', { push: 0.9, beats: 4 }]], 1), // up; then her drum foot
+  ...CALL_BLOCK(88, 'dance_egill_b', [[12, 'trick_kambedla', { orbit: -5, beats: 4 }]], -1), // stomp; then the lizards on her plates
+  ...CALL_BLOCK(104, 'dance_egill', [[12, 'stage_dj', { orbit: -5, beats: 4 }]], 1), // spin; then Flugeðla at her real DJ booth
+  ...CALL_BLOCK(120, 'dance_egill_b', [[12, 'party_high', { orbit: 2.5, beats: 4 }]], -1), // hop; then the floor from high
   ...SOLO_CUTS,
   // the quiet part as a small story (Task 17 fix 1; it was one push on the sky for 44 beats): everyone swaying under the breathing
   // drawings, the spotlights out; Slóeðla lifting her horn to the sky (her cue at 217) close; the moon rocking and blinking; Egill and
@@ -167,12 +205,12 @@ export const CAMERA = [
   { beat: at('quiet') + 16, cut: 'moon_close' },
   { beat: at('quiet') + 24, cut: 'quiet_egill' },
   { beat: at('quiet') + 32, cut: 'sky_dance', then: { push: 3, beats: 12 } },
-  // the last chorus: everything at once
-  ...CHORUS_BLOCK(at('chorus'), 'dance_egill_b', 'dance_egill', [[20, 'solo_gramedla', true], [22, 'trick_kambedla', true]]), // up
-  ...CHORUS_BLOCK(276, 'dance_egill_b', 'dance_egill', [[20, 'party_high']]), // stomp
-  ...CHORUS_BLOCK(300, 'dance_egill_b', 'dance_egill', [[20, 'solo_uggedla', true], [22, 'solo_flugedla', true]]), // spin
-  ...CHORUS_BLOCK(324, 'dance_egill_b', 'dance_egill', [[20, 'party_high']]), // hop
-  // the chord: Egill's end pose close, then everyone wide as the lights die
-  { beat: at('chord'), cut: 'dance_egill_b' },
+  // the last chorus: everything at once (grand firework burst on beat 252 with sweeping forward push!)
+  ...CHORUS_BLOCK(at('chorus'), 'dance_egill_b', 'dance_egill', [[20, 'solo_gramedla', true], [22, 'trick_kambedla', true]], 1, true), // up
+  ...CHORUS_BLOCK(276, 'dance_egill_b', 'dance_egill', [[20, 'party_high', false, { orbit: -2.5, beats: 4 }]], -1), // stomp
+  ...CHORUS_BLOCK(300, 'dance_egill_b', 'dance_egill', [[20, 'solo_uggedla', true], [22, 'solo_flugedla', true]], 1), // spin
+  ...CHORUS_BLOCK(324, 'dance_egill_b', 'dance_egill', [[20, 'party_high', false, { orbit: 2.5, beats: 4 }]], -1), // hop
+  // the chord: Egill's end pose close with gentle pull-back, then everyone wide as the lights die & golden confetti drifts down
+  { beat: at('chord'), cut: 'dance_egill_b', then: { push: -0.9, beats: 6 } },
   { beat: at('chord') + 8, cut: 'final_pose' }, // (Task 17 fix 1: still; its 3 m push brought Mosi to full detail, about 258k triangles)
 ].sort((a, b) => a.beat - b.beat);

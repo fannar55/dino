@@ -9,7 +9,7 @@ import { createGlowFloor, FLOOR_LOOK } from '../world/props/glow-floor.js';
 import { createBeams } from '../engine/show/beams.js';
 import { FLOOR, HEAD, STAGE, partyStands } from '../chapters/hatid-route.js';
 import {
-  STAGE_PARTS, FIREFLIES, FLOOR_FROM, partsAt, stonesAt, spotsAt, stringsAt, firefliesAt, seaAt, floorAt, partyLook, createStage,
+  STAGE_PARTS, FIREFLIES, FLOOR_FROM, FLOOR_KEEP, PLATFORM, platformRiseAt, stageGroundAt, partsAt, stonesAt, spotsAt, stringsAt, firefliesAt, seaAt, floorAt, partyLook, createStage,
   stonePlaces, stoneLightsAt, FRIEND_HUES, fireworksAt, FIREWORKS, moonAt, MOON_MOVES, FIREFLY_QUIET,
 } from '../chapters/hatid-stage.js';
 import { SKY, SHOTS } from '../chapters/hatid-route.js';
@@ -329,12 +329,12 @@ function drawn(world) {
   return out;
 }
 
-test('the stage draws the same picture at the same beat, in five draw calls', () => {
+test('the stage draws the same picture at the same beat, in seven draw calls (including concert stage rig and DJ booth)', () => {
   const c = stageWorld();
   const stage = createStage(c);
   stage.update(100.4);
   const a = { picture: drawn(c.world), state: stage.state(), sea: JSON.stringify([c.top.sea.glow, c.top.sea.given]) };
-  assert.equal(a.picture.length, 5, `five draw calls: ${a.picture.map(p => p.name).join(', ')}`);
+  assert.equal(a.picture.length, 7, `seven draw calls: ${a.picture.map(p => p.name).join(', ')}`);
   for (const o of a.picture) {
     let mesh = null;
     c.world.scene.traverse(x => { if (x.name === o.name) mesh = x; });
@@ -656,9 +656,27 @@ test('in the quiet part the fireflies gather and rise to the seventh star\'s pla
   const c = stageWorld();
   const stage = createStage(c);
   stage.update(FIREFLY_QUIET.at.rise + 10);
-  // (Task 16 fix 1: and Grameðla's prints' light, hidden while no print is lit)
-  assert.deepEqual(c.world.scene.children.map(o => o.name).sort(), ['Stage floor', 'Stage beams', 'Stage lights', 'Stage prints', 'Stage rings', 'Stage stones'].sort());
+  // (Task 16 fix 1: and Grameðla's prints' light, hidden while no print is lit; plus the concert stage rig and DJ booth)
+  assert.deepEqual(c.world.scene.children.map(o => o.name).sort(), ['Stage beams', 'Stage dj', 'Stage floor', 'Stage lights', 'Stage platform', 'Stage prints', 'Stage rings', 'Stage stones'].sort());
   assert.equal(c.world.scene.getObjectByName('Stage prints').visible, false);
   assert.ok(stage.state().counts.fireflies > 0);
+  stage.dispose();
+});
+
+test('the rising concert stage lifts Slóeðla and Flugeðla over bar 1, mounts overhead spotlights and real DJ booth, and no glow flower clips any character footprint', () => {
+  assert.equal(platformRiseAt(-0.1), 0);
+  assert.ok(platformRiseAt(2) > 0.3 && platformRiseAt(2) < 0.7);
+  assert.equal(platformRiseAt(4), 1);
+  assert.ok(stageGroundAt('sloedla', 4, heightAt) > heightAt(...STANDS.sloedla.at) + 0.5);
+  assert.ok(stageGroundAt('flugedla', 4, heightAt) > heightAt(...STANDS.flugedla.at) + 0.5);
+  assert.equal(stageGroundAt('egill', 4, heightAt), heightAt(...STANDS.egill.at));
+  const c = stageWorld();
+  const stage = createStage(c);
+  assert.equal(stage.parts.platform.lamps.length, 6, 'six overhead truss spotlight fixtures');
+  assert.ok(stage.parts.dj.mesh && stage.parts.dj.triangles > 300 && stage.parts.dj.triangles < 2500, `real DJ booth mesh (${stage.parts.dj.triangles} tris)`);
+  assert.ok(stage.parts.platform.triangles > 800 && stage.parts.platform.triangles < 5000, `real concert stage + truss (${stage.parts.platform.triangles} tris)`);
+  for (const [x, , z] of stage.parts.floor.spots) {
+    for (const k of FLOOR_KEEP) assert.ok(Math.hypot(x - k.at[0], z - k.at[1]) >= k.r - 1e-6, `flower (${x.toFixed(1)}, ${z.toFixed(1)}) inside keep disc`);
+  }
   stage.dispose();
 });

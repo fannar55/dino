@@ -39,9 +39,9 @@ import { FRIENDS } from '../engine/scene/journal-data.js';
 import { createSeat, ride, floatTo, floatDown } from '../engine/riding.js';
 import { createSong } from '../engine/audio/song.js';
 import { preloadSamples } from '../engine/audio/sfx.js';
-import { createStage, stageWarmers, moonAt, moonPlaceAt, skyBurstsAt, auroraAt, breathAt } from './hatid-stage.js';
+import { createStage, stageWarmers, moonAt, moonPlaceAt, skyBurstsAt, auroraAt, breathAt, stageGroundAt } from './hatid-stage.js';
 import { createDance, CALL_LINE } from './hatid-dance.js';
-import { createBand, bandWarmers } from './hatid-band.js';
+import { createBand, bandWarmers, addSailGlow, lapAt } from './hatid-band.js';
 import { addPlateGlow } from '../engine/plate-glow.js';
 import { LOOKS } from '../engine/looks.js';
 import { easeLight, lightTo } from '../engine/light-blend.js';
@@ -844,6 +844,28 @@ function* theParty(s, c) {
   }
 }
 
+/** Flugeðla's live tracking solo shots (non-reduced): camera pans smoothly to keep her soaring 32 m flight lap & landing dead-centre. */
+const FLUG_SOLO = SONG.song.solos.find(slot => slot.who === 'flugedla');
+function flugedlaFollowCut(s, c, name) {
+  const heightAt = c.top?.heightAt ?? c.world.heightAt ?? (() => 1.2);
+  const g0 = stageGroundAt('flugedla', FLUG_SOLO.startBeat, heightAt);
+  const [sx, sz] = c.stands.party.flugedla.at;
+  const fpos = (across, depth, up) => {
+    const [x, z] = [Math.cos(45 * deg) * depth - Math.sin(45 * deg) * across, Math.sin(45 * deg) * depth + Math.cos(45 * deg) * across];
+    return new THREE.Vector3(x, heightAt(x, z) + up, z);
+  };
+  const vantage = name === 'solo_flugedla' ? fpos(2, 10, 2.2) : fpos(10, 14, 2.4);
+  const fov = name === 'solo_flugedla' ? (c.world.camera.aspect < 1 ? 52 : 48) : (c.world.camera.aspect < 1 ? 50 : 46);
+  const target = out => {
+    const sb = Math.min(FLUG_SOLO.beats, Math.max(0, (c.partyBeat ?? FLUG_SOLO.startBeat) - FLUG_SOLO.startBeat));
+    const l = lapAt(sb, { reduced: false });
+    return out.set(l.x, g0 + l.lift + 2.3, l.z);
+  };
+  void sx; void sz;
+  c.shotLabel = name;
+  return s.camera.cut({ position: vantage, target, fov, label: name }, { check: false });
+}
+
 /** One event of the party, as the child sees it (the sound is the song's own). */
 function onParty(s, c, event) {
   const at = s.time;
@@ -851,6 +873,12 @@ function onParty(s, c, event) {
     case 'camera': {
       const { cut: shot, then, beat } = event;
       c.partyLog.push({ type: 'cut', beat, shot, at });
+      const inFlugSolo = !c.reduced && beat >= FLUG_SOLO.startBeat && beat < FLUG_SOLO.startBeat + FLUG_SOLO.beats
+        && (shot === 'solo_flugedla' || shot === 'trick_flugedla');
+      if (inFlugSolo) {
+        flugedlaFollowCut(s, c, shot);
+        break;
+      }
       cut(s, c, shot, { check: false });
       if (!then || c.reduced) break;
       const duration = then.beats * BEAT;
@@ -1499,6 +1527,7 @@ function setUp(s) {
       showSun(c);
       try { s.sun?.drop?.(0); } catch { /* no sun on this page */ } // the sun back where every other chapter has it
       c.plates?.dispose?.();
+      c.sail?.dispose?.();
       c.guests?.stop();
       c.her.dispose();
       world.music?.setLevel?.(1, 1);
@@ -1631,7 +1660,9 @@ export const chapter = {
       // handed to compileAsync as they walked to it, a frame of up to 1 s 20 s before the song) while the button waits
       // (chapter.later), not before it shows
       if (!c.plates && c.kambedla?.raw && c.world.effects) c.plates = c.world.effects.add(addPlateGlow(c.kambedla.raw, { colour: '#ab85c1', dull: 0 }));
+      if (!c.sail && c.uggedla?.raw) c.sail = addSailGlow(c.uggedla.raw);
       if (c.kambedla?.raw && c.world.renderer?.compileAsync) c.world.renderer.compileAsync(c.kambedla.raw.root, c.world.camera, c.world.scene).catch(() => {});
+      if (c.uggedla?.raw && c.world.renderer?.compileAsync) c.world.renderer.compileAsync(c.uggedla.raw.root, c.world.camera, c.world.scene).catch(() => {});
       c.warmLater = () => warmParty(c)?.settled;
       yield s.camera.cut('top_empty', { check: false });
       yield s.ready(); // the start button; immediate in captures
@@ -1673,7 +1704,8 @@ function asParty(s, c) {
   // (Task 22 fix 1) the tile's first beat built them too, and her plates' program with them: made here behind the black (all rows
   // at 0 with dull 0 draw as her own skin), so theParty finds them made
   if (!c.plates && c.kambedla?.raw && world.effects) c.plates = world.effects.add(addPlateGlow(c.kambedla.raw, { colour: '#ab85c1', dull: 0 }));
-  warmParty(c, c.kambedla?.raw ? [c.kambedla.raw.root] : []);
+  if (!c.sail && c.uggedla?.raw) c.sail = addSailGlow(c.uggedla.raw);
+  warmParty(c, [c.kambedla?.raw?.root, c.uggedla?.raw?.root].filter(Boolean));
 }
 
 export const party = {
