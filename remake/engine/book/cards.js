@@ -175,7 +175,7 @@ export function isUnlocked(card, state) {
   return matchesUnlock(card.unlock, state) || matchesUnlock(card.altUnlock, state);
 }
 
-/** Unlocked, and not opened yet: the tile wears its "Nýtt!". */
+/** Unlocked through play (not open from the start), and not opened yet: the tile wears its "Nýtt!". */
 export function isNew(card, state) {
-  return isUnlocked(card, state) && !(state?.seen ?? []).includes(card.id);
+  return !card?.unlock?.start && isUnlocked(card, state) && !(state?.seen ?? []).includes(card.id);
 }

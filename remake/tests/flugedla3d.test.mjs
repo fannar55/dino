@@ -167,10 +167,11 @@ test("the show: Flugeðla's three lines are in lines.json and cued inside the ta
 test('the show: its tile in the book, the third under "3D myndbönd", with a poster of its own', async () => {
   const fs = await import('node:fs');
   const { BOOK_3D } = await import('../engine/book/videos.js');
-  assert.deepEqual(BOOK_3D.map(v => v.id).slice(0, 3), ['fidrildi3d', 'gramedla3d', 'flugedla3d']);
+  assert.deepEqual(BOOK_3D.map(v => v.id), ['fidrildi3d', 'tjorn3d', 'flugedla3d', 'gramedla3d']);
   const tile = BOOK_3D[2];
   assert.equal(tile.title, 'Flugeðla og fiðrildið');
   assert.equal(tile.chapter, 'flugedla3d');
+  assert.deepEqual(tile.unlock, { star: 'k4_flugedla' });
   assert.match(tile.poster, /flugedla3d-thumb\.webp$/);
   assert.ok(fs.existsSync(new URL('../assets/book/videos/flugedla3d-thumb.webp', import.meta.url)));
 });

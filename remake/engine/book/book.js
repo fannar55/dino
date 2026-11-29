@@ -115,7 +115,8 @@ const MINNISSPIL_SEEN = 'minnisspil'; // kept in the save's seen list once the g
 const FLUGEDLA_PICTURE = new URL('../../assets/eitt/pteranodon.webp', import.meta.url).href; // the art the map has for her
 export const HALS_STAR = 'k2_thorsedla'; // the star that opens "Háls og hali": Þórseðla's (spec section 7)
 const HALS_SEEN = 'hals'; // kept in the save's seen list once the game has been opened, so its tile is new no more
-const JUNIOR_SEEN = 'yatzy-junior'; // kept in the save's seen list once Litla Yatzy has been opened, so its tile is new no more
+const JUNIOR_SEEN = 'yatzy-junior'; // kept in the save's seen list once Litla Yatzy has been opened
+export const SLOEDLA_STAR = 'k5_sloedla'; // the star that opens "Söngur Slóeðlu": Slóeðla's (chapter 5)
 const SLOEDLA_SEEN = 'sloedla'; // kept in the save's seen list once Söngur Slóeðlu has been opened, so its tile is new no more
 const SLOEDLA_PICTURE = new URL('../../assets/eitt/parasaurolophus.webp', import.meta.url).href;
 const GAME_TILES = [
@@ -139,13 +140,14 @@ const GAME_TILES = [
     ariaOpen: 'Litla Yatzy við Mosa', isOpen: () => true, ribbonNew: false, lockable: false,
   },
   {
-    id: 'sloedla', name: 'Söngur Slóeðlu', seen: SLOEDLA_SEEN, hue: '#6793d0', picture: SLOEDLA_PICTURE,
-    ariaOpen: 'Söngur Slóeðlu, tónlistarleikur', isOpen: () => true, ribbonNew: false, lockable: false,
-  },
-  {
     id: 'minnisspil', name: 'Saman getum við það!', seen: MINNISSPIL_SEEN, hue: '#dc8090', picture: FLUGEDLA_PICTURE,
     ariaOpen: 'Saman getum við það!, minnisspil Flugeðlu',
     isOpen: state => state.stars.includes(MINNISSPIL_STAR), ribbonNew: true, lockable: false,
+  },
+  {
+    id: 'sloedla', name: 'Söngur Slóeðlu', seen: SLOEDLA_SEEN, hue: '#6793d0', picture: SLOEDLA_PICTURE,
+    ariaOpen: 'Söngur Slóeðlu, tónlistarleikur', ariaLocked: 'Söngur Slóeðlu (opnast með stjörnu Slóeðlu)',
+    isOpen: state => state.stars.includes(SLOEDLA_STAR), ribbonNew: true, lockable: false,
   },
 ];
 const GAME_SEEN = Object.fromEntries(GAME_TILES.map(g => [g.id, g.seen]));
@@ -507,8 +509,8 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     let places = 0;
     for (const { spec, tile, badge, slot } of gameEntries) {
       const open = spec.isOpen(state, save);
-      const fresh = (spec.lockable ? open : true) && !state.seen.includes(spec.seen);
-      tile.classList.toggle('found', (spec.lockable ? open : true) && !fresh);
+      const fresh = open && spec.ribbonNew && !state.seen.includes(spec.seen);
+      tile.classList.toggle('found', open && !fresh);
       tile.classList.toggle('new', fresh);
       if (spec.lockable) tile.classList.toggle('unfound', !open);
       if (spec.ariaLocked) tile.setAttribute('aria-label', open ? spec.ariaOpen : spec.ariaLocked);
@@ -517,7 +519,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
       slot.hidden = !open;
       slot.setAttribute('data-place', String(open ? ++places : 0));
     }
-    sheet.hidden = false; // Litla Yatzy and Söngur Slóeðlu are open from the start, and every minigame awards stickers
+    sheet.hidden = false; // Litla Yatzy is open from the start, and every minigame awards stickers
     gamesLeft.setAttribute('data-open', String(places));
   }
 

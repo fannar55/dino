@@ -19,7 +19,7 @@ function card(id, { pages = 3, unlock = { start: true }, spread } = {}) {
 
 test('parseCards accepts the shipped cards and refuses broken ones', () => {
   assert.deepEqual(parseCards(SHIPPED).map(c => c.id), [
-    'mosi', 'kambedla', 'thorsedla', 'gramedla', 'uggedla', 'sloedla', 'flugedla', // the seven dinosaurs, Risaeðlur's tiles
+    'mosi', 'kambedla', 'uggedla', 'thorsedla', 'flugedla', 'sloedla', 'gramedla', // the seven dinosaurs, Risaeðlur's tiles in story order
     'kalligrammatid', 'beetle', 'frog', 'snail', 'birds', // chapter 1's five animals
     'waterbeetle', 'waterstrider', 'salamander', 'dragonfly', 'turtle', 'fish', 'earlybird', // and the Fen's, as the child meets them
     'ammonite', 'trilobite', 'tooth', 'footprint', 'leaf', 'amber', 'egg', 'skeleton', // and the eight fossils, Safnið's stickers
@@ -91,14 +91,16 @@ test('unlocks follow finds, the star and the start', () => {
   assert.equal(open({ stars: ['k1_kambedla'], findings: ['beetle', 'frog', 'snail', 'birds', 'butterfly'] }).length, 7, 'every find chapter 1 makes opens its card');
 });
 
-test('new until seen', () => {
+test('new until seen (earned cards only; start cards are never marked Nýtt!)', () => {
   const [mosi, kambedla] = parseCards(SHIPPED);
   const save = createSave(null);
-  assert.equal(isNew(mosi, save.get()), true, 'unlocked and never opened');
+  assert.equal(isNew(mosi, save.get()), false, 'open from the start: never marked Nýtt!');
   assert.equal(isNew(kambedla, save.get()), false, 'a card that is not unlocked is not new');
-  assert.equal(save.addSeen('mosi'), true);
-  assert.equal(isNew(mosi, save.get()), false);
-  assert.equal(save.addSeen('mosi'), false, 'seen once');
+  save.addStar('k1_kambedla');
+  assert.equal(isNew(kambedla, save.get()), true, 'earned and never opened');
+  assert.equal(save.addSeen('kambedla'), true);
+  assert.equal(isNew(kambedla, save.get()), false);
+  assert.equal(save.addSeen('kambedla'), false, 'seen once');
 });
 
 test("the shipped cards are written and sourced, and the narrator has a line for each page with the page's own text", () => {
@@ -158,17 +160,17 @@ test('a place and a fossil unlock a card, read from the save by bookState', () =
   assert.equal(isUnlocked(place, bookState(createSave(null))), false, 'another save has neither');
 });
 
-test("the shipped dinosaurs are the seven, in order; the five after Kambeðla have nine pages each (Þórseðla, Slóeðla and Flugeðla ten), no say, and a render as page one and tile", () => {
+test("the shipped dinosaurs are the seven, in story order; the five after Kambeðla have nine pages each (Þórseðla, Slóeðla and Flugeðla ten), no say, and a render as page one and tile", () => {
   const dinosaurs = parseCards(SHIPPED).filter(c => c.group === 'dinosaur');
-  assert.deepEqual(dinosaurs.map(c => c.id), ['mosi', 'kambedla', 'thorsedla', 'gramedla', 'uggedla', 'sloedla', 'flugedla']);
+  assert.deepEqual(dinosaurs.map(c => c.id), ['mosi', 'kambedla', 'uggedla', 'thorsedla', 'flugedla', 'sloedla', 'gramedla']);
   assert.deepEqual(dinosaurs.slice(2).map(c => [c.id, c.pages.length, c.say, c.picture, c.pages[0].image]), [
-    ['thorsedla', 10, null, 'render-thorsedla', 'render-thorsedla'],
-    ['gramedla', 9, null, 'render-gramedla', 'render-gramedla'],
     ['uggedla', 9, null, 'render-uggedla', 'render-uggedla'],
-    ['sloedla', 10, null, 'render-sloedla', 'render-sloedla'],
+    ['thorsedla', 10, null, 'render-thorsedla', 'render-thorsedla'],
     ['flugedla', 10, null, 'render-flugedla', 'render-flugedla'],
+    ['sloedla', 10, null, 'render-sloedla', 'render-sloedla'],
+    ['gramedla', 9, null, 'render-gramedla', 'render-gramedla'],
   ]);
-  assert.deepEqual(dinosaurs.slice(2).map(c => c.unlock), [{ star: 'k2_thorsedla' }, { star: 'k3_gramedla' }, { place: 'uggedla' }, { place: 'sloedla' }, { place: 'flugedla' }]);
+  assert.deepEqual(dinosaurs.slice(2).map(c => c.unlock), [{ place: 'uggedla' }, { star: 'k2_thorsedla' }, { star: 'k4_flugedla' }, { star: 'k5_sloedla' }, { star: 'k6_gramedla' }]);
   assert.deepEqual(dinosaurs.slice(0, 2).map(c => c.pages.length), [10, 10], 'Mosi and Kambeðla have ten pages each');
   assert.equal(parseCards(SHIPPED).find(c => c.id === 'thorsedla').pages[3].model, 'assets/book/models/argentinosaurus-skeleton.glb', "Þórseðla's page four turns her cousin's skeleton");
   const model = (id, page) => parseCards(SHIPPED).find(c => c.id === id).pages[page - 1].model;

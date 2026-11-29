@@ -201,7 +201,7 @@
     {
       "id": "thorsedla",
       "name": "Þórseðla",
-      "order": 3,
+      "order": 4,
       "group": "dinosaur",
       "unlock": {
         "star": "k2_thorsedla"
@@ -300,13 +300,13 @@
     {
       "id": "gramedla",
       "name": "Grameðla",
-      "order": 4,
+      "order": 7,
       "group": "dinosaur",
       "unlock": {
-        "star": "k3_gramedla"
+        "star": "k6_gramedla"
       },
       "altUnlock": {
-        "star": "k6_gramedla"
+        "star": "k3_gramedla"
       },
       "picture": "render-gramedla",
       "pages": [
@@ -392,10 +392,13 @@
     {
       "id": "uggedla",
       "name": "Uggeðla",
-      "order": 5,
+      "order": 3,
       "group": "dinosaur",
       "unlock": {
         "place": "uggedla"
+      },
+      "altUnlock": {
+        "star": "k2_uggedla"
       },
       "picture": "render-uggedla",
       "pages": [
@@ -484,7 +487,7 @@
       "order": 6,
       "group": "dinosaur",
       "unlock": {
-        "place": "sloedla"
+        "star": "k5_sloedla"
       },
       "picture": "render-sloedla",
       "pages": [
@@ -576,10 +579,10 @@
     {
       "id": "flugedla",
       "name": "Flugeðla",
-      "order": 7,
+      "order": 5,
       "group": "dinosaur",
       "unlock": {
-        "place": "flugedla"
+        "star": "k4_flugedla"
       },
       "picture": "render-flugedla",
       "pages": [

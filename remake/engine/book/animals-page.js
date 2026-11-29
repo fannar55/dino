@@ -93,10 +93,15 @@ export function createAnimalsPage(doc, roots, { cards = [], media = new Map(), s
     if (wasNew) onChange?.();
   }
 
-  /** An animal not found yet: it wiggles, the narrator says where it is, and the card stays shut. */
+  /** An animal not found yet: it wiggles, the narrator says where it is (or Mosi's map teaser for far friends spotted in chapter 3), and the card stays shut. */
+  const MAP_TEASER = new Set(['flugedla', 'sloedla']);
   function wiggle(tile) {
     audio?.sfx?.('wiggle');
-    if (!findLine || findLine.done) findLine = audio?.narrate?.(findMe ?? tile.card.findMe ?? FIND_ME) ?? null;
+    const state = bookState(save);
+    const line = MAP_TEASER.has(tile.card.id) && state.places.includes(tile.card.id)
+      ? `k2_mosi_map_${tile.card.id}`
+      : (findMe ?? tile.card.findMe ?? FIND_ME);
+    if (!findLine || findLine.done) findLine = audio?.narrate?.(line) ?? null;
     if (typeof tile.el.animate !== 'function') return;
     const turns = reducedMotion(win)
       ? [{ opacity: 1 }, { opacity: 0.55 }, { opacity: 1 }]

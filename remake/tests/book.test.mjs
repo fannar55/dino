@@ -2181,21 +2181,21 @@ test('the ribbons are Risaeðlur, Dýrin, Leikir, Kortið, Safnið and Myndbönd
 const WITH_TEASERS = CARDS.map(c => (['thorsedla', 'gramedla', 'uggedla', 'sloedla', 'flugedla'].includes(c.id)
   ? { ...c, pages: [], say: c.id === 'gramedla' ? 'book_mosi_later' : `k2_mosi_map_${c.id}` } : c));
 
-test('the Risaeðlur page has the seven dinosaurs: the ones met in colour, the rest dark, and a teaser says Mosi\'s line and opens no card', () => {
+test('the Risaeðlur page has the seven dinosaurs in story order: the ones met in colour, the rest dark, and a teaser says Mosi\'s line and opens no card', () => {
   const { book, narrated, sounds, tap, tilesOn, tile, root } = fenRig({
     cards: WITH_TEASERS,
-    fill: save => { save.addStar('k1_kambedla'); save.addPlace('sloedla'); save.addSeen('mosi'); },
+    fill: save => { save.addStar('k1_kambedla'); save.addStar('k5_sloedla'); save.addSeen('mosi'); },
   });
   const leaf = root.findAll(e => e.classList.contains('book-leaf') && e.getAttribute('data-tab') === 'dinosaurs')[0];
   const onPage = side => leaf.findAll(e => e.classList.contains('book-page') && e.classList.contains(side))[0]
     .findAll(e => e.classList.contains('tile')).map(e => e.getAttribute('data-card'));
-  assert.deepEqual(onPage('left'), ['mosi', 'kambedla', 'thorsedla', 'gramedla'], 'four on the left page');
-  assert.deepEqual(onPage('right'), ['uggedla', 'sloedla', 'flugedla'], 'and three on the right');
-  const unfound = ['thorsedla', 'gramedla', 'uggedla', 'flugedla'];
+  assert.deepEqual(onPage('left'), ['mosi', 'kambedla', 'uggedla', 'thorsedla'], 'four on the left page (start + chapters 1 to 3)');
+  assert.deepEqual(onPage('right'), ['flugedla', 'sloedla', 'gramedla'], 'and three on the right (chapters 4 to 6)');
+  const unfound = ['uggedla', 'thorsedla', 'flugedla', 'gramedla'];
   for (const id of ['mosi', 'kambedla', 'sloedla']) assert.ok(!tile(id).classList.contains('unfound'), `${id} has been met`);
   for (const id of unfound) assert.ok(tile(id).classList.contains('unfound'), `${id} has not`);
   assert.ok(tile('kambedla').classList.contains('new') && tile('sloedla').classList.contains('new'), 'Kambeðla and Slóeðla are new');
-  assert.ok(tile('mosi').classList.contains('found'), 'Mosi, seen already, is just found');
+  assert.ok(tile('mosi').classList.contains('found'), 'Mosi is open from the start without Nýtt!');
   assert.equal(tilesOn(1, 'left').includes('mosi'), false, 'Mosi is not on the Dýrin page');
 
   book.open('dinosaurs', 'child');
@@ -2212,16 +2212,19 @@ test('the Risaeðlur page has the seven dinosaurs: the ones met in colour, the r
   assert.equal(book.cardViewer.isOpen, true, 'Kambeðla\'s card opens');
 });
 
-test('with the shipped cards every dinosaur met opens its own card, and one not met still says Mosi\'s later line', () => {
+test('with the shipped cards every dinosaur met opens its own card, spotted far friends tease Mosi\'s map line, and others say Mosi\'s later line', () => {
   const { book, narrated, tap, tile } = fenRig({
-    fill: save => { save.addStar('k1_kambedla'); save.addPlace('sloedla'); save.addPlace('flugedla'); },
+    fill: save => { save.addStar('k1_kambedla'); save.addStar('k5_sloedla'); save.addPlace('flugedla'); },
   });
   book.open('dinosaurs', 'child');
-  assert.ok(tile('sloedla').classList.contains('new'), 'her tile is new');
+  assert.ok(tile('sloedla').classList.contains('new'), 'her tile is new once k5_sloedla is earned');
   tap(tile('sloedla'));
-  assert.equal(book.cardViewer.isOpen, true, "Slóeðla's card opens (nine pages)");
+  assert.equal(book.cardViewer.isOpen, true, "Slóeðla's card opens (ten pages)");
   assert.equal(narrated.includes('k2_mosi_map_sloedla'), false, 'and Mosi says no map line in its place');
   book.cardViewer.close?.();
+  tap(tile('flugedla')); // spotted from Þórseðla's head in chapter 3, but k4_flugedla not earned yet: wiggles with Mosi's map teaser
+  assert.equal(book.cardViewer.isOpen, false, 'Flugeðla waits for chapter 4 star');
+  assert.equal(narrated.at(-1), 'k2_mosi_map_flugedla');
   tap(tile('gramedla')); // not met
   assert.equal(narrated.at(-1), 'book_mosi_later');
   assert.equal(book.cardViewer.isOpen, false, 'a dinosaur not met opens nothing');
@@ -2243,23 +2246,34 @@ test('the Leikir page shows only the games that are open', () => {
   assert.equal(slot('hals').hidden, false, 'and Háls og hali with her star');
 });
 
-test("Flugeðla's game, Saman getum við það!, is the last tile, with her star, new until opened, and a tap opens it", () => {
+test("Flugeðla's game (Saman getum við það!) opens with k4_flugedla and Slóeðla's song game opens with k5_sloedla", () => {
   const { save, book, root, played, tap } = savedRig(s => { s.addStar('k1_kambedla'); s.addStar('k2_uggedla'); s.addStar('k2_thorsedla'); });
-  const tile = () => root.findAll(e => e.getAttribute('data-game') === 'minnisspil')[0];
+  const tile = id => root.findAll(e => e.getAttribute('data-game') === id)[0];
   const grid = () => root.findAll(e => e.getAttribute('data-open'))[0];
   book.open('games', 'child');
   assert.equal(MINNISSPIL_STAR, 'k4_flugedla');
-  assert.equal(tile().parentNode.hidden, true, 'hidden without her star');
-  assert.equal(grid().getAttribute('data-open'), '5');
+  assert.equal(tile('minnisspil').parentNode.hidden, true, 'minnisspil hidden without k4_flugedla');
+  assert.equal(tile('sloedla').parentNode.hidden, true, 'Söngur Slóeðlu hidden without k5_sloedla');
+  assert.equal(grid().getAttribute('data-open'), '4');
   save.addStar(MINNISSPIL_STAR);
   book.refresh();
-  assert.equal(tile().parentNode.hidden, false, 'shown with k4_flugedla');
-  assert.equal(grid().getAttribute('data-open'), '6');
-  assert.equal(tile().parentNode.getAttribute('data-place'), '6', 'last');
-  assert.ok(tile().classList.contains('new') && !tile().classList.contains('found'), 'new until opened');
-  tap(tile());
+  assert.equal(tile('minnisspil').parentNode.hidden, false, 'shown with k4_flugedla');
+  assert.equal(grid().getAttribute('data-open'), '5');
+  assert.equal(tile('minnisspil').parentNode.getAttribute('data-place'), '5');
+  assert.ok(tile('minnisspil').classList.contains('new') && !tile('minnisspil').classList.contains('found'), 'new until opened');
+  tap(tile('minnisspil'));
   assert.deepEqual(played, ['minnisspil']);
-  assert.ok(save.get().seen.includes('minnisspil') && tile().classList.contains('found'), 'then seen');
+  assert.ok(save.get().seen.includes('minnisspil') && tile('minnisspil').classList.contains('found'), 'then seen');
+
+  save.addStar('k5_sloedla');
+  book.refresh();
+  assert.equal(tile('sloedla').parentNode.hidden, false, 'Söngur Slóeðlu shown with k5_sloedla');
+  assert.equal(grid().getAttribute('data-open'), '6');
+  assert.equal(tile('sloedla').parentNode.getAttribute('data-place'), '6', 'last');
+  assert.ok(tile('sloedla').classList.contains('new') && !tile('sloedla').classList.contains('found'), 'new until opened');
+  tap(tile('sloedla'));
+  assert.deepEqual(played, ['minnisspil', 'sloedla']);
+  assert.ok(save.get().seen.includes('sloedla') && tile('sloedla').classList.contains('found'), 'then seen');
 });
 
 test('the book opened for a dinosaur nods its tile once it has grown, and the journal passes the nod on', () => {
@@ -2291,9 +2305,9 @@ test('a save from before this change opens the new book with the right dinosaurs
   const root = doc.getElementById('book');
   const state = id => root.findAll(e => e.classList.contains('tile') && e.getAttribute('data-card') === id)[0].classList;
   const unfound = group => CARDS.filter(c => c.group === group && state(c.id).contains('unfound')).map(c => c.id);
-  assert.deepEqual(unfound('dinosaur'), ['gramedla'], 'every friend met is met: only Grameðla, who waits for chapter 3, is dark');
+  assert.deepEqual(unfound('dinosaur'), ['flugedla', 'sloedla', 'gramedla'], 'dinosaurs met so far are open; Flugeðla, Slóeðla and Grameðla wait for chapters 4 to 6');
   assert.ok(state('mosi').contains('found') && state('kambedla').contains('found'), 'Mosi and Kambeðla, seen before, are just found');
-  assert.ok(['thorsedla', 'uggedla', 'sloedla', 'flugedla'].every(id => state(id).contains('new')), 'and the four met since are new');
+  assert.ok(['uggedla', 'thorsedla'].every(id => state(id).contains('new')), 'and Uggeðla and Þórseðla met since are new');
   assert.deepEqual(unfound('animal'), ['waterstrider', 'salamander', 'dragonfly', 'fish', 'earlybird'], 'every animal found is found; the rest wait');
   assert.ok(state('frog').contains('found') && state('beetle').contains('new'), 'with their new and seen as they were');
   assert.deepEqual(save.get().seen, old.seen, 'opening the book marks nothing seen');
@@ -2374,40 +2388,47 @@ test('with all eight fossils found, Safnið is celebrated the first time the chi
 // ---------------------------------------------------------------------------------------------
 // Myndbönd (videos.js, video-player.js) and card video links (card-viewer.js)
 
-test('the Myndbönd page has thirteen videos, nine on the left page and four on the right, unlocking progressively and opening the video player', () => {
+test('the Myndbönd page has thirteen videos, nine on the left page (story order) and four fossil videos on the right, unlocking progressively and opening the video player', () => {
   const { save, book, root, narrated, sounds, tap } = fenRig();
   const leaf = root.findAll(e => e.classList.contains('book-leaf') && e.getAttribute('data-tab') === 'videos')[0];
   const onPage = side => leaf.findAll(e => e.classList.contains('book-page') && e.classList.contains(side))[0]
     .findAll(e => e.classList.contains('video-tile')).map(e => e.getAttribute('data-video'));
-  assert.deepEqual(onPage('left'), ['heimur', 'grannar', 'thorsedla', 'gramedla', 'landrek', 'loftsteinn', 'fundur', 'mary', 'krakkar'], 'nine on the left page, three rows of three: the three about finders are its last row');
-  assert.deepEqual(onPage('right'), ['fuglar', 'raf', 'steinn', 'tennur', 'djamm', 'veisla', 'fidrildi3d', 'gramedla3d', 'flugedla3d', 'tjorn3d'], 'and four on the right, the game\'s own two shows under them, then the 3D column');
+  assert.deepEqual(onPage('left'), ['heimur', 'grannar', 'landrek', 'thorsedla', 'fuglar', 'krakkar', 'fundur', 'gramedla', 'loftsteinn'], 'nine on the left page in story order');
+  assert.deepEqual(onPage('right'), ['mary', 'raf', 'steinn', 'tennur', 'djamm', 'veisla', 'fidrildi3d', 'tjorn3d', 'flugedla3d', 'gramedla3d'], 'four fossil videos on the right, the two shows under them, then the 3D column in story order');
 
   const vtile = id => leaf.findAll(e => e.getAttribute('data-video') === id)[0];
   const videoRibbonDots = () => root.findAll(e => e.classList.contains('ribbon') && e.getAttribute('data-tab') === 'videos')[0]
     .findAll(e => e.classList.contains('ribbon-new')).map(e => e.textContent);
 
-  assert.ok(vtile('heimur').classList.contains('new'), 'Heimur risaeðlanna is unlocked from the start and new');
-  assert.ok(vtile('loftsteinn').classList.contains('new'), 'and so is Hvað varð um risaeðlurnar?, which belongs to no card');
-  assert.equal(vtile('loftsteinn').findAll(e => e.classList.contains('tile-name'))[0].textContent, 'Hvað varð um risaeðlurnar?');
-  assert.ok(vtile('fundur').classList.contains('new'), 'and Hvernig fundum við risaeðlurnar?, which belongs to no card either');
-  assert.equal(vtile('fundur').findAll(e => e.classList.contains('tile-name'))[0].textContent, 'Hvernig fundum við risaeðlurnar?');
-  assert.ok(vtile('mary').classList.contains('new'), 'and Stelpan sem fann sæskrímslið, the fourth that belongs to no card');
-  assert.equal(vtile('mary').findAll(e => e.classList.contains('tile-name'))[0].textContent, 'Stelpan sem fann sæskrímslið');
-  assert.ok(vtile('krakkar').classList.contains('new'), 'and Krakkarnir sem fundu risaeðlur, the fifth that belongs to no card');
-  assert.equal(vtile('krakkar').findAll(e => e.classList.contains('tile-name'))[0].textContent, 'Krakkarnir sem fundu risaeðlur');
-  assert.match(vtile('krakkar').findAll(e => e.tagName === 'IMG')[0].src, /assets\/book\/videos\/krakkar-thumb\.webp$/, 'with its own picture');
-  for (const id of ['grannar', 'thorsedla', 'gramedla', 'landrek', 'fuglar', 'raf', 'steinn', 'tennur']) {
+  assert.ok(vtile('heimur').classList.contains('found') && !vtile('heimur').classList.contains('new'), 'Heimur risaeðlanna is open from the start without Nýtt!');
+  for (const id of ['grannar', 'landrek', 'thorsedla', 'fuglar', 'krakkar', 'fundur', 'gramedla', 'loftsteinn', 'mary', 'raf', 'steinn', 'tennur']) {
     assert.ok(vtile(id).classList.contains('unfound'), `${id} waits for its unlock`);
   }
   assert.deepEqual(videoRibbonDots(), [], 'the ribbon waits until a new video is unlocked');
 
-  // Unlocking Kambeðla's star and the amber fossil unlocks grannar and raf, and puts Nýtt! on the Myndbönd ribbon.
+  // Unlocking Kambeðla's star and the ammonite + amber fossils unlocks grannar, mary and raf, and puts Nýtt! on the Myndbönd ribbon.
   save.addStar('k1_kambedla');
+  save.addHalsFound('ammonite');
   save.addHalsFound('amber');
   book.refresh();
   assert.ok(vtile('grannar').classList.contains('new'));
+  assert.ok(vtile('mary').classList.contains('new'));
+  assert.equal(vtile('mary').findAll(e => e.classList.contains('tile-name'))[0].textContent, 'Stelpan sem fann sæskrímslið');
   assert.ok(vtile('raf').classList.contains('new'));
   assert.deepEqual(videoRibbonDots(), ['Nýtt!']);
+
+  // Chapter 4 / egg unlocks krakkar; chapter 5 / footprint unlocks fundur; seeing hatid unlocks loftsteinn.
+  save.addStar('k4_flugedla');
+  save.addStar('k5_sloedla');
+  save.addSeen('hatid');
+  book.refresh();
+  assert.ok(vtile('krakkar').classList.contains('new'));
+  assert.equal(vtile('krakkar').findAll(e => e.classList.contains('tile-name'))[0].textContent, 'Krakkarnir sem fundu risaeðlur');
+  assert.match(vtile('krakkar').findAll(e => e.tagName === 'IMG')[0].src, /assets\/book\/videos\/krakkar-thumb\.webp$/, 'with its own picture');
+  assert.ok(vtile('fundur').classList.contains('new'));
+  assert.equal(vtile('fundur').findAll(e => e.classList.contains('tile-name'))[0].textContent, 'Hvernig fundum við risaeðlurnar?');
+  assert.ok(vtile('loftsteinn').classList.contains('new'));
+  assert.equal(vtile('loftsteinn').findAll(e => e.classList.contains('tile-name'))[0].textContent, 'Hvað varð um risaeðlurnar?');
 
   book.open('videos', 'child');
   sounds.length = 0;
@@ -2449,7 +2470,7 @@ test('the Myndbönd page has thirteen videos, nine on the left page and four on 
   assert.equal(book.videoPlayer.screen.src, '', 'stream unloaded on close');
 });
 
-test('the Myndbönd page ends in a "3D myndbönd" column: Fiðrildadansinn, open from the start, which plays its chapter in a frame over the book', () => {
+test('the Myndbönd page ends in a "3D myndbönd" column: Fiðrildadansinn open from start, the others unlocking with chapters 2, 4 and 6', () => {
   const { save, book, root, tap, shows, sounds } = fenRig();
   const leaf = root.findAll(e => e.classList.contains('book-leaf') && e.getAttribute('data-tab') === 'videos')[0];
   const right = leaf.findAll(e => e.classList.contains('book-page') && e.classList.contains('right'))[0];
@@ -2460,24 +2481,32 @@ test('the Myndbönd page ends in a "3D myndbönd" column: Fiðrildadansinn, open
   const show = column.findAll(e => e.getAttribute('data-video') === 'fidrildi3d')[0];
   assert.ok(show.classList.contains('video-tile-3d'));
   assert.equal(show.findAll(e => e.classList.contains('video-3d-badge'))[0].textContent, '3D');
-  assert.ok(show.classList.contains('new'), 'open from the start, and new until watched');
+  assert.ok(show.classList.contains('found') && !show.classList.contains('new'), 'open from the start without Nýtt!');
   assert.equal(show.getAttribute('aria-label'), 'Fiðrildadansinn, þrívíddarmyndband, með rauðum og bláum gleraugum');
-  const gram3d = column.findAll(e => e.getAttribute('data-video') === 'gramedla3d')[0];
-  assert.ok(gram3d?.classList.contains('video-tile-3d') && gram3d.classList.contains('new'), 'Grameðla kemur! is open from the start, the second');
-  const flug3d = column.findAll(e => e.getAttribute('data-video') === 'flugedla3d')[0];
-  assert.ok(flug3d?.classList.contains('video-tile-3d') && flug3d.classList.contains('new'), 'Flugeðla og fiðrildið is open from the start, the third');
-  assert.equal(flug3d.getAttribute('aria-label'), 'Flugeðla og fiðrildið, þrívíddarmyndband, með rauðum og bláum gleraugum');
-  // the table show (chapters/tjorn3d.js) is the fourth; its name and its label are videos.js's to say (a working name: the owner's to rule on)
   const pond = BOOK_3D.find(entry => entry.id === 'tjorn3d');
   const pond3d = column.findAll(e => e.getAttribute('data-video') === 'tjorn3d')[0];
-  assert.ok(pond3d?.classList.contains('video-tile-3d') && pond3d.classList.contains('new'), 'the pond show is open from the start, the fourth');
+  const flug3d = column.findAll(e => e.getAttribute('data-video') === 'flugedla3d')[0];
+  const gram3d = column.findAll(e => e.getAttribute('data-video') === 'gramedla3d')[0];
+  assert.ok(pond3d?.classList.contains('video-tile-3d') && pond3d.classList.contains('unfound'), 'Uggeðla í tjörninni waits for k2_uggedla');
+  assert.ok(flug3d?.classList.contains('video-tile-3d') && flug3d.classList.contains('unfound'), 'Flugeðla og fiðrildið waits for k4_flugedla');
+  assert.ok(gram3d?.classList.contains('video-tile-3d') && gram3d.classList.contains('unfound'), 'Grameðla kemur! waits for k6_gramedla');
+  assert.equal(column.findAll(e => e.classList.contains('video-tile')).length, 4, 'four 3D tiles in story order');
+  const dots = () => root.findAll(e => e.classList.contains('ribbon') && e.getAttribute('data-tab') === 'videos')[0]
+    .findAll(e => e.classList.contains('ribbon-new')).map(e => e.textContent);
+  assert.deepEqual(dots(), [], 'open-from-start 3D puts no Nýtt! on the ribbon');
+
+  save.addStar('k2_uggedla');
+  save.addStar('k4_flugedla');
+  save.addStar('k6_gramedla');
+  book.refresh();
+  assert.ok(pond3d.classList.contains('new'), 'pond show unlocks with k2_uggedla');
   assert.equal(pond3d.getAttribute('aria-label'), pond.label);
   assert.match(pond.label, /á borði.*flatur.*með rauðum og bláum gleraugum$/, 'its label says the screen lies flat on a table, and the glasses');
   assert.equal(pond3d.findAll(e => e.classList.contains('tile-name'))[0].textContent, pond.name);
-  assert.equal(column.findAll(e => e.classList.contains('video-tile')).length, 4, 'four 3D tiles: Fiðrildadansinn, Grameðla kemur!, Flugeðla og fiðrildið and the pond show');
-  const dots = () => root.findAll(e => e.classList.contains('ribbon') && e.getAttribute('data-tab') === 'videos')[0]
-    .findAll(e => e.classList.contains('ribbon-new')).map(e => e.textContent);
-  assert.deepEqual(dots(), [], 'a show open from the start puts no Nýtt! on the ribbon');
+  assert.ok(flug3d.classList.contains('new'), 'Flugeðla og fiðrildið unlocks with k4_flugedla');
+  assert.equal(flug3d.getAttribute('aria-label'), 'Flugeðla og fiðrildið, þrívíddarmyndband, með rauðum og bláum gleraugum');
+  assert.ok(gram3d.classList.contains('new'), 'Grameðla kemur! unlocks with k6_gramedla');
+  assert.deepEqual(dots(), ['Nýtt!']);
 
   book.open('videos', 'child');
   sounds.length = 0;
@@ -2506,10 +2535,10 @@ test('the Myndbönd page ends in a "3D myndbönd" column: Fiðrildadansinn, open
   assert.equal(book.isOpen, true, 'the book is there again');
   assert.equal(book.tab, 'videos', 'on Myndbönd');
   const again = root.findAll(e => e.getAttribute('data-video') === 'fidrildi3d')[0];
-  assert.equal(again.classList.contains('new'), false, 'and the tile is no longer new');
+  assert.equal(again.classList.contains('new'), false, 'and the tile is not new');
 });
 
-test('"Djamm skógarins" stands under the right Myndbönd page\'s four videos: chapter 5\'s music show alone, open from the start as the 3D shows are, with no glasses mark, in the frame over the book', () => {
+test('"Djamm skógarins" stands under the right Myndbönd page\'s four videos: waits for k5_sloedla, opens with Nýtt!, and plays djamm in the frame over the book', () => {
   const { save, book, root, tap, shows, sounds } = fenRig();
   const leaf = root.findAll(e => e.classList.contains('book-leaf') && e.getAttribute('data-tab') === 'videos')[0];
   const page = side => leaf.findAll(e => e.classList.contains('book-page') && e.classList.contains(side))[0];
@@ -2527,15 +2556,21 @@ test('"Djamm skógarins" stands under the right Myndbönd page\'s four videos: c
   assert.equal(show.classList.contains('video-tile-3d'), false, 'not a 3D show');
   assert.equal(show.findAll(e => e.classList.contains('video-3d-badge')).length, 0, 'no glasses mark on it');
   assert.equal(leaf.findAll(e => e.classList.contains('video-3d-column'))[0].findAll(e => e.getAttribute('data-video') === 'djamm').length, 0, 'and it is not under "3D myndbönd"');
+  assert.ok(show.classList.contains('unfound'), 'locked until chapter 5 (k5_sloedla)');
+  assert.equal(show.findAll(e => e.classList.contains('tile-name'))[0].textContent, '?');
+  assert.equal(show.findAll(e => e.classList.contains('video-play-badge'))[0].hidden, true);
+  const dots = () => root.findAll(e => e.classList.contains('ribbon') && e.getAttribute('data-tab') === 'videos')[0]
+    .findAll(e => e.classList.contains('ribbon-new')).map(e => e.textContent);
+  assert.deepEqual(dots(), [], 'nothing new on the ribbon before k5_sloedla');
+
+  save.addStar('k5_sloedla');
+  book.refresh();
   assert.equal(show.findAll(e => e.classList.contains('tile-name'))[0].textContent, 'Djamm skógarins', 'named as Flugeðla names her set');
   assert.equal(show.getAttribute('aria-label'), 'Djamm skógarins, tónlistarmyndband úr leiknum');
   assert.match(show.findAll(e => e.tagName === 'IMG')[0].src, /assets\/book\/videos\/djamm-thumb\.webp$/, 'its picture is a still of the show');
   assert.equal(show.findAll(e => e.classList.contains('video-play-badge'))[0].hidden, false, 'with the play mark of a video');
-  assert.ok(show.classList.contains('new'), 'open from the start (no star needed), and new until watched');
-  assert.equal(save.get().stars.includes('k5_sloedla'), false);
-  const dots = () => root.findAll(e => e.classList.contains('ribbon') && e.getAttribute('data-tab') === 'videos')[0]
-    .findAll(e => e.classList.contains('ribbon-new')).map(e => e.textContent);
-  assert.deepEqual(dots(), [], 'a show open from the start puts no Nýtt! on the ribbon');
+  assert.ok(show.classList.contains('new'), 'new once unlocked with k5_sloedla');
+  assert.deepEqual(dots(), ['Nýtt!']);
 
   book.open('videos', 'child');
   sounds.length = 0;
@@ -2771,16 +2806,19 @@ test('the show ends with "Aftur" and "Hætta": in the book\'s frame Hætta close
   assert.equal(plain.went, '/remake/index.html', 'nothing kept: the page itself');
 });
 
-test('3D shows and Söngur Slóeðlu are open from the start, unfound tiles keep their name as "?", ribbons show Nýtt! for newly earned items, and Grameðla honours k6_gramedla', () => {
+test('start items have no Nýtt!, unfound tiles keep their name as "?", ribbons show Nýtt! for newly earned items, and 3D/Söngur Slóeðlu unlock with their chapters', () => {
   const { save, book, root, narrated, tap, tile } = fenRig();
   const gameRig = savedRig();
   const ribbonDots = tab => root.findAll(e => e.classList.contains('ribbon') && e.getAttribute('data-tab') === tab)[0]
     .findAll(e => e.classList.contains('ribbon-new')).map(e => e.textContent);
 
-  // Open-from-start items (Mosi, Litla Yatzy, Söngur Slóeðlu, Heimur, Fiðrildadansinn) never put Nýtt! on ribbons.
+  // Open-from-start items (Mosi, Litla Yatzy, Heimur, Fiðrildadansinn) never put Nýtt! on ribbons or their own tiles.
   for (const tab of ['dinosaurs', 'animals', 'games', 'fossils', 'videos']) {
     assert.deepEqual(ribbonDots(tab), [], `${tab} ribbon starts without Nýtt!`);
   }
+  assert.ok(tile('mosi').classList.contains('found') && !tile('mosi').classList.contains('new'));
+  assert.ok(gameRig.root.findAll(e => e.getAttribute('data-game') === 'yatzy-junior')[0].classList.contains('found'));
+  assert.ok(!gameRig.root.findAll(e => e.getAttribute('data-game') === 'yatzy-junior')[0].classList.contains('new'));
 
   // Unfound tiles show "?" in .tile-name; unlocked tiles show their real name.
   assert.equal(tile('mosi').findAll(e => e.classList.contains('tile-name'))[0].textContent, 'Mosi');
@@ -2796,17 +2834,25 @@ test('3D shows and Söngur Slóeðlu are open from the start, unfound tiles keep
   assert.deepEqual(ribbonDots('dinosaurs'), ['Nýtt!']);
   assert.deepEqual(ribbonDots('animals'), ['Nýtt!']);
   assert.deepEqual(ribbonDots('games'), ['Nýtt!']);
+  assert.deepEqual(ribbonDots('videos'), ['Nýtt!']);
 
-  // Opening Söngur Slóeðlu works from the start, marks 'sloedla' seen, and hands 'sloedla' to onPlay.
+  // Söngur Slóeðlu stays hidden until k5_sloedla, then opens with Nýtt!, marks 'sloedla' seen, and hands 'sloedla' to onPlay.
   const sloedla = gameRig.root.findAll(e => e.getAttribute('data-game') === 'sloedla')[0];
+  assert.equal(sloedla.parentNode.hidden, true, 'hidden before chapter 5 star');
+  gameRig.save.addStar('k5_sloedla');
+  gameRig.book.refresh();
   assert.ok(sloedla.classList.contains('new') && !sloedla.parentNode.hidden);
   gameRig.book.open('games', 'child');
   gameRig.tap(sloedla);
   assert.deepEqual(gameRig.played, ['sloedla']);
   assert.ok(gameRig.save.get().seen.includes('sloedla') && sloedla.classList.contains('found'));
 
-  // Þrívíddarsafnið (safn3d, proof of concept) is no longer in the book, and Grameðla kemur! opens ?chapter=gramedla3d&syning=1 in the show player.
+  // Þrívíddarsafnið (safn3d, proof of concept) is no longer in the book, and chapter-earned 3D shows open ?chapter=<id>&syning=1 once unlocked.
   assert.equal(root.findAll(e => e.getAttribute('data-video') === 'safn3d').length, 0);
+  save.addStar('k2_uggedla');
+  save.addStar('k4_flugedla');
+  save.addStar('k6_gramedla');
+  book.refresh();
   book.open('videos', 'child');
   const realNow = Date.now;
   const later = realNow() + 1000;
@@ -2837,22 +2883,22 @@ test('3D shows and Söngur Slóeðlu are open from the start, unfound tiles keep
   assert.ok(root.findAll(e => e.getAttribute('data-video') === 'tjorn3d')[0].classList.contains('found'), 'its Nýtt! is gone with the press');
   book.showPlayer.close();
 
-  // Grameðla unlocks with k6_gramedla (altUnlock) too. Tapping her marker on Kortið while she is found but has no star uses the
+  // Grameðla unlocks with k6_gramedla (and legacy k3_gramedla). Tapping her marker on Kortið while she is found but has no star uses the
   // book_mosi_later fallback; with her star her chapter is finished, and her place asks about it instead (map-chapters.test.mjs).
-  assert.ok(tile('gramedla').classList.contains('unfound'));
-  save.addPlace('gramedla');
-  book.refresh();
-  book.open('map', 'child');
-  const gramedlaMarker = root.findAll(e => e.classList.contains('map-marker') && e.getAttribute('data-place') === 'gramedla')[0];
-  narrated.length = 0;
-  tap(gramedlaMarker);
-  assert.equal(narrated.at(-1), 'book_mosi_later');
-  save.addStar('k6_gramedla');
-  book.refresh();
-  assert.ok(tile('gramedla').classList.contains('new'));
-  tap(gramedlaMarker);
-  assert.equal(narrated.at(-1), 'book_mosi_kafli_6', 'Mosi asks about chapter 6');
-  assert.equal(book.mapAsk.isOpen, true);
+  const gRig = fenRig();
+  assert.ok(gRig.tile('gramedla').classList.contains('unfound'));
+  gRig.save.addPlace('gramedla');
+  gRig.book.refresh();
+  gRig.book.open('map', 'child');
+  const gMarker = gRig.root.findAll(e => e.classList.contains('map-marker') && e.getAttribute('data-place') === 'gramedla')[0];
+  gRig.tap(gMarker);
+  assert.equal(gRig.narrated.at(-1), 'book_mosi_later');
+  gRig.save.addStar('k6_gramedla');
+  gRig.book.refresh();
+  assert.ok(gRig.tile('gramedla').classList.contains('new'));
+  gRig.tap(gMarker);
+  assert.equal(gRig.narrated.at(-1), 'book_mosi_kafli_6', 'Mosi asks about chapter 6');
+  assert.equal(gRig.book.mapAsk.isOpen, true);
 });
 
 test('all six minigames award their friend\'s round sticker on the Leikir sticker sheet, keep every earned friend visible past 20, and createJuniorFrame forwards mosi:sticker', () => {

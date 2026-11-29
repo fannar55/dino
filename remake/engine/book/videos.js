@@ -2,16 +2,13 @@ import { pressable, reducedMotion } from './fx.js';
 import { ICONS } from './icons.js';
 import { isUnlocked, bookState, FIND_ME } from './cards.js';
 
-// The Myndbönd page: thirteen educational videos, nine on the left page of the Myndbönd leaf (three rows of three) and four on the
-// right, as taped video tiles with a play badge, and on the right page's last column "3D myndbönd" (BOOK_3D): shows for red/cyan
-// glasses, open from the start. A 3D entry with a `chapter` is a show the game plays (onOpenShow: main.js goes to that chapter); one
-// with a `src` would play in the video player as the others do. Under the right page's four videos, in a third row, stands a show
-// of the game's own with no glasses (BOOK_SHOWS): chapter 5's music show, "Djamm skógarins", played alone in the same frame as the
-// 3D shows. (It followed the left page's videos while one of that page's nine places was free.)
-// Each video shares the unlock rules of the dinosaur, animal or fossil it belongs to (cards.js isUnlocked), so the child unlocks
-// videos progressively through play, and each linked card in the card viewer also gets a button to open its video directly. Five
-// belong to no card and are open from the start: Heimur risaeðlanna, Hvað varð um risaeðlurnar?, Hvernig fundum við
-// risaeðlurnar?, Stelpan sem fann sæskrímslið and Krakkarnir sem fundu risaeðlur.
+// The Myndbönd page: thirteen educational videos — nine on the left page (three rows of three, in story order from start through
+// the Star Festival) and four fossil videos on the right page (two by two) — plus under the right page's four videos two shows of
+// the game's own with no glasses (BOOK_SHOWS: "Djamm skógarins" after chapter 5 and "Stjörnuhátíðin" after the festival), and on
+// the right page's last column "3D myndbönd" (BOOK_3D: shows for red/cyan glasses, in story order).
+// Only "Heimur risaeðlanna" and "Fiðrildadansinn" (3D) are open from the start (without a "Nýtt!" badge) so the child can try both
+// a video and 3D glasses immediately without spoiling later chapters; every other video, 3D show and game show unlocks progressively
+// through play, and linked cards in the card viewer get a button to open their video directly.
 
 const WIGGLE_MS = 560;
 const NOD_MS = 620;
@@ -20,6 +17,7 @@ const LEFT_PLACES = 9; // the left page's tiles: three rows of three (book.css)
 const videoUrl = file => new URL(`../../assets/book/videos/${file}`, import.meta.url).href;
 
 export const BOOK_VIDEOS = [
+  // ---- Left page (9): story progression in chapter order (start -> K1 -> K2 -> K3 -> K3 -> K4 -> K5 -> K6 -> Festival) ----
   {
     id: 'heimur',
     name: 'Heimur risaeðlanna',
@@ -43,29 +41,6 @@ export const BOOK_VIDEOS = [
     findMe: 'book_mosi_later',
   },
   {
-    id: 'thorsedla',
-    name: 'Lengd Þórseðlu',
-    title: 'Hversu löng var Þórseðla?',
-    src: '/myndbond/thorsedla.mp4',
-    poster: videoUrl('thorsedla-thumb.webp'),
-    hue: '#e9b14d',
-    unlock: { star: 'k2_thorsedla' },
-    cards: ['thorsedla'],
-    findMe: 'book_mosi_later',
-  },
-  {
-    id: 'gramedla',
-    name: 'Stærð Grameðlu',
-    title: 'Hversu stór var Grameðla?',
-    src: '/myndbond/gramedla.mp4',
-    poster: videoUrl('gramedla-thumb.webp'),
-    hue: '#b37955',
-    unlock: { star: 'k3_gramedla' },
-    altUnlock: { star: 'k6_gramedla' },
-    cards: ['gramedla'],
-    findMe: 'book_mosi_later',
-  },
-  {
     id: 'landrek',
     name: 'Færast löndin?',
     title: 'Færast löndin?',
@@ -78,47 +53,14 @@ export const BOOK_VIDEOS = [
     findMe: 'book_mosi_later',
   },
   {
-    id: 'loftsteinn', // the asteroid: the story's end, belonging to no card, so open from the start as Heimur risaeðlanna is
-    name: 'Hvað varð um risaeðlurnar?',
-    title: 'Hvað varð um risaeðlurnar?',
-    src: '/myndbond/loftsteinn.mp4',
-    poster: videoUrl('loftsteinn-thumb.webp'),
-    hue: '#4a6fa5',
-    unlock: { start: true },
-    cards: [],
-    findMe: 'book_mosi_later',
-  },
-  {
-    id: 'fundur', // how people found the dinosaurs: what came after the story's end, belonging to no card, so open from the start
-    name: 'Hvernig fundum við risaeðlurnar?',
-    title: 'Hvernig fundum við risaeðlurnar?',
-    src: '/myndbond/fundur.mp4',
-    poster: videoUrl('fundur-thumb.webp'), // the video's frame at 312.7 s: the statues in the park and the second drawing
-    hue: '#8c3f4f',
-    unlock: { start: true },
-    cards: [],
-    findMe: 'book_mosi_later',
-  },
-  {
-    id: 'mary', // Mary Anning and the sea reptiles of her shore: one of the finders the video before it is about, belonging to no card, so open from the start
-    name: 'Stelpan sem fann sæskrímslið',
-    title: 'Stelpan sem fann sæskrímslið',
-    src: '/myndbond/mary.mp4',
-    poster: videoUrl('mary-thumb.webp'), // the video's end card composed for the tile, which shows only the middle of the picture: the title over her shore, Mary and Tray, the fish lizard and her young alive below (the video repo's tools/mary-flis.mjs)
-    hue: '#5c9469', // her green cloak
-    unlock: { start: true },
-    cards: [],
-    findMe: 'book_mosi_later',
-  },
-  {
-    id: 'krakkar', // true stories of children who found animals from the dinosaurs' time: the third about finders, belonging to no card, so open from the start
-    name: 'Krakkarnir sem fundu risaeðlur',
-    title: 'Krakkarnir sem fundu risaeðlur',
-    src: '/myndbond/krakkar.mp4',
-    poster: videoUrl('krakkar-thumb.webp'), // composed for the tile, which shows only the middle of the picture under a play badge: the seven children in a row with their finds, and over them the long skeleton in a striped cliff (the video repo's tools/krakkar-flis.mjs)
-    hue: '#b7552f', // the rust band of the striped hills
-    unlock: { start: true },
-    cards: [],
+    id: 'thorsedla',
+    name: 'Lengd Þórseðlu',
+    title: 'Hversu löng var Þórseðla?',
+    src: '/myndbond/thorsedla.mp4',
+    poster: videoUrl('thorsedla-thumb.webp'),
+    hue: '#e9b14d',
+    unlock: { star: 'k2_thorsedla' },
+    cards: ['thorsedla'],
     findMe: 'book_mosi_later',
   },
   {
@@ -131,6 +73,65 @@ export const BOOK_VIDEOS = [
     unlock: { found: 'earlyBird' },
     cards: ['earlybird', 'birds'],
     findMe: 'book_find_me_fen',
+  },
+  {
+    id: 'krakkar', // true stories of children who found fossils: unlocks with chapter 4 (or finding the dinosaur egg fossil in Háls og hali)
+    name: 'Krakkarnir sem fundu risaeðlur',
+    title: 'Krakkarnir sem fundu risaeðlur',
+    src: '/myndbond/krakkar.mp4',
+    poster: videoUrl('krakkar-thumb.webp'),
+    hue: '#b7552f',
+    unlock: { star: 'k4_flugedla' },
+    altUnlock: { fossil: 'egg' },
+    cards: ['egg'],
+    findMe: 'book_mosi_later',
+  },
+  {
+    id: 'fundur', // how people found the dinosaurs: unlocks with chapter 5 (or finding the footprint fossil in Háls og hali)
+    name: 'Hvernig fundum við risaeðlurnar?',
+    title: 'Hvernig fundum við risaeðlurnar?',
+    src: '/myndbond/fundur.mp4',
+    poster: videoUrl('fundur-thumb.webp'),
+    hue: '#8c3f4f',
+    unlock: { star: 'k5_sloedla' },
+    altUnlock: { fossil: 'footprint' },
+    cards: ['footprint'],
+    findMe: 'book_mosi_later',
+  },
+  {
+    id: 'gramedla',
+    name: 'Stærð Grameðlu',
+    title: 'Hversu stór var Grameðla?',
+    src: '/myndbond/gramedla.mp4',
+    poster: videoUrl('gramedla-thumb.webp'),
+    hue: '#b37955',
+    unlock: { star: 'k6_gramedla' },
+    altUnlock: { star: 'k3_gramedla' },
+    cards: ['gramedla'],
+    findMe: 'book_mosi_later',
+  },
+  {
+    id: 'loftsteinn', // the asteroid: the story's end, unlocked once the Star Festival has been seen
+    name: 'Hvað varð um risaeðlurnar?',
+    title: 'Hvað varð um risaeðlurnar?',
+    src: '/myndbond/loftsteinn.mp4',
+    poster: videoUrl('loftsteinn-thumb.webp'),
+    hue: '#4a6fa5',
+    unlock: { seen: 'hatid' },
+    cards: [],
+    findMe: 'book_mosi_later',
+  },
+  // ---- Right page (4): fossil videos unlocked through Háls og hali / Safnið ----
+  {
+    id: 'mary', // Mary Anning and the sea reptiles of her shore: unlocked with the ammonite fossil
+    name: 'Stelpan sem fann sæskrímslið',
+    title: 'Stelpan sem fann sæskrímslið',
+    src: '/myndbond/mary.mp4',
+    poster: videoUrl('mary-thumb.webp'),
+    hue: '#5c9469',
+    unlock: { fossil: 'ammonite' },
+    cards: ['ammonite'],
+    findMe: 'book_mosi_later',
   },
   {
     id: 'raf',
@@ -167,7 +168,7 @@ export const BOOK_VIDEOS = [
   },
 ];
 
-/** "3D myndbönd": shows for red/cyan glasses. `chapter` is a chapter the game plays (it turns the glasses on itself). */
+/** "3D myndbönd": shows for red/cyan glasses, in story order. Fiðrildadansinn is open from the start; the others unlock with their friends. */
 export const BOOK_3D = [
   {
     id: 'fidrildi3d',
@@ -180,46 +181,43 @@ export const BOOK_3D = [
     label: 'Fiðrildadansinn, þrívíddarmyndband, með rauðum og bláum gleraugum',
   },
   {
-    id: 'gramedla3d',
-    name: 'Grameðla kemur!',
-    title: 'Grameðla kemur!',
-    chapter: 'gramedla3d',
-    poster: videoUrl('gramedla3d-thumb.webp'), // a still of the show (gler=0, 44 s: her head out of the screen)
-    hue: '#c27a3e',
-    unlock: { start: true },
-    label: 'Grameðla kemur!, þrívíddarmyndband, með rauðum og bláum gleraugum',
+    // a show for a screen lying flat on a table (chapters/tjorn3d.js): unlocks with Uggeðla's star (chapter 2)
+    id: 'tjorn3d',
+    name: 'Uggeðla í tjörninni',
+    title: 'Uggeðla í tjörninni',
+    chapter: 'tjorn3d',
+    poster: videoUrl('tjorn3d-thumb.webp'),
+    hue: '#4f8fc0',
+    unlock: { star: 'k2_uggedla' },
+    label: 'Uggeðla í tjörninni, þrívíddarsýning á borði, skjárinn lagður flatur, með rauðum og bláum gleraugum',
   },
   {
     id: 'flugedla3d',
     name: 'Flugeðla og fiðrildið',
     title: 'Flugeðla og fiðrildið',
     chapter: 'flugedla3d',
-    poster: videoUrl('flugedla3d-thumb.webp'), // a still of the show (gler=0, 23.96 s: she leads her flock over the cloud, the butterfly at her chest)
+    poster: videoUrl('flugedla3d-thumb.webp'),
     hue: '#d97a8c',
-    unlock: { start: true },
+    unlock: { star: 'k4_flugedla' },
     label: 'Flugeðla og fiðrildið, þrívíddarmyndband, með rauðum og bláum gleraugum',
   },
   {
-    // a show for a screen lying flat on a table (chapters/tjorn3d.js). Its name is a working one and its place the last: both are
-    // the owner's to rule on, and nothing else is tied to either (the tests read them from here).
-    id: 'tjorn3d',
-    name: 'Uggeðla í tjörninni',
-    title: 'Uggeðla í tjörninni',
-    chapter: 'tjorn3d',
-    poster: videoUrl('tjorn3d-thumb.webp'), // a still of the show (38 s, her head held up out of the pond, as the seat sees it without the glasses: tools/tjorn3d-tile.mjs --poster)
-    hue: '#4f8fc0',
-    unlock: { start: true },
-    label: 'Uggeðla í tjörninni, þrívíddarsýning á borði, skjárinn lagður flatur, með rauðum og bláum gleraugum',
+    id: 'gramedla3d',
+    name: 'Grameðla kemur!',
+    title: 'Grameðla kemur!',
+    chapter: 'gramedla3d',
+    poster: videoUrl('gramedla3d-thumb.webp'),
+    hue: '#c27a3e',
+    unlock: { star: 'k6_gramedla' },
+    altUnlock: { star: 'k3_gramedla' },
+    label: 'Grameðla kemur!, þrívíddarmyndband, með rauðum og bláum gleraugum',
   },
 ];
 
 /**
- * Shows of the game's own, with no glasses: a scene of a chapter played alone (`chapter`: the chapter module that plays it), in the
- * show player's frame as the 3D shows are. "Djamm skógarins" is chapter 5's music show, DJ Flugeðla's set (chapters/kafli5.js
- * `show`), so it can be watched again without the story before it. Open from the start, as every show on this page is (the three
- * 3D shows): a show is no reward. (To keep it until the chapter is finished instead: `unlock: { star: 'k5_sloedla' }`, and it
- * stands as a "?" until then, with "Nýtt!" on the ribbon when the star comes, as the videos do.) "Stjörnuhátíðin", the festival's
- * party, is the one that waits: it opens when the festival has been seen (`unlock: { seen: 'hatid' }`, cards.js), beside it in the row.
+ * Shows of the game's own, with no glasses: played alone in the show player's frame.
+ * "Djamm skógarins" (chapter 5's music show) unlocks with Slóeðla's star (`k5_sloedla`), and "Stjörnuhátíðin" (the festival's party)
+ * unlocks once the festival has been seen (`seen: 'hatid'`).
  */
 export const BOOK_SHOWS = [
   {
@@ -227,19 +225,17 @@ export const BOOK_SHOWS = [
     name: 'Djamm skógarins',
     title: 'Djamm skógarins',
     chapter: 'djamm',
-    poster: videoUrl('djamm-thumb.webp'), // a still of the show itself (tools/capture.mjs, ?chapter=djamm&t=...)
+    poster: videoUrl('djamm-thumb.webp'),
     hue: '#e2833a',
-    unlock: { start: true },
+    unlock: { star: 'k5_sloedla' },
     label: 'Djamm skógarins, tónlistarmyndband úr leiknum',
   },
   {
-    // the festival's party alone (chapters/veisla.js), from the moon's "Tút!" to the last chord: a "?" until the festival has been
-    // seen (`hatid` in the save's seen, from the moment the seventh star lifts Egill), then "Nýtt!" until it is opened, as a video
     id: 'veisla',
     name: 'Stjörnuhátíðin',
     title: 'Stjörnuhátíðin',
     chapter: 'veisla',
-    poster: videoUrl('veisla-thumb.webp'), // a still of the party the game draws itself (.tools/hatid-17/stills.mjs party_wide@258)
+    poster: videoUrl('veisla-thumb.webp'),
     hue: '#3d4f9a',
     unlock: { seen: 'hatid' },
     label: 'Stjörnuhátíðin, veislan úr leiknum',
@@ -256,7 +252,7 @@ export function isVideoUnlocked(video, state) {
 }
 
 export function isVideoNew(video, state) {
-  return isVideoUnlocked(video, state) && !(state?.seen ?? []).includes(videoSeenId(video.id));
+  return !video?.unlock?.start && isVideoUnlocked(video, state) && !(state?.seen ?? []).includes(videoSeenId(video.id));
 }
 
 export function videoForCard(cardId, videos = BOOK_VIDEOS) {
@@ -346,7 +342,7 @@ export function createVideosPage(leaf, { save, audio = null, win = globalThis.wi
     const state = bookState(save);
     for (const { video, tile, name, badge, playBadge } of items) {
       const open = isVideoUnlocked(video, state);
-      const fresh = open && !state.seen.includes(videoSeenId(video.id));
+      const fresh = isVideoNew(video, state);
       tile.classList.toggle('found', open && !fresh);
       tile.classList.toggle('new', fresh);
       tile.classList.toggle('unfound', !open);
@@ -360,7 +356,7 @@ export function createVideosPage(leaf, { save, audio = null, win = globalThis.wi
 
   function hasNew() {
     const state = bookState(save);
-    return items.some(({ video }) => !video.unlock.start && isVideoNew(video, state));
+    return items.some(({ video }) => isVideoNew(video, state));
   }
 
   function wiggle(item) {

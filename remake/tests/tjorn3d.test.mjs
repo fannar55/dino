@@ -211,12 +211,12 @@ test('the whole screen is given back when the page took it, and left alone when 
   assert.equal(await wholeScreen(doc), true, 'a page in a tab of a browser asks');
 });
 
-test('the show: its tile in the book, the last under "3D myndbönd", with a picture of the show itself; "Hætta" gives the whole screen back and leaves', () => {
+test('the show: its tile in the book, second under "3D myndbönd" in story order, unlocks with Uggeðla\'s star, with a picture of the show itself; "Hætta" gives the whole screen back and leaves', () => {
   const tile = BOOK_3D.find(entry => entry.id === 'tjorn3d');
   assert.ok(tile, 'the pond show has a tile');
-  assert.equal(BOOK_3D.at(-1), tile, 'after the three shows that were there');
+  assert.equal(BOOK_3D[1], tile, 'second in story order (after Fiðrildadansinn, before Flugeðla and Grameðla)');
   assert.equal(tile.chapter, 'tjorn3d', 'the tile plays the chapter of the show (show-player.js: ?chapter=tjorn3d&syning=1, from the glasses)');
-  assert.deepEqual(tile.unlock, { start: true }, 'open from the start, as the other shows');
+  assert.deepEqual(tile.unlock, { star: 'k2_uggedla' }, 'unlocks with Uggeðla\'s star (chapter 2)');
   const source = fs.readFileSync(new URL('../chapters/tjorn3d.js', import.meta.url), 'utf8');
   // the name is a working one, said in two places only: the tile's and the chapter's own title
   assert.equal(tile.title, tile.name);
