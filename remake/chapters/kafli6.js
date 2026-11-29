@@ -403,7 +403,8 @@ function onStone(s, c, event) {
         sound(s, c, 'splash', { level: 0.35 });
         if (event.step === FALLS_LOOK) {
           // halfway: they stop and look down the falls, where they flew up with Flugeðla
-          yield s.wait(0.4);
+          c.cutToken = null;
+          yield s.wait(Math.max(0.4, (c.lastCut ?? -Infinity) + MIN_SHOT - s.time));
           cut(s, c, 'falls_look');
           for (const who of [mosi, egill]) yield who.lookAt(FALLS_LIP, { weight: 0.8, maxAngle: 90, maxPitch: 30 });
           yield* say(s, c, 'egill', 'k6_egill_flew');

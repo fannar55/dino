@@ -11,9 +11,11 @@
 //       the water (scene.fog.density from then on: it may be changed while the page runs)
 //   murky(material)   a material made after that takes the murk too (its program is not shared with one compiled before it)
 import * as THREE from 'three';
+import { overrideFog, clearFogOverride } from '../../engine/fog.js';
 
 const KEY = '|tjorn-murk';
 let savedChunks = null;
+let savedScene = null;
 
 function displayVec3(hex) {
   const c = new THREE.Color(hex);
@@ -42,7 +44,8 @@ export function installMurk(scene, { level, tone, deep, dim, bed, density }) {
     fog_pars_fragment: THREE.ShaderChunk.fog_pars_fragment,
     fog_fragment: THREE.ShaderChunk.fog_fragment,
   };
-  THREE.ShaderChunk.fog_pars_fragment = `#ifdef USE_FOG
+  savedScene = scene;
+  const parsFragment = `#ifdef USE_FOG
 	#define MURK_LEVEL ${level.toFixed(4)}
 	#define MURK_TONE ${displayVec3(tone)}
 	#define MURK_DEEP ${deep.toFixed(4)}
@@ -57,7 +60,7 @@ export function installMurk(scene, { level, tone, deep, dim, bed, density }) {
 		uniform float fogFar;
 	#endif
 #endif`;
-  THREE.ShaderChunk.fog_fragment = `#ifdef USE_FOG
+  const fragment = `#ifdef USE_FOG
 	float murkUnder = MURK_LEVEL - vFogWorld.y;
 	if (murkUnder > 0.0) {
 		vec3 murkRay = cameraPosition - vFogWorld;
@@ -73,6 +76,7 @@ export function installMurk(scene, { level, tone, deep, dim, bed, density }) {
 		gl_FragColor.rgb = mix(gl_FragColor.rgb * exp(-MURK_DIM * murkUnder), murkTone, murkFactor);
 	}
 #endif`;
+  overrideFog(scene, { parsFragment, fragment });
   if (scene.fog) scene.fog.density = density;
   // whatever was compiled with the mist is compiled again with the murk
   const seen = new Set();
@@ -81,9 +85,13 @@ export function installMurk(scene, { level, tone, deep, dim, bed, density }) {
 }
 
 /** Restores Three's fog shader chunks to what they were before installMurk patched them. */
-export function restoreMurk() {
-  if (!savedChunks) return;
-  THREE.ShaderChunk.fog_pars_fragment = savedChunks.fog_pars_fragment;
-  THREE.ShaderChunk.fog_fragment = savedChunks.fog_fragment;
-  savedChunks = null;
+export function restoreMurk(scene = null) {
+  const target = scene ?? savedScene;
+  if (savedChunks) {
+    THREE.ShaderChunk.fog_pars_fragment = savedChunks.fog_pars_fragment;
+    THREE.ShaderChunk.fog_fragment = savedChunks.fog_fragment;
+    savedChunks = null;
+  }
+  if (target) clearFogOverride(target);
+  savedScene = null;
 }

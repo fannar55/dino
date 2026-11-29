@@ -144,7 +144,7 @@ export function createFlierSaddle(host, { url = SADDLE_MODEL, places: early = nu
     mesh.castShadow = false; // a shadow would cost the shadow pass a draw call for a sliver on her back (as Mosi's)
     mesh.receiveShadow = true;
     mesh.frustumCulled = false; // as her body: its bounds are the bind pose's, not where she is
-    mesh.userData.followsBody = body;
+    Object.defineProperty(mesh.userData, 'followsBody', { value: body, writable: true, configurable: true, enumerable: false });
     mesh.userData.wantVisible = shown;
     mesh.visible = shown && body.visible;
     // its corrections, on as her upper arms say each time it is drawn (where her wing roots swing up over her back)

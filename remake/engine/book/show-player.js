@@ -69,7 +69,7 @@ export function createShowPlayer(doc, root, { audio = null, win = globalThis.win
     player.insertBefore(frame, closeButton);
     player.hidden = false;
     onOpen?.(entry);
-    try { frame.focus?.(); } catch {}
+    try { closeButton.focus?.({ preventScroll: true }); } catch {}
     return true;
   }
 

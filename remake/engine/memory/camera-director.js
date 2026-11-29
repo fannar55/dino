@@ -29,7 +29,9 @@ export function createCameraDirector({ camera, overview, fallback }) {
     const direction = vector(description.direction ?? (portrait ? [-.08, .84, .54] : [.25, .52, .82])).normalize();
     probe.aspect = aspect; probe.fov = camera.fov; probe.updateProjectionMatrix();
     // (a shot may keep the lower `clear` share of the picture free, for a card that comes up over it: level 2's last picture under the ending card)
-    const topPixels = width < 600 ? 164 : portrait ? 145 : 160, bottomPixels = Math.max(mode === 'overview' ? 96 : width < 600 ? 140 : 130, Math.round((description.clear ?? 0) * height));
+    const topPixels = Math.min(width < 600 ? 164 : portrait ? 145 : 160, Math.round(height * 0.22));
+    const baseBottom = Math.min(mode === 'overview' ? 96 : width < 600 ? 140 : 130, Math.round(height * 0.2));
+    const bottomPixels = Math.max(baseBottom, Math.round((description.clear ?? 0) * height));
     const horizontal = 1 - 2 * (width < 600 ? 26 : 42) / width, top = 1 - 2 * topPixels / height, bottom = -1 + 2 * bottomPixels / height;
     const projected = new THREE.Vector3(), right = new THREE.Vector3(), up = new THREE.Vector3();
     let solvedTarget = focus.clone();

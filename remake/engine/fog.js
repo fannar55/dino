@@ -39,15 +39,35 @@ const FOG_FRAGMENT = `#ifdef USE_FOG
 #endif`;
 
 const sceneFogPars = new WeakMap();
+const sceneFogOverride = new WeakMap();
 
-/** Restore THREE's fog shader chunks to match `scene` (installed by `installFog`) before compiling or rendering `scene`. */
+/** Restore THREE's fog shader chunks to match `scene` (installed by `installFog`, or overridden by `overrideFog`) before compiling or rendering `scene`. */
 export function applyFog(scene) {
-  const pars = sceneFogPars.get(scene);
-  if (!pars) return;
-  if (THREE.ShaderChunk.fog_pars_vertex !== FOG_PARS_VERTEX) THREE.ShaderChunk.fog_pars_vertex = FOG_PARS_VERTEX;
-  if (THREE.ShaderChunk.fog_vertex !== FOG_VERTEX) THREE.ShaderChunk.fog_vertex = FOG_VERTEX;
+  const override = sceneFogOverride.get(scene);
+  const basePars = sceneFogPars.get(scene);
+  if (!override && !basePars) return;
+  if (basePars) {
+    if (THREE.ShaderChunk.fog_pars_vertex !== FOG_PARS_VERTEX) THREE.ShaderChunk.fog_pars_vertex = FOG_PARS_VERTEX;
+    if (THREE.ShaderChunk.fog_vertex !== FOG_VERTEX) THREE.ShaderChunk.fog_vertex = FOG_VERTEX;
+  }
+  const pars = override ? override.parsFragment : basePars;
+  const frag = override ? override.fragment : FOG_FRAGMENT;
   if (THREE.ShaderChunk.fog_pars_fragment !== pars) THREE.ShaderChunk.fog_pars_fragment = pars;
-  if (THREE.ShaderChunk.fog_fragment !== FOG_FRAGMENT) THREE.ShaderChunk.fog_fragment = FOG_FRAGMENT;
+  if (THREE.ShaderChunk.fog_fragment !== frag) THREE.ShaderChunk.fog_fragment = frag;
+}
+
+/** Register custom fog fragment chunks for `scene` (e.g. tjorn3d underwater murk) so `scene.onBeforeRender` preserves them. */
+export function overrideFog(scene, { parsFragment, fragment }) {
+  if (!scene) return;
+  sceneFogOverride.set(scene, { parsFragment, fragment });
+  applyFog(scene);
+}
+
+/** Remove any custom fog override on `scene` and restore its installed fog chunks. */
+export function clearFogOverride(scene) {
+  if (!scene) return;
+  sceneFogOverride.delete(scene);
+  applyFog(scene);
 }
 
 const hookedScenes = new WeakSet();

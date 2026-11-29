@@ -12,14 +12,24 @@
 // A line can come from one side: `play(src, { pan })` (-1 left to 1 right; chapter 4's flight film: her call in a call shot from
 // her side as the camera sees her) sends its <audio> through `pan(element, value)`, the page's panner (main.js: output.js
 // panElement), which returns its letting go, called when the line is over. With no panner, or a pan of 0, it plays straight out.
+const SILENT_WAV = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+
 export function createVoice({ onSpeaking, fetchFn = (...args) => fetch(...args), makeUrl = blob => URL.createObjectURL(blob), revokeUrl = url => URL.revokeObjectURL?.(url), pan = null } = {}) {
-  let current = null;
+  let current = null; // active HTMLAudioElement
+  let currentToken = null; // opaque token returned from play() (same as audio unless reusing sharedEl)
+  let sharedEl = null; // single gesture-unlocked <audio> reused for non-panned lines on iOS Safari
+  let sharedCleanup = null;
   let muted = false;
   let paused = false;
   let speaking = false;
-  const states = new WeakMap(); // audio -> { started, done, release }
+  const states = new WeakMap(); // token -> { started, done, release }
   const ready = new Map(); // src -> an object URL of its bytes, fetched ahead
   const fetching = new Set();
+
+  function detachShared() {
+    sharedCleanup?.();
+    sharedCleanup = null;
+  }
 
   function speak(on) {
     if (on === speaking) return;
@@ -37,20 +47,25 @@ export function createVoice({ onSpeaking, fetchFn = (...args) => fetch(...args),
   }
 
   /** The line is over, one way or another: it ended, it was stopped, or it could not be played. */
-  function finish(audio) {
-    over(states.get(audio));
-    if (current !== audio) return;
+  function finish(token) {
+    over(states.get(token));
+    if (currentToken !== token) return;
+    if (current === sharedEl) detachShared();
     current = null;
+    currentToken = null;
     speak(false);
   }
 
   /** Stop a line: the one `play` returned, or whatever plays when called without one. */
   function stop(sound) {
-    if (!current || (sound && sound !== current)) return;
+    if (!current || (sound && sound !== currentToken)) return;
     const audio = current;
+    const token = currentToken;
+    if (audio === sharedEl) detachShared();
     audio.pause();
     current = null;
-    over(states.get(audio));
+    currentToken = null;
+    over(states.get(token));
     speak(false);
   }
 
@@ -62,43 +77,84 @@ export function createVoice({ onSpeaking, fetchFn = (...args) => fetch(...args),
       muted = Boolean(value);
       if (muted) stop();
     },
+    /** Prime a single reusable <audio> element inside a user gesture so iOS Safari allows later lines to play. */
+    unlock() {
+      if (sharedEl || typeof Audio !== 'function') return;
+      try {
+        const el = new Audio();
+        el.preload = 'auto';
+        el.muted = true;
+        el.src = SILENT_WAV;
+        sharedEl = el;
+        const p = el.play?.();
+        if (p?.then) p.then(() => {
+          if (current !== el) { el.pause?.(); el.muted = false; }
+        }).catch(() => { el.muted = false; });
+        else { el.pause?.(); el.muted = false; }
+      } catch {
+        sharedEl = null;
+      }
+    },
     /** Play a recording, from one side with `pan` (-1..1); returns a token for stop(), or null when muted. */
     play(src, { pan: side = 0 } = {}) {
       if (current) {
         // The newer line replaces it; the music stays down between them instead of swelling and ducking again.
         const older = current;
+        const olderToken = currentToken;
+        if (older === sharedEl) detachShared();
         older.pause();
-        older.src = '';
-        over(states.get(older));
+        if (older !== sharedEl) older.src = '';
+        over(states.get(olderToken));
         current = null;
+        currentToken = null;
       }
       if (muted || !src) {
         speak(false);
         return null;
       }
-      const audio = new Audio(ready.get(src) ?? src);
-      audio.preload = 'auto';
+      const url = ready.get(src) ?? src;
+      const usePan = Boolean(pan && Number.isFinite(side) && side !== 0);
+      const reuse = Boolean(sharedEl && !usePan);
+      const audio = reuse ? sharedEl : new Audio(url);
+      if (reuse) {
+        audio.muted = false;
+        audio.src = url;
+      } else {
+        audio.preload = 'auto';
+      }
+      const token = reuse ? { audio, src: url } : audio;
       const state = { started: false, done: false, release: null };
-      states.set(audio, state);
-      if (pan && Number.isFinite(side) && side !== 0) {
+      states.set(token, state);
+      if (usePan) {
         try {
           state.release = pan(audio, side) ?? null;
         } catch {
           // a panner that cannot take it: the line plays straight out
         }
       }
-      audio.addEventListener('playing', () => { state.started = true; }, { once: true });
-      audio.addEventListener('ended', () => finish(audio));
-      audio.addEventListener('error', () => finish(audio));
+      const onPlaying = () => { state.started = true; };
+      const onEnded = () => finish(token);
+      const onError = () => finish(token);
+      audio.addEventListener('playing', onPlaying, { once: true });
+      audio.addEventListener('ended', onEnded);
+      audio.addEventListener('error', onError);
+      if (reuse) {
+        sharedCleanup = () => {
+          audio.removeEventListener('playing', onPlaying);
+          audio.removeEventListener('ended', onEnded);
+          audio.removeEventListener('error', onError);
+        };
+      }
       if (!paused) {
         audio.play().catch(error => {
           // A pause that comes before the play request is answered rejects it with AbortError: the line is only paused.
-          if (error?.name !== 'AbortError') finish(audio);
+          if (error?.name !== 'AbortError') finish(token);
         });
       }
       current = audio;
+      currentToken = token;
       speak(true);
-      return audio;
+      return token;
     },
     stop,
     /** Whether the sound `play` returned is heard yet (its first frames have played). */
@@ -132,18 +188,24 @@ export function createVoice({ onSpeaking, fetchFn = (...args) => fetch(...args),
     setPaused(value) {
       paused = Boolean(value);
       const audio = current;
+      const token = currentToken;
       if (!audio) return;
       if (audio.ended) {
-        finish(audio);
+        finish(token);
         return;
       }
       if (paused) audio.pause();
       else audio.play().catch(error => {
-        if (error?.name !== 'AbortError') finish(audio);
+        if (error?.name !== 'AbortError') finish(token);
       });
     },
     dispose() {
       stop();
+      detachShared();
+      if (sharedEl) {
+        try { sharedEl.pause?.(); sharedEl.src = ''; } catch {}
+        sharedEl = null;
+      }
       for (const url of ready.values()) {
         try { revokeUrl(url); } catch {}
       }

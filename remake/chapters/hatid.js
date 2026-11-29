@@ -1728,6 +1728,7 @@ export const party = {
 
   *script(s) {
     const c = setUp(s);
+    c.restAfter = true; // keep stage & DJ booth beneath Slóeðla & Flugeðla while the end card waits
     const doc = c.world.page ?? globalThis.document;
     const close = c.run();
     try {
@@ -1763,6 +1764,8 @@ export const party = {
           after?.restore();
         }
         yield s.fade(1, 0.6);
+        c.stage?.dispose();
+        c.stage = null;
         c.newSong();
         asParty(s, c);
         yield cut(s, c, 'moon_peek');

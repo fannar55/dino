@@ -615,7 +615,10 @@
 .fossil-tile .tile-picture svg { width: 72%; height: 92%; display: block; overflow: visible; }
 .fossil-tile.unfound .tile-picture svg { filter: brightness(0); opacity: .16; } /* a soft silhouette, under the "?" */
 .fossil-tile.unfound .tile-name { letter-spacing: .1em; }
-.fossil-tile .tile-name { font-size: clamp(22px, var(--tile-w) * .12, 36px); }
+.fossil-tile .tile-name {
+  white-space: normal; text-wrap: balance; overflow-wrap: break-word;
+  font-size: clamp(14px, var(--tile-w) * .105, 32px); line-height: 1.08;
+}
 .fossil-title, .fossil-count {
   position: absolute; left: 0; right: 0; top: max(5cqh, 22px); margin: 0; text-align: center; pointer-events: none;
 }
@@ -1385,6 +1388,7 @@ body:has(:is(.eitt, .veiddu, .hals, .junior-frame):not([hidden])) #book *::after
       linear-gradient(to bottom, transparent, rgb(59 47 37 / .14) 38%, rgb(59 47 37 / .3) 50%, rgb(59 47 37 / .14) 62%, transparent);
   }
   .book-tiles { --pad-x: 7cqw; --pad-top: 6.5cqh; --pad-bottom: 6cqh; }
+  .tile-name { white-space: normal; text-wrap: balance; overflow-wrap: break-word; font-size: clamp(15px, var(--tile-w) * .125, 42px); line-height: 1.1; }
   .book-ribbons { left: max(var(--edge) + 1.5%, 18px); gap: 6px; } /* six ribbons and the close fit across a tablet held upright */
   .ribbon { width: 3.9em; padding-inline: .15em; }
   .ribbon[data-tab="dinosaurs"], .ribbon[data-tab="videos"] { width: 4.3em; } /* "Risaeðlur" and "Myndbönd" are the longest labels */
@@ -1425,6 +1429,209 @@ body:has(:is(.eitt, .veiddu, .hals, .junior-frame):not([hidden])) #book *::after
 }
 .junior-close svg { width: 44%; height: 44%; }
 .junior-close:active { transform: translateY(4px); box-shadow: 0 3px 0 #e3d4b5, 0 3px 0 3px #3b2f25, 0 6px 8px 1px rgb(40 24 10 / .3); }
+
+/* ---- Mobile phones (portrait <= 600 px and landscape <= 480 px height): keep all 6 ribbons, pages, and Card Viewer inside the screen ---- */
+
+@media (max-width: 600px) {
+  .book {
+    --book-target: 48px;
+    --ribbon-size: 13px;
+    --gap-top: max(64px, env(safe-area-inset-top) + 54px);
+    --gap-side: max(10px, env(safe-area-inset-left), env(safe-area-inset-right));
+    --gap-bottom: max(10px, env(safe-area-inset-bottom));
+  }
+  .chunky {
+    width: 48px; height: 48px; border-width: 2.5px;
+    box-shadow: 0 4px 0 var(--side), 0 4px 0 2.5px var(--book-ink), 0 8px 10px 1px rgb(40 24 10 / .32);
+  }
+  .book-spread { --edge: 8px; border-radius: 16px; }
+  .book-close { top: -20px; right: -6px; }
+  .book-ribbons {
+    left: 4px; right: 48px; top: -46px;
+    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); align-items: end; gap: 3px;
+    font-size: 13px;
+  }
+  .ribbon,
+  .ribbon[data-tab="dinosaurs"],
+  .ribbon[data-tab="videos"] {
+    min-width: 0; min-height: 48px; width: 100%; height: 60px;
+    padding: 4px 1px 12px; gap: 2px;
+  }
+  .ribbon[aria-selected="false"] { height: 53px; }
+  .ribbon::before, .ribbon::after { bottom: 10px; clip-path: polygon(0 0, 50% 6px, 100% 0, 100% 100%, 0 100%); }
+  .ribbon .book-icon { width: 19px; height: 19px; }
+  .ribbon .ribbon-pic { width: 26px; height: 19px; }
+  .ribbon-label { font-size: clamp(8.5px, 2.35vw, 11px); letter-spacing: -.02em; }
+  .ribbon-new {
+    top: -6px; right: -2px; padding: 2px 5px;
+    font-size: 9.5px; -webkit-text-stroke: .1em var(--book-ink);
+    box-shadow: 0 0 0 1.5px var(--book-card), 0 0 0 3px var(--book-ink), 0 3px 6px rgb(59 47 37 / .3);
+  }
+  .book-page::before { inset: 8px; }
+  .book-tiles { --pad-x: 4cqw; --pad-top: 4cqh; --pad-bottom: 4cqh; --gap: 8px; }
+  .tile { min-width: 44px; min-height: 44px; border-radius: 6px; }
+  .tile-name { font-size: clamp(11px, var(--tile-w) * .135, 20px); line-height: 1.08; }
+  .badge-new {
+    font-size: clamp(10px, var(--tile-w) * .11, 14px); padding: 2px 6px;
+    box-shadow: 0 0 0 1.5px var(--book-card), 0 0 0 3px var(--book-ink), 0 3px 6px rgb(59 47 37 / .3);
+  }
+  .book-leaf[data-tab="games"] .book-tiles { --pad-top: 4cqh; --pad-bottom: 4cqh; --gap: 7px; }
+  .book-leaf[data-tab="games"] .book-tiles:is([data-open="5"], [data-open="6"]) .game-tile {
+    --tile-w: min((100cqw - 2 * var(--pad-x) - var(--gap) * 2) / 3, (100cqh - var(--pad-top) - var(--pad-bottom) - var(--gap)) / 2.55);
+  }
+  .book-leaf[data-tab="games"] .game-tile .tile-name { font-size: clamp(10.5px, var(--tile-w) * .12, 16px); }
+  .book-leaf[data-tab="games"] .book-tiles:is([data-open="5"], [data-open="6"]) .tile-name { font-size: clamp(9.5px, var(--tile-w) * .115, 13px); min-height: 2em; }
+  .book-leaf[data-tab="fossils"] .book-tiles { --pad-top: 15cqh; --pad-bottom: 4cqh; --gap: 8px; }
+  .fossil-title { font-size: clamp(16px, 5.4cqmin, 24px); top: 3cqh; }
+  .fossil-count { font-size: clamp(14px, 4.4cqmin, 20px); top: 3cqh; right: 28px; }
+  .fossil-tile .tile-name { font-size: clamp(10px, var(--tile-w) * .115, 15px); }
+  .video-tiles { --pad-x: 4cqw; --pad-top: 4cqh; --pad-bottom: 4cqh; --gap: 6px; }
+  .video-tiles:has(> :nth-child(5)) { --gap: 6px; }
+  .video-tiles:has(> :nth-child(7)) {
+    --tile-w: min((100cqw - 2 * var(--pad-x) - var(--gap) * 2) / 3, (100cqh - var(--pad-top) - var(--pad-bottom) - var(--gap) * 2) / 3.45);
+  }
+  .video-tile .tile-name { font-size: clamp(9px, var(--tile-w) * .11, 13px); min-height: 1.9em; }
+  .video-tiles:has(> :nth-child(5)) .tile-name { font-size: clamp(8.5px, var(--tile-w) * .105, 12px); }
+  .video-3d-head { font-size: clamp(11px, 3.6cqw, 15px); }
+  .video-3d-badge { font-size: 9px; padding: 1px 4px; border-width: 1.5px; }
+  .video-3d-column:has(> .video-tile-3d:nth-of-type(4)) { gap: 4px; padding: 4px 3px; }
+  .video-3d-column:has(> .video-tile-3d:nth-of-type(4)) .video-tile-3d .tile-name { font-size: 8.5px; line-height: 1.05; min-height: 1.8em; }
+  .video-3d-column:has(> .video-tile-3d:nth-of-type(4)) .video-tile-3d .badge-new { font-size: 8.5px; padding: 1px 4px; }
+  .video-3d-column:has(> .video-tile-3d:nth-of-type(5)) {
+    --w5: max(40px, min((var(--across) + var(--gap) * .4) / 2.18, (var(--room) - var(--head) - 24px) / 3.35));
+    gap: 5px 6px; padding: 4px;
+  }
+  .video-3d-column:has(> .video-tile-3d:nth-of-type(5)) .video-tile-3d { min-width: 40px; min-height: 40px; }
+  .video-3d-column:has(> .video-tile-3d:nth-of-type(5)) .video-tile-3d .tile-name { font-size: 8.5px; min-height: 1.85em; }
+  .spread-turn { width: 76px; }
+  .map-name { font-size: clamp(11px, 4cqw, 18px); }
+  .card {
+    --card-gap: 10px; --clear: 16px; --side: 64px;
+    padding: calc(var(--clear) + var(--book-target) + 8px) var(--clear) var(--clear);
+    row-gap: 2cqh;
+  }
+  .card::after { border-radius: 20px; }
+  .card-back { top: 14px; left: 14px; }
+  .card-video { top: 14px; right: 14px; }
+  .card-arrow { width: clamp(54px, 16cqw, 74px); }
+  .card-done { width: 58px; height: 58px; }
+  .card-words { gap: 10px; padding: 0 4px; }
+  .card-text { font-size: clamp(16px, 4.6cqw, 24px); }
+  .card-dots { gap: 6px; min-height: 18px; }
+  .card-dots > span { width: 9px; height: 9px; border-width: 2px; }
+  .card-dots > span[aria-current="step"] { width: 15px; height: 15px; border-width: 2px; box-shadow: 0 2px 0 var(--book-orange-deep), 0 2px 0 1.5px var(--book-ink); }
+  .card-credit { font-size: 15px; }
+  .video-title { font-size: 16px; }
+  .video-time { font-size: 14px; }
+  .map-ask-card { width: min(100cqw - 24px, 460px); padding: 22px 18px 26px; gap: 14px; }
+  .map-ask-words { font-size: clamp(22px, 6vw, 32px); }
+  .map-ask-answers { gap: 14px; }
+  .map-ask-answer { min-width: 112px; min-height: 52px; font-size: 24px; }
+  .next-chapter { font-size: 22px; min-height: 52px; padding: .15em .8em; right: 12px; bottom: 12px; }
+  .junior-close { width: 54px; height: 54px; top: max(8px, env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right)); }
+}
+
+@media (max-height: 480px) {
+  .book {
+    --book-target: 48px;
+    --ribbon-size: 13px;
+    --gap-top: max(56px, env(safe-area-inset-top) + 48px);
+    --gap-side: max(12px, env(safe-area-inset-left), env(safe-area-inset-right));
+    --gap-bottom: max(8px, env(safe-area-inset-bottom));
+  }
+  .chunky {
+    width: 48px; height: 48px; border-width: 2.5px;
+    box-shadow: 0 4px 0 var(--side), 0 4px 0 2.5px var(--book-ink), 0 8px 10px 1px rgb(40 24 10 / .32);
+  }
+  .book-spread { --edge: 8px; border-radius: 16px; }
+  .book-close { top: -18px; right: -12px; }
+  .book-ribbons {
+    left: 12px; right: 48px; top: -44px;
+    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); align-items: end; gap: 5px;
+    font-size: 13px;
+  }
+  .ribbon,
+  .ribbon[data-tab="dinosaurs"],
+  .ribbon[data-tab="videos"] {
+    min-width: 0; min-height: 44px; width: 100%; height: 54px;
+    padding: 4px 2px 10px; gap: 2px;
+  }
+  .ribbon[aria-selected="false"] { height: 48px; }
+  .ribbon::before, .ribbon::after { bottom: 9px; clip-path: polygon(0 0, 50% 6px, 100% 0, 100% 100%, 0 100%); }
+  .ribbon .book-icon { width: 18px; height: 18px; }
+  .ribbon .ribbon-pic { width: 26px; height: 18px; }
+  .ribbon-label { font-size: 11px; }
+  .ribbon-new {
+    top: -6px; right: -2px; padding: 2px 5px; font-size: 10px;
+    -webkit-text-stroke: .1em var(--book-ink);
+    box-shadow: 0 0 0 1.5px var(--book-card), 0 0 0 3px var(--book-ink), 0 3px 6px rgb(59 47 37 / .3);
+  }
+  .book-page::before { inset: 8px; }
+  .book-tiles { --pad-x: 4cqw; --pad-top: 4cqh; --pad-bottom: 4cqh; --gap: 7px; }
+  .tile { min-width: 44px; min-height: 44px; border-radius: 6px; }
+  .tile-name { white-space: normal; text-wrap: balance; overflow-wrap: break-word; font-size: clamp(10.5px, var(--tile-w) * .125, 18px); line-height: 1.06; }
+  .badge-new {
+    font-size: clamp(10px, var(--tile-w) * .11, 13px); padding: 2px 5px;
+    box-shadow: 0 0 0 1.5px var(--book-card), 0 0 0 3px var(--book-ink), 0 3px 6px rgb(59 47 37 / .3);
+  }
+  .book-leaf[data-tab="games"] .book-tiles { --pad-top: 4cqh; --pad-bottom: 4cqh; --gap: 6px; }
+  .book-leaf[data-tab="games"] .book-tiles:is([data-open="5"], [data-open="6"]) .game-tile {
+    --tile-w: min((100cqw - 2 * var(--pad-x) - var(--gap) * 2) / 3, (100cqh - var(--pad-top) - var(--pad-bottom) - var(--gap)) / 2.55);
+  }
+  .book-leaf[data-tab="games"] .game-tile .tile-name { font-size: clamp(10px, var(--tile-w) * .115, 14px); }
+  .book-leaf[data-tab="games"] .book-tiles:is([data-open="5"], [data-open="6"]) .tile-name { font-size: clamp(9px, var(--tile-w) * .11, 12px); min-height: 1.9em; }
+  .book-leaf[data-tab="fossils"] .book-tiles { --pad-top: 15cqh; --pad-bottom: 4cqh; --gap: 6px; }
+  .fossil-title { font-size: clamp(16px, 5.5cqmin, 24px); top: 3cqh; }
+  .fossil-count { font-size: clamp(14px, 4.5cqmin, 20px); top: 3cqh; right: 24px; }
+  .fossil-tile .tile-name { font-size: clamp(9.5px, var(--tile-w) * .11, 14px); }
+  .video-tiles { --pad-x: 4cqw; --pad-top: 4cqh; --pad-bottom: 4cqh; --gap: 5px; }
+  .video-tiles:has(> :nth-child(5)) { --gap: 5px; }
+  .video-tiles:has(> :nth-child(7)) {
+    --tile-w: min((100cqw - 2 * var(--pad-x) - var(--gap) * 2) / 3, (100cqh - var(--pad-top) - var(--pad-bottom) - var(--gap) * 2) / 3.55);
+  }
+  .video-tile .tile-name { font-size: clamp(9px, var(--tile-w) * .105, 12px); min-height: 1.85em; }
+  .video-tiles:has(> :nth-child(5)) .tile-name { font-size: clamp(8.5px, var(--tile-w) * .1, 11.5px); }
+  .video-3d-head { font-size: 11px; }
+  .video-3d-badge { font-size: 8.5px; padding: 1px 4px; border-width: 1.5px; }
+  .video-3d-column:has(> .video-tile-3d:nth-of-type(5)) {
+    flex-direction: row; flex-wrap: wrap; align-content: center;
+    --w5: max(38px, min((var(--across) + var(--gap) * .4) / 2.2, (var(--room) - var(--head) - 18px) / 3.4));
+    gap: 4px 5px; padding: 4px;
+  }
+  .video-3d-column:has(> .video-tile-3d:nth-of-type(5)) .video-3d-head { flex: 0 0 100%; }
+  .video-3d-column:has(> .video-tile-3d:nth-of-type(5)) .video-tile-3d { min-width: 38px; min-height: 38px; }
+  .video-3d-column:has(> .video-tile-3d:nth-of-type(5)) .video-tile-3d .tile-name { font-size: 8px; min-height: 1.75em; }
+  .spread-turn { width: 72px; }
+  .map-name { font-size: clamp(11px, 4cqw, 17px); }
+  /* Card Viewer landscape: place arrows in the lower half of the side columns so .card-video and .card-back never block them. */
+  .card {
+    --card-gap: 8px; --clear: 14px; --side: 70px;
+    padding: 14px 16px 12px; row-gap: 6px;
+  }
+  .card::after { border-radius: 20px; }
+  .card-back { top: 12px; left: 12px; }
+  .card-video { top: 12px; right: 12px; }
+  .card-image { --photo-pad: 6px; }
+  .card-info { right: -10px; bottom: -10px; }
+  .card-info .book-icon { width: 28px; height: 28px; }
+  .card-arrow { width: 58px; align-self: end; margin-bottom: 6px; }
+  .card-done { width: 58px; height: 58px; align-self: end; margin-bottom: 6px; }
+  .card-words { gap: 10px; }
+  .card-text { font-size: clamp(15px, 4.6cqh, 22px); line-height: 1.2; }
+  .card-dots { gap: 7px; min-height: 16px; }
+  .card-dots > span { width: 9px; height: 9px; border-width: 2px; }
+  .card-dots > span[aria-current="step"] { width: 15px; height: 15px; border-width: 2px; box-shadow: 0 2px 0 var(--book-orange-deep), 0 2px 0 1.5px var(--book-ink); }
+  .card-credit { font-size: 14px; }
+  .video-frame { --pad: 12px; gap: 8px; border-radius: 18px; }
+  .video-title { font-size: 16px; }
+  .video-time { font-size: 14px; }
+  .map-ask-card { padding: 16px 20px 18px; gap: 10px; }
+  .map-ask-sticker { --d: 88px; }
+  .map-ask-words { font-size: 24px; }
+  .map-ask-answer { min-width: 120px; min-height: 48px; font-size: 24px; }
+  .next-chapter { font-size: 22px; min-height: 48px; padding: .14em .8em; right: 12px; bottom: 10px; }
+  .junior-close { width: 52px; height: 52px; top: max(8px, env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right)); }
+}
 
 /* ---- Less motion, when the tablet asks for it: the book holds still, its look and words unchanged --------------- */
 

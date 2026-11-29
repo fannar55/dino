@@ -66,6 +66,8 @@ const params = new URLSearchParams(location.search);
 if (!params.get('shot')) document.getElementById('fade')?.style.setProperty('opacity', '1');
 // A show in the book's frame (?syning=1, engine/book/show-player.js): the page round it is the app, so the frame is only the show.
 const syning = params.get('syning') === '1';
+// Register Escape before the first await so a child can exit a loading 3D show immediately.
+if (syning) addEventListener('keydown', event => { if (event.key === 'Escape') parent?.postMessage(SHOW_CLOSE, location.origin); });
 // the installed app keeps the whole game in the device and says how far under Byrja (not in a show's frame: the page round it does)
 const forrit = syning ? { startScreen() {}, started() {} } : createForrit();
 const q = pickQuality(params);
@@ -93,10 +95,7 @@ if (params.get('nyr') === '1') {
   try { history.replaceState(null, '', `${location.pathname}${params.size ? `?${params}` : ''}${location.hash}`); } catch { /* an address that cannot be rewritten is left as it is */ }
 }
 const save = createSave(params.get('t') === null ? undefined : null);
-const chapterId = (params.get('chapter') || defaultChapter(save)).replace(/[^a-z0-9_-]/gi, '');
-// A chapter played again: its friend's star was in the book before this page began (the child came here from the book's map, or
-// by the address). Its "Áfram" then leads to where the story has come to (the hand-over, below).
-const playedAgain = chapterDone(chapterId, save);
+let chapterId = (params.get('chapter') || defaultChapter(save)).replace(/[^a-z0-9_-]/gi, '') || defaultChapter(save);
 // The bug report tool (engine/villa/villa.js) is registered before the first await so F1 works from the first moment, even
 // while the chapter and its models are still downloading.
 let villaOpen = false, holdFn = null, drawNowFn = null, juniorRef = null, sloedlaRef = null, minnisspilRef = null, halsRef = null;
@@ -125,7 +124,18 @@ const villa = createVilla(document, {
   context: () => villaContext(),
 });
 window.__villa = villa;
-const { chapter } = await import(`./chapters/${chapterId}.js`);
+let chapter;
+try {
+  ({ chapter } = await import(`./chapters/${chapterId}.js`));
+} catch (error) {
+  const fallback = defaultChapter(save);
+  console.warn(`[chapter] "${chapterId}" could not be loaded; falling back to "${fallback}":`, error?.message ?? error);
+  chapterId = fallback;
+  ({ chapter } = await import(`./chapters/${chapterId}.js`));
+}
+// A chapter played again: its friend's star was in the book before this page began (the child came here from the book's map, or
+// by the address). Its "Áfram" then leads to where the story has come to (the hand-over, below).
+const playedAgain = chapterDone(chapterId, save);
 const look = pickLook(params.get('look') || chapter.look);
 renderer.toneMappingExposure = look.exposure;
 
@@ -288,13 +298,16 @@ const updateChapterSound = guard('chapter sound', () => chapterSound.update()); 
 const updateSfx = guard('sfx', dt => sfx.update(dt));
 const pointer = createPointer({ canvas, camera, world });
 let showOpen = false; // a "3D myndbönd" show is open over the book (onShow below): nothing here runs, draws or sounds
+const anyGameOpen = () => Boolean(eitt?.isOpen || veiddu?.isOpen || hals?.isOpen || junior?.isOpen || sloedla?.isOpen || minnisspil?.isOpen);
 const book = createBook(document, {
   cards, media, models, save, audio: bookAudio, win: window,
   // The map's question (engine/book/map-ask.js): the child said yes to going to a chapter, finished before or the one the story
   // has come to. Its page is loaded, as the hand-over loads the next chapter's, and the chapter begins from its start.
   chapterId,
+  isGameOpen: anyGameOpen,
   onChapter: id => { location.search = chapterSearch(id, location.search); },
   onPlay: (game, options) => {
+    if (anyGameOpen()) return null;
     const target = game === 'hals' ? hals : game === 'yatzy-junior' ? junior : game === 'sloedla' ? sloedla : game === 'minnisspil' ? minnisspil : game === 'veiddu' ? veiddu : eitt;
     target.open(options);
     return target;
@@ -336,12 +349,30 @@ const fjolspil = {
 function lazyGame(loader) {
   let inst = null;
   let pending = null;
+  let opening = false;
+  let cancelled = false;
   const load = () => (pending ??= loader().then(made => (inst = made), err => { pending = null; throw err; }));
   return {
-    get isOpen() { return inst?.isOpen ?? false; },
+    get isOpen() { return opening || (inst?.isOpen ?? false); },
     get world() { return inst?.world ?? null; },
-    open: options => load().then(g => g.open(options)),
-    close: () => inst?.close?.(),
+    open: options => {
+      if (opening || inst?.isOpen) return pending ?? Promise.resolve(inst);
+      opening = true;
+      cancelled = false;
+      return load().then(g => {
+        opening = false;
+        if (!cancelled) g.open(options);
+        return g;
+      }, err => {
+        opening = false;
+        console.error('[minigame]', err);
+      });
+    },
+    close: () => {
+      cancelled = true;
+      opening = false;
+      inst?.close?.();
+    },
     prewarm: () => load().then(g => g.prewarm?.()),
     load,
   };
@@ -421,11 +452,7 @@ const hals = lazyGame(async () => {
   });
 });
 const journal = createJournal(document, save, { book, audio: bookAudio });
-if (syning) {
-  journal.show(false); // the book is the page round the frame
-  // Escape in the frame closes it, as Escape on the book's page does (show-player.js)
-  addEventListener('keydown', event => { if (event.key === 'Escape') parent?.postMessage(SHOW_CLOSE, location.origin); });
-}
+if (syning) journal.show(false); // the book is the page round the frame
 const stage = createScene({ world, director, ui, voice, lines, cast: chapter.cast, locations, pointer, journal, sun: sunFace, sfx });
 // The bug report tool (engine/villa/villa.js): F1, three fingers held or the ?villa=1 button holds the game as the book does, and
 // the owner draws boxes over the screen and writes what is wrong; the report goes to the dev server's qa/villur/ (tools/serve.mjs),
@@ -496,7 +523,7 @@ const shotName = params.get('shot');
 let startReady = true; // false while the start button waits for the warm-up (captures and review shots have none)
 let warmedPlace = null; // the place last drawn by the warm-up; null: places are not warmed (captures, review shots, ?play=1)
 const tParam = params.get('t');
-const seekTo = tParam !== null ? Math.max(0, Number(tParam) || 0) : null;
+const seekTo = tParam !== null ? Math.min(1800, Math.max(0, Number(tParam) || 0)) : null;
 
 // The sun's shadow map: fixed on the clearing for review shots, following the camera in the scene.
 const ORIGIN = new THREE.Vector3();
@@ -689,11 +716,11 @@ function warmPrepared(name, forest) {
  * Whether sound may begin now with no touch in this page: the audio context runs, or wakes when asked (a browser that wants a touch
  * first leaves it asleep, or never answers: half a second is waited for, no more). A page with no sound at all may begin.
  */
-async function soundAwake(context) {
+async function soundAwake(context, ms = 500) {
   if (!context) return true;
   if (context.state === 'running') return true;
   try {
-    await Promise.race([context.resume(), new Promise(resolve => setTimeout(resolve, 500))]);
+    await Promise.race([context.resume(), new Promise(resolve => setTimeout(resolve, ms))]);
   } catch { /* refused: it waits for a touch */ }
   return context.state === 'running';
 }
@@ -845,7 +872,8 @@ function handOver() {
 if (shotName || !chapter.script) {
   // Review mode: hold a static shot. With t, jump the animation there and freeze. The book is as silent as the rest.
   bookAudio.muted = true;
-  director.cut(shots[shotName] ? shotName : 'hero');
+  const fallbackShot = shots[chapter.startShot] ? chapter.startShot : (shots.hero ? 'hero' : Object.keys(shots)[0]);
+  director.cut(shots[shotName] ? shotName : fallbackShot);
   if (seekTo !== null) {
     clock.step(seekTo);
     for (const actor of world.actors.values()) actor.mixer.setTime(seekTo);
@@ -867,7 +895,7 @@ if (shotName || !chapter.script) {
     ui.setFade(1);
     stage.begin();
     const step = 1 / 30;
-    for (let t = 0; t < seekTo - 1e-9; t += step) {
+    for (let t = 0; t < seekTo - 1e-9 && !scriptTask?.done; t += step) {
       const dt = Math.min(step, seekTo - t);
       clock.step(dt);
       update(dt);
@@ -925,20 +953,21 @@ if (shotName || !chapter.script) {
     // pressed as the finger comes down (style.css .start.pressed), before the click: the press shows in the next frame
     button.addEventListener('pointerdown', () => button.classList.add('pressed'));
     button.addEventListener('pointercancel', () => button.classList.remove('pressed'));
-    button.addEventListener('click', async () => {
+    button.addEventListener('click', () => {
       button.hidden = true;
       forrit.started();
       ui.setFade(1); // the scene opens from black, the same as in captures
+      voice.unlock?.(); // prime reusable <audio> inside the user gesture for iOS Safari
       music.start(); // the first touch: the browser lets sound begin, and the theme with it
-      await soundAwake(audio); // wait for context.resume() so frame-0 sfx (e.g. veisla's partyBlower) are never dropped while waking
-      stage.begin();
+      soundAwake(audio, 2500).then(() => stage.begin()); // wait for context.resume() so frame-0 sfx (e.g. veisla's partyBlower) are never dropped while waking
     }, { once: true });
     getReady().catch(error => console.error('[warm-up]', error)).finally(async () => {
       warmedPlace = world.location; // from now on a place the scene comes to is drawn once before it shows
       // A show that starts itself (chapter.startsItself: chapter 5's music show from the book's tile, chapters/kafli5.js `show`)
       // begins here, as a video does when its tile is tapped, if the browser lets sound begin with no touch in this page (the tap
       // on the tile, in the page round the frame, was the touch). Where it does not, the show's own start waits for one, below.
-      if (chapter.startsItself && await soundAwake(audio)) {
+      const canAutoSound = syning || !audio || audio.state === 'running' || !navigator.userActivation || navigator.userActivation.hasBeenActive;
+      if (chapter.startsItself && canAutoSound && await soundAwake(audio)) {
         loading.classList.add('done');
         const show = starShows;
         setTimeout(() => { if (show === starShows && loading.classList.contains('done')) loading.hidden = true; }, 600); // once it has faded

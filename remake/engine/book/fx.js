@@ -106,7 +106,10 @@ export function pressable(el, { audio = null, sound = 'tap', onTap = null, win =
 
   function onMove(event) {
     const press = presses.get(event.pointerId);
-    if (press && moved(press, event)) drop(event.pointerId); // no tap now, whatever it does next
+    if (press && moved(press, event)) {
+      drop(event.pointerId); // no tap now, whatever it does next
+      try { if (el.hasPointerCapture?.(event.pointerId)) el.releasePointerCapture?.(event.pointerId); } catch {}
+    }
   }
 
   function onUp(event) {

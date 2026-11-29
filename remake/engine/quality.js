@@ -22,14 +22,18 @@ export const PRESETS = {
   },
 };
 
-export function pickQuality(params, nav = globalThis.navigator) {
+export function pickQuality(params, nav = globalThis.navigator, scr = globalThis.screen) {
   const ua = nav?.userAgent ?? '';
   const isAndroid = /Android/i.test(ua);
-  const lowMem = isAndroid && Number(nav?.deviceMemory) > 0 && Number(nav.deviceMemory) <= 3;
-  const preset = PRESETS[params.get('quality')] || (lowMem ? PRESETS.low : PRESETS.tablet);
+  const isIOS = /iPhone|iPad|iPod/i.test(ua) || (nav?.platform === 'MacIntel' && Number(nav?.maxTouchPoints) > 1);
+  const isPhoneUA = /iPhone|iPod|Android.*Mobile|Mobile Safari/i.test(ua);
+  const narrowTouch = Number(nav?.maxTouchPoints) > 0 && scr && Math.min(scr.width || Infinity, scr.height || Infinity) <= 500;
+  const isPhone = isPhoneUA || Boolean(narrowTouch);
+  const lowMem = (isAndroid || isIOS) && Number(nav?.deviceMemory) > 0 && Number(nav.deviceMemory) <= 3;
+  const preset = PRESETS[params.get('quality')] || (isPhone || lowMem ? PRESETS.low : PRESETS.tablet);
   const cap = Number(params.get('resolutionCap'));
   if (Number.isFinite(cap) && cap >= 1 && cap <= 2) return { ...preset, maxScale: cap };
-  // Android tablets throttle thermally when dynamic resolution climbs to 1.25x (+56% pixels); cap native Android touch to 1.0x unless requested.
-  if (isAndroid && preset.maxScale > 1) return { ...preset, maxScale: 1 };
+  // Mobile devices throttle thermally when dynamic resolution climbs above 1.0x; cap native touch devices to 1.0x unless requested.
+  if ((isAndroid || isIOS || isPhone) && preset.maxScale > 1) return { ...preset, maxScale: 1 };
   return preset;
 }

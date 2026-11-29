@@ -106,12 +106,15 @@ export function createDirector({ camera, world, shots = {}, lint = true }) {
     return { ...found, label: shot };
   }
 
-  // The lens actually used on this screen: the authored 16:10 frame always stays visible.
+  // The lens actually used on this screen: the authored 16:10 frame always stays visible,
+  // clamped at tablet portrait (0.625) so narrow portrait phones do not stretch into fisheye distortion.
+  const MIN_FOV_ASPECT = 0.625;
   function effectiveFov(fov) {
     const aspect = camera.aspect || AUTHORED_ASPECT;
     if (aspect >= AUTHORED_ASPECT) return fov;
+    const clamped = Math.max(aspect, MIN_FOV_ASPECT);
     const halfWidth = Math.atan(Math.tan(rad(fov) / 2) * AUTHORED_ASPECT);
-    return deg(2 * Math.atan(Math.tan(halfWidth) / aspect));
+    return deg(2 * Math.atan(Math.tan(halfWidth) / clamped));
   }
 
   // Aim so that `subject` lands exactly at screen position [u, v] seen from `position` with `fov`:

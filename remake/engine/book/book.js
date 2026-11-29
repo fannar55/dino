@@ -206,7 +206,7 @@ export function halsOpen(save) {
  *   cardViewer, zoom   the card and the zoom, for the lab and for probes
  *   mapAsk             the map's question card (map-ask.js), for the lab and for probes
  */
-export function createBook(doc, { cards = [], media = new Map(), models = new Map(), save, audio = null, onPause = null, onPlay = null, onShow = null, onTab = null, chapterId = null, onChapter = null, win = globalThis.window, liveMap = null } = {}) {
+export function createBook(doc, { cards = [], media = new Map(), models = new Map(), save, audio = null, onPause = null, onPlay = null, isGameOpen = null, onShow = null, onTab = null, chapterId = null, onChapter = null, win = globalThis.window, liveMap = null } = {}) {
   const root = doc.getElementById('book');
   if (!root) throw new Error('The book needs #book on the page (see index.html)');
   const make = (tag, className) => {
@@ -337,6 +337,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
   let mapAsk = null;
   win?.addEventListener?.('keydown', event => {
     if (event.defaultPrevented || event._bookHandled || !isOpen || event.key !== 'Escape') return;
+    if (isGameOpen?.()) return;
     if (tutorialTarget !== null && tutorialTarget !== 'close') return;
     event._bookHandled = true;
     event.preventDefault?.();
@@ -582,6 +583,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
   let tutorialTarget = null;
   function lockTutorial(target = null) {
     tutorialTarget = target;
+    if (target?.startsWith('tab:')) ribbons.get(target.slice(4))?.scrollIntoView?.({ inline: 'center', block: 'nearest' });
     root._tutorialAllow = target === null ? null : el => {
       if (target === 'close') return el === closeEl;
       if (target.startsWith('tab:')) return el === ribbons.get(target.slice(4));
@@ -980,6 +982,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     /** A ribbon pulses to be tapped (`name`, or null to clear), as when a scene tutorial guides the child through the book's tabs. */
     beckonTab(name = null) {
       for (const [key, ribbon] of ribbons) ribbon.classList.toggle('beckon', key === name);
+      if (name) ribbons.get(name)?.scrollIntoView?.({ inline: 'center', block: 'nearest' });
     },
     lockTutorial,
     handToChild: () => claim(),

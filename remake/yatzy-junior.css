@@ -368,15 +368,53 @@ body:has(dialog[open]) .bubble,#lesson-center.bubble[hidden]{opacity:0;visibilit
   .hear{margin:-8px}
   .hear::before{inset:8px}
   #lesson-next{font-size:24px}
-  #score-rows{--u:.74px;left:0;right:0;width:auto;flex-wrap:nowrap;translate:none;justify-content:flex-start;overflow-x:auto;overflow-y:hidden;overscroll-behavior:contain;scrollbar-width:none;padding:22px 16px 12px 104px;scroll-padding-left:104px}
+  #game[data-inbook="1"] #close{width:54px;height:54px}
+  #score-rows{--u:.74px;left:0;right:0;width:auto;flex-wrap:nowrap;translate:none;justify-content:flex-start;overflow-x:auto;overflow-y:hidden;overscroll-behavior:contain;scrollbar-width:none;padding:22px 16px 12px 108px;scroll-padding-left:108px}
   #score-rows::-webkit-scrollbar{display:none}
-  #card-owner{--u:.74px;left:96px;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 12px + 142 * var(--u) + 2px);max-width:9em;font-size:14px} /* at the row's start, which scrolls under it */
-  .mosi-help{left:10px;bottom:max(14px,env(safe-area-inset-bottom));width:80px;height:80px}
-  .mosi-help::after{width:32px;height:32px;font-size:22px}
+  #card-owner{--u:.74px;left:100px;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 12px + 142 * var(--u) + 2px);max-width:9em;font-size:14px} /* at the row's start, which scrolls under it */
+  .mosi-help{left:8px;bottom:max(18px,env(safe-area-inset-bottom));width:72px;height:72px}
+  .mosi-help::after{width:28px;height:28px;font-size:20px}
   .cup-tag{min-height:58px;font-size:22px}
   .die-target::before{min-width:26px;height:26px;padding:0 5px;top:calc(50% + var(--die-top,-31px) - 37px);border-width:2px;border-radius:8px;font-size:16px}
   .cup-pips i{width:11px;height:11px}
   .panel p{font-size:20px}
+}
+
+/* ---- Landscape phones (<= 480 px height): compact welcome/dialogs, HUD, bubble, and rounds so nothing clips ---- */
+@media (max-height:480px){
+  :root{--target:52px}
+  #game{min-height:320px}
+  #game[data-inbook="1"] #close{width:52px;height:52px}
+  .corner{top:8px;right:8px;gap:8px}
+  .players{left:10px;top:8px;gap:12px}
+  .portrait{width:46px}
+  .portrait b{font-size:20px}
+  .score{margin-top:-10px;font-size:16px}
+  .pname{margin-top:3px;font-size:12px}
+  .rounds{left:12px;top:96px;gap:4px}
+  .rounds i{width:14px;height:14px;border-width:2px;border-radius:4px}
+  .rounds span{font-size:13px;margin-left:4px}
+  .bubble{left:160px;top:10px;right:auto;width:min(320px,calc(100vw - 320px));min-width:0;max-height:110px;padding:8px 12px;border-radius:18px;column-gap:8px;row-gap:6px}
+  .bubble::before{display:none}
+  #game[data-view="dice"] .bubble{translate:none;top:8px;left:160px;right:auto;width:min(320px,calc(100vw - 320px))}
+  #lesson-line{font-size:16px;line-height:1.2}
+  .hear{width:44px;height:44px;margin:-4px}
+  .hear::before{inset:4px}
+  #score-rows{--u:min(.64px,calc((100vw - 180px) / 936));padding:14px 10px 6px;bottom:4px}
+  .mosi-help{left:10px;bottom:10px;width:64px;height:64px}
+  .mosi-help::after{width:26px;height:26px;font-size:18px}
+  .cup-tag{min-height:44px;font-size:18px;padding:0 .75em}
+  .cup-pips i{width:10px;height:10px}
+  .die-target::before{min-width:24px;height:24px;padding:0 5px;top:calc(50% + var(--die-top,-31px) - 34px);border-width:2px;border-radius:7px;font-size:15px}
+  .panel{max-height:calc(100dvh - 16px);overflow-y:auto;overscroll-behavior:contain;padding:16px 24px 18px;border-radius:22px}
+  .panel[open]{gap:8px}
+  .panel:has(.panel-mosi){padding-top:16px}
+  .panel-mosi,.panel::before{display:none}
+  .panel h2{font-size:28px}
+  .panel p{font-size:16px;line-height:1.22}
+  .panel-actions{gap:10px;margin-top:2px}
+  .panel-row{gap:10px}
+  .big,.plain{min-height:46px;font-size:19px;padding:0 .9em}
 }
 
 /* ---- Less motion, when the tablet asks for it: everything holds still and changes as a fade ---- */

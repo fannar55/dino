@@ -1510,6 +1510,13 @@ export function createVeidduGame(doc, {
   }
   pressable(helpEl, { win, sound: null, onTap: () => askMosi() });
   pressable(quitEl, { win, sound: null, onTap: () => close() });
+  doc.addEventListener?.('keydown', event => {
+    if (!isOpen || event.key !== 'Escape') return;
+    if (doc.getElementById?.('villa')?.hidden === false) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    close();
+  }, true);
   pressable(teachEl, { win, sound: null, onTap: () => { wake(); if (isOpen && !tutorial) startTutorial(); } }); // from any moment of a round: it is dropped, with no penalty
   pressable(skipEl, { win, sound: null, onTap: () => { wake(); if (isOpen && tutorial) run(endTutorial({ skipped: true })); } });
   pressable(winCard.querySelector('.veiddu-close'), { win, sound: null, onTap: () => close() });

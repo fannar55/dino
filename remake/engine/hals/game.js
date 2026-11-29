@@ -182,8 +182,10 @@ export function createHalsGame(doc, {
   hopEl.append(cubeEl);
   const diePicture = make('img', 'hals-die-who'); // whoever plays, small, on the die's corner
   diePicture.alt = '';
+  diePicture.hidden = true;
   dieEl.append(ringEl, hopEl, diePicture);
   dockEl.append(dieEl);
+  dockEl.hidden = true;
   const cardEl = make('div', 'hals-card');
   cardEl.setAttribute('aria-live', 'polite');
   hud.append(playersEl, toolsEl, closeEl, mosiEl, adviceEl, skipEl, dockEl, cardEl);
@@ -636,6 +638,7 @@ export function createHalsGame(doc, {
     const id = roster?.[index] ?? 'egill';
     dockEl.style.setProperty('--c', COLOURS[id]);
     showPicture(diePicture, id);
+    diePicture.hidden = false;
     diePicture.classList.toggle('computer', id === 'thorsedla');
     const live = childMoves();
     dockEl.classList.toggle('live', live);
@@ -1578,6 +1581,13 @@ export function createHalsGame(doc, {
   pressable(mosiEl, { audio: tap, win, onTap: askMosi });
   pressable(skipEl, { audio: tap, win, onTap: () => { wake(); skipIntro?.(); } });
   pressable(closeEl, { audio: tap, win, onTap: () => close() });
+  doc.addEventListener?.('keydown', event => {
+    if (!isOpen || event.key !== 'Escape') return;
+    if (doc.getElementById?.('villa')?.hidden === false) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    close();
+  }, true);
   pressable(setupClose, { audio: tap, win, onTap: () => close() });
   pressable(winClose, { audio: tap, win, onTap: () => close() });
   pressable(viewEl, { audio: tap, win, onTap: () => { wake(); if (calm()) return; whole = !whole; applyView(); } });

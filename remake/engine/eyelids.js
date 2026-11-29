@@ -281,7 +281,7 @@ export function createEyelids(model, { seed } = {}) {
   shell.receiveShadow = true;
   shell.frustumCulled = false;
   shell.visible = false;
-  shell.userData.followsBody = body;
+  Object.defineProperty(shell.userData, 'followsBody', { value: body, writable: true, configurable: true, enumerable: false });
   shell.userData.wantVisible = false;
   shell.position.copy(body.position);
   shell.quaternion.copy(body.quaternion);

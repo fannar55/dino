@@ -797,7 +797,7 @@ export const chapter = {
       for (;;) yield;
     } finally {
       win?.removeEventListener('resize', onResize);
-      restoreMurk();
+      restoreMurk(scene);
       scene.remove(bubbles);
       bubbles.geometry.dispose();
       for (const mesh of plants) {

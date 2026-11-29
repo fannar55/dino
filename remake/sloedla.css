@@ -377,6 +377,37 @@ html, body {
   .sl[data-screen="lag"]:has(.sl-cards > :nth-child(5)) :is(.sl-world, .sl-lights, .sl-cast) { transform: translateY(-15vh); }
 }
 
+/* Landscape phones (<= 480 px height): compact DJ bubble, step 1 choices, and step 2 song cards clear of DJ & book X */
+@media (max-height: 480px) {
+  .sl-dj { top: 8px; left: 10px; gap: 8px; }
+  .sl[data-inbook="1"] .sl-dj { max-width: calc(100% - 76px); }
+  .sl-dj-pic { width: 52px; height: 52px; }
+  .sl-dj-say { font-size: 14px; padding: 7px 12px; max-width: min(320px, 50vw); }
+  .sl-ui1 { bottom: 10px; gap: 8px 10px; padding: 0 12px; flex-wrap: wrap; }
+  .sl-ui1 .sl-pick { padding: 4px; gap: 6px; }
+  .sl-ui1 .sl-choice { font-size: 16px; padding: 7px 14px 7px 10px; gap: 6px; }
+  .sl-ui1 .sl-choice[data-option^="brautir"] { padding-left: 14px; }
+  .sl-ui1 .sl-face { font-size: 20px; }
+  .sl-ui1 .sl-go { font-size: 19px; padding: 8px 22px; gap: 8px; }
+  .sl-ui1 .sl-go svg { width: 22px; height: 22px; }
+  .sl-ui2 { bottom: 8px; gap: 8px; }
+  .sl-cards {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+    gap: 8px; width: min(760px, calc(100vw - 24px)); padding: 0;
+  }
+  .sl-songcard { width: auto; margin-top: 22px; padding: 0 6px 8px; border-radius: 16px; }
+  .sl-cardpic { width: 76%; margin-top: -22px; }
+  .sl-cardname { font-size: 14px; line-height: 1.1; }
+  .sl-cardby { font-size: 11px; }
+  .sl-stars { font-size: 14px; }
+  .sl-met { font-size: 11px; min-height: 1.1em; }
+  .sl-back { font-size: 15px; padding: 7px 14px; }
+  .sl-play { font-size: 19px; padding: 8px 22px; }
+  .sl-play svg { width: 22px; height: 22px; }
+  .sl-ui4 { bottom: 10px; gap: 12px; }
+  .sl-ui4 .sl-go { font-size: 20px; padding: 9px 22px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sl *, .sl *::before, .sl *::after { animation: none !important; }
   .sl-world, .sl-lights, .sl-cast { transition: none; }

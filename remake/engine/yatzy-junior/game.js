@@ -36,16 +36,16 @@ function diceMargins(width,height){
   const $$=selector=>[...document.querySelectorAll(selector)].map(e=>e.getBoundingClientRect()).filter(r=>r.width>0&&r.height>0);
   const screen=document.getElementById('table')?.getBoundingClientRect(),cards=$$('#score-rows .card-select');
   if(!screen?.height||!cards.length)return null;
-  const u=document.querySelector('#score-rows .card-select').offsetWidth/176,clear=24,phone=width<=560,coach=document.getElementById('lesson-center');
+  const u=document.querySelector('#score-rows .card-select').offsetWidth/176,clear=height<=480?12:24,phone=width<=560,short=height<=480,coach=document.getElementById('lesson-center');
   const cardTop=Math.min(Math.min(...cards.map(r=>r.top))-(16+14)*u-4,...$$('#card-owner').map(r=>r.top)); // a badge sticks up 16u over a card and the best card lifts 14u more; in Fjölspil the owner's tag over the row
   // The players' bar: on a wide screen the dice keep beside it (the bubble's band runs along the top beside it), on an upright one
   // or a phone below it.
   const bar=$$('.player-card, .rounds'),barBottom=Math.max(...bar.map(r=>r.bottom)),barRight=Math.max(...bar.map(r=>r.right)),below=phone||height>width;
-  const bandBottom=(phone?coach.offsetTop:14)+Math.max(coach.offsetHeight,104)+8; // the bubble over the dice (yatzy-junior.css)
+  const bandBottom=(phone?coach.offsetTop:short?8:14)+Math.max(coach.offsetHeight,short?52:104)+8; // the bubble over the dice (yatzy-junior.css)
   const top=below?Math.max(barBottom,bandBottom):bandBottom;
   return {top:top+clear-screen.top,bottom:screen.bottom-cardTop+clear,left:(below?0:barRight-screen.left)+clear,right:clear,
-    die:{top:phone?40:52,bottom:12,side:22}, // the number chip over a die; a held die's frame, its check and its glow
-    ring:{top:(phone?58:76)+26,bottom:10,side:10}}; // the Kasta tag over the ring, 12 px clear of it
+    die:{top:phone||short?36:52,bottom:12,side:22}, // the number chip over a die; a held die's frame, its check and its glow
+    ring:{top:(phone||short?48:76)+(short?14:26),bottom:10,side:10}}; // the Kasta tag over the ring, 12 px clear of it
 }
 // The cup waits at the left of the table (not in front of Mosi, where his bubble is) and rests a little further back after a roll;
 // the held row sits a little nearer the middle and to the right, so the cup's gold ring, the held dice and the cards never touch.
@@ -150,8 +150,11 @@ const speaker=i=>i===0?'you':mosiPlays(i)?'mosi':'seat';
 // Whose turn or score a generic line is about, for its bubble: { player, points }.
 let named=null;
 // A guest's phone may act only while the table waits for it: her turn from her phone, nothing moving, the page not paused.
+// Only full table<->dice mode transitions lock input; holding a die reframes the dice gently without blocking rapid holds or rolling.
+let modeTransition=false;
+const settlingView=()=>{if(!world?.isViewTransitioning())modeTransition=false;return modeTransition;};
 const phoneMay=()=>!paused&&phase==='remote'&&settled();
-const settled=()=>!!world&&phase!=='rolling'&&pendingDiceView<0&&!world.isViewTransitioning();
+const settled=()=>!!world&&phase!=='rolling'&&pendingDiceView<0&&!settlingView();
 const allowed=(action,value)=>!lesson||(!voice?.unavailable&&allowsAction(step(),action,value));
 // A game of seats is kept under its own key with its seats, and let go when it ends; the solo save stays the child's.
 function save(){if(lesson)return;if(multi){if(state.status==='finished')forgetFjolspil(local());else keepFjolspil(local(),{state,seats:fjolspil.seats.snapshot()});return;}write(SAVE,state);saved=restoreGame(state);}
@@ -167,7 +170,7 @@ function syncVoiceRecovery(){
 }
 // After a roll the camera rises over the dice and closes in on them (the 'dice' view), between the players' bar and the cards
 // (TABLE_SHOT.safe); it goes back to the table, Mosi in view, when the turn moves on. #game[data-view] tells the page which.
-function view(mode,snap=reduced){pendingDiceView=-1;$('game').dataset.view=mode;if(mode==='dice')world?.setDiceFocus(dice.getFramingPoints(),{snap});world?.setView(mode,{reduced:snap});markDirty(.85);}
+function view(mode,snap=reduced){pendingDiceView=-1;modeTransition=!snap;$('game').dataset.view=mode;if(mode==='dice')world?.setDiceFocus(dice.getFramingPoints(),{snap});world?.setView(mode,{reduced:snap});markDirty(.85);}
 // The table holds still under a dialog, a hidden tab and the lobby; in Fjölspil every phone hears when it pauses and goes on.
 function syncPause(){paused=qaFrozen||document.hidden||Boolean(document.querySelector('dialog[open]'))||lobbyUp;wakeLock.setActive(!qaFrozen&&!$('pause-dialog')?.open);audio.pause(paused);voice?.pause(qaFrozen||document.hidden||(paused&&!modalNarration));cupButton.dataset.paused=String(paused);last=performance.now();if(world)renderUI();sendViews();if(document.hidden||qaFrozen){if(frame){cancelAnimationFrame(frame);frame=0;}}else if(!paused||modalNarration||dirty)wakeLoop();}
 function openDialog(id,line){if(!$(id).open)audio.cue('dialog',{id});if(line){voice?.stop();modalNarration=true;lessonAdvance=-1;}if(!$(id).open)$(id).showModal();syncPause();if(line)saySequence(Array.isArray(line)?line:[line]);}
@@ -532,14 +535,14 @@ $('confirm-zero').addEventListener('click',()=>{const id=zeroCategory;zeroCatego
 document.querySelectorAll('[data-close]').forEach(button=>button.addEventListener('click',()=>button.closest('dialog').close()));
 document.querySelectorAll('dialog').forEach(dialog=>{
   dialog.addEventListener('close',()=>{if(!document.querySelector('dialog[open]')&&modalNarration){modalNarration=false;voice?.stop();coach.hidden=!lesson;syncPause();if(lesson)speakStep();}else syncPause();});
-  dialog.addEventListener('cancel',event=>{if(dialog.id==='welcome'&&!started)event.preventDefault();});
+  dialog.addEventListener('cancel',event=>{if(dialog.id==='welcome'&&!started){event.preventDefault();if($('game')?.dataset.inbook==='1')parent?.postMessage({type:'yatzy-junior:close'},location.origin);}});
 });
 document.addEventListener('visibilitychange',syncPause);
 document.querySelectorAll('dialog').forEach(dialog=>dialog.addEventListener('close',()=>audio.cue('dialogClose',{id:dialog.id})));
 // The raised buttons tap (the dice, the cards and the cup have sounds of their own, and the lobby's buttons tap through its audio).
 document.addEventListener('click',event=>{const button=event.target.closest?.('button');if(button&&!button.matches('.die-target,.card-select,#cup-target')&&!button.closest('#fjolspil'))audio.cue('tap');});
 document.addEventListener('keydown',event=>{if(event.repeat||event.ctrlKey||event.altKey||event.metaKey||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName))return;
-  if(/^[1-5]$/.test(event.key)&&isHuman()){event.preventDefault();toggleHold(Number(event.key)-1);}else if(event.code==='Space'&&isHuman()&&document.activeElement?.tagName!=='BUTTON'){event.preventDefault();beginRoll();}else if(event.code==='Escape'&&started&&!paused){event.preventDefault();openDialog('pause-dialog');}});
+  if(/^[1-5]$/.test(event.key)&&isHuman()){event.preventDefault();toggleHold(Number(event.key)-1);}else if(event.code==='Space'&&isHuman()&&document.activeElement?.tagName!=='BUTTON'){event.preventDefault();beginRoll();}else if(event.code==='Escape'){const open=document.querySelector('dialog[open]');if(open){event.preventDefault();if(open.id==='welcome'&&!started){if($('game')?.dataset.inbook==='1')parent?.postMessage({type:'yatzy-junior:close'},location.origin);}else open.close();}else if(started&&!paused){event.preventDefault();openDialog('pause-dialog');}}});
 function cleanupScene(){pick?.dispose();effects?.dispose();dice?.dispose();opponent?.dispose();world?.dispose();}
 function dispose(){if(disposed)return;disposed=true;multiToken++;wakeLock.dispose();cancelAnimationFrame(frame);frame=0;juice.cancel();clearFlights();resizeObserver?.disconnect();voice?.dispose();audio.dispose();cleanupScene();}
 // The page goes (the book closes its frame, a reload): the phones wait for the next lobby, but the kept game stays, for "Halda áfram

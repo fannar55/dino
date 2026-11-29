@@ -319,13 +319,31 @@ img{-webkit-user-drag:none}
   .level-title{margin-top:2px}
   .ending{bottom:12px;padding:12px 20px}
 }
-/* In the book on a phone the band is 88 + 14 + 14 px shorter: the chip tightens so the pause still clears the book's X */
+/* In the book on a phone the band is shorter: the chip tightens so the pause still clears the book's X */
 @media(max-width:560px){
-  #game[data-inbook="1"] .topbar{gap:6px}
+  #game[data-inbook="1"] .topbar{right:calc(max(10px,env(safe-area-inset-right)) + 54px + 10px);gap:6px}
   #game[data-inbook="1"] .tally{gap:6px;padding:5px 10px}
   #game[data-inbook="1"] .nest-dots{gap:4px}#game[data-inbook="1"] .nest-dots i{width:15px;height:15px}
   #game[data-inbook="1"] .basket{gap:4px}#game[data-inbook="1"] .basket-icon{width:28px;height:28px}#game[data-inbook="1"] #basket-text{font-size:17px}
-  #game[data-inbook="1"] #pause{width:72px;height:72px}
+  #game[data-inbook="1"] #pause{width:54px;height:54px}
+}
+/* Landscape phones (<= 480 px height): keep welcome panel CTA and HUD buttons cleanly inside 390 px height */
+@media(max-height:480px){
+  :root{--target:52px}
+  #game[data-inbook="1"] .topbar{right:calc(max(10px,env(safe-area-inset-right)) + 52px + 10px)}
+  .mosi-help{width:64px;height:64px;left:10px;bottom:8px}
+  .mosi-help::after{width:26px;height:26px;font-size:18px}
+  .coach{--beside:calc(10px + 64px + 18px);bottom:8px;min-height:52px;padding:7px 14px 9px}
+  .coach p{font-size:16px}
+  .panel{max-height:calc(100dvh - 16px);padding:14px 20px 16px;border-radius:20px}
+  .panel[open]{gap:8px}
+  .panel h2{font-size:26px}
+  .panel p{font-size:15px;line-height:1.2}
+  .level-cards{gap:10px}
+  .level-card{min-height:54px;padding:6px 8px 8px;border-radius:14px}
+  .level-title{font-size:15px}
+  .level-note{font-size:12px}
+  .big,.plain,.primary{min-height:48px;font-size:20px;padding:0 .95em}
 }
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}

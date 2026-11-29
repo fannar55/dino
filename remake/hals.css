@@ -534,6 +534,67 @@
   .hals-tool { padding: 0 .5em; }
 }
 
+/* ---- Mobile phones: keep HUD buttons, skip pill, Mosi's speech bubble, and setup cards clear of each other ---- */
+@media (max-width: 600px) {
+  .hals { --hals-target: 54px; }
+  .hals-close { width: 54px; height: 54px; top: max(8px, env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right)); }
+  .hals-card-close { top: -18px; right: -14px; }
+  .hals-tools { top: max(8px, env(safe-area-inset-top)); left: max(8px, env(safe-area-inset-left)); }
+  .hals-tool { min-width: 54px; min-height: 54px; font-size: 16px; }
+  .hals-tool::before { inset: 6px 0; }
+  .hals-players { top: calc(max(8px, env(safe-area-inset-top)) + 62px); gap: 10px; }
+  .hals-portrait { width: 52px; }
+  .hals-square { font-size: 16px; margin-top: -12px; }
+  .hals-name { font-size: 14px; }
+  .hals-mosi { width: 68px; height: 68px; left: 10px; bottom: max(12px, env(safe-area-inset-bottom)); }
+  .hals-mosi::after { font-size: 20px; }
+  .hals-advice { width: 145px; left: 6px; bottom: calc(82px + max(12px, env(safe-area-inset-bottom))); }
+  .hals-advice p { left: 54%; bottom: 68%; font-size: 16px; max-width: 9.5em; }
+  .hals-advice p.long { left: 36%; font-size: 15px; max-width: 11.5em; }
+  .hals-skip { left: 88px; bottom: max(14px, env(safe-area-inset-bottom)); min-width: 54px; min-height: 52px; font-size: 17px; padding: 0 .8em; }
+  .hals-skip::before { inset: 6px 0; }
+  .hals-dock { right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); }
+  .hals-die { --die: 60px; }
+  .hals-setup-card, .hals-win-card { padding: 20px 16px 22px; gap: 10px; }
+  .hals-title { font-size: 32px; }
+  .hals-choice { min-height: 68px; padding: 8px 6px; }
+  .hals-choice-pics { height: 54px; }
+  .hals-choice-pics img { width: 44px; height: 44px; }
+  .hals-choice-pics img:nth-child(even) { translate: 0 8px; }
+  .hals-choice-name { font-size: 16px; }
+  .hals-big, .hals-plain { min-height: 54px; font-size: 20px; }
+}
+
+@media (max-height: 480px) {
+  .hals { --hals-target: 50px; }
+  .hals-close { width: 50px; height: 50px; top: 8px; right: 8px; }
+  .hals-card-close { top: -14px; right: -14px; }
+  .hals-tools { top: 6px; left: 8px; }
+  .hals-tool { min-width: 50px; min-height: 50px; font-size: 15px; }
+  .hals-tool::before { inset: 6px 0; }
+  .hals-players { top: 8px; gap: 10px; }
+  .hals-portrait { width: 44px; }
+  .hals-square { font-size: 15px; margin-top: -10px; }
+  .hals-name { font-size: 13px; }
+  .hals-mosi { width: 64px; height: 64px; left: 10px; bottom: 10px; }
+  .hals-mosi::after { font-size: 18px; }
+  .hals-advice { width: 130px; left: 8px; bottom: 76px; }
+  .hals-advice p { left: 78%; bottom: 42%; font-size: 15px; max-width: 11em; }
+  .hals-advice p.long { font-size: 14px; max-width: 14em; }
+  .hals-skip { left: 84px; bottom: 12px; min-width: 50px; min-height: 48px; font-size: 16px; padding: 0 .8em; }
+  .hals-skip::before { inset: 6px 0; }
+  .hals-dock { right: 14px; bottom: 10px; }
+  .hals-die { --die: 56px; }
+  .hals-setup-card { max-height: calc(100cqh - 24px); padding: 14px 20px 16px; gap: 8px; }
+  .hals-title { font-size: 28px; }
+  .hals-choice { min-height: 58px; padding: 6px 6px 8px; gap: 6px; }
+  .hals-choice-pics { height: 48px; }
+  .hals-choice-pics img { width: 38px; height: 38px; }
+  .hals-choice-pics img:nth-child(even) { translate: 0 6px; }
+  .hals-choice-name { font-size: 15px; }
+  .hals-big, .hals-plain { min-height: 48px; font-size: 19px; }
+}
+
 /* ---- Less motion, when the tablet asks for it: everything holds still, its look unchanged --------------------- */
 
 @media (prefers-reduced-motion: reduce) {

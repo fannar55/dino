@@ -352,7 +352,9 @@ export function createCardViewer(doc, root, { media = new Map(), models: modelIn
   };
   card.addEventListener('pointerup', lift);
   card.addEventListener('pointercancel', lift);
-  card.addEventListener('lostpointercapture', lift);
+  card.addEventListener('lostpointercapture', event => {
+    if (event.target === card) lift(event);
+  });
   win?.addEventListener?.('blur', () => {
     fingers.clear();
     if (drag) {

@@ -472,3 +472,93 @@ test('gltf-codecs default KTX2Loader auto-detects on both load() and parse()', a
   assert.equal(typeof loader.load, 'function', 'Node stub exposes load()');
   assert.equal(typeof loader.parse, 'function', 'Node stub exposes parse()');
 });
+
+test('tjorn3d installMurk survives scene.onBeforeRender applyFog hook without grey fog clobber', () => {
+  const scene = new THREE.Scene();
+  const look = { fog: { color: 0xccd8cc, density: 0.012, heightFalloff: 0.08, sunColor: 0xffe4b5, sunStrength: 0.25 } };
+  installFog(scene, look, new THREE.Vector3(0.4, 0.8, 0.4).normalize());
+  installMurk(scene, { level: 0, tone: '#224433', deep: 0.4, dim: 0.3, bed: 2, density: 0.5 });
+  assert.match(THREE.ShaderChunk.fog_fragment, /MURK_LEVEL/, 'murk fragment active after installMurk');
+  // Simulate main.js render loop triggering fog.js onBeforeRender hook every frame:
+  scene.onBeforeRender(null, scene, null, null);
+  assert.match(THREE.ShaderChunk.fog_fragment, /MURK_LEVEL/, 'onBeforeRender preserves murk override instead of clobbering with air fog');
+  restoreMurk(scene);
+  scene.onBeforeRender(null, scene, null, null);
+  assert.doesNotMatch(THREE.ShaderChunk.fog_fragment, /MURK_LEVEL/, 'restoreMurk restores standard air fog');
+  assert.match(THREE.ShaderChunk.fog_fragment, /fogRay/, 'standard air fog chunk restored');
+});
+
+test('quality pickQuality selects low preset and 1x scale on mobile phones while preserving overrides', async () => {
+  const { pickQuality } = await import('../engine/quality.js');
+  const pixel = { userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 Mobile Safari/537.36', deviceMemory: 8, maxTouchPoints: 5 };
+  const iphone = { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1', maxTouchPoints: 5 };
+  const narrowTouch = { userAgent: 'Mozilla/5.0 (X11; Linux x86_64)', maxTouchPoints: 5 };
+  assert.equal(pickQuality(new URLSearchParams(), pixel).name, 'low');
+  assert.equal(pickQuality(new URLSearchParams(), pixel).maxScale, 1);
+  assert.equal(pickQuality(new URLSearchParams(), iphone).name, 'low');
+  assert.equal(pickQuality(new URLSearchParams(), iphone).maxScale, 1);
+  assert.equal(pickQuality(new URLSearchParams(), narrowTouch, { width: 412, height: 915 }).name, 'low');
+  assert.equal(pickQuality(new URLSearchParams('quality=high'), pixel).name, 'high');
+});
+
+test('director effectiveFov clamps narrow portrait phones to 0.625 aspect floor without changing tablet portrait', () => {
+  const makeCam = aspect => {
+    const camera = new THREE.PerspectiveCamera(40, aspect, 0.1, 500);
+    const world = { camera, actors: new Map(), heightAt: () => 0, resolvePoint: p => new THREE.Vector3(...(Array.isArray(p) ? p : [0, 0, 0])) };
+    return createDirector({ world, camera, shots: {} });
+  };
+  const phone = makeCam(412 / 915);
+  const tabletPortrait = makeCam(800 / 1280);
+  const desktop = makeCam(1280 / 800);
+  assert.equal(phone.effectiveFov(40), tabletPortrait.effectiveFov(40), 'narrow phone clamps FOV to 0.625 portrait floor');
+  assert.ok(phone.effectiveFov(40) < 90, `phone FOV stays under 90° (got ${phone.effectiveFov(40).toFixed(1)}°)`);
+  assert.equal(desktop.effectiveFov(40), 40, '16:10 desktop FOV unchanged');
+});
+
+test('voice.unlock reuses one unlocked <audio> element for sequential non-panned lines with independent tokens', () => {
+  const made = [];
+  const origAudio = globalThis.Audio;
+  class StubAudio {
+    constructor(src = '') {
+      this.src = src; this.muted = false; this.paused = true; this.ended = false; this.currentTime = 0;
+      this._listeners = new Map();
+      made.push(this);
+    }
+    addEventListener(type, fn) { (this._listeners.get(type) ?? this._listeners.set(type, new Set()).get(type)).add(fn); }
+    removeEventListener(type, fn) { this._listeners.get(type)?.delete(fn); }
+    emit(type) { for (const fn of [...(this._listeners.get(type) ?? [])]) fn(); }
+    play() { this.paused = false; return Promise.resolve(); }
+    pause() { this.paused = true; }
+  }
+  globalThis.Audio = StubAudio;
+  try {
+    const voice = createVoice();
+    voice.unlock();
+    assert.equal(made.length, 1, 'unlock creates one reusable audio element');
+    const t1 = voice.play('line1.mp3');
+    assert.equal(made.length, 1, 'first line reuses unlocked element');
+    assert.equal(voice.done(t1), false);
+    const t2 = voice.play('line2.mp3');
+    assert.equal(made.length, 1, 'second line reuses unlocked element');
+    assert.equal(voice.done(t1), true, 'replaced token is marked done');
+    assert.equal(voice.done(t2), false, 'active token is not done');
+    made[0].emit('playing');
+    assert.equal(voice.started(t2), true, 'playing event marks active token started');
+    made[0].emit('ended');
+    assert.equal(voice.done(t2), true, 'ended event marks active token done');
+    voice.dispose();
+  } finally {
+    globalThis.Audio = origAudio;
+  }
+});
+
+test('book Escape does not close #book while a minigame is open, and card-viewer ignores child lostpointercapture', () => {
+  const bookSrc = fs.readFileSync(new URL('../engine/book/book.js', import.meta.url), 'utf8');
+  assert.match(bookSrc, /if \(isGameOpen\?\.\(\)\) return;/, 'book Escape respects open minigame');
+  const cardSrc = fs.readFileSync(new URL('../engine/book/card-viewer.js', import.meta.url), 'utf8');
+  assert.match(cardSrc, /lostpointercapture[\s\S]*event\.target === card/, 'card-viewer ignores bubbled lostpointercapture from child controls');
+  const frameSrc = fs.readFileSync(new URL('../engine/yatzy-junior/frame.js', import.meta.url), 'utf8');
+  assert.match(frameSrc, /stopImmediatePropagation\(\)/, 'iframe Escape stops propagation so Book stays open');
+  const hatidSrc = fs.readFileSync(new URL('../chapters/hatid.js', import.meta.url), 'utf8');
+  assert.match(hatidSrc, /export const party =[\s\S]*c\.restAfter = true;/, 'veisla party keeps stage & DJ booth beneath end card');
+});

@@ -23,7 +23,11 @@ export function createJuniorFrame(doc, { onPause = null, onClose = null, onWin =
     if (event.data?.type === closeType) close();
   }
   function onKey(event) {
-    if (event.key === 'Escape' && doc.getElementById('villa')?.hidden !== false) close();
+    if (event.key === 'Escape' && doc.getElementById('villa')?.hidden !== false) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      close();
+    }
   }
   function onFrameLoad() {
     const subWin = frame?.contentWindow;
@@ -39,6 +43,13 @@ export function createJuniorFrame(doc, { onPause = null, onClose = null, onWin =
         doc.dispatchEvent(new win.KeyboardEvent('keydown', { key: event.key === 'Escape' ? 'Escape' : 'F1', code: event.code || 'F1', bubbles: true, cancelable: true }));
       }
     }, true);
+    // Unconsumed Escape inside the iframe (e.g. welcome dialog) closes only the game frame back to the book.
+    subDoc.addEventListener('keydown', event => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      if (doc.getElementById('villa')?.hidden === false) return;
+      event.preventDefault();
+      close();
+    });
   }
   function shoot() {
     if (!root) return null;
@@ -72,7 +83,7 @@ export function createJuniorFrame(doc, { onPause = null, onClose = null, onWin =
     root.append(frame, closeEl);
     doc.body.append(root);
     win.addEventListener('message', onMessage);
-    doc.addEventListener('keydown', onKey);
+    doc.addEventListener('keydown', onKey, true);
     onPause?.(true);
     closeEl.focus?.({ preventScroll: true });
   }
@@ -80,7 +91,7 @@ export function createJuniorFrame(doc, { onPause = null, onClose = null, onWin =
   function close() {
     if (!root) return;
     win.removeEventListener('message', onMessage);
-    doc.removeEventListener('keydown', onKey);
+    doc.removeEventListener('keydown', onKey, true);
     if (frame) {
       try { frame.src = 'about:blank'; } catch {}
     }

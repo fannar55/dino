@@ -2026,6 +2026,8 @@ export function createEittGame(doc, {
       quickNext = false;
     }
     root.classList.toggle('teaching', Boolean(tutorial)); // the real round's cards are not dimmed as they are dealt
+    teachEl.hidden = Boolean(tutorial) || multi;
+    skipEl.hidden = !tutorial;
     busy = true;
     for (const flyer of root.querySelectorAll('.eitt-flyer')) flyer.remove();
     flying = 0;
@@ -2203,6 +2205,13 @@ export function createEittGame(doc, {
   });
   pressable(closeEl, { audio: tap, win, onTap: () => close() });
   pressable(quitEl, { audio: tap, win, onTap: () => close() });
+  doc.addEventListener?.('keydown', event => {
+    if (!isOpen || event.key !== 'Escape') return;
+    if (doc.getElementById?.('villa')?.hidden === false) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    close();
+  }, true);
   pressable(teachEl, { audio: tap, win, onTap: () => { wake(); if (isOpen) startTutorial(); } });
   pressable(skipEl, { audio: tap, win, onTap: () => { wake(); if (isOpen && tutorial) run(endTutorial({ skipped: true })); } });
   pressable(setupClose, { audio: tap, win, onTap: () => close() });

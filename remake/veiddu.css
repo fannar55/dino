@@ -848,6 +848,64 @@
   .veiddu-gallery { --card-w: min(17.6cqw, 17cqh, 190px); }
 }
 
+/* ---- Mobile phones: clear corner close/skip buttons from player name tags and compact bubbles ---- */
+@media (max-width: 600px) {
+  .veiddu {
+    --veiddu-target: 52px;
+    --top: 58px;
+    --hand-w: clamp(64px, 18cqw, 86px);
+    --them-w: 32px;
+    --catch-w: 32px;
+    --pond-card-w: 38px;
+    --help-w: 68px;
+    --window-w: min(42cqw, 19cqh * 1.6);
+  }
+  .veiddu-table { padding: max(8px, env(safe-area-inset-top)) 10px max(6px, env(safe-area-inset-bottom)) 10px; }
+  .veiddu-quit, .veiddu-close { width: 52px; height: 52px; }
+  .veiddu-quit { top: max(6px, env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right)); }
+  .veiddu-close:not(.veiddu-quit) { top: -18px; right: -12px; }
+  .veiddu-teach, .veiddu-skip { top: max(6px, env(safe-area-inset-top)); left: max(8px, env(safe-area-inset-left)); min-height: 52px; font-size: 17px; padding: 0 .75em; }
+  .veiddu-teach::before, .veiddu-skip::before { inset: 6px 0; }
+  .veiddu-seat-tag { font-size: 13px; padding: 2px 8px; border-width: 2px; }
+  .veiddu-count, .veiddu-catch-count { min-width: 28px; height: 28px; font-size: 17px; }
+  .veiddu-tag { font-size: 15px; gap: 6px; padding: 0 10px 0 0; }
+  .veiddu-face { width: 34px; }
+  .veiddu-advice { width: 150px; right: 4px; bottom: 82px; }
+  .veiddu-advice p { right: 14%; bottom: 68%; font-size: 15px; max-width: 11em; }
+  .veiddu-advice p.long { right: 8%; font-size: 14px; max-width: 13em; }
+  .veiddu-bubble p, .veiddu-bubble.long p { font-size: 18px; }
+  .veiddu-fish-button { min-height: 54px; font-size: 22px; }
+  .veiddu-setup-card, .veiddu-win-card { padding: 20px 18px 22px; gap: 10px; }
+  .veiddu-setup-title, .veiddu-win h2 { font-size: 36px; }
+  .veiddu-big, .veiddu-plain, .veiddu-again { min-height: 54px; font-size: 19px; }
+}
+
+@media (max-height: 480px) {
+  .veiddu {
+    --veiddu-target: 50px;
+    --hand-w: clamp(58px, 15.5cqh, 74px);
+    --help-w: 64px;
+  }
+  .veiddu-table {
+    --top: 4px; --gutter: 64px;
+    --window-w: clamp(115px, 17cqw, 165px);
+    --them-w: 30px; --catch-w: 28px; --pond-card-w: 34px;
+    grid-template-columns: 74px minmax(0, 1fr) 74px;
+    padding: 8px 8px 4px;
+  }
+  .veiddu-quit, .veiddu-close { width: 48px; height: 48px; }
+  .veiddu-quit { top: 6px; right: 6px; }
+  .veiddu-close:not(.veiddu-quit) { top: -16px; right: -12px; }
+  .veiddu-teach, .veiddu-skip { top: 6px; left: 6px; min-height: 48px; font-size: 16px; padding: 0 .65em; }
+  .veiddu-teach::before, .veiddu-skip::before { inset: 6px 0; }
+  .veiddu-seat-tag { font-size: 13px; padding: 2px 8px; border-width: 2px; translate: 0 -22%; }
+  .veiddu-advice { width: 120px; bottom: 72px; }
+  .veiddu-advice p, .veiddu-advice p.long { right: 10%; bottom: 60%; font-size: 14px; max-width: 15em; }
+  .veiddu-setup-card { padding: 14px 20px 16px; gap: 8px; }
+  .veiddu-setup-title { font-size: 32px; }
+  .veiddu-big, .veiddu-plain { min-height: 46px; font-size: 18px; }
+}
+
 /* ---- Less motion, when the tablet asks for it: everything holds still, its look unchanged ----------------------------------------- */
 
 @media (prefers-reduced-motion: reduce) {

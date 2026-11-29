@@ -62,6 +62,7 @@
 <div id="debug" class="debug" hidden></div>
 <div id="villa" class="villa" hidden></div>
 <script src="./vendor/qrcode-generator/qrcode.js" defer></script>
+<script>if (new URLSearchParams(location.search).get('syning') === '1') addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); parent?.postMessage('mosi-syning-loka', location.origin); } });</script>
 <script type="module" src="./main.js"></script>
 </body>
 </html>
