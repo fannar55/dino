@@ -1,13 +1,28 @@
 // Ferðin til baka's stops: the journey backwards, one stop to each section of the owner's song (spec §2 and §3). A stop runs from the
 // bar line before its section's first sung word to the next stop's; the ride's start from 0, its end to the end of the ride. Pure data
-// and helpers (the pictures of each stop come in later tasks).
+// and helpers first; then the sky's ladder of constellations and the stops on the screen in grey (the bows, the models coming alive
+// and Egill's answers come in the stops' own tasks).
 //
 //   ORDER            the six friends as the ride meets them: the journey's order (engine/scene/journal-data.js FRIENDS) reversed
 //   STOPS            [{ id, section, kind, friend?, name?, from, to }]; kind is start, friend, tracks, mosi, all or end
 //   stopOf(id)       a stop by its id (null if none)
 //   stopAt(seconds)  { stop, index, bar, bars }: the stop a second is in, the bars into it (fractional) and the bars it has
-import { BARS, barAt, sectionOf, RIDE_SECONDS } from './ferdin-score.js';
-import { FRIENDS } from '../engine/scene/journal-data.js';
+//
+//   STOP_LOOK        'lines' (her drawing alone lights up) or 'model' (her model stands in it, tinted her hue): the owner picks from
+//                    the grey stills; 'lines' ships until he has, 'model' is seen with ?ferdin=model
+//   VIEW             the middle of the lens's view through the friends' stops: the seventh star's azimuth, and up
+//   LADDER           degrees: rung (from one constellation to the next up the sky), side (left or right of the view's middle, sides
+//                    in turn from Grameðla on the right), eye (the stop's own over the view's middle), span (its size)
+//   ALL              the last stop, all six at once: side and rows (degrees from the view's middle), span
+//   climbAt(seconds) 0 to 6: how many rungs Egill has risen; k as ORDER[k]'s stop starts (eased over the two bars before it),
+//                    between 1 and 2 through the tracks, 6 from Mosi's stop on (all six below)
+//   skyPlaceOf(friend, seconds)  { azimuth, elevation, span, level }: her constellation (her own star) on the sky and its light
+//   PARTS            a friend's stop in bars (negative: from its end): alive, name, wave, leave
+//   stopState(seconds)  { stop, friend, alive, name, bow, wave }: pure (bow is 0 in grey)
+//   createStops(c, hand, { doc, aspect, reduced, layout, look })  { element, update(seconds), state(), dispose() }
+import { BARS, barAt, secondsAtBar, pulseAt, sectionOf, RIDE_SECONDS } from './ferdin-score.js';
+import { SONG } from './ferdin-song.js';
+import { FRIENDS, STAR_SVG } from '../engine/scene/journal-data.js';
 
 export const ORDER = ['gramedla', 'sloedla', 'flugedla', 'thorsedla', 'uggedla', 'kambedla'];
 
@@ -42,4 +57,205 @@ export function stopAt(seconds) {
   while (index + 1 < STOPS.length && seconds >= STOPS[index + 1].from) index++;
   const stop = STOPS[index];
   return { stop, index, bar: barAt(seconds) - barAt(stop.from), bars: barAt(stop.to) - barAt(stop.from) };
+}
+
+// ---------------------------------------------------------------------------------------------
+// The sky's ladder (spec §2: the six constellations hang in the sky and Egill passes them, Grameðla first). The sky hangs from the
+// lens, so nothing on it is passed by flying: the ladder is the six set one over another, and as Egill rises a rung the whole ladder
+// comes a rung down the sky. The stop's own drawing stands a little over the middle of the view, the one before it a rung below on
+// the other side, the next a rung above. This file has no three.js (tools read its data): angles are numbers, in degrees.
+export const STOP_LOOK = 'lines';
+/** The view's middle through the friends' stops: hatid-route.js SKY.seventh's azimuth (tests/ferdin.test.mjs holds them equal). */
+export const VIEW = { azimuth: 45, elevation: 30 };
+export const LADDER = { rung: 30, side: 15, eye: 16, span: 20 };
+// All six at once (the last stop): three a side of the big photograph, in rows over one another (first values: the stop's own task
+// makes them dance)
+export const ALL = { side: 32, rows: [-6, 11, 28], span: 13 };
+export const PARTS = { alive: [0, 1], name: [1, -1], wave: [-3, -2], leave: [-1, 0] };
+// A drawing that is not the stop's own; how far up or down the ladder one is still seen (rungs: whole inside `far - fade`, gone at
+// `far`); how long the name takes to come and go (s)
+const DIM = 0.35;
+const RANGE = { far: 1.75, fade: 0.5 };
+const NAME_FADE = 0.4;
+const rad = Math.PI / 180;
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const smooth = x => { const k = clamp(x, 0, 1); return k * k * (3 - 2 * k); };
+const mix = (a, b, k) => a + (b - a) * k;
+const twoBefore = seconds => secondsAtBar(barAt(seconds) - 2);
+
+const CLIMB = [
+  ...ORDER.map((friend, k) => ({ at: stopOf(friend).from, value: k })),
+  { at: stopOf('sporin').from, value: 1.5 }, // between Slóeðla and Flugeðla: he floats on between constellations
+  { at: stopOf('mosi').from, value: ORDER.length }, // past them all
+].sort((a, b) => a.at - b.at).map(key => ({ ...key, start: twoBefore(key.at) }));
+
+export function climbAt(seconds) {
+  let climb = 0, before = 0;
+  for (const key of CLIMB) {
+    climb += (key.value - before) * smooth((seconds - key.start) / (key.at - key.start));
+    before = key.value;
+  }
+  return climb;
+}
+
+/** How alive a friend's drawing is (0 to 1): up over her stop's first bar, down over its last. */
+function aliveOf(friend, seconds) {
+  const stop = stopOf(friend);
+  if (!(seconds >= stop.from) || seconds >= stop.to) return 0;
+  const bar = barAt(seconds) - barAt(stop.from);
+  const bars = barAt(stop.to) - barAt(stop.from);
+  const up = smooth((bar - PARTS.alive[0]) / (PARTS.alive[1] - PARTS.alive[0]));
+  const down = smooth((bars + PARTS.leave[1] - bar) / (PARTS.leave[1] - PARTS.leave[0]));
+  return Math.min(up, down);
+}
+const ALLIR = stopOf('allir');
+const ENDIR = stopOf('endir');
+/** All six together: 0 to 1 over the two bars before the last stop; `sunk`: 0 to 1 over the outro's first two bars (they dim below). */
+const togetherAt = seconds => smooth((seconds - twoBefore(ALLIR.from)) / (ALLIR.from - twoBefore(ALLIR.from)));
+const sunkAt = seconds => smooth((seconds - ENDIR.from) / (secondsAtBar(barAt(ENDIR.from) + 2) - ENDIR.from));
+
+export function skyPlaceOf(friend, seconds) {
+  const k = ORDER.indexOf(friend);
+  const side = k % 2 === 0 ? 1 : -1; // Grameðla on the right, then in turn
+  const rung = k - climbAt(seconds);
+  const seen = smooth((RANGE.far - Math.abs(rung)) / RANGE.fade);
+  const ladder = {
+    azimuth: VIEW.azimuth + (side * LADDER.side) / Math.cos((VIEW.elevation + LADDER.eye) * rad),
+    elevation: clamp(VIEW.elevation + LADDER.eye + rung * LADDER.rung, -85, 85),
+    span: LADDER.span,
+    level: seen * (DIM + (1 - DIM) * aliveOf(friend, seconds)),
+  };
+  const together = togetherAt(seconds);
+  if (together <= 0) return ladder;
+  const elevation = VIEW.elevation + ALL.rows[k >> 1];
+  const all = { azimuth: VIEW.azimuth + (side * ALL.side) / Math.cos(elevation * rad), elevation, span: ALL.span, level: mix(1, DIM, sunkAt(seconds)) };
+  return {
+    azimuth: mix(ladder.azimuth, all.azimuth, together), elevation: mix(ladder.elevation, all.elevation, together),
+    span: mix(ladder.span, all.span, together), level: mix(ladder.level, all.level, together),
+  };
+}
+
+/** The stop a second is in and how far its parts have come: pure. `bow` is the stops' own task's (0 in grey). */
+export function stopState(seconds) {
+  const { stop, bar, bars } = stopAt(seconds);
+  if (stop.kind !== 'friend') return { stop: stop.id, friend: null, alive: 0, name: 0, bow: 0, wave: 0 };
+  const nameFrom = secondsAtBar(barAt(stop.from) + PARTS.name[0]);
+  const nameTo = secondsAtBar(barAt(stop.to) + PARTS.name[1]);
+  const name = Math.min(smooth((seconds - nameFrom) / NAME_FADE), smooth((nameTo - seconds) / NAME_FADE));
+  const wave = bar >= bars + PARTS.wave[0] && bar < bars + PARTS.wave[1] ? 1 : 0;
+  return { stop: stop.id, friend: stop.friend, alive: aliveOf(stop.friend, seconds), name, bow: 0, wave };
+}
+
+/**
+ * The stops on the screen, in grey: the six constellations on their ladder (hand.constellations; the six stars with them where the
+ * festival's are at hand, c.skyStars), the stop's own lit and breathing on the song's beat, the others dim; and the friend's name
+ * (div.ferdin-nafn in `layout.name`, her hue, the journal's star beside it). Mosi's stop and the tracks show no name. `home`
+ * ({ placeOf(friend), span }) is where dispose() puts the drawings back; `look` 'model' stands her model in her drawing while it
+ * is alive, tinted her hue with `tint` (chapter 6's createTint) and side on to the lens: a stand-in for the stops' own task, seen
+ * only when asked for. Nothing bows in grey, and no friend makes a sound.
+ */
+export function createStops(c, hand, { doc, aspect = 16 / 10, reduced = false, layout = null, look = STOP_LOOK, home = null, tint = null } = {}) {
+  const figures = hand?.constellations ?? null;
+  const skyStars = c?.skyStars ?? null;
+  const sprites = skyStars?.stars ?? {};
+  const element = doc.createElement('div');
+  element.className = 'ferdin-nafn';
+  element.setAttribute('aria-hidden', 'true');
+  const [x, y, w, h] = layout?.name ?? (aspect >= 1 ? [0.25, 0.05, 0.5, 0.13] : [0.1, 0.04, 0.8, 0.09]);
+  Object.assign(element.style, { left: `${x * 100}%`, top: `${y * 100}%`, width: `${w * 100}%`, height: `${h * 100}%`, opacity: '0' });
+  const star = doc.createElement('span');
+  star.className = 'ferdin-nafn-stjarna';
+  star.innerHTML = STAR_SVG;
+  const word = doc.createElement('span');
+  element.append(star, word);
+  let named = null, shown = '';
+  let state = stopState(0);
+  const places = {};
+  const placeOf = friend => places[friend];
+
+  // 'model': her own model up in her drawing, a body's length across the drawing's span from the lens, her head on her star
+  let stood = null;
+  function unstand() {
+    if (!stood) return;
+    const { actor, at, heading, shade } = stood;
+    shade?.dispose?.();
+    actor.place(at[0], at[1], heading);
+    stood = null;
+  }
+  function stand(friend, alive) {
+    if (stood && stood.friend !== friend) unstand();
+    const actor = friend ? c?.[friend]?.raw : null;
+    if (!actor || !(alive > 0)) { unstand(); return; }
+    const hue = FRIENDS.find(f => f.key === friend).colour;
+    stood ??= { friend, actor, at: [actor.root.position.x, actor.root.position.z], heading: actor.heading, shade: tint?.(actor.model, { colour: hue, white: '#ffffff' }) ?? null, length: null };
+    const camera = c.world.camera.position;
+    const p = places[friend];
+    const root = actor.root.position;
+    const head = actor.headPosition();
+    const tail = actor.model.getObjectByName('Tail3')?.getWorldPosition?.(head.clone()) ?? null;
+    stood.length ??= Math.max(4, tail ? 1.25 * tail.distanceTo(head) : 8);
+    const distance = stood.length / (2 * Math.tan((p.span * rad) / 2));
+    const e = p.elevation * rad, a = p.azimuth * rad;
+    const to = [camera.x + Math.cos(e) * Math.cos(a) * distance, camera.y + Math.sin(e) * distance, camera.z + Math.cos(e) * Math.sin(a) * distance];
+    // side on to the lens, her head toward the middle of the view; then her head onto her star
+    actor.root.rotation.y = -(VIEW.azimuth + (p.azimuth > VIEW.azimuth ? -90 : 90)) * rad;
+    root.set(root.x + to[0] - head.x, root.y + to[1] - head.y, root.z + to[2] - head.z);
+    stood.shade?.set(0.55 * alive, 1);
+  }
+
+  return {
+    element,
+    update(seconds) {
+      state = stopState(seconds);
+      const beat = reduced ? 0 : pulseAt(seconds);
+      const held = seconds >= SONG.held.from && seconds < SONG.held.to ? 1 : 0; // the last "skóginn": all six at their brightest
+      for (const friend of ORDER) places[friend] = skyPlaceOf(friend, seconds);
+      if (skyStars) {
+        skyStars.gather(placeOf, { seconds: 0, span: LADDER.span });
+        skyStars.update(c.world.camera, c.s.time);
+      }
+      for (const friend of ORDER) {
+        const p = places[friend];
+        try {
+          figures?.place(friend, p);
+          figures?.set(friend, { drawn: 1, level: p.level, breath: clamp((p.level - DIM) / (1 - DIM), 0, 1) * Math.max(beat, held) });
+        } catch { /* not in the sky */ }
+        const sprite = sprites[friend]?.sprite;
+        if (sprite) sprite.material.opacity *= p.level; // her own star dims with her drawing
+      }
+      if (look === 'model') stand(state.friend, state.alive);
+      if (state.friend && state.friend !== named && state.name > 0) {
+        named = state.friend;
+        const { name, colour } = FRIENDS.find(f => f.key === named);
+        word.textContent = name;
+        element.style.color = colour;
+      }
+      const level = String(Math.round(state.name * 1000) / 1000);
+      if (level !== shown) {
+        shown = level;
+        element.style.opacity = level;
+        element.style.transform = reduced ? 'none' : `translateY(${Math.round((1 - state.name) * 18)}%)`;
+      }
+    },
+    state: () => ({ ...state }),
+    /** Where the ladder has each drawing now, and its light: { friend: { azimuth, elevation, span, level } }. */
+    places: () => places,
+    get named() { return state.name > 0 ? word.textContent : null; },
+    dispose() {
+      unstand();
+      element.remove?.();
+      if (home) {
+        if (skyStars) {
+          skyStars.gather(home.placeOf, { seconds: 0, span: home.span });
+          skyStars.update(c.world.camera, c.s.time);
+        }
+        for (const friend of ORDER) {
+          try {
+            if (!skyStars) figures?.place(friend, { ...home.placeOf(friend), span: home.span });
+            figures?.set(friend, { drawn: 1, level: 1 });
+          } catch { /* not in the sky */ }
+        }
+      }
+    },
+  };
 }
