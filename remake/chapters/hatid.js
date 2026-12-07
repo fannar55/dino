@@ -1794,6 +1794,12 @@ export const lifted = {
   // It starts as a video does: at once where the browser lets sound begin (the tap on its tile), else from a round play button.
   startsItself: true,
   startButton: playStart,
+  later: null, // it is set whole behind its own black (asLifted)
+
+  warmUp(world) {
+    return { objects: [...world.actors.values()].map(actor => actor.root), shots: ['gather'], dispose() {} };
+  },
+
   *script(s) {
     const c = setUp(s);
     const doc = c.world.page ?? globalThis.document;
