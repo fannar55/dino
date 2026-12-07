@@ -23,6 +23,7 @@ const FRAME = 1 / 30;
 const WATCH = [20, 21, 70, 89.3, 100, 146, 186]; // the ride's seconds whose rideFrame is kept
 const EARNED = ['k1_kambedla', 'k2_uggedla', 'k2_thorsedla', 'k4_flugedla', 'k5_sloedla', 'k6_gramedla'];
 const ASPECTS = [1.6, 0.625];
+const BODY = { low: -0.05, top: 1.15, side: 0.3 }; // Egill in the lifted pose round his root, metres: his boots' soles, his raised hands, his elbows (measured on the stills)
 const module = { chapter: ferdin.chapter };
 
 /**
@@ -250,6 +251,34 @@ test('Egill rises all the way: never down, never over 6 m/s, and at every friend
     // and as the run's own lens drew it (wide)
     assert.ok(near(f.camera, viewAt(f.second, 1.6).position.map((v, i) => v + place[i]), 0.02), `${friend}: the lens where viewAt has it`);
   }
+  // and never behind a big photograph on the wide screen: while one stands in its place at the tracks or with all six, the box round
+  // his whole body (boots to raised hands, bob and all) is clear of the photograph's place, and at 176 s it is under it, over the line
+  const centre = layoutOf(1.6).centre;
+  const boxOf = f => {
+    const lens = lensAt(f.second, 1.6, [f.root[0], ground + heightAt(f.second), f.root[2]]);
+    const box = [1, 1, 0, 0]; // x0, y0, x1, y1
+    for (const dx of [-BODY.side, BODY.side]) for (const dz of [-BODY.side, BODY.side]) for (const dy of [BODY.low, BODY.top]) {
+      const at = screenOf([f.root[0] + dx, f.root[1] + dy, f.root[2] + dz], lens);
+      assert.ok(at, `${f.second.toFixed(0)} s: he is before the lens`);
+      box[0] = Math.min(box[0], at[0]); box[1] = Math.min(box[1], at[1]); box[2] = Math.max(box[2], at[0]); box[3] = Math.max(box[3], at[1]);
+    }
+    return box;
+  };
+  const meets = (box, [x, y, w, h]) => box[0] < x + w && box[2] > x && box[1] < y + h && box[3] > y;
+  for (const id of ['sporin', 'allir']) {
+    const under = everySecond.filter(f => photosAt(f.second).some(p => p.id.startsWith(`${id}-`) && p.u === 1));
+    assert.ok(under.length >= 5, `${id}: ${under.length} whole seconds with its photograph in place`);
+    for (const f of under) assert.ok(!meets(boxOf(f), centre), `${id} at ${f.second.toFixed(0)} s: his body ${boxOf(f).map(v => v.toFixed(3))} meets the photograph ${centre}`);
+  }
+  // with all six he floats between the two: under the photograph and, to his boots' soles, over the line's words (their capitals' tops
+  // stand 0.025 under the top of the line's place on the 1280x800 still, 0.824 when a word is lit and grown: style.css .ferdin-lina)
+  const WORDS_UNDER = 0.024;
+  const [, lineTop] = layoutOf(1.6).line;
+  const f = everySecond[176];
+  const box = boxOf(f);
+  const soles = screenOf([f.root[0], f.root[1] + BODY.low, f.root[2]], lensAt(f.second, 1.6, [f.root[0], ground + heightAt(f.second), f.root[2]]));
+  assert.ok(box[1] > centre[1] + centre[3], `at 176 s his body ${box.map(v => v.toFixed(3))} is under the photograph`);
+  assert.ok(soles[1] < lineTop + WORDS_UNDER,`at 176 s his soles at ${soles[1].toFixed(3)} are over the line's words`);
 });
 
 test('it starts on the festival\'s last shot with no cut: at second 0 the lens is rise_above\'s within 1 cm', async () => {

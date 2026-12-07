@@ -82,14 +82,14 @@ const startOf = mosi => ({
 });
 // First values, set by eye from the grey stills: his head in layoutOf(aspect).egill at the friends' stops, the photographs and the
 // name over and beside him; at the tracks further off and lower, so he floats whole under the big photographs; at Mosi's from over
-// him, the top glowing far below; wide for all six (upright: under the big photograph; wide he is behind it while it is up, for
-// under it stands the line); up at the seventh star at the end.
+// him, the top glowing far below; wide for all six, and further off and lower again, so he floats whole between the big photograph
+// and the chorus line (never behind a photograph: layoutOf's centre is sized for it); up at the seventh star at the end.
 const VIEWS = {
   wide: {
     friend: { az: VIEW.azimuth, el: VIEW.elevation, far: 20, haz: VIEW.azimuth, hel: 26.2, dist: 4.0, fov: 58 },
-    sporin: { az: VIEW.azimuth, el: VIEW.elevation, far: 20, haz: VIEW.azimuth, hel: 11, dist: 6.5, fov: 58 },
+    sporin: { az: VIEW.azimuth, el: VIEW.elevation, far: 20, haz: VIEW.azimuth, hel: 17, dist: 6.5, fov: 58 },
     mosi: { az: VIEW.azimuth, el: -66, far: 20, haz: VIEW.azimuth, hel: -88, dist: 7, fov: 58 },
-    allir: { az: VIEW.azimuth, el: VIEW.elevation, far: 20, haz: VIEW.azimuth, hel: 22.9, dist: 5.5, fov: 64 },
+    allir: { az: VIEW.azimuth, el: VIEW.elevation, far: 20, haz: VIEW.azimuth, hel: 16.5, dist: 6.4, fov: 64 },
     endir: { az: VIEW.azimuth, el: 46, far: 20, haz: VIEW.azimuth, hel: 31, dist: 4.6, fov: 58 },
   },
   upright: {

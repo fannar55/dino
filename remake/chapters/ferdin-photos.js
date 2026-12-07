@@ -56,10 +56,11 @@ export function photosAt(seconds) {
 
 // Where things sit on the screen (first values, spec §4 and §5): the chorus line low, the friend's name high, a friend's photographs
 // left, right and left again (the third laid over the first), the big ones in the middle, and Egill's place between, kept clear.
+// The wide centre is a fifth wider than a friend's photograph and no more: Egill floats whole between it and the line (ferdin-ride.js).
 const WIDE = {
   line: [0.08, 0.80, 0.84, 0.14], name: [0.25, 0.05, 0.50, 0.13],
   photo: [[0.03, 0.22, 0.30, 0.36], [0.67, 0.22, 0.30, 0.36], [0.05, 0.30, 0.30, 0.36]],
-  centre: [0.27, 0.20, 0.46, 0.552], egill: [0.38, 0.48, 0.24, 0.30],
+  centre: [0.32, 0.19, 0.36, 0.432], egill: [0.38, 0.48, 0.24, 0.30],
 };
 const UPRIGHT = {
   line: [0.04, 0.86, 0.92, 0.09], name: [0.10, 0.04, 0.80, 0.09],
