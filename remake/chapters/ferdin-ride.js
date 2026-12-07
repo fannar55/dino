@@ -1,0 +1,431 @@
+// Ferðin til baka, the ride itself (spec docs/superpowers/specs/2026-11-23-ferdin-til-baka-design.md): the seventh star lifts Egill
+// from the festival's top up through the night past the six constellations, the journey backwards, locked to the owner's song. It
+// takes over from the festival's last shot with no cut (hatid.js: the hand-over `hand`, the `rise_above` shot) and is a show:
+// everything that moves is a pure function of the song's second, no tap does anything, it saves nothing, nobody speaks.
+//
+// In grey (this file's first build): his rise, the lens, the sky's ladder (ferdin-stops.js), the names, the photographs
+// (ferdin-photos.js) and the chorus line (ferdin-words.js) are whole; the stops' own life (bows, models coming alive, Egill's
+// answers), Mosi's stop and the ending come in their own tasks. A plain "Framhald…" card stands in for the ending.
+//
+//   RIDE             { seconds, lead, fadeIn }: the ride's length; the tile's seconds before the song starts; its fade from black
+//   rideTime(s)      the tile's second of the ride's (the song's) second `s`: for ?chapter=ferdin&t=
+//   PATH             { intro, climb, bob }: m over the top's ground at the first stop and at the outro's first bar; his bob (m)
+//   heightAt(s)      his height over the ground under him (m): never down, never quicker than 6 m/s
+//   bobAt(s)         his bob on it (m), a bar long; none with less motion
+//   viewAt(s, aspect)  { position, target, fov }: the lens round his place on his way (offsets in m from his root there, no bob)
+//   lensOf(fov, aspect)  the lens the director draws that fov with on a screen of that shape (its effectiveFov)
+//   starAt(s)        { degrees, distance, height }: the seventh star, `distance` m along SKY.seventh's way from the point `height`
+//                    m over the ground under him, `degrees` across from there
+//   moonRideAt(s)    { azimuth, elevation, shown }: the moon's place in its pose while it tips its hat, and when it is put away
+//   createRide(c, hand, { doc, aspect, reduced, log })  { element, photos, frame(seconds), state(), dispose() }
+//   ride(s, c, hand) the scene: the song made, held and started, the frames, the log (c.rideLog), the black at the end
+//   rideFrame(c)     what a frame of it is (the tests compare a seek with playback)
+import * as THREE from 'three';
+import { BARS, barAt, FRAMHALD, TONES, BLACK, RIDE_SECONDS } from './ferdin-score.js';
+import { SONG } from './ferdin-song.js';
+import { ORDER, stopOf, stopAt, VIEW, STOP_LOOK, createStops } from './ferdin-stops.js';
+import { lineAt, createLine } from './ferdin-words.js';
+import { photosAt, layoutOf, wanted, createPhotos } from './ferdin-photos.js';
+import { SEVENTH } from './hatid-seventh.js';
+import { SKY, BEARING, partyPlace } from './hatid-route.js';
+import { createTint } from './kafli6-gramedla.js';
+import { SKY_DISTANCE } from '../engine/night-sky.js';
+import { MOON_ACTS } from '../engine/moon-face.js';
+import { createSong } from '../engine/audio/song.js';
+import { floatTo } from '../engine/riding.js';
+
+const SONG_BASE = new URL('../assets/audio/ferdin/', import.meta.url).href;
+
+/** `lead`: the one frame the tile's asLifted takes before the song starts (the tests hold it against the run). */
+export const RIDE = { seconds: RIDE_SECONDS, lead: 1 / 30, fadeIn: 0.8 };
+export const rideTime = seconds => RIDE.lead + seconds;
+
+const rad = Math.PI / 180;
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const smooth = x => { const k = clamp(x, 0, 1); return k * k * (3 - 2 * k); };
+const mix = (a, b, k) => a + (b - a) * k;
+/** The unit vector toward `azimuth`, `elevation` (degrees), as engine/night-sky.js skyDirection: [x, y, z]. */
+const way = (azimuth, elevation) => [Math.cos(elevation * rad) * Math.cos(azimuth * rad), Math.sin(elevation * rad), Math.cos(elevation * rad) * Math.sin(azimuth * rad)];
+
+// ---------------------------------------------------------------------------------------------
+// His way up. From the festival's lift (SEVENTH.height) to PATH.intro through the intro, eased out of rest and into the even speed
+// he keeps from the first stop to the outro's first bar (PATH.climb there) and on to the end.
+export const PATH = { intro: 70, climb: 240, bob: 0.12 };
+const FIRST = stopOf('gramedla').from; // the first stop's bar line: the intro's end
+const OUTRO = stopOf('endir').from;
+const SPEED = (PATH.climb - PATH.intro) / (OUTRO - FIRST); // m/s from the first stop on
+
+export function heightAt(seconds) {
+  const t = Math.max(0, seconds);
+  if (t >= FIRST) return PATH.intro + SPEED * (t - FIRST);
+  // a cubic from rest at the lift's height to the even speed at the first stop
+  const u = t / FIRST;
+  const rise = PATH.intro - SEVENTH.height;
+  return SEVENTH.height + rise * (3 * u * u - 2 * u * u * u) + SPEED * FIRST * (u * u * u - u * u);
+}
+
+/** His bob on his way: a bar up and down, grown in over the first two seconds (he is taken over at rest). */
+const BOB_IN = 2;
+export const bobAt = (seconds, { reduced = false } = {}) => (reduced ? 0 : PATH.bob * Math.sin(Math.PI * 2 * barAt(seconds)) * smooth(seconds / BOB_IN));
+
+// ---------------------------------------------------------------------------------------------
+// The lens. A view is where the lens stands round his head and where it looks: `haz`, `hel` the way from the lens to his head
+// (degrees, as the sky's places), `dist` m from it; `az`, `el` the way it looks, `far` m to its target; `fov`. The start is the
+// festival's rise_above (hatid.js liftCut): 4 m behind him from Mosi and 3.5 m over him, looking at the ground 10 m toward Mosi.
+const HEAD = 0.89; // m: his head over his root in the festival's lifted pose (measured: 0.888)
+/** Mosi's bearing from Egill at the gathering (hatid-route.js RING.mosi: -130 from the stage's), where no stands are given. */
+const TO_MOSI = BEARING.stage - 130;
+const ABOVE = { back: 4, up: 3.5, ahead: 10, fov: 58 };
+const startOf = mosi => ({
+  az: mosi, el: Math.atan2(-(SEVENTH.height + ABOVE.up), ABOVE.back + ABOVE.ahead) / rad, far: Math.hypot(SEVENTH.height + ABOVE.up, ABOVE.back + ABOVE.ahead),
+  haz: mosi, hel: Math.atan2(HEAD - ABOVE.up, ABOVE.back) / rad, dist: Math.hypot(HEAD - ABOVE.up, ABOVE.back), fov: ABOVE.fov,
+});
+// First values, set by eye from the grey stills: his head in layoutOf(aspect).egill at the friends' stops, the photographs and the
+// name over and beside him; at Mosi's from over him, the top glowing far below; wide for all six; up at the seventh star at the end.
+const VIEWS = {
+  wide: {
+    friend: { az: VIEW.azimuth, el: VIEW.elevation, far: 20, haz: VIEW.azimuth, hel: 26.2, dist: 4.0, fov: 58 },
+    mosi: { az: VIEW.azimuth, el: -66, far: 20, haz: VIEW.azimuth, hel: -88, dist: 7, fov: 58 },
+    allir: { az: VIEW.azimuth, el: VIEW.elevation, far: 20, haz: VIEW.azimuth, hel: 22.9, dist: 5.5, fov: 64 },
+    endir: { az: VIEW.azimuth, el: 46, far: 20, haz: VIEW.azimuth, hel: 31, dist: 4.6, fov: 58 },
+  },
+  upright: {
+    friend: { az: VIEW.azimuth, el: VIEW.elevation, far: 20, haz: VIEW.azimuth, hel: 26.8, dist: 3.0, fov: 58 },
+    mosi: { az: VIEW.azimuth, el: -56, far: 20, haz: VIEW.azimuth, hel: -88, dist: 7, fov: 58 },
+    allir: { az: VIEW.azimuth, el: VIEW.elevation, far: 20, haz: VIEW.azimuth, hel: 21, dist: 4.2, fov: 64 },
+    endir: { az: VIEW.azimuth, el: 46, far: 20, haz: VIEW.azimuth, hel: 19, dist: 3.4, fov: 58 },
+  },
+};
+// The intro: the lens comes round him over its first six bars and tilts up a little quicker (the moon and the star are met looking
+// up); then each later view over three bars, begun so many bars before its stop's bar line.
+const TURN = { around: BARS[6], up: 6.5 };
+const MOVES = [['mosi', 1, 3], ['allir', 2, 3], ['endir', 0.5, 3]].map(([id, before, bars]) => ({ id, from: barAt(stopOf(id).from) - before, bars }));
+const KEYS = ['az', 'el', 'far', 'haz', 'hel', 'dist', 'fov'];
+const TILTED = ['el', 'hel'];
+
+function viewOf(seconds, aspect, mosi) {
+  const set = aspect >= 1 ? VIEWS.wide : VIEWS.upright;
+  const start = startOf(mosi);
+  const around = smooth(seconds / TURN.around), up = smooth(seconds / TURN.up);
+  const p = {};
+  for (const key of KEYS) p[key] = mix(start[key], set.friend[key], TILTED.includes(key) ? up : around);
+  const bar = barAt(seconds);
+  for (const { id, from, bars } of MOVES) {
+    const k = smooth((bar - from) / bars);
+    if (k > 0) for (const key of KEYS) p[key] = mix(p[key], set[id][key], k);
+  }
+  return p;
+}
+
+/** The lens at the ride's second on a screen of `aspect`: offsets from his root on his way (no bob). `mosi`: Mosi's bearing from him. */
+export function viewAt(seconds, aspect = 1.6, mosi = TO_MOSI) {
+  const p = viewOf(Math.max(0, seconds), aspect, mosi);
+  const toHead = way(p.haz, p.hel), look = way(p.az, p.el);
+  const position = [-toHead[0] * p.dist, HEAD - toHead[1] * p.dist, -toHead[2] * p.dist];
+  return { position, target: position.map((v, i) => v + look[i] * p.far), fov: p.fov };
+}
+
+/** The vertical lens the director draws `fov` with on a screen of `aspect` (engine/camera/director.js effectiveFov). */
+export function lensOf(fov, aspect) {
+  if (aspect >= 1.6) return fov;
+  const halfWidth = Math.atan(Math.tan((fov * rad) / 2) * 1.6);
+  return (2 * Math.atan(Math.tan(halfWidth) / Math.max(aspect, 0.625))) / rad;
+}
+
+/** Which way he faces: the stage's as the festival leaves him, then round to the lens over the intro's turn. */
+const headingAt = seconds => BEARING.stage + 180 * smooth(seconds / TURN.around);
+
+// ---------------------------------------------------------------------------------------------
+// The seventh star. The festival leaves it LOOK.close (10) degrees across LOOK.distance (46) m from the ground under him. While the
+// lens looks down in the intro it goes out to the sky's distance, 2 degrees across from where he is, and from the first stop it
+// grows evenly to 10 by the outro's first bar: he is on his way to it.
+const STAR = { from: { degrees: 10, distance: 46 }, far: 2, close: 10, away: 2.5 };
+export function starAt(seconds) {
+  const t = Math.max(0, seconds);
+  const k = smooth(t / STAR.away);
+  const grown = clamp((t - FIRST) / (OUTRO - FIRST), 0, 1);
+  return {
+    degrees: k < 1 ? mix(STAR.from.degrees, STAR.far, k) : mix(STAR.far, STAR.close, grown),
+    distance: STAR.from.distance * (SKY_DISTANCE / STAR.from.distance) ** k,
+    height: heightAt(t) * k,
+  };
+}
+
+// ---------------------------------------------------------------------------------------------
+// The moon's goodbye. It tips its hat on the intro's third bar; so it is whole in frame for that while the lens turns and tilts, it
+// comes along for those two seconds, beside him (its place rides in its pose, as in the party): `side` and `over` degrees from the
+// middle of the view. Before that it waits where the lens will find it; after, it stays behind and sinks, and is put away.
+const MOON_RIDE = { tip: BARS[2], side: -22, over: 8, after: 0.2, sink: 5, down: -25 };
+const beside = seconds => {
+  const p = viewOf(seconds, 1.6, TO_MOSI);
+  return { azimuth: p.az + MOON_RIDE.side, elevation: p.el + MOON_RIDE.over };
+};
+export function moonRideAt(seconds) {
+  const t = Math.max(0, seconds);
+  const let_go = MOON_RIDE.tip + MOON_ACTS.tipHat + MOON_RIDE.after;
+  if (t <= let_go) return { ...beside(Math.max(t, MOON_RIDE.tip)), shown: true };
+  const last = beside(let_go);
+  const k = smooth((t - let_go) / MOON_RIDE.sink);
+  return { azimuth: last.azimuth, elevation: mix(last.elevation, MOON_RIDE.down, k), shown: t < let_go + MOON_RIDE.sink };
+}
+
+// ---------------------------------------------------------------------------------------------
+const CARD = { text: 'Framhald…', fade: 0.6 }; // grey: a plain card for the ending (its own task draws the real one)
+const NO_PAGE = { createElement: () => ({ style: {}, setAttribute() {}, append() {}, remove() {} }) }; // a world with no page: nothing is drawn on it
+const askedLook = () => (/[?&]ferdin=model\b/.test(globalThis.location?.search ?? '') ? 'model' : STOP_LOOK);
+
+/**
+ * The ride on the screen and in the world, set whole by frame(seconds): Egill on his way (the festival's float holds him: his seat
+ * and his heading are the ride's), the lens (driven: the director draws it after the scene's frame), the sky's ladder and the name
+ * (createStops), the seventh star, the moon, and the page's overlay (div.ferdin under the black: the photographs, the name, the
+ * chorus line, the grey card). `log(type, extra)` hears each thing as it comes. A screen that changes shape is laid out again.
+ * dispose() puts back every place, level and pose it changed and takes its overlay off the page.
+ */
+export function createRide(c, hand, { doc = null, aspect = null, reduced = false, log = () => {} } = {}) {
+  const { world } = c;
+  const egill = hand.egill;
+  const star = hand.seventh.star;
+  const base = star.base.clone();
+  const home = { at: egill.root.position.clone(), heading: egill.heading };
+  // Mosi's bearing from him as the festival's stands have it (rise_above's own line)
+  const stand = c.stands?.gather?.mosi?.at ?? null;
+  const mosi = stand ? Math.atan2(stand[1] - base.z, stand[0] - base.x) / rad : TO_MOSI;
+  const shape = () => aspect ?? world.camera?.aspect ?? 1.6;
+
+  // Egill: the festival's own float, taken over where he is (no new move, no clip begun: he is in `lifted` already)
+  const seat = egill.root.position.clone();
+  const holder = { heading: egill.heading, lookYawLimit: Infinity, lookUpLimit: Infinity };
+  floatTo(egill, { seat, update: () => seat, host: holder }, { duration: 0, sit: false });
+  const place = new THREE.Vector3().copy(base);
+  const from = new THREE.Vector3();
+  let view = viewAt(0, shape(), mosi);
+  let second = 0;
+  world.director?.drive?.('ferdin', rig => {
+    rig.position.set(place.x + view.position[0], place.y + view.position[1], place.z + view.position[2]);
+    rig.target.set(place.x + view.target[0], place.y + view.target[1], place.z + view.target[2]);
+    rig.fov = view.fov;
+    rig.roll = 0;
+  });
+
+  // the moon: its hat tipped on the intro's third bar, on the scene's clock (its acts' own)
+  const moon = c.moon ?? null;
+  const tip = moon ? { kind: 'tipHat', at: c.s.time + MOON_RIDE.tip, ride: c.s.time } : null;
+  if (tip) moon.acts.push(tip);
+
+  // the page: one overlay under the black
+  const root = doc?.createElement('div') ?? null;
+  let laid = null, stops = null, photos = null, line = null, card = null;
+  const loading = (world.loading ??= new Set());
+  const tickets = new Map(); // a photograph's file -> its load's ticket in world.loading (a seek waits for it: main.js)
+  const settle = url => { tickets.get(url)?.(); tickets.delete(url); };
+  function load(url) {
+    const img = doc.createElement('img');
+    img.decoding = 'async';
+    img.src = url;
+    const done = (typeof img.decode === 'function' ? img.decode() : Promise.resolve()).then(() => img);
+    done.then(() => settle(url), () => settle(url));
+    return done;
+  }
+  function ticket(url) {
+    if (tickets.has(url)) return;
+    const waiting = new Promise(resolve => tickets.set(url, resolve));
+    loading.add(waiting);
+    waiting.then(() => loading.delete(waiting));
+  }
+  const PHOTO_BASE = 'assets/ferdin/';
+  function lay() {
+    laid = shape();
+    const layout = layoutOf(laid);
+    stops?.dispose();
+    photos?.dispose();
+    line?.dispose();
+    stops = createStops(c, hand, { doc: doc ?? NO_PAGE, aspect: laid, reduced, layout, look: askedLook(), tint: createTint });
+    if (!root) return;
+    root.classList.toggle('upprett', laid < 1);
+    photos = createPhotos(doc, { base: PHOTO_BASE, aspect: laid, reduced, load });
+    line = createLine(doc);
+    const [x, y, w, h] = layout.line;
+    Object.assign(line.element.style, { position: 'absolute', left: `${x * 100}%`, top: `${y * 100}%`, width: `${w * 100}%`, height: `${h * 100}%` });
+    root.append(photos.element, stops.element, line.element);
+    if (card) root.append(card);
+  }
+  if (root) {
+    root.className = 'ferdin';
+    root.setAttribute('aria-hidden', 'true');
+    card = doc.createElement('div');
+    card.className = 'ferdin-framhald';
+    card.textContent = CARD.text;
+    card.style.opacity = '0';
+    const fade = doc.getElementById?.('fade') ?? null;
+    if (fade?.parentNode) fade.parentNode.insertBefore(root, fade);
+    else doc.body.append(root);
+  }
+  lay();
+
+  // what has come, for the log
+  const seen = { stop: null, name: null, photos: new Set(), lit: [0, 0, 0, 0, 0], card: false, tone: false };
+  let cardShown = '';
+  const now = { stop: null, line: null, photos: [], star: null, moon: null };
+
+  function frame(seconds) {
+    second = seconds;
+    if (Math.abs(shape() - laid) > 1e-3) lay();
+    // Egill on his way, and the lens round his way's point
+    const height = heightAt(seconds);
+    place.set(base.x, base.y + height, base.z);
+    seat.set(place.x, place.y + bobAt(seconds, { reduced }), place.z);
+    holder.heading = headingAt(seconds);
+    view = viewAt(seconds, laid, mosi);
+    // the sky: the ladder and the name, the seventh star, the moon
+    stops.update(seconds);
+    const far = starAt(seconds);
+    from.set(base.x, base.y + far.height, base.z);
+    star.ride({ from, distance: far.distance, degrees: far.degrees, level: 1, time: seconds });
+    now.star = far;
+    if (moon) {
+      const at = moonRideAt(seconds);
+      c.rideMoon = { azimuth: at.azimuth, elevation: at.elevation };
+      moon.face.sprite.visible = at.shown;
+      moon.face.overlay.visible = at.shown;
+      moon.update(c.s.time);
+      now.moon = at;
+    }
+    // the page
+    const sung = lineAt(seconds);
+    const up = photosAt(seconds);
+    line?.set(sung);
+    if (photos) {
+      photos.update(seconds);
+      const have = photos.loaded(), lost = photos.missing();
+      for (const id of wanted(seconds)) if (!have.includes(id) && !lost.includes(id)) ticket(`${PHOTO_BASE}${id}.webp`);
+    }
+    if (card) {
+      const until = FRAMHALD.at + FRAMHALD.seconds;
+      const level = String(Math.round(Math.min(smooth((seconds - FRAMHALD.at) / CARD.fade), smooth((until - seconds) / CARD.fade)) * 1000) / 1000);
+      if (level !== cardShown) { cardShown = level; card.style.opacity = level; }
+    }
+    // the log
+    const { stop } = stopAt(seconds);
+    if (stop.id !== seen.stop) { seen.stop = stop.id; log('stop', { id: stop.id }); }
+    const named = stops.named;
+    if (named && named !== seen.name) { seen.name = named; log('name', { text: named }); }
+    for (const p of up) if (!seen.photos.has(p.id)) { seen.photos.add(p.id); log('photo', { id: p.id }); }
+    sung.lit.forEach((on, i) => { if (on && !seen.lit[i]) log('line', { lit: i }); seen.lit[i] = on; });
+    if (!seen.card && seconds >= FRAMHALD.at) { seen.card = true; log('card', { text: CARD.text, until: FRAMHALD.at + FRAMHALD.seconds }); }
+    if (!seen.tone && seconds >= TONES.at) { seen.tone = true; log('tone', {}); } // grey: nothing sounds (the star's tones are the ending's)
+    now.stop = stop.id;
+    now.line = sung;
+    now.photos = up;
+  }
+
+  return {
+    element: root,
+    get photos() { return photos; },
+    get second() { return second; },
+    frame,
+    state: () => ({
+      second, stop: now.stop, line: now.line, photos: now.photos, star: now.star, moon: now.moon, view,
+      sky: Object.fromEntries(ORDER.map(friend => [friend, { ...stops.places()[friend] }])),
+    }),
+    dispose() {
+      for (const url of [...tickets.keys()]) settle(url);
+      stops.dispose();
+      photos?.dispose();
+      line?.dispose();
+      root?.remove?.();
+      star.ride(null);
+      if (moon) {
+        c.rideMoon = null;
+        const k = moon.acts.indexOf(tip);
+        if (k >= 0) moon.acts.splice(k, 1);
+        moon.face.sprite.visible = true;
+        moon.face.overlay.visible = true;
+        moon.update(c.s.time);
+      }
+      // the drawings back at their party places, Egill back in the light where the festival lifted him
+      const skyStars = c.skyStars ?? null;
+      if (skyStars) {
+        skyStars.gather(partyPlace, { seconds: 0, span: SKY.party.span });
+        skyStars.update(world.camera, c.s.time);
+      }
+      for (const friend of ORDER) {
+        try {
+          if (!skyStars) hand.constellations?.place(friend, { ...partyPlace(friend), span: SKY.party.span });
+          hand.constellations?.set(friend, { drawn: 1, level: 1 });
+        } catch { /* not in the sky */ }
+      }
+      seat.copy(home.at);
+      holder.heading = home.heading;
+      world.director?.stop?.();
+    },
+  };
+}
+
+/**
+ * The festival's last scene, and the book tile's whole show (hatid.js `lifted`): the owner's song made, held with the game's sound
+ * and started as the ride takes over; every frame frame(s.time - c.rideStart), after the festival's own frames (scene 4's and the
+ * sky's: this one's task is begun after theirs); c.rideLog hears each thing as it comes ({ type, at } in the song's seconds:
+ * 'stop' { id }, 'name' { text }, 'photo' { id }, 'line' { lit }, 'card' { text, until }, 'tone', 'black'). It ends at RIDE.seconds
+ * with the screen black.
+ */
+export function* ride(s, c, hand) {
+  const { world } = c;
+  c.log?.({ type: 'ride', lifted: hand?.lifted ?? null });
+  const doc = world.page ?? globalThis.document ?? null;
+  const clock = world.clock ?? { get time() { return s.time; } };
+  const song = createSong({
+    context: world.sound?.context ?? null, output: world.sound?.output ?? null, clock, src: SONG.src, base: SONG_BASE,
+    ...(world.sound?.createElement ? { createElement: world.sound.createElement } : {}),
+  });
+  // held with the game's sound (a book open, a hidden tab): its playhead and the ride's second stand still and go on together
+  const release = world.sound?.hold?.(song) ?? null;
+  song.setLevel(SONG.level, 0);
+  c.rideStart = s.time;
+  c.rideLog = [];
+  c.rideSong = song;
+  song.play(0);
+  const second = () => s.time - c.rideStart;
+  const made = createRide(c, hand, {
+    doc, reduced: Boolean(world.reduced ?? c.reduced),
+    log: (type, extra) => c.rideLog.push({ type, at: second(), ...extra }),
+  });
+  c.ride = made;
+  let running = true;
+  made.frame(0);
+  s.after(0, function* rideFrames() {
+    while (running && !c.ended) {
+      if (!release) song.update(); // nothing holds it (no page): its frame is the scene's
+      made.frame(second());
+      yield;
+    }
+  });
+  try {
+    yield s.until(() => second() >= RIDE.seconds - BLACK - 1e-9);
+    s.fade(1, BLACK);
+    yield s.until(() => second() >= RIDE.seconds - 1e-9);
+    yield s.fade(1, 0);
+    c.rideLog.push({ type: 'black', at: second() });
+  } finally {
+    running = false;
+    made.dispose();
+    c.ride = null;
+    song.stop(0.2);
+    release?.();
+  }
+}
+
+/** A frame of the ride as the tests compare it: where Egill and the lens are, the sky's ladder, the line, the photographs, the stop. */
+export function rideFrame(c) {
+  const made = c?.ride;
+  if (!made) return null;
+  const { world } = c;
+  const state = made.state();
+  const rig = world.director?.rig ?? null;
+  return {
+    second: state.second, stop: state.stop,
+    egill: world.actors.get('egill').root.position.toArray(),
+    camera: { position: world.camera.position.toArray(), target: rig?.target.toArray() ?? null, fov: rig?.fov ?? null },
+    sky: Object.fromEntries(ORDER.map(friend => [friend, { azimuth: state.sky[friend].azimuth, elevation: state.sky[friend].elevation, level: state.sky[friend].level }])),
+    line: state.line, photos: state.photos,
+  };
+}

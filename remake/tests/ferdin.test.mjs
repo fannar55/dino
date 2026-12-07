@@ -14,12 +14,10 @@ import { ORDER, STOPS, stopOf, LADDER, VIEW, PARTS, STOP_LOOK, climbAt, skyPlace
 import { BARS, sectionAt, secondsAtBar, barAt, FRAMHALD, TONES } from '../chapters/ferdin-score.js';
 import { CHORUSES, LINE, lineAt } from '../chapters/ferdin-words.js';
 import { layoutOf, wanted, photosAt } from '../chapters/ferdin-photos.js';
-import { SONG } from '../chapters/ferdin-song.js';
 import { SEVENTH } from '../chapters/hatid-seventh.js';
 import { SKY } from '../chapters/hatid-route.js';
-import { skyDirection, SKY_DISTANCE } from '../engine/night-sky.js';
+import { skyDirection } from '../engine/night-sky.js';
 import { MOON, MOON_ACTS } from '../engine/moon-face.js';
-import { FRIENDS } from '../engine/scene/journal-data.js';
 
 const FRAME = 1 / 30;
 const WATCH = [20, 21, 70, 89.3, 100, 146, 186]; // the ride's seconds whose rideFrame is kept
@@ -44,6 +42,7 @@ function playIt({ aspect = 1.6, reduced = false, child = null, pauses = [], limi
       const c = world.chapterState;
       if (!c || c.rideStart == null) return;
       const second = c.s.time - c.rideStart;
+      if (ride && ride.start === c.rideStart && !c.ride && ride.black == null) ride.black = frame.ui.fadeLevel; // the ride just over
       if (!ride || ride.start !== c.rideStart) {
         ride = { start: c.rideStart, log: c.rideLog, frames: {}, everySecond: [], scales: null };
         seen.rides.push(ride);
@@ -58,7 +57,8 @@ function playIt({ aspect = 1.6, reduced = false, child = null, pauses = [], limi
           egill.model.traverse(o => { if (o.isBone) scales.push(o.scale.x, o.scale.y, o.scale.z); });
           ride.everySecond.push({
             second, root: egill.root.position.toArray(), head: egill.headPosition(new THREE.Vector3()).toArray(), heading: egill.heading,
-            camera: world.camera.position.toArray(), scales, clip: null,
+            camera: world.camera.position.toArray(), scales,
+            moon: { hand: c.moon?.pose?.hand?.kind ?? null, shown: c.moon?.face.sprite.visible ?? null },
           });
         }
       }
@@ -164,7 +164,7 @@ test('untouched, the ride plays from the lift to its end in RIDE.seconds, and th
   assert.equal(card.text, 'Framhald…');
   assert.ok(Math.abs(card.at - FRAMHALD.at) <= FRAME && Math.abs(card.until - (FRAMHALD.at + FRAMHALD.seconds)) < 1e-9);
   assert.ok(Math.abs(rideLog(run, 'tone')[0].at - TONES.at) <= FRAME);
-  assert.equal(run.ui.fadeLevel, 1, 'black at the end');
+  assert.equal(run.watched.rides[0].black, 1, 'black at the end');
   assert.deepEqual(rideLog(run, 'photo').map(e => e.id).length, 22, 'every photograph rose');
 });
 
@@ -212,7 +212,7 @@ test('?t= in the middle of a stop is the frame playback shows there, photographs
     sameFrame(rideFrame(sought.world.chapterState), (await alone()).watched.rides[0].frames[second], `${second} s`);
     assert.ok(wanted(second).every(id => sought.world.chapterState.ride.photos.loaded().includes(id)), `${second} s: ${sought.world.chapterState.ride.photos.loaded()}`);
     const up = photosAt(second).map(p => p.id);
-    assert.ok(up.length > 0 && up.every(id => sought.world.chapterState.ride.element.querySelector(`[data-photo="${id}"]`)), `${second} s: ${up} on the page`);
+    assert.ok((up.length > 0 || second === 186) && up.every(id => sought.world.chapterState.ride.element.querySelector(`[data-photo="${id}"]`)), `${second} s: ${up} on the page`); // (186 s: the held note, the sky clear of photographs)
   }
 });
 
@@ -333,18 +333,28 @@ test('the moon is whole in frame while it tips its hat, wide and upright, and be
         assert.ok(inside(at, [0.02, 0.02, 0.96, 0.96]), `${aspect}: the moon's ${[da, de]} at ${at?.map(v => v.toFixed(2))}, ${t.toFixed(2)} s`);
       }
     }
-    for (let t = stopOf('gramedla').from; t <= RIDE.seconds; t += 0.25) {
-      const camera = lensAt(t, aspect);
+    // it stays behind and sinks: out of the frame, below and beside, before it is put away, and away from the first stop on
+    let last = null;
+    for (let t = tip + MOON_ACTS.tipHat; t <= RIDE.seconds; t += FRAME) {
       const { azimuth, elevation, shown } = moonRideAt(t);
-      const top = screenOf(skyPoint(camera, azimuth, elevation + reach), camera);
-      assert.ok(!shown && (!top || top[1] > 1), `${aspect}: the moon out of sight at ${t.toFixed(1)} s`);
+      if (shown) { last = t; continue; }
+      const camera = lensAt(t, aspect);
+      for (const [da, de] of [[0, 0], [0, reach], [reach, 0], [-reach, 0]]) {
+        const at = screenOf(skyPoint(camera, azimuth + da / Math.cos(THREE.MathUtils.degToRad(elevation)), elevation + de), camera);
+        assert.ok(!inside(at, [0, 0, 1, 1]), `${aspect}: the moon's ${[da, de]} still in frame as it is put away (${t.toFixed(2)} s)`);
+      }
+      break;
     }
+    assert.ok(last !== null && last < stopOf('gramedla').from, `${aspect}: put away before the first stop (${last?.toFixed(1)} s)`);
+    for (let t = stopOf('gramedla').from; t <= RIDE.seconds; t += 0.25) assert.ok(!moonRideAt(t).shown, `the moon away at ${t.toFixed(1)} s`);
   }
   // as played: it tipped its hat once, on that bar, and its face is put away
   const run = await alone();
-  const c = run.world.chapterState;
-  const tips = c.moon.acts.filter(act => act.kind === 'tipHat');
-  assert.ok(tips.length >= 1 && tips.every(act => Math.abs(act.at - act.ride - tip) < 1e-9), 'tipHat on the intro\'s third bar');
+  const { everySecond } = run.watched.rides[0];
+  assert.ok([0, 1, 2, 3, 8].every(k => everySecond[k].moon.hand === 'rest'), 'its hand at rest before and after');
+  assert.ok([4, 5].every(k => ['hat', 'tip'].includes(everySecond[k].moon.hand)), `its hand on its hat on the intro's third bar (${everySecond[4].moon.hand}, ${everySecond[5].moon.hand})`);
+  assert.ok(everySecond.slice(0, 6).every(f => f.moon.shown) && everySecond.slice(15).every(f => !f.moon.shown), 'its face is put away from the first stop on');
+  assert.equal(run.world.chapterState.moon.acts.filter(act => act.kind === 'tipHat').length, 0, 'and the ride leaves the moon as it found it');
 });
 
 test('on the tile the song starts RIDE.lead s in; "Aftur" plays the same ride again; reduced motion ends on the same second with no bob', async () => {
@@ -365,11 +375,13 @@ test('on the tile the song starts RIDE.lead s in; "Aftur" plays the same ride ag
   assert.ok(c.chapterLog.filter(e => e.type === 'ride').length === 2);
   // the constellations' ladder, as the map has it and as played
   assert.deepEqual(LADDER, { rung: 30, side: 15, eye: 16, span: 20 });
+  assert.equal(VIEW.azimuth, SKY.seventh.azimuth, 'the view\'s middle is the seventh star\'s azimuth');
   assert.deepEqual(PARTS, { alive: [0, 1], name: [1, -1], wave: [-3, -2], leave: [-1, 0] });
   assert.ok(['model', 'lines'].includes(STOP_LOOK));
   ORDER.forEach((friend, k) => {
     const stop = stopOf(friend);
-    for (const t of [stop.from, (stop.from + stop.to) / 2, stop.to - 0.01]) assert.ok(Math.abs(climbAt(t) - k) < 1e-9, `${friend}: climb ${climbAt(t)} at ${t}`);
+    // (eased over the two bars before the next stop up the ladder: her own last two bars)
+    for (const t of [stop.from, (stop.from + stop.to) / 2, secondsAtBar(barAt(stop.to) - 2) - 0.01]) assert.ok(Math.abs(climbAt(t) - k) < 1e-9, `${friend}: climb ${climbAt(t)} at ${t}`);
     const mid = skyPlaceOf(friend, (stop.from + stop.to) / 2);
     assert.ok(Math.abs(mid.elevation - (VIEW.elevation + LADDER.eye)) < 1e-9 && mid.span === LADDER.span && mid.level === 1, `${friend} in her place in her stop`);
     assert.equal(Math.sign(mid.azimuth - VIEW.azimuth), k % 2 ? -1 : 1, `${friend} on her side`);

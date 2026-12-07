@@ -1,7 +1,7 @@
 // Stjörnuhátíðin (the Star Festival), the story's finale, docs/superpowers/specs/2026-11-21-stjornuhatidin-design.md. On Grameðla's
 // mountain top, where chapter 6 ends: the five friends come up out of the sea of cloud, the child waves the sun to sleep, Grameðla
 // roars, the six stars are lit, a party of four and a half minutes plays locked to the festival's song (a show: no tap does anything
-// in it), and a seventh star lifts Egill away into the ride back (hatid-ride.js, a stub until the ride is built).
+// in it), and a seventh star lifts Egill away into the ride back (hatid-ride.js: chapters/ferdin-ride.js).
 //
 // Built in stages (the plan's tasks): scenes 1 and 2 are real (the night's light hatid-looks.js HATID_LOOKS, the night sky, the
 // constellations, the six stars and the moon: Task 12), the party's stage and lights (hatid-stage.js createStage: Task 14) and the
@@ -33,6 +33,7 @@ import { HEAD_SEAT } from './kafli6-seat.js';
 import { beckon, unbeckon, BECKON } from './kafli6-glitter.js';
 import { lineQueue } from './kafli4-flight-play.js';
 import { ride as rideBack } from './hatid-ride.js';
+import { RIDE } from './ferdin-ride.js';
 import { createSeventh, createMoth, hornOf as mosiHornOf, SEVENTH } from './hatid-seventh.js';
 import { demoAsked, startDemoChild } from './hatid-demo.js';
 import { FRIENDS } from '../engine/scene/journal-data.js';
@@ -577,7 +578,8 @@ function moonOf(s, c) {
       // in the party it dances (hatid-stage.js moonAt: its hat on the beat, a rock with the bar, its mouth with the choir) over its acts
       // and climbs from its peek to its party place over the intro (moonPlaceAt, Task 17b), where it stays after the party
       if (c.inParty && Number.isFinite(c.partyBeat)) moon.pose = { ...moonAt(c.partyBeat, pose), ...moonPlaceAt(c.partyBeat, { reduced: c.reduced }) };
-      else moon.pose = c.partyOver ? { ...pose, ...SKY.partyMoon } : pose;
+      // (the ride back, ferdin-ride.js) while it rides, its place is the ride's: c.rideMoon { azimuth, elevation }
+      else moon.pose = c.rideMoon ? { ...pose, ...c.rideMoon } : c.partyOver ? { ...pose, ...SKY.partyMoon } : pose;
       face.set(moon.pose);
       heaps.update(0, time);
     },
@@ -1779,25 +1781,45 @@ export const party = {
 };
 
 // ---------------------------------------------------------------------------------------------
-// The festival from the lift (Task 18): everything as the ride takes over (asLifted), then the ride. What chapters/ferdin.js will
-// play on the book's tile, and what the tests hold against the played festival's hand-over.
+// The ride back alone: the book's tile "Ferðin til baka" (chapters/ferdin.js, `?chapter=ferdin`). The festival from the lift
+// (Task 18): everything as the ride takes over (asLifted), then the very same ride, then the end card as the party's. Also what the
+// tests hold against the played festival's hand-over.
 export const lifted = {
   ...chapter,
-  id: 'hatid-lifted',
-  lines: {},
+  id: 'ferdin',
+  title: 'Ferðin til baka',
+  next: null,
+  lines: {}, // nobody speaks in the ride
   startShot: 'gather',
+  // It starts as a video does: at once where the browser lets sound begin (the tap on its tile), else from a round play button.
+  startsItself: true,
+  startButton: playStart,
   *script(s) {
     const c = setUp(s);
+    const doc = c.world.page ?? globalThis.document;
     const close = c.run();
     try {
-      mark(c, 'seventh');
-      const hand = yield* asLifted(s, c);
-      c.log({ type: 'hand', at: s.time });
-      c.handState = liftedState(c);
-      c.hand = hand;
-      yield s.ready();
-      yield* rideBack(s, c, hand);
-      mark(c, 'end');
+      let first = true;
+      for (;;) {
+        mark(c, 'seventh');
+        const hand = yield* asLifted(s, c);
+        c.log({ type: 'hand', at: s.time });
+        c.handState = liftedState(c);
+        c.hand = hand;
+        if (first) yield s.ready(); // the tap on the tile, or on the play button; immediate in captures
+        first = false;
+        s.fade(0, RIDE.fadeIn);
+        yield* rideBack(s, c, hand); // ends black
+        mark(c, 'end');
+        let again = false;
+        const card = endCard(doc, { onAgain: () => { again = true; }, onQuit: () => leaveShow(globalThis.window) });
+        doc.body.append(card.element);
+        try {
+          yield s.until(() => again);
+        } finally {
+          card.element.remove();
+        }
+      }
     } finally {
       close();
     }

@@ -19,6 +19,7 @@ import { DRAW_SECONDS } from '../chapters/hatid-stars.js';
 import { FJALL } from '../world/fjall/ground.js';
 import { BEAT, END_BEAT, secondsAt, CAMERA, PARTY_SOUNDS } from '../chapters/hatid-score.js';
 import { SONG } from '../chapters/hatid-song.js';
+import { RIDE } from '../chapters/ferdin-ride.js';
 import { FRIENDS } from '../engine/scene/journal-data.js';
 import { LOOKS } from '../engine/looks.js';
 
@@ -38,7 +39,7 @@ const inFrame = (point, camera) => {
  * target out of frame while its task waits, the handheld, where everyone is as the song starts, the party's frames at BEATS, and
  * the song and the beat each frame while the game is held.
  */
-function playIt(module, { aspect = 1.6, reduced = false, child = null, pauses = [], limit = 700, audio = null, savedWith = null } = {}) {
+function playIt(module, { aspect = 1.6, reduced = false, child = null, pauses = [], limit = 700 + Math.ceil(RIDE.seconds), audio = null, savedWith = null } = {}) {
   const seen = { first: null, out: [], aimChecks: 0, handheld: 0, atSong: null, frames: {}, held: [], after: null, saved: null };
   return playUnattended(module, {
     seeking: false, limit, shaped: true, aspect, reduced, pauses, audio,
