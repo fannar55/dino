@@ -2,7 +2,8 @@
 
 Síðasta atriði sögu 1. Það tekur við þegar sjöunda stjarnan lyftir Agli upp af fjallstoppinum (`2026-11-21-stjornuhatidin-design.md`,
 4. hluti). Á leiðinni upp gegnum stjörnuhimininn sér Egill alla ferðina til baka í öfugri röð, frá fjallinu niður í rjóðrið, við
-remix af tónlist leiksins. Síðast birtist „Framhald…“. Þetta er sýning sem Egill horfir á, um 3 mínútur, án orða og án pikks.
+lokalagið „Risaeðlu-skógur“, sungið lag um hann sjálfan. Síðast birtist „Framhald…“. Þetta er sýning sem Egill horfir á, 3 mínútur
+og 26 sekúndur, án talaðra lína og án pikks.
 
 Þetta er sér smíði með eigin grein, að ósk eigandans.
 
@@ -10,25 +11,38 @@ remix af tónlist leiksins. Síðast birtist „Framhald…“. Þetta er sýnin
 
 - **Fyrirmyndin er endirinn í Pacman-leik eigandans** („THE END SUITE“ í repoinu Pacman-hunt): „ég vil það sama, eitthvað svona
   ferð til baka í gegnum leik, með myndum og remix af tónlist.“
-- **„Framhald…“ kemur síðast,** á lokahljómi remixins, á meðan Egill svífur upp.
+- **„Framhald…“ kemur síðast,** á lokatóni lagsins, á meðan Egill svífur upp.
 - **Mosi verður eftir** á fjallinu.
 - **Lengdin er í lagi** þótt lokaatriðið allt fari yfir 10 mínútur.
 
+**Ákvarðanir eigandans 7. desember 2026:**
+
+- **Lokalagið er hans eigið lag,** „Risaeðlu-skógur“, sungið á íslensku: „Hérna er lag og texti fyrir loka lagið sem við viljum hafa
+  í credits hluta.“ Það kemur í stað orðlausa remixins sem þessi forskrift lýsti áður.
+- **Upptakan stendur eins og hún er** („Stendur svona“), líka þrír staðir þar sem íslenskan er ekki rétt („Ein skugga-risa“,
+  „í fjarri“, „ekki smá lengur“). Allt myndefni er læst við þessa skrá.
+- **Stoppin fylgja ferðinni aftur á bak** („leið 1“), og ljósmyndirnar eru valdar þannig að þær passi við orðin þar sem það gengur.
+- **Aðeins viðlagslínan sést á skjánum** („kostur 1“): „Egill fer í gegnum skóginn“ með stórum stöfum, og orðin lýsast upp um leið
+  og þau eru sungin. Í versunum sjást aðeins nöfn vinanna.
+- **Þórseðla fær allt annað vers og Uggeðla forviðlagið á eftir** („Já, þannig“), því annað vers er of stutt fyrir tvö stopp.
+
 ## 1. Það sem tekið er úr fyrirmyndinni
 
-Endirinn í Pacman-hunt er 180 sekúndna ferð niður turninn í öfugri röð. Sex atriði úr honum gilda hér:
+Endirinn í Pacman-hunt er 180 sekúndna ferð niður turninn í öfugri röð. Fjögur atriði úr honum gilda hér:
 
 1. **Ferðin er skrúðgangan.** Hetjan fer hjá hverjum stað og hver staður hneigir sig þegar hún fer hjá. Það er engin sérstök
    leikaraskrá á eftir.
-2. **Öll tónlistin fær sinn kafla.** Tónlist hvers staðar fær alvöru bút í einu samfelldu verki, yfir einum takti sem þagnar
-   aldrei, svo hvergi er klippt hart.
-3. **Tónlistin kemur fyrst.** Verkið er samið og valið, og svo er allt myndefni læst við taktana í því.
-4. **Engin orð, bara hreyfing.** Allt hreyfist í takt: hetjan, staðirnir og myndirnar.
-5. **Myndir úr leiknum sjálfum.** Kyrrmyndir teknar úr leiknum rísa inn sem ljósmyndir í hvítum ramma, á fyrsta slagi í takti,
+2. **Tónlistin kemur fyrst.** Lagið er til og endanlegt, og allt myndefni er læst við taktana í því.
+3. **Myndir úr leiknum sjálfum.** Kyrrmyndir teknar úr leiknum rísa inn sem ljósmyndir í hvítum ramma, á fyrsta slagi í takti,
    til skiptis vinstra og hægra megin. Eigandinn velur þær af örkum með tillögum.
-6. **Hreinn endir.** Í lokahljómnum hljóma raddir allra kaflanna saman, og spjaldið kemur á honum.
+4. **Hreinn endir.** Spjaldið kemur á lokatóninum og ekkert á eftir nema tveir tónar.
 
-Tvennt er öðruvísi hér: hetjan fer upp en ekki niður, og spjaldið segir „Framhald…“ en ekki „Endir“.
+Þrennt er öðruvísi hér:
+
+- Hetjan fer upp en ekki niður, og spjaldið segir „Framhald…“ en ekki „Endir“.
+- Tónlistin er eitt sungið lag en ekki verk úr stefjum kaflanna. Tónlist hvers kafla fær því ekki sinn bút, og lokahljómurinn þar
+  sem öll stefin hljóma saman fellur út.
+- Það eru orð: þau sem sungin eru í laginu, og viðlagslínan á skjánum. Enginn talar.
 
 ## 2. Það sem sést
 
@@ -36,59 +50,74 @@ Tvennt er öðruvísi hér: hetjan fer upp en ekki niður, og spjaldið segir �
   upp frá toppnum og ferðin byrjar.
 - **Egill svífur upp** í ljósi sjöundu stjörnunnar, neðarlega í miðri mynd. Hetjufiðrildið hringsólar í kringum hann.
 - **Stjörnumerkin sex** úr hátíðinni hanga á himninum. Egill fer hjá þeim í öfugri röð við ferðina: Grameðla fyrst og Kambeðla síðast.
-- **Við hvert stjörnumerki er stopp** (3. kafli): stjörnumerkið lifnar og verður að vininum, hann hneigir sig, nafnið hans birtist,
-  ljósmyndir úr kaflanum hans rísa inn og tónlist kaflans hljómar í remixinu.
+- **Við hvert stjörnumerki er stopp** (3. kafli): stjörnumerkið lifnar og verður að vininum, hann hneigir sig, nafnið hans birtist
+  og ljósmyndir úr kaflanum hans rísa inn.
 - **Sjöunda stjarnan** er beint fyrir ofan alla leiðina og stækkar hægt, úr depli í bjarta skífu.
+- **Viðlagslínan** birtist neðst á skjánum í hvert sinn sem viðlagið er sungið (5. kafli).
 
 **Staðirnir sjást á ljósmyndunum, ekki í þrívídd.** Vinirnir eru lifandi en staðirnir þeirra eru á myndunum. Ástæðan er að heimur
 hvers kafla er nokkrar sekúndur að hlaðast, svo sex heimar í röð ganga ekki í samfelldri sýningu á spjaldtölvu.
 
 ### Röðin
 
-Tímarnir eru markmið; remixið ræður endanlegum tímum.
+Tímarnir eru mældir í laginu (6. kafli). Hvert stopp byrjar á taktskilunum næst á undan fyrsta sungna orði kaflans.
 
-| Tími | Stopp | Staður og kafli | Tónlistin |
-|---|---|---|---|
-| 0–12 s | Upphafið | Toppurinn minnkar fyrir neðan; tunglið lyftir hattinum | Stef sjöundu stjörnunnar verður að takti |
-| 12–34 s | Grameðla | Fjallið, kafli 6 | „Dino Trail“ í þungri útgáfu, með stappinu og öskrinu hennar |
-| 34–56 s | Slóeðla | Tjörnin, kafli 5 | „Stóra sviðið“ |
-| 56–78 s | Flugeðla | Fossinn og gljúfrið, kafli 4 | „Vængir yfir dalnum“ |
-| 78–98 s | Þórseðla | Fenið, kafli 3 | „Dino Trail“ |
-| 98–118 s | Uggeðla | Síkið, kafli 2 | „Dino Trail“, annar hluti lagsins |
-| 118–138 s | Kambeðla | Burknalautin, kafli 1 | „Little Dino Green Valley“ |
-| 138–160 s | Mosi | Rjóðrið, þar sem allt byrjaði | „Little Dino Green Valley“, rólegri: heimkoman |
-| 160–185 s | Allir saman | Hátíðin | Hátíðarlagið, lokahljómurinn og „Framhald…“ |
+| Tími | Kafli lagsins | Stopp | Staður og kafli | Orð sem myndirnar geta fylgt |
+|---|---|---|---|---|
+| 0:00–0:14 | Forspil | Upphafið | Toppurinn minnkar fyrir neðan; tunglið lyftir hattinum | |
+| 0:14–0:29 | Vers 1, fyrri hluti | Grameðla | Fjallið, kafli 6 | „Ég held á korti“ |
+| 0:29–0:43 | Vers 1, seinni hluti | Slóeðla | Tjörnin, kafli 5 | „eitthvað stórt sé að vakna“, „Við hlæjum hátt“ |
+| 0:43–0:57 | Forviðlag 1 | Sporin | Risasporin | „Sérðu spor í moldinni? Stærri en okkar fætur“ |
+| 0:57–1:23 | Viðlag 1 og stutt hlé | Flugeðla | Fossinn og gljúfrið, kafli 4 | „enginn snýr við núna“, „höldum fast“ |
+| 1:23–1:39 | Vers 2 | Þórseðla | Fenið, kafli 3 | „lyftir haus“ |
+| 1:39–1:53 | Forviðlag 2 og orðlaust hlé | Uggeðla | Síkið, kafli 2 | „Sérðu spor í moldinni?“ við sporin tíu |
+| 1:53–2:17 | Viðlag 2 | Kambeðla | Burknalautin, kafli 1 | „þegar jörðin titrar undir“ |
+| 2:17–2:44 | Brú | Mosi | Rjóðrið, þar sem allt byrjaði | „hjartað mitt sem lærði loks að syngja“ |
+| 2:44–3:11 | Viðlag 3 | Allir saman | Hátíðin | |
+| 3:11–3:26 | Eftirspil | Endirinn | Egill nær sjöundu stjörnunni | „Framhald…“ á lokatóninum |
 
-Kaflar 2, 3, 4 og 6 nota sama lagið í leiknum („Dino Trail“). Hvert stopp fær því sinn hluta úr laginu og sína útsetningu, svo
-það hljómi ekki þrisvar eins.
+Röðin er nákvæmlega ferðin aftur á bak. Sporin eru ekki vinur heldur millistopp: þar lifnar ekkert stjörnumerki.
 
 ## 3. Hvert stopp
 
-Hvert stopp er um 20 sekúndur og fylgir sömu röð, læst við taktana í sínum bút:
+Stopp vinanna eru misjafnlega löng, frá 14 sekúndum (Grameðla, Slóeðla, Uggeðla) upp í 27 (Flugeðla), eftir kaflanum í laginu.
+Öll fylgja sömu röð, læst við taktana:
 
 1. **Stjörnumerkið lifnar.** Ljóslínurnar fyllast og vinurinn sjálfur stendur þar meðal stjarnanna, lýstur í lit stjörnunnar sinnar.
 2. **Nafnið birtist** með stórum stöfum, til dæmis „Grameðla“, og stjarnan hennar við hliðina. Sex ára barn sem er að byrja að
    lesa fær eitt orð í einu.
-3. **Ljósmyndirnar rísa:** þrjár myndir úr kaflanum, ein á hverju fyrsta slagi, til skiptis vinstra og hægra megin (4. kafli).
+3. **Ljósmyndirnar rísa:** þrjár myndir úr kaflanum, hver á fyrsta slagi í takti, til skiptis vinstra og hægra megin (4. kafli).
+   Í stuttu stoppunum eru tveir taktar á milli mynda, í þeim löngu fjórir.
 4. **Vinurinn hneigir sig** með sinni hreyfingu:
    - Grameðla öskrar og kinkar kolli.
    - Slóeðla blæs í lúðurinn.
    - Flugeðla tekur hring í kringum Egil.
-   - Þórseðla leggur hausinn alla leið niður til hans, eins og þegar hún fékk berin.
+   - Þórseðla leggur hausinn alla leið niður til hans, eins og þegar hún fékk berin, og lyftir honum svo á „lyftir haus“.
    - Uggeðla veifar seglinu og grípur fisk.
    - Kambeðla kveikir á plötunum, einni af annarri.
 5. **Egill snýr sér að vininum og vinkar.**
-6. **Vinurinn verður aftur að stjörnum** og myndirnar svífa niður og burt, um leið og næsti bútur tekur við.
+6. **Vinurinn verður aftur að stjörnum** og myndirnar svífa niður og burt, um leið og næsti kafli lagsins tekur við.
+
+**Hljóð vinanna heyrast ekki** (tillaga, sjá 11. kafla). Lagið er sungið alla leið, og öskur eða lúður ofan í sönginn myndi keppa
+við hann. Hreyfingin sést, í takt: Grameðla opnar ginið og Slóeðla lyftir lúðrinum.
+
+**Sporin (forviðlag 1):** Egill svífur áfram milli stjörnumerkja. Tvær stórar ljósmyndir af risasporum úr leiknum rísa, hvor á
+eftir annarri, og Egill lítur niður á fæturna á sér. Ekkert nafn birtist.
+
+**Stopp Uggeðlu** fær sporin tíu úr kafla 2 sem eina af sínum þremur myndum, á orðunum „Sérðu spor í moldinni?“.
 
 **Stopp Mosa er öðruvísi,** því hann varð eftir á fjallinu og á ekkert stjörnumerki:
 - Myndavélin lítur niður. Langt fyrir neðan ljómar fjallstoppurinn, og ljósflugnakastari er á Mosa, sem vinkar upp.
-- Ein stór ljósmynd rís í miðri mynd, stærri en allar hinar: Mosi og Egill þegar þeir hittust fyrst í rjóðrinu.
-- Litla öskrið hans Mosa heyrist að neðan, í takt.
+- Ein stór ljósmynd rís í miðri mynd, stærri en allar hinar: Mosi og Egill þegar þeir hittust fyrst í rjóðrinu. Hún rís á
+  línunni „En það er bara hjartað mitt sem lærði loks að syngja“ (2:23).
+- Brúin er 27 sekúndur, svo stoppið hefur tíma til að vera rólegt.
 
-**Síðasta stoppið, allir saman:**
-- Hátíðarlagið tekur við og öll stjörnumerkin sex kvikna í einu og dansa.
+**Síðasta stoppið, allir saman (viðlag 3):**
+- Öll stjörnumerkin sex kvikna í einu og dansa.
 - Hópmynd af öllum á fjallstoppinum í veislunni rís í miðri mynd.
-- Egill nær sjöundu stjörnunni á lokahljómnum (6. kafli).
+- Síðasta „skóginn“ er haldið í fimm sekúndur (3:04–3:09): á því lýsa öll stjörnumerkin sem bjartast.
+
+**Endirinn (eftirspilið)** er í 7. kafla.
 
 ## 4. Ljósmyndirnar
 
@@ -96,102 +125,141 @@ Hvert stopp er um 20 sekúndur og fylgir sömu röð, læst við taktana í sín
   sekúndu sem er (`chapter=<kafli>&t=<sekúndur>`).
 - **Þær sýna það sem Egill gerði:** hann finnur glóblómin, veiðir fiskana, situr á hausnum á Þórseðlu, flýgur upp fossinn, stjórnar
   dýrakórnum og kallar í þokunni.
-- **Fjöldinn:** þrjár við hvert stopp vinar, ein stór hjá Mosa og ein hópmynd í lokin, um tuttugu alls.
-- **Eigandinn velur.** Fyrir hvern kafla er gerð örk með sex til átta tillögum og hann velur þrjár.
+- **Þær passa við orðin þar sem það gengur** (taflan í 2. kafla). Þar sem ekkert í kaflanum passar við orðin ræður besta myndin.
+- **Fjöldinn:** þrjár við hvert stopp vinar, tvær af sporunum, ein stór hjá Mosa og ein hópmynd í lokin, 22 alls.
+- **Eigandinn velur.** Fyrir hvert stopp er gerð örk með sex til átta tillögum, og við hverja tillögu stendur línan úr laginu sem
+  hún myndi rísa á. Hann velur.
 - **Útlitið:** hvítur rammi eins og á ljósmynd, lítill halli, mjúkur skuggi. Myndin rís að neðan, staldrar við og svífur svo burt.
 - **Stærðin:** um 800 × 600 dílar hver, vistaðar í `remake/assets/ferdin/`. Aðeins myndir stoppsins sem er í gangi og þess næsta
   eru í minni í einu.
-- **Hópmyndin** úr veislunni er tekin þegar veislan er smíðuð.
+- **Hópmyndin** er til: hún var tekin þegar veislan var smíðuð (`hopmynd.png`, 1600 × 1200, í geymslunni
+  `C:/Risaeðla/geymsla/dino-hatid/qa/remake/hatid/butur6/`).
 
-## 5. Remixið
+## 5. Viðlagslínan á skjánum
 
-Eitt samfellt verk, um 185 sekúndur. Það er samið og valið áður en nokkuð er teiknað.
+Egill er að byrja að lesa, og lagið er um hann sjálfan. Hann á að geta sungið með.
 
-- **Hráefnið** er tónlist leiksins:
-  - „Little Dino Green Valley“ (kafli 1, 95 slög á mínútu).
-  - „Dino Trail“ (kaflar 2, 3, 4 og 6, 133 slög á mínútu).
-  - „Vængir yfir dalnum“ (flugið í kafla 4, 125 slög á mínútu, D-dúr).
-  - „Stóra sviðið“ (kafli 5, 125 slög á mínútu; rásirnar eru til hver fyrir sig).
-  - Hátíðarlagið nýja, með rásunum sínum.
-- **Einn hraði alla leið.** Lögin eru á þremur hröðum í leiknum, svo stefin eru felld að einum hraða. Tillagan er hraði
-  hátíðarlagsins, svo síðasti búturinn lendi eðlilega.
-- **Það sem verkið þarf:**
-  - Einn trommu- og bassagrunn sem þagnar aldrei frá fyrsta bút til lokahljóms.
-  - Stef hvers kafla þekkist innan tveggja takta frá því að búturinn byrjar.
-  - Skiptin eru á taktskilum, með uppbyggingu inn í næsta bút. Aldrei er dofnað út í þögn.
-  - Hljóð vinanna eru hluti af tónlistinni, í takt: stapp og öskur Grameðlu, lúðurinn, vængjaslátturinn og litla öskrið hans Mosa.
-  - Síðasti búturinn er hátíðarlagið, stærra en allt á undan.
-  - Í lokahljómnum hljómar aðalhljóðfæri hvers kafla saman.
-  - Síðasta hljóðið, á eftir hljómnum, er stef sjöundu stjörnunnar: tveir bjartir tónar.
-- **Hvernig það verður til:** eins og sett Flugeðlu í kafla 5. Nokkrar tillögur á hlustunarsíðu sem opnast í síma, og eigandinn
-  velur með eyranu, í heilu lagi en ekki bút fyrir bút. Verkið er blandað fyrir litla hátalara.
-- **Taktkort:** með verkinu fylgir skrá með hraðanum, tímanum á hverjum takti, bútaskilunum, slögunum sem ljósmyndirnar rísa á og
-  öllum trommuslögunum. Allt myndefni les tímann úr henni.
-- **Réttur:** tónlist leiksins var samin fyrir hann. Það er staðfest í CREDITS-skrá hvers lags áður en það er klippt, og remixið
-  fær sína eigin færslu.
-- **Hráefni og rásir** fara ekki í repoið, aðeins blandaða verkið.
+- **Línan er „Egill fer í gegnum skóginn“.** Á skjánum stendur „Egill“, þótt textinn sem lagið var búið til úr segi „Ey-yitl“ (það
+  er ritháttur til að söngröddin beri nafnið rétt fram).
+- **Hún sést aðeins í viðlögunum þremur.** Hún birtist þegar viðlagið byrjar og hverfur þegar því lýkur.
+- **Orðin lýsast upp eitt í einu** um leið og þau eru sungin. Línan er sungin þrisvar í hverju viðlagi, níu sinnum alls, og
+  lýsist upp í hvert sinn. Á milli stendur hún dauf.
+- **Annar texti viðlagsins sést ekki** („í gegnum skóginn fullan af risaeðlum“, „og enginn snýr við núna“, „Við hlaupum áfram…“).
+  Ein lína er nóg fyrir sex ára barn.
+- **Staðurinn:** neðst á skjánum, með letri leiksins, stór. Nafn vinarins er ofar og þau rekast aldrei á. Endanleg staðsetning er
+  ákveðin af kyrrmyndum í gráu útgáfunni, í báðum stærðum (1280 × 800 og 800 × 1280).
+- **Tímarnir** á orðunum koma úr orðatímum lagsins (6. kafli) og eru fínstilltir eftir auga og eyra eigandans.
 
-## 6. Egill, Mosi, tunglið og „Framhald…“
+## 6. Lagið
+
+„Risaeðlu-skógur“, sungið á íslensku, búið til í Suno af eigandanum 7. desember 2026. Það sem mælt var:
+
+- **Lengd:** 205,8 sekúndur (3:26).
+- **Hraði:** um 135 slög á mínútu. Hann flöktir, svo eitt jafnt taktnet dugar ekki.
+- **Tóntegund:** D-dúr, sú sama og hátíðarlagið.
+- **Styrkur:** -15,6 LUFS, hæsti toppur -0,7 dBTP.
+- **Skráin:** 4,6 MB, 178 kb/s.
+
+**Kaflarnir,** mældir með talgreiningu (orðatímar) og bornir saman við texta eigandans:
+
+| Kafli | Frá | Til | Athugasemd |
+|---|---|---|---|
+| Forspil | 0,0 | 14,4 | |
+| Vers 1, fyrri hluti | 14,4 | 26,8 | |
+| Vers 1, seinni hluti | 28,7 | 41,3 | „eitthvað stórt sé að vakna“ er hér |
+| Forviðlag 1 | 43,3 | 57,0 | Síðasta orðinu er haldið í um 7 sekúndur |
+| Viðlag 1 | 57,0 | 82,1 | Línan byrjar á 57,0, 64,1 og 74,7 |
+| Vers 2 | 84,7 | 99,1 | Sungið tvöfalt hraðar en vers 1; „lyftir haus“ á 88,7 |
+| Forviðlag 2 | 99,1 | 109,2 | Á eftir er orðlaust hlé til 113,4 |
+| Viðlag 2 | 113,4 | 137,2 | Línan byrjar á 113,4, 119,8 og 130,0 |
+| Brú | 137,3 | 164,1 | „hjartað mitt“ á 143,2 |
+| Viðlag 3 | 164,2 | 190,9 | Línan byrjar á 164,2, 170,5 og 180,6; síðasta „skóginn“ 183,8–189,0 |
+| Eftirspil | 190,9 | 205,8 | |
+
+- **Mælingarnar** eru í aðalafritinu undir `qa/remake/ferdin/lag/`, utan repo: `ord-scribe.json` (tími á hvert orð), `kaflar.json`
+  (kaflarnir) og `texti.txt` (texti eigandans). Orðatímarnir eru réttir upp á 0,1 til 0,3 sekúndur.
+- **Viðlagið greindist eins og textinn** í öll þrjú skiptin. Nokkur orð í versunum greindust öðruvísi en í textanum (til dæmis
+  „kallar alltaf“ fyrir „kallar hærra“). Það skiptir ekki máli hér, því aðeins viðlagslínan sést.
+- **Taktkort:** með laginu fylgir skrá með tímanum á hverjum takti, mældum takt fyrir takt úr skránni sem fer í leikinn,
+  kaflaskilunum, slögunum sem ljósmyndirnar rísa á og tímanum á hverju orði viðlagslínunnar. Allt myndefni les tímann úr henni.
+- **Skráin í leiknum** er `remake/assets/audio/ferdin/risaedlu-skogur.mp3`, upptakan óbreytt (hátíðarlagið er stærra, 6,4 MB,
+  svo stærðin er í lagi).
+- **Styrkurinn** er stilltur með einni tölu í spilaranum svo lagið sé jafn hátt og hátíðarlagið á undan. Hljóðið sjálft er ekki
+  unnið upp á nýtt.
+- **Skiptin úr hátíðinni:** hátíðarlagið er búið þegar Egill lyftist. Lokalagið byrjar þegar hann er kominn upp í ljósið og
+  kveðjulínurnar fjórar eru sagðar, svo söngurinn liggi ekki undir töluðu máli. Forspilið (14 sekúndur) er leiðin áfram upp. Reiturinn í bókinni byrjar á sama stað.
+- **Réttur:** lagið fer í opið repo og á vefinn. Áskrift eigandans að Suno ræður hvort það má, og hann staðfestir það áður en
+  skráin er sett í repoið. Lagið fær færslu í `remake/assets/audio/ferdin/CREDITS.md`.
+- **Hráefni** (mælingar, orðatímar) fer ekki í repoið, aðeins lagið og taktkortið.
+
+## 7. Egill, Mosi, tunglið og „Framhald…“
 
 - **Egill** er glaður alla leið. Hann dúar í takt í ljósinu, snýr sér að hverjum vini og vinkar. Hann segir ekkert.
 - **Mosi** sést einu sinni, í sínu stoppi, og vinkar upp frá toppnum.
 - **Tunglið** sést í upphafinu, þegar Egill fer hjá því: það lyftir partíhattinum í kveðjuskyni.
-- **„Framhald…“:**
-  - Á lokahljómnum nær Egill sjöundu stjörnunni og allt verður bjart, hvítgullið.
+- **Endirinn, í eftirspilinu (3:11–3:26):**
+  - Stjörnumerkin dofna fyrir neðan og sjöunda stjarnan fyllir efri hluta myndarinnar.
+  - Á lokatóni lagsins nær Egill sjöundu stjörnunni og allt verður bjart, hvítgullið.
   - Úr birtunni kemur „Framhald…“ með letri leiksins, og stendur í um fjórar sekúndur.
-  - Þá heyrast tónarnir tveir úr stefi sjöundu stjörnunnar, og myndin fer í svart.
+  - Þá heyrast tónarnir tveir úr stefi sjöundu stjörnunnar, þegar lagið er þagnað, og myndin fer í svart.
 - **Á eftir** opnast bókin með stjörnurnar sex, og sjöunda sætið blikkar tómt.
 
-## 7. Vistun og bókin
+## 8. Vistun og bókin
 
 - **Ferðin vistar ekkert sjálf.** Hátíðin skráir söguna kláraða um leið og Egill lyftist, svo ekkert tapast þótt barnið hætti í
   miðri ferð.
 - **Enginn sleppitakki** er í sögunni. Barnið getur hætt eins og alls staðar í leiknum.
 - **Reitur í bókinni (tillaga):** „Ferðin til baka“ bætist við sýningarnar (`BOOK_SHOWS` í `engine/book/videos.js`) og opnast þegar
-  hátíðin hefur verið séð. Reiturinn spilar ferðina eina, frá því að Egill lyftist, á sama hátt og `chapters/djamm.js` spilar
-  sýninguna úr kafla 5 eina.
+  hátíðin hefur verið séð. Reiturinn spilar ferðina eina, frá því að Egill lyftist, á sama hátt og `chapters/veisla.js` spilar
+  veisluna eina.
 
-## 8. Tækni
+## 9. Tækni
 
 - **Ferðin er eigin eining** sem hátíðin kallar á sem síðasta atriði sitt, og er líka eigin síða fyrir bókina:
+  - `chapters/hatid-ride.js`: er í dag staðgengill (sex sekúndna bið). Hann heldur undirskrift sinni, `ride(s, c, hand)`, og kallar
+    á ferðina.
   - `chapters/ferdin-ride.js`: ferðin sjálf, sem atriði.
   - `chapters/ferdin.js`: kafli sem spilar ferðina eina (`?chapter=ferdin`).
-  - `chapters/ferdin-score.js`: taktkortið, búið til úr skrá remixins.
+  - `chapters/ferdin-score.js`: taktkortið, búið til úr skrá lagsins.
   - `chapters/ferdin-stops.js`: stoppin, nöfnin og hneigingarnar.
   - `chapters/ferdin-photos.js`: ljósmyndirnar, hvenær hver rís og hvenær hún fer úr minni.
-- **Úr hátíðinni** koma næturhiminninn (`engine/night-sky.js`), stjörnumerkin (`engine/constellations.js`) og tunglið
-  (`engine/moon-face.js`). Þau verða til í búti 4 í hátíðinni. Þangað til notar gráa útgáfan hér einfaldar staðgengla.
-- **Allt er hreint fall af klukku verksins,** eins og sýningin í kafla 5 og veislan. Verkið spilast með `engine/audio/song.js`.
+  - `chapters/ferdin-words.js`: viðlagslínan og hvenær hvert orð lýsist.
+- **Úr hátíðinni** kemur allt sem hún afhendir þegar Egill lyftist (`hand` í `hatid.js`): Egill, fiðrildið, Mosi, toppurinn,
+  næturhiminninn (`engine/night-sky.js`), stjörnumerkin (`engine/constellations.js` og teikningarnar í
+  `engine/constellation-figures.js`), tunglið (`engine/moon-face.js`) og sjöunda stjarnan.
+- **Allt er hreint fall af klukku lagsins,** eins og sýningin í kafla 5 og veislan. Lagið spilast með `engine/audio/song.js`.
   Þá lendir `?t=` á sömu mynd og spilun, og reiturinn í bókinni spilar nákvæmlega sömu sýningu.
 - **Afköst eru ekki áhætta hér:** aðeins einn stór vinur sést í einu, með Agli, stjörnunum og nokkrum ljósmyndum. Í síðasta
-  stoppinu dansa stjörnumerkin sem ljóslínur, án líkananna.
+  stoppinu dansa stjörnumerkin sem ljóslínur, án líkananna. Mælt er einu sinni, í lokin, móti mörkunum í STYLE.md.
 - **Prófin sanna:**
   - að ósnert ferð nái „Framhald…“ á þeim tíma sem taktkortið segir;
-  - að stoppin komi í réttri röð og hvert á sínum bút;
+  - að stoppin komi í réttri röð og hvert á sínum kafla lagsins;
   - að hver ljósmynd sem taktkortið nefnir sé til, og að aldrei séu fleiri í minni en tvö stopp þurfa;
-  - að engin lína heyrist og að pikk breyti engu;
+  - að viðlagslínan sjáist aðeins í viðlögunum þremur, að hún lýsist níu sinnum og að á skjánum standi „Egill“;
+  - að engin töluð lína heyrist og að pikk breyti engu;
   - að ferðin sé sama myndin á sama tíma, hvort sem hún kemur á eftir hátíðinni eða af reitnum í bókinni;
   - að reiturinn opnist fyrst þegar hátíðin hefur verið séð.
 - **Línuendingar:** hver skrá heldur sínum (`.gitattributes * -text`).
 - **Grein:** `ferdin` frá main, vinnutréð `C:/Risaeðla/dino-ferdin`, þjónn á porti 4370. Ekkert er sameinað í main eða ýtt nema
   eigandinn biðji um það.
 
-## 9. Bútar og ferli
+## 10. Bútar og ferli
 
-Smiðsagentar smíða í bútum og vista oft. Eigandinn sér myndir eða myndband eftir hvern bút og hefur síðasta orðið.
+Smiðsagentar smíða í bútum og vista oft. Eigandinn sér myndir eða myndband eftir hvern bút og hefur síðasta orðið. Á meðan verið
+er að stilla er sýnt og spurt; mælt er og prófað í heild einu sinni, í lokin.
 
-1. **Remixið:** tillögur á hlustunarsíðu, eigandinn velur, verkið blandað og taktkortið skrifað. Síðasti búturinn þarf
-   hátíðarlagið, svo þessi bútur klárast ekki fyrr en það er valið; fyrri bútana má semja strax.
-2. **Ljósmyndirnar:** örk með tillögum fyrir hvern kafla, eigandinn velur.
-3. **Grá útgáfa af allri ferðinni,** læst við remixið: Egill á leiðinni upp, stoppin með staðgenglum, nöfnin og ljósmyndirnar sem
-   rísa. Myndband.
-4. **Stoppin:** stjörnumerkin sem lifna, hneigingarnar, viðbrögð Egils, stopp Mosa og síðasta stoppið. Myndband.
+1. **Lagið:** skráin í leikinn með CREDITS, taktkortið mælt takt fyrir takt, og lítil síða þar sem lagið spilast og viðlagslínan
+   lýsist upp. Eigandinn dæmir með eyranu og auganu hvort orðin lýsast á réttum tíma. Ekkert af þessu bíður eftir öðru.
+2. **Ljósmyndirnar:** örk með tillögum fyrir hvert stopp, með línunni úr laginu við hverja, og eigandinn velur.
+3. **Grá útgáfa af allri ferðinni,** læst við lagið: Egill á leiðinni upp, stoppin með einföldum staðgenglum, nöfnin,
+   ljósmyndirnar sem rísa og viðlagslínan. Myndband með hljóði.
+4. **Stoppin:** stjörnumerkin sem lifna, hneigingarnar, viðbrögð Egils, sporin, stopp Mosa og síðasta stoppið. Myndband.
 5. **Endirinn:** koman að sjöundu stjörnunni, „Framhald…“, reiturinn í bókinni og tengingin við hátíðina. Heil spilun frá því að
    Egill lyftist.
 
 **Lokið** er þegar ferðin spilast á eftir hátíðinni og af reitnum í bókinni, prófin eru græn og eigandinn hefur séð og samþykkt.
 
-## 10. Leiðir sem voru skoðaðar
+## 11. Leiðir sem voru skoðaðar
 
 - **Að fljúga gegnum alvöru staðina í þrívídd.** Fallegast, en heimur hvers kafla er nokkrar sekúndur að hlaðast og þeir komast
   ekki sex fyrir í minni spjaldtölvu. Hafnað.
@@ -199,13 +267,16 @@ Smiðsagentar smíða í bútum og vista oft. Eigandinn sér myndir eða myndban
   hátíðarinnar án klippingar og þarf net eða stóra skrá í tækinu. Varaleið ef lifandi útgáfan stenst ekki.
 - **Lifandi ferð upp gegnum stjörnumerkin, með ljósmyndum.** Valin: hún er samfelld við hátíðina, kostar lítið og vinirnir eru
   lifandi.
+- **Orðlaust remix úr tónlist kaflanna,** um 185 sekúndur, eins og í fyrirmyndinni. Vikið fyrir lagi eigandans 7. desember 2026.
+- **Að myndefnið elti textann línu fyrir línu.** Þá væri röðin á vinunum ekki ferðin til baka. Hafnað („leið 1“).
+- **Allur textinn á skjánum,** eins og karókí. Of mikið að lesa fyrir sex ára barn og keppir við myndirnar. Hafnað („kostur 1“).
 
-## 11. Opið
+## 12. Opið
 
-- **Staðirnir á ljósmyndum en ekki í þrívídd:** þetta er frávik frá því sem sagt var í hugarfluginu („á leiðinni upp sér hann alla
-  ferðina til baka“) og bíður samþykkis eigandans.
-- **Vinurinn sjálfur eða aðeins ljóslínurnar:** hvort líkanið birtist í stjörnumerkinu eða aðeins ljóslínurnar hneigi sig. Ákveðið
+- **Rétturinn að laginu:** eigandinn staðfestir að áskriftin hans að Suno leyfi birtingu í opnu repo og á vefnum.
+- **Hljóð vinanna:** tillagan er að þau heyrist ekki ofan í sönginn (3. kafli). Hinn kosturinn er eitt lágt hljóð við hvert stopp.
+- **Vinurinn sjálfur eða aðeins teikningin:** hvort líkanið birtist í stjörnumerkinu eða aðeins ljóslínurnar hneigi sig. Ákveðið
   eftir kyrrmyndum í búti 3.
-- **Hraði remixins:** ákveðinn þegar hátíðarlagið er valið.
 - **Síðasta hljóðið:** stef sjöundu stjörnunnar (tillagan) eða litla öskrið hans Mosa að neðan.
+- **Myndirnar af sporunum:** úr hvaða kafla þær eru teknar, valið af örk í búti 2.
 - **Ljósmyndirnar:** valdar af örkum í búti 2.
