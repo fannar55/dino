@@ -1,7 +1,7 @@
 // Ferðin til baka in grey (chapters/ferdin-ride.js, ferdin-stops.js, and the book tile's chapter chapters/ferdin.js): the whole ride
 // locked to the owner's song, played by children of several kinds (tests/chapter-harness.mjs): one who touches nothing (and taps
 // "Aftur" on the end card), one who taps the screen all over, one whose book stands open for 30 s in the first chorus, one who asks
-// for less motion, and captures that seek into the middle of a stop. The clock, the line, the stops' data and the photographs have
+// for less motion, one whose tablet stands upright, and captures that seek into the middle of a stop. The clock, the line, the stops' data and the photographs have
 // their own tests (ferdin-song, ferdin-stops, ferdin-photos).
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -13,6 +13,7 @@ import { RIDE, rideTime, PATH, heightAt, viewAt, starAt, moonRideAt, lensOf, rid
 import { ORDER, STOPS, stopOf, LADDER, VIEW, PARTS, STOP_LOOK, climbAt, skyPlaceOf } from '../chapters/ferdin-stops.js';
 import { BARS, sectionAt, secondsAtBar, barAt, FRAMHALD, TONES } from '../chapters/ferdin-score.js';
 import { CHORUSES, LINE, lineAt } from '../chapters/ferdin-words.js';
+import { SONG } from '../chapters/ferdin-song.js';
 import { layoutOf, wanted, photosAt } from '../chapters/ferdin-photos.js';
 import { SEVENTH } from '../chapters/hatid-seventh.js';
 import { SKY } from '../chapters/hatid-route.js';
@@ -29,10 +30,10 @@ const module = { chapter: ferdin.chapter };
 /**
  * The tile's chapter played by `child`, with what the run sees of each ride it plays (`watched.rides[n]`): the ride's log, its
  * rideFrame at WATCH (`frames`, keyed by the second), each whole second's root, head, camera and bone scales (`everySecond`), the
- * most tap targets there were; and the save as it began, the song and the ride's second while the game is held, the line on the
- * page against the song after it.
+ * most tap targets there were, with `sky` each drawing's box in the frame each whole second of the first ride (skyBoxes); and the
+ * save as it began, the song and the ride's second while the game is held, the line on the page against the song after it.
  */
-function playIt({ aspect = 1.6, reduced = false, child = null, pauses = [], limit = RIDE.seconds + 4, seeking = false, again = 0 } = {}) {
+function playIt({ aspect = 1.6, reduced = false, child = null, pauses = [], limit = RIDE.seconds + 4, seeking = false, again = 0, sky = false } = {}) {
   const seen = { saved: null, rides: [], held: [], after: null, words: [], targets: 0, cards: 0, first: null };
   let ride = null;
   return playUnattended(module, {
@@ -60,6 +61,7 @@ function playIt({ aspect = 1.6, reduced = false, child = null, pauses = [], limi
             second, root: egill.root.position.toArray(), head: egill.headPosition(new THREE.Vector3()).toArray(), heading: egill.heading,
             camera: world.camera.position.toArray(), scales,
             moon: { hand: c.moon?.pose?.hand?.kind ?? null, shown: c.moon?.face.sprite.visible ?? null },
+            sky: sky && seen.rides.length === 1 ? skyBoxes(c, world.camera) : null, // (asked for: the first ride's)
           });
         }
       }
@@ -88,13 +90,39 @@ function playIt({ aspect = 1.6, reduced = false, child = null, pauses = [], limi
   }).then(run => ({ ...run, watched: seen }));
 }
 
+/**
+ * Each friend's drawing as it is drawn this frame: its light and the box round its every point and her own star in the frame
+ * ([x0, y0, x1, y1] in fractions from the top left, through the lens the frame is drawn with; null with a point behind the lens).
+ */
+function skyBoxes(c, camera) {
+  camera.updateMatrixWorld(true);
+  const levels = rideFrame(c).sky;
+  const boxes = {};
+  const v = new THREE.Vector3();
+  for (const friend of ORDER) {
+    const box = [Infinity, Infinity, -Infinity, -Infinity];
+    let behind = false;
+    for (const { azimuth, elevation } of [...c.figures.drawingOf(friend), c.figures.starOf(friend)]) {
+      const a = THREE.MathUtils.degToRad(azimuth), e = THREE.MathUtils.degToRad(elevation);
+      v.set(Math.cos(e) * Math.cos(a), Math.sin(e), Math.cos(e) * Math.sin(a)).multiplyScalar(500).add(camera.position).project(camera);
+      if (v.z >= 1) { behind = true; break; }
+      const x = (v.x + 1) / 2, y = (1 - v.y) / 2;
+      box[0] = Math.min(box[0], x); box[1] = Math.min(box[1], y); box[2] = Math.max(box[2], x); box[3] = Math.max(box[3], y);
+    }
+    boxes[friend] = { level: levels[friend].level, box: behind ? null : box };
+  }
+  return boxes;
+}
+const EDGE = 0.02; // a drawing is whole in the frame when its box keeps this far (of the frame) from every edge
+const wholeIn = box => Boolean(box) && box[0] >= EDGE && box[1] >= EDGE && box[2] <= 1 - EDGE && box[3] <= 1 - EDGE;
+
 const once = new Map();
 const play = (name, make) => {
   if (!once.has(name)) once.set(name, make());
   return once.get(name);
 };
 /** Untouched, and "Aftur" once: the ride twice (the tests of the untouched ride look at the first). */
-const alone = () => play('alone', () => playIt({ again: 1, limit: 2 * RIDE.seconds + 12 }));
+const alone = () => play('alone', () => playIt({ again: 1, limit: 2 * RIDE.seconds + 12, sky: true }));
 const tapping = () => play('tapping', () => playIt({
   child(c, frame, seen) {
     if (c.s.time - (seen.lastTap ?? -Infinity) < 0.7) return;
@@ -106,6 +134,7 @@ const tapping = () => play('tapping', () => playIt({
 }));
 const held = pauses => play(`held ${JSON.stringify(pauses)}`, () => playIt({ pauses, limit: RIDE.seconds + 4 + pauses.reduce((sum, p) => sum + p.seconds, 0) }));
 const calm = () => play('calm', () => playIt({ reduced: true }));
+const tall = () => play('tall', () => playIt({ aspect: 0.625, sky: true })); // the tablet upright
 /** A capture at the tile's second `t` (?chapter=ferdin&t=): the harness steps whole frames, so the frame the page's seek ends on. */
 const seekTo = t => playIt({ seeking: true, limit: (Math.round(t * 30) - 0.5) / 30 });
 
@@ -279,6 +308,40 @@ test('Egill rises all the way: never down, never over 6 m/s, and at every friend
   const soles = screenOf([f.root[0], f.root[1] + BODY.low, f.root[2]], lensAt(f.second, 1.6, [f.root[0], ground + heightAt(f.second), f.root[2]]));
   assert.ok(box[1] > centre[1] + centre[3], `at 176 s his body ${box.map(v => v.toFixed(3))} is under the photograph`);
   assert.ok(soles[1] < lineTop + WORDS_UNDER,`at 176 s his soles at ${soles[1].toFixed(3)} are over the line's words`);
+});
+
+test('every constellation that should be seen is whole in the frame, wide and upright: each friend\'s own all through her stop, all six from the last stop to the end', async () => {
+  // (the owner's first look, 2026-12-07: on the wide screen the top two of the six were out of the frame with all six and cut at the end)
+  const together = secondsAtBar(barAt(stopOf('allir').from) + 1); // the six have come round and the lens has come up from Mosi
+  for (const [shape, run] of [['wide', await alone()], ['upright', await tall()]]) {
+    assert.equal(run.task.failed, false, String(run.task.error?.stack ?? run.task.error));
+    const { everySecond } = run.watched.rides[0];
+    assert.ok(everySecond.length >= Math.floor(RIDE.seconds), `${shape}: every second of the ride seen`);
+    const say = (f, friend) => `${shape}, ${f.second.toFixed(0)} s: ${friend}'s drawing at ${f.sky[friend].box?.map(v => v.toFixed(3)) ?? 'behind the lens'}`;
+    for (const friend of ORDER) {
+      const stop = stopOf(friend);
+      const hers = everySecond.filter(f => f.second >= stop.from && f.second < stop.to);
+      assert.ok(hers.length >= 10, `${shape}: ${friend}'s stop seen`);
+      for (const f of hers) assert.ok(wholeIn(f.sky[friend].box), `${say(f, friend)} is cut in her own stop`);
+      const mid = everySecond[Math.round((stop.from + stop.to) / 2)];
+      assert.ok(mid.sky[friend].level > 0.99 && wholeIn(mid.sky[friend].box), `${say(mid, friend)}: lit and whole at the middle of her stop`);
+    }
+    const six = everySecond.filter(f => f.second >= together);
+    assert.ok(six.length >= 40 && six.at(-1).second > RIDE.seconds - 1.5, `${shape}: the last stop and the end seen`);
+    for (const f of six) {
+      for (const friend of ORDER) {
+        assert.ok(f.sky[friend].level >= 0.35 - 1e-6, `${say(f, friend)}: its light ${f.sky[friend].level.toFixed(2)}`);
+        assert.ok(wholeIn(f.sky[friend].box), `${say(f, friend)} is cut with all six`);
+      }
+      // and no two of them lie over each other
+      for (let a = 0; a < ORDER.length; a++) for (let b = a + 1; b < ORDER.length; b++) {
+        const [p, q] = [f.sky[ORDER[a]].box, f.sky[ORDER[b]].box];
+        assert.ok(p[2] <= q[0] || q[2] <= p[0] || p[3] <= q[1] || q[3] <= p[1], `${shape}, ${f.second.toFixed(0)} s: ${ORDER[a]} and ${ORDER[b]} lie over each other`);
+      }
+    }
+    // through the held note every one of them is at its brightest
+    for (const f of six.filter(g => g.second >= SONG.held.from && g.second < SONG.held.to)) for (const friend of ORDER) assert.ok(f.sky[friend].level > 0.99, `${say(f, friend)}: at its brightest in the held note`);
+  }
 });
 
 test('it starts on the festival\'s last shot with no cut: at second 0 the lens is rise_above\'s within 1 cm', async () => {

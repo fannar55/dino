@@ -14,10 +14,12 @@
 //   LADDER           degrees: rung (from one constellation to the next up the sky), lean (the ladder's own middle, right of the
 //                    view's) and side (left or right of that, sides in turn from Grameðla on the right), eye (the stop's own
 //                    over the view's middle), span (its size)
-//   ALL              the last stop, all six at once: right, left and rows (degrees from the view's middle), span
+//   ALL              the last stop, all six at once, by the screen's shape: upright right, left and rows (degrees of sky from the
+//                    view's middle); wide each friend's own star in the view's flat picture (degrees right and up of its middle); span
 //   climbAt(seconds) 0 to 6: how many rungs Egill has risen; k as ORDER[k]'s stop starts (eased over the two bars before it),
 //                    between 1 and 2 through the tracks, 6 from Mosi's stop on (all six below)
-//   skyPlaceOf(friend, seconds)  { azimuth, elevation, span, level }: her constellation (her own star) on the sky and its light
+//   skyPlaceOf(friend, seconds, aspect = 1.6)  { azimuth, elevation, span, level }: her constellation (her own star) on the sky and
+//                    its light; the screen's shape tells only where the six stand together
 //   PARTS            a friend's stop in bars (negative: from its end): alive, name, wave, leave
 //   stopState(seconds)  { stop, friend, alive, name, bow, wave }: pure (bow is 0 in grey)
 //   createStops(c, hand, { doc, aspect, reduced, layout, look })  { element, update(seconds), state(), dispose() }
@@ -74,8 +76,34 @@ export const VIEW = { azimuth: 45, elevation: 30 };
 // and the left ones whole were then behind the photographs.)
 export const LADDER = { rung: 30, side: 3, lean: 8, eye: 16, span: 20 };
 // All six at once (the last stop): three a side of the big photograph, in rows over one another, each side's stars so far out that
-// its drawings lie clear of the photograph (first values: the stop's own task makes them dance)
-export const ALL = { right: 37, left: -24, rows: [-6, 11, 28], span: 13 };
+// its drawings lie clear of the photograph (first values: the stop's own task makes them dance). Upright: right, left and rows in
+// degrees of sky from the view's middle. Wide the frame is low, and a row set high on the sky and far to the side leaves it by its top
+// (the lens looks up, so the sky's rows bend up toward the frame's corners): there each friend's own star has its place in the
+// view's own flat picture, degrees right and up of its middle (VIEW), so the two columns stand straight on the screen and every
+// drawing whole inside it, under the frame's top and over the chorus line.
+export const ALL = {
+  wide: { span: 13, stars: { gramedla: [38, -8], sloedla: [-28, -9.5], flugedla: [36, 9.5], thorsedla: [-27.5, 7.5], uggedla: [37, 27], kambedla: [-28, 20] } },
+  upright: { span: 13, right: 37, left: -24, rows: [-6, 11, 28] },
+};
+/** A place in the view's own flat picture (degrees right and up of VIEW's middle) on the sky: { azimuth, elevation }. */
+function fromView(x, y) {
+  const a = VIEW.azimuth * rad, e = VIEW.elevation * rad;
+  const tx = Math.tan(x * rad), ty = Math.tan(y * rad);
+  // the view's middle, its right (east) and its up (north), as engine/constellations.js lays a drawing about its own star
+  const d = [
+    Math.cos(e) * Math.cos(a) - Math.sin(a) * tx - Math.sin(e) * Math.cos(a) * ty,
+    Math.sin(e) + Math.cos(e) * ty,
+    Math.cos(e) * Math.sin(a) + Math.cos(a) * tx - Math.sin(e) * Math.sin(a) * ty,
+  ];
+  return { azimuth: Math.atan2(d[2], d[0]) / rad, elevation: Math.atan2(d[1], Math.hypot(d[0], d[2])) / rad };
+}
+/** Where a friend's own star stands with all six, on a screen of that shape: { azimuth, elevation, span }. */
+function allOf(friend, aspect) {
+  if (aspect >= 1) return { ...fromView(...ALL.wide.stars[friend]), span: ALL.wide.span };
+  const k = ORDER.indexOf(friend);
+  const elevation = VIEW.elevation + ALL.upright.rows[k >> 1];
+  return { azimuth: VIEW.azimuth + (k % 2 === 0 ? ALL.upright.right : ALL.upright.left) / Math.cos(elevation * rad), elevation, span: ALL.upright.span };
+}
 export const PARTS = { alive: [0, 1], name: [1, -1], wave: [-3, -2], leave: [-1, 0] };
 // A drawing that is not the stop's own; how far up or down the ladder one is still seen (rungs: whole inside `far - fade`, gone at
 // `far`); how long the name takes to come and go (s)
@@ -119,7 +147,7 @@ const ENDIR = stopOf('endir');
 const togetherAt = seconds => smooth((seconds - twoBefore(ALLIR.from)) / (ALLIR.from - twoBefore(ALLIR.from)));
 const sunkAt = seconds => smooth((seconds - ENDIR.from) / (secondsAtBar(barAt(ENDIR.from) + 2) - ENDIR.from));
 
-export function skyPlaceOf(friend, seconds) {
+export function skyPlaceOf(friend, seconds, aspect = 16 / 10) {
   const k = ORDER.indexOf(friend);
   const side = k % 2 === 0 ? 1 : -1; // Grameðla on the right, then in turn
   const rung = k - climbAt(seconds);
@@ -132,8 +160,7 @@ export function skyPlaceOf(friend, seconds) {
   };
   const together = togetherAt(seconds);
   if (together <= 0) return ladder;
-  const elevation = VIEW.elevation + ALL.rows[k >> 1];
-  const all = { azimuth: VIEW.azimuth + (side > 0 ? ALL.right : ALL.left) / Math.cos(elevation * rad), elevation, span: ALL.span, level: mix(1, DIM, sunkAt(seconds)) };
+  const all = { ...allOf(friend, aspect), level: mix(1, DIM, sunkAt(seconds)) };
   return {
     azimuth: mix(ladder.azimuth, all.azimuth, together), elevation: mix(ladder.elevation, all.elevation, together),
     span: mix(ladder.span, all.span, together), level: mix(ladder.level, all.level, together),
@@ -220,7 +247,7 @@ export function createStops(c, hand, { doc, aspect = 16 / 10, reduced = false, l
       state = stopState(seconds);
       const beat = reduced ? 0 : pulseAt(seconds);
       const held = seconds >= SONG.held.from && seconds < SONG.held.to ? 1 : 0; // the last "skóginn": all six at their brightest
-      for (const friend of ORDER) places[friend] = skyPlaceOf(friend, seconds);
+      for (const friend of ORDER) places[friend] = skyPlaceOf(friend, seconds, aspect);
       if (skyStars) {
         skyStars.gather(placeOf, { seconds: 0, span: LADDER.span });
         skyStars.update(c.world.camera, c.s.time);
