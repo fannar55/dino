@@ -18,8 +18,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { PHOTOS, SLOTS, riseAt } from '../chapters/ferdin-photos.js';
-import { STOPS, stopOf } from '../chapters/ferdin-stops.js';
+import { PHOTOS, SLOTS, riseAt, goneAt } from '../chapters/ferdin-photos.js';
+import { STOPS } from '../chapters/ferdin-stops.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const SHEETS = path.join(ROOT, 'qa/remake/ferdin/butur2');
@@ -71,7 +71,7 @@ export const CANDIDATES = {
   thorsedla: [
     { id: 'thorsedla-a', chapter: 'kafli3', t: 78, what: 'Þórseðla leggur hausinn alla leið niður til Egils, sem heldur á beri.' },
     { id: 'thorsedla-h', chapter: 'kafli3', t: 70, what: 'Egill heldur á beri og hausinn hennar kemur niður til hans.' },
-    { id: 'thorsedla-c', chapter: 'kafli3', t: 114, what: 'Hún lyftir hausnum með Egil á honum. Passar við „lyftir haus“ (sæti 2).' },
+    { id: 'thorsedla-c', chapter: 'kafli3', t: 114, what: 'Hún lyftir hausnum með Egil á honum. Passar við „lyftir haus“ (sæti 1).' },
     { id: 'thorsedla-d', chapter: 'kafli3', t: 122, what: 'Egill situr á hausnum á Þórseðlu, hátt uppi.' },
     { id: 'thorsedla-e', chapter: 'kafli3', t: 162, what: 'Egill á hausnum hennar lítur yfir Fenið.' },
     { id: 'thorsedla-f', chapter: 'kafli3', t: 210, what: 'Þórseðla, Egill á hausnum og Mosi við tjörnina.' },
@@ -132,14 +132,15 @@ export const LYRICS = [
   [180.6, 'Egill fer í gegnum skóginn'], [183.1, 'í gegnum skóginn fullan af risaeðlum'],
 ];
 const LYRICS_END = 190.0; // the last word ends; the outro is wordless
+const LINE_MAX = 4; // s: no line is sung longer (a line before a gap is over long before the next begins)
 
-/** The lines sung while a photograph is the newest of its stop: from its rise to the next one's (or to its stop's end). */
+/** The lines sung while a photograph is the newest of its stop: from its rise to the next one's (or until it has sunk away). */
 export function wordsFor(photo) {
   const from = riseAt(photo);
   const next = PHOTOS.find(p => p.stop === photo.stop && p.n === photo.n + 1);
-  const to = next ? riseAt(next) : stopOf(photo.stop).to;
+  const to = next ? riseAt(next) : goneAt(photo);
   return LYRICS.filter(([at], i) => {
-    const end = i + 1 < LYRICS.length ? LYRICS[i + 1][0] : LYRICS_END;
+    const end = Math.min(at + LINE_MAX, i + 1 < LYRICS.length ? LYRICS[i + 1][0] : LYRICS_END);
     return at < to - 0.3 && end > from + 0.3;
   }).map(([, text]) => text);
 }
@@ -187,7 +188,7 @@ const STOP_NOTES = {
   mosi: 'Ein stór mynd í miðjunni.',
   allir: 'Hópmyndin úr veislunni. Hún er þegar valin.',
   uggedla: 'Sporin tíu passa við „Sérðu spor í moldinni?“ á fyrstu myndinni.',
-  thorsedla: '„Ein skugga-risa lyftir haus“ er sungið á annarri myndinni.',
+  thorsedla: '„Ein skugga-risa lyftir haus“ er sungið meðan fyrsta myndin er uppi.',
 };
 
 /** The sheet's data: a stop a row, each slot with its rise, its words, and the candidates with their files. */
@@ -237,7 +238,7 @@ const PAGE = `<!DOCTYPE html>
   .saeti .sae.fullt { border: 2px solid #ffd45e; }
   .saeti .sae b { font-size: 17px; }
   .saeti .sae b small { font-weight: 600; color: #aab4dc; font-size: 13px; }
-  .saeti .ord { margin: 0; font-style: italic; font-size: 15px; color: #dfe5ff; line-height: 1.35; }
+  .saeti .ord { margin: 0; white-space: pre-line; font-style: italic; font-size: 15px; color: #dfe5ff; line-height: 1.35; }
   .saeti .valid { font-size: 14px; color: #aab4dc; display: flex; gap: 8px; align-items: center; min-height: 48px; }
   .saeti .valid img { width: 64px; height: 48px; object-fit: cover; border-radius: 6px; }
   .tillogur { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
@@ -299,7 +300,7 @@ function draw() {
       const label = stop.slots.length === 1 ? 'Stóra myndin' : 'Sæti ' + slot.n;
       const box = el('div', { className: 'sae' + (picked ? ' fullt' : '') },
         el('b', {}, label + ' ', el('small', { textContent: 'rís á ' + slot.rise + ' s' })),
-        el('p', { className: 'ord', textContent: slot.words.length ? slot.words.map(w => '„' + w + '“').join(' ') : '(ekkert sungið)' }),
+        el('p', { className: 'ord', textContent: slot.words.length ? slot.words.join('\\n') : '(ekkert sungið)' }),
         el('div', { className: 'valid' }, ...(picked ? [el('img', { src: picked.src, alt: '' }), picked.label] : ['Ekkert valið enn'])));
       saeti.append(box);
     }

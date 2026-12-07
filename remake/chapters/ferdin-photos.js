@@ -7,6 +7,7 @@
 //   PHOTOS           [{ id: '<stop>-<n>', stop, n, side, big, file }]: a friend's three left, right, left; the rest centre and big
 //   PHOTO            { rise, away, tilt }: seconds to come up, seconds to sink away, each slot's tilt in degrees
 //   riseAt(photo)    the second of the bar line it rises on
+//   goneAt(photo)    the second it has sunk away by: its stop's end (everyone's: the bar line before the held note)
 //   photosAt(t)      [{ id, level, u }] the ones on the screen: level 0..1 how far in (eased), u 0..1 while it rises, 1 while it
 //                    stays, 1..2 while it sinks away
 import { BARS, barBefore, sectionOf } from './ferdin-score.js';
@@ -28,6 +29,7 @@ export const riseAt = photo => BARS[sectionOf(stopOf(photo.stop).section).bar + 
 // All of a stop's photographs are gone by its end; everyone's photograph already by the bar line before the held note, so the sky
 // is clear for the constellations then.
 const endOf = stop => (stop === 'allir' ? BARS[barBefore(SONG.held.from)] : stopOf(stop).to);
+export const goneAt = photo => endOf(photo.stop);
 const ease = x => x * x * (3 - 2 * x);
 const TIMES = PHOTOS.map(photo => ({ id: photo.id, start: riseAt(photo), end: endOf(photo.stop) }));
 
