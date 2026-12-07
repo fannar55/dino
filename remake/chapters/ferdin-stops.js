@@ -108,7 +108,7 @@ export const PARTS = { alive: [0, 1], name: [1, -1], wave: [-3, -2], leave: [-1,
 // A drawing that is not the stop's own; how far up or down the ladder one is still seen (rungs: whole inside `far - fade`, gone at
 // `far`); how long the name takes to come and go (s)
 const DIM = 0.35;
-const RANGE = { far: 1.75, fade: 0.5 };
+const RANGE = { far: 1.5, fade: 0.5 };
 const NAME_FADE = 0.4;
 const rad = Math.PI / 180;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
