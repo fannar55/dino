@@ -30,9 +30,34 @@ const HIDE = "for (const id of ['caption','choices','tray','journal-button','sta
 
 /** The candidates, a stop at a time: { id, chapter, t, query?, what } (what: the owner's note, Icelandic). */
 export const CANDIDATES = {
-  gramedla: [],
-  sloedla: [],
-  sporin: [],
+  gramedla: [
+    { id: 'gramedla-a', chapter: 'kafli6', t: 290, what: 'Egill vísar veginn í skýinu: gullið ljós kviknar í þokunni þar sem hún svarar kallinu.' },
+    { id: 'gramedla-b', chapter: 'kafli6', t: 330, what: 'Grameðla birtist sem ljós skuggi í þokunni.' },
+    { id: 'gramedla-c', chapter: 'kafli6', t: 362, what: 'Grameðla stígur út úr skýinu, Egill á baki Mosa.' },
+    { id: 'gramedla-d', chapter: 'kafli6', t: 374, what: 'Grameðla og Mosi hittast, Egill á baki Mosa.' },
+    { id: 'gramedla-e', chapter: 'kafli6', t: 422, what: 'Egill situr á hausnum á Grameðlu í sólarlaginu.' },
+    { id: 'gramedla-f', chapter: 'kafli6', t: 434, what: 'Grameðla ber Egil upp á toppinn, Mosi með.' },
+    { id: 'gramedla-g', chapter: 'kafli6', t: 38, what: 'Kortið: leiðin á fjallið teiknast. Passar við „Ég held á korti“.' },
+  ],
+  sloedla: [
+    { id: 'sloedla-a', chapter: 'kafli5', t: 150, what: 'Slóeðla gægist feimin upp úr sefinu. Passar við „eitthvað stórt sé að vakna“.' },
+    { id: 'sloedla-b', chapter: 'kafli5', t: 112, what: 'Slóeðla í sefinu og dýrin í kring.' },
+    { id: 'sloedla-c', chapter: 'kafli5', t: 340, what: 'Dýrakórinn syngur lagið hennar.' },
+    { id: 'sloedla-d', chapter: 'kafli5', t: 394, what: 'Tónleikarnir: ljósflugur, tunglið með nátthúfu og Slóeðla í tjörninni. Passar við „Við hlæjum hátt“.' },
+    { id: 'sloedla-e', chapter: 'kafli5', t: 316, what: 'Slóeðla blæs í lúðurinn sinn.' },
+    { id: 'sloedla-f', chapter: 'kafli5', t: 448, what: 'Mosi og Egill við tjörnina á tónleikunum.' },
+    { id: 'sloedla-g', chapter: 'kafli5', t: 484, what: 'Dýrin syngja með í sólarlaginu og nóturnar glitra.' },
+    { id: 'sloedla-h', chapter: 'kafli5', t: 146, what: 'Mosi og Egill við tjörnina þar sem Slóeðla felur sig.' },
+  ],
+  sporin: [
+    { id: 'sporin-a', chapter: 'kafli6', t: 182, what: 'Fyrsta risasporið í skýinu, Mosi stígur í það (kafli 6). Passar við „Stærri en okkar fætur“.' },
+    { id: 'sporin-b', chapter: 'kafli6', t: 202, what: 'Risaspor glitrar þar sem Egill fann það (kafli 6).' },
+    { id: 'sporin-c', chapter: 'kafli6', t: 218, what: 'Egill telur risasporin: tvö (kafli 6).' },
+    { id: 'sporin-d', chapter: 'kafli6', t: 226, what: 'Mosi í risasporinu, skýið þykknar (kafli 6).' },
+    { id: 'sporin-e', chapter: 'kafli6', t: 230, what: 'Risaspor með vatni í, Mosi heldur áfram (kafli 6).' },
+    { id: 'sporin-f', chapter: 'kafli2', t: 50, what: 'Fyrsta sporið á Fenjaslóðinni, fullt af vatni (kafli 2). Passar við „Sérðu spor í moldinni?“.' },
+    { id: 'sporin-g', chapter: 'kafli2', t: 54, what: 'Egill telur: eitt! (kafli 2).' },
+  ],
   flugedla: [
     { id: 'flugedla-a', chapter: 'kafli4', t: 274, what: 'Egill flýgur á Flugeðlu upp fossinn. Passar við „enginn snýr við núna“.' },
     { id: 'flugedla-b', chapter: 'kafli4', t: 278, what: 'Upp með fossinum, fuglarnir í berginu.' },
@@ -45,7 +70,7 @@ export const CANDIDATES = {
   ],
   thorsedla: [
     { id: 'thorsedla-a', chapter: 'kafli3', t: 78, what: 'Þórseðla leggur hausinn alla leið niður til Egils, sem heldur á beri.' },
-    { id: 'thorsedla-b', chapter: 'kafli3', t: 108, what: 'Egill gefur Þórseðlu berið.' },
+    { id: 'thorsedla-h', chapter: 'kafli3', t: 70, what: 'Egill heldur á beri og hausinn hennar kemur niður til hans.' },
     { id: 'thorsedla-c', chapter: 'kafli3', t: 114, what: 'Hún lyftir hausnum með Egil á honum. Passar við „lyftir haus“ (sæti 2).' },
     { id: 'thorsedla-d', chapter: 'kafli3', t: 122, what: 'Egill situr á hausnum á Þórseðlu, hátt uppi.' },
     { id: 'thorsedla-e', chapter: 'kafli3', t: 162, what: 'Egill á hausnum hennar lítur yfir Fenið.' },
