@@ -339,6 +339,16 @@ test('every constellation that should be seen is whole in the frame, wide and up
         assert.ok(p[2] <= q[0] || q[2] <= p[0] || p[3] <= q[1] || q[3] <= p[1], `${shape}, ${f.second.toFixed(0)} s: ${ORDER[a]} and ${ORDER[b]} lie over each other`);
       }
     }
+    // on the wide screen none of them lies behind the big photograph's place or down over the chorus line's, while the line may stand
+    // (upright the photograph fills the frame's width, and the six are behind it until it has gone: before the held note)
+    if (shape === 'wide') {
+      const { centre, line } = layoutOf(1.6);
+      for (const f of six.filter(g => g.second < SONG.held.to)) for (const friend of ORDER) {
+        const b = f.sky[friend].box;
+        assert.ok(b[2] <= centre[0] || b[0] >= centre[0] + centre[2] || b[3] <= centre[1] || b[1] >= centre[1] + centre[3], `${say(f, friend)} is behind the photograph's place`);
+        assert.ok(b[3] <= line[1], `${say(f, friend)} is down over the line's place`);
+      }
+    }
     // through the held note every one of them is at its brightest
     for (const f of six.filter(g => g.second >= SONG.held.from && g.second < SONG.held.to)) for (const friend of ORDER) assert.ok(f.sky[friend].level > 0.99, `${say(f, friend)}: at its brightest in the held note`);
   }

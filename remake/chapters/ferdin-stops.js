@@ -106,7 +106,8 @@ function allOf(friend, aspect) {
 }
 export const PARTS = { alive: [0, 1], name: [1, -1], wave: [-3, -2], leave: [-1, 0] };
 // A drawing that is not the stop's own; how far up or down the ladder one is still seen (rungs: whole inside `far - fade`, gone at
-// `far`); how long the name takes to come and go (s)
+// `far`: the neighbours a rung off are seen, and one a rung and a half off, as two are all through the tracks, is gone rather than
+// left half out of the frame); how long the name takes to come and go (s)
 const DIM = 0.35;
 const RANGE = { far: 1.5, fade: 0.5 };
 const NAME_FADE = 0.4;
