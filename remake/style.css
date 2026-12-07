@@ -354,3 +354,15 @@ body:has(#book.child-open) .caption { display: none; }
   .journal-icon { width: 34px; height: 34px; }
   .star-slot { width: 24px; }
 }
+
+/* Ferðin til baka (chapters/ferdin-words.js): the chorus line "Egill fer í gegnum skóginn", lit word by word as it is sung. One
+   line, never wrapping; set only through opacity and transform (a lit word's colour is the .lit class: paint, not layout). Its
+   place on the ride's screen is Task 5's: these are first values. */
+.ferdin { position: fixed; inset: 0; pointer-events: none; }
+.ferdin-lina {
+  white-space: nowrap; font-family: "Nunito", ui-rounded, "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif;
+  font-size: min(6.2vw, 11vh); font-weight: 900; line-height: 1.1; text-align: center; color: #fff7e6; opacity: 0;
+  text-shadow: 0 0.04em 0.12em rgba(10, 14, 40, 0.75); will-change: opacity;
+}
+.ferdin-lina span { display: inline-block; opacity: 0.35; transition: color 0.12s linear; will-change: opacity, transform; }
+.ferdin-lina span.lit { color: #ffe9a8; text-shadow: 0 0 0.25em rgba(255, 214, 120, 0.55), 0 0.04em 0.12em rgba(10, 14, 40, 0.75); }

@@ -15,6 +15,9 @@
 //                                                    every bar line (to hear whether the bell is on beat 1)
 //   node remake/tools/ferdin-song.mjs                writes chapters/ferdin-song.js from song.json
 //   node remake/tools/ferdin-song.mjs --check        writes nothing: says whether module and file agree
+//   node remake/tools/ferdin-song.mjs --page         qa/remake/ferdin/butur1/index.html: the owner's page to judge whether the chorus
+//                                                    line's words light on time (served by the worktree's dev server at the repo
+//                                                    root; it imports the game's own modules and plays the game's mp3)
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -242,6 +245,134 @@ function click() {
   console.log(`wrote ${path.relative(ROOT, path.join(LAG, 'click.mp3'))}`);
 }
 
+/**
+ * qa/remake/ferdin/butur1/index.html: the chorus line as the game draws it (createLine), driven by lineAt(audio.currentTime) over
+ * the game's mp3 at the game's level; nine buttons jump to 2 s before each sung line; "Taktsmellur" adds a soft click on every
+ * beat and a bell on every bar line, scheduled from BARS against the player's second (so it holds through seeking and pausing).
+ * Everything it shows is read from the game's modules at load, so it never goes stale after song.json changes.
+ */
+function page() {
+  const out = path.join(ROOT, 'qa/remake/ferdin/butur1');
+  fs.mkdirSync(out, { recursive: true });
+  fs.writeFileSync(path.join(out, 'index.html'), PAGE);
+  console.log(`wrote ${path.relative(ROOT, path.join(out, 'index.html'))}: http://localhost:4370/qa/remake/ferdin/butur1/index.html`);
+}
+
+const PAGE = `<!DOCTYPE html>
+<html lang="is">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Viðlagið: lýsast orðin á réttum tíma?</title>
+<link rel="stylesheet" href="/remake/style.css">
+<style>
+  html { background: radial-gradient(ellipse at 50% 0%, #1d2b5c 0%, #0d1530 60%, #070b1c 100%) fixed #0d1530; }
+  html, body { height: auto; min-height: 100%; overflow: auto; color: #e8ecff; }
+  body { margin: 0; padding: 28px 24px 40px; box-sizing: border-box; background: transparent; }
+  main { max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
+  h1 { margin: 0; font-size: 26px; font-weight: 800; }
+  audio { width: 100%; }
+  .svid { display: flex; align-items: center; justify-content: center; min-height: 26vh; border-radius: 18px; background: rgba(4, 8, 24, 0.45); overflow: hidden; }
+  .takkar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .takkar button { font: inherit; font-size: 18px; font-weight: 800; min-width: 74px; padding: 8px 12px; border-radius: 12px; border: 2px solid #3d4f8f; background: #18234d; color: #e8ecff; cursor: pointer; line-height: 1.1; }
+  .takkar button small { display: block; font-size: 13px; font-weight: 600; opacity: 0.75; }
+  .takkar button:hover { border-color: #ffe9a8; }
+  label.smellur { display: inline-flex; gap: 10px; align-items: center; font-size: 18px; font-weight: 700; cursor: pointer; }
+  label.smellur input { width: 22px; height: 22px; }
+  .maeling, .klukka { margin: 0; font-size: 15px; color: #aab4dc; }
+  .klukka { font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Viðlagið: lýsast orðin á réttum tíma?</h1>
+  <audio id="lag" controls preload="auto" src="/remake/assets/audio/ferdin/risaedlu-skogur.mp3"></audio>
+  <div class="svid" id="svid"></div>
+  <p class="klukka" id="klukka">0,0 s</p>
+  <div class="takkar" id="takkar"></div>
+  <label class="smellur"><input type="checkbox" id="smellur"> Taktsmellur</label>
+  <p class="maeling" id="maeling"></p>
+</main>
+<script type="module">
+import { SONG } from '/remake/chapters/ferdin-song.js';
+import { BARS, BEATS_PER_BAR } from '/remake/chapters/ferdin-score.js';
+import { lineAt, createLine } from '/remake/chapters/ferdin-words.js';
+
+const komma = (x, digits = 1) => x.toFixed(digits).replace('.', ',').replace('-', '\\u2212');
+const audio = document.getElementById('lag');
+audio.volume = Math.min(1, SONG.level); // as loud as the game will play it
+const line = createLine(document);
+document.getElementById('svid').append(line.element);
+document.getElementById('maeling').textContent =
+  \`Mældur hljóðstyrkur \${komma(SONG.loudness.lufs)} LUFS (spilað á \${komma(SONG.level, 3)}) · \${BARS.length} taktar\`;
+
+const takkar = document.getElementById('takkar');
+SONG.line.sung.forEach((words, n) => {
+  const at = Math.max(0, words[0] - 2);
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.innerHTML = \`\${n + 1}<small>\${komma(at)} s</small>\`;
+  button.addEventListener('click', () => { audio.currentTime = at; audio.play(); });
+  takkar.append(button);
+});
+
+const klukka = document.getElementById('klukka');
+(function draw() {
+  const t = audio.currentTime;
+  line.set(lineAt(t));
+  klukka.textContent = \`\${komma(t)} s\`;
+  requestAnimationFrame(draw);
+})();
+
+// Taktsmellur: every beat of every measured bar (a bar's length split in four), a bell on the bar line
+const BEATS = [];
+BARS.forEach((at, i) => {
+  const length = i + 1 < BARS.length ? BARS[i + 1] - at : at - BARS[i - 1];
+  for (let b = 0; b < BEATS_PER_BAR; b++) BEATS.push({ at: at + (b * length) / BEATS_PER_BAR, bell: b === 0 });
+});
+const smellur = document.getElementById('smellur');
+let ctx = null, next = 0, playing = [];
+const AHEAD = 0.12; // s of the song scheduled ahead
+function hush() {
+  for (const node of playing) { try { node.stop(); } catch {} }
+  playing = [];
+  next = BEATS.findIndex(beat => beat.at >= audio.currentTime);
+  if (next < 0) next = BEATS.length;
+}
+function sound(when, bell) {
+  const osc = ctx.createOscillator(), gain = ctx.createGain();
+  osc.frequency.value = bell ? 1320 : 2000;
+  const peak = bell ? 0.35 : 0.12, length = bell ? 0.5 : 0.05;
+  gain.gain.setValueAtTime(0, when);
+  gain.gain.linearRampToValueAtTime(peak, when + 0.002);
+  gain.gain.exponentialRampToValueAtTime(0.0001, when + length);
+  osc.connect(gain).connect(ctx.destination);
+  osc.start(when);
+  osc.stop(when + length + 0.02);
+  osc.onended = () => { playing = playing.filter(node => node !== osc); };
+  playing.push(osc);
+}
+function tick() {
+  if (smellur.checked && ctx && !audio.paused && !audio.seeking) {
+    const t = audio.currentTime, now = ctx.currentTime, rate = audio.playbackRate || 1;
+    while (next < BEATS.length && BEATS[next].at < t + AHEAD) {
+      const beat = BEATS[next++];
+      if (beat.at >= t - 0.02) sound(now + Math.max(0, beat.at - t) / rate, beat.bell);
+    }
+  }
+}
+setInterval(tick, 25);
+smellur.addEventListener('change', () => {
+  if (smellur.checked && !ctx) ctx = new AudioContext();
+  ctx?.resume();
+  hush();
+});
+for (const type of ['seeking', 'seeked', 'pause', 'play']) audio.addEventListener(type, hush);
+</script>
+</body>
+</html>
+`;
+
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
   if (args.includes('--seed')) seed();
@@ -251,6 +382,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     if (phase != null && ![0, 1, 2, 3].includes(phase)) throw new Error('--phase takes 0, 1, 2 or 3');
     measure(phase);
   } else if (args.includes('--click')) click();
+  else if (args.includes('--page')) page();
   else {
     const json = fs.readFileSync(JSON_FILE, 'utf8');
     if (args.includes('--check')) {
