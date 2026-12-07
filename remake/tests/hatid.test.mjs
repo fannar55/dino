@@ -1009,7 +1009,8 @@ test('every constellation\'s head turns to it and the moon\'s mouth is "o"', asy
 test('Egill rises slowly (never over 2 m/s), waves, and says his two lines; Mosi stays on the ground, waves and says he will find him', async () => {
   const run = await untouched();
   const at = liftedAt(run);
-  const frames = fourOf(run).frames.filter(f => f.time >= at);
+  // (the festival's own lift, to the hand-over: from there the ride back takes him on, quicker: tests/ferdin.test.mjs)
+  const frames = fourOf(run).frames.filter(f => f.time >= at && f.time <= logOf(run, 'ride')[0].at);
   let fastest = 0;
   for (let i = 1; i < frames.length; i++) fastest = Math.max(fastest, frames[i].egill.distanceTo(frames[i - 1].egill) / (frames[i].time - frames[i - 1].time));
   assert.ok(fastest <= 2, `his quickest ${fastest.toFixed(2)} m/s`);

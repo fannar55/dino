@@ -81,25 +81,32 @@ const startOf = mosi => ({
   haz: mosi, hel: Math.atan2(HEAD - ABOVE.up, ABOVE.back) / rad, dist: Math.hypot(HEAD - ABOVE.up, ABOVE.back), fov: ABOVE.fov,
 });
 // First values, set by eye from the grey stills: his head in layoutOf(aspect).egill at the friends' stops, the photographs and the
-// name over and beside him; at Mosi's from over him, the top glowing far below; wide for all six; up at the seventh star at the end.
+// name over and beside him; at the tracks further off and lower, so he floats whole under the big photographs; at Mosi's from over
+// him, the top glowing far below; wide for all six (upright: under the big photograph; wide he is behind it while it is up, for
+// under it stands the line); up at the seventh star at the end.
 const VIEWS = {
   wide: {
     friend: { az: VIEW.azimuth, el: VIEW.elevation, far: 20, haz: VIEW.azimuth, hel: 26.2, dist: 4.0, fov: 58 },
+    sporin: { az: VIEW.azimuth, el: VIEW.elevation, far: 20, haz: VIEW.azimuth, hel: 11, dist: 6.5, fov: 58 },
     mosi: { az: VIEW.azimuth, el: -66, far: 20, haz: VIEW.azimuth, hel: -88, dist: 7, fov: 58 },
     allir: { az: VIEW.azimuth, el: VIEW.elevation, far: 20, haz: VIEW.azimuth, hel: 22.9, dist: 5.5, fov: 64 },
     endir: { az: VIEW.azimuth, el: 46, far: 20, haz: VIEW.azimuth, hel: 31, dist: 4.6, fov: 58 },
   },
   upright: {
     friend: { az: VIEW.azimuth, el: VIEW.elevation, far: 20, haz: VIEW.azimuth, hel: 26.8, dist: 3.0, fov: 58 },
+    sporin: { az: VIEW.azimuth, el: VIEW.elevation, far: 20, haz: VIEW.azimuth, hel: 5.6, dist: 4.0, fov: 58 },
     mosi: { az: VIEW.azimuth, el: -56, far: 20, haz: VIEW.azimuth, hel: -88, dist: 7, fov: 58 },
-    allir: { az: VIEW.azimuth, el: VIEW.elevation, far: 20, haz: VIEW.azimuth, hel: 21, dist: 4.2, fov: 64 },
+    allir: { az: VIEW.azimuth, el: VIEW.elevation, far: 20, haz: VIEW.azimuth, hel: 2.9, dist: 4.2, fov: 64 },
     endir: { az: VIEW.azimuth, el: 46, far: 20, haz: VIEW.azimuth, hel: 19, dist: 3.4, fov: 58 },
   },
 };
 // The intro: the lens comes round him over its first six bars and tilts up a little quicker (the moon and the star are met looking
-// up); then each later view over three bars, begun so many bars before its stop's bar line.
+// up); then each later view over so many bars, begun so many bars before its stop's bar line (the tracks' and back again as
+// the next stop begins).
 const TURN = { around: BARS[6], up: 6.5 };
-const MOVES = [['mosi', 1, 3], ['allir', 2, 3], ['endir', 0.5, 3]].map(([id, before, bars]) => ({ id, from: barAt(stopOf(id).from) - before, bars }));
+const MOVES = [['sporin', 1, 2, true], ['mosi', 1, 3], ['allir', 2, 3], ['endir', 0.5, 3]].map(([id, before, bars, back = false]) => ({
+  id, from: barAt(stopOf(id).from) - before, bars, back: back ? barAt(stopOf(id).to) - before : null,
+}));
 const KEYS = ['az', 'el', 'far', 'haz', 'hel', 'dist', 'fov'];
 const TILTED = ['el', 'hel'];
 
@@ -110,8 +117,8 @@ function viewOf(seconds, aspect, mosi) {
   const p = {};
   for (const key of KEYS) p[key] = mix(start[key], set.friend[key], TILTED.includes(key) ? up : around);
   const bar = barAt(seconds);
-  for (const { id, from, bars } of MOVES) {
-    const k = smooth((bar - from) / bars);
+  for (const { id, from, bars, back } of MOVES) {
+    const k = smooth((bar - from) / bars) * (back === null ? 1 : 1 - smooth((bar - back) / bars));
     if (k > 0) for (const key of KEYS) p[key] = mix(p[key], set[id][key], k);
   }
   return p;
