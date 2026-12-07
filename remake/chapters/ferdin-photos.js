@@ -10,9 +10,17 @@
 //   goneAt(photo)    the second it has sunk away by: its stop's end (everyone's: the bar line before the held note)
 //   photosAt(t)      [{ id, level, u }] the ones on the screen: level 0..1 how far in (eased), u 0..1 while it rises, 1 while it
 //                    stays, 1..2 while it sinks away
+//   layoutOf(aspect) { line, name, photo: [r0, r1, r2], centre, egill }: each [x, y, w, h] in fractions of the frame from its top
+//                    left; wide at aspect >= 1, upright below; a photograph is 4:3 at both
+//   wanted(seconds)  the ids of the photographs of the stop a second is in and of the next: all that may be in memory then
+//   createPhotos(doc, { base, aspect, reduced, load })
+//                    { element, update(seconds), loaded(), missing(), dispose() }: div.ferdin-myndir holding a framed img
+//                    (div.ferdin-mynd[data-photo]) only for a wanted photograph that has decoded; asked for when its stop becomes
+//                    the next, dropped as soon as it is no longer wanted (it has sunk away by its stop's end). A load that fails is
+//                    missing: warned of once, never drawn, never asked for again. Moved only through opacity and transform.
 import { BARS, barBefore, sectionOf } from './ferdin-score.js';
 import { SONG } from './ferdin-song.js';
-import { ORDER, stopOf } from './ferdin-stops.js';
+import { ORDER, STOPS, stopOf, stopAt } from './ferdin-stops.js';
 
 export const SLOTS = { gramedla: [2, 4, 6], sloedla: [2, 4, 6], sporin: [0, 2], flugedla: [2, 6, 10], thorsedla: [2, 4, 6], uggedla: [0, 2, 4], kambedla: [2, 6, 10], mosi: [4], allir: [4] };
 export const PHOTO = { rise: 0.8, away: 1.2, tilt: [-4, 3, -2] };
@@ -44,4 +52,126 @@ export function photosAt(seconds) {
     shown.push({ id, level, u });
   }
   return shown;
+}
+
+// Where things sit on the screen (first values, spec §4 and §5): the chorus line low, the friend's name high, a friend's photographs
+// left, right and left again (the third laid over the first), the big ones in the middle, and Egill's place between, kept clear.
+const WIDE = {
+  line: [0.08, 0.80, 0.84, 0.14], name: [0.25, 0.05, 0.50, 0.13],
+  photo: [[0.03, 0.22, 0.30, 0.36], [0.67, 0.22, 0.30, 0.36], [0.05, 0.30, 0.30, 0.36]],
+  centre: [0.27, 0.20, 0.46, 0.552], egill: [0.38, 0.48, 0.24, 0.30],
+};
+const UPRIGHT = {
+  line: [0.04, 0.86, 0.92, 0.09], name: [0.10, 0.04, 0.80, 0.09],
+  photo: [[0.03, 0.15, 0.44, 0.206], [0.53, 0.15, 0.44, 0.206], [0.05, 0.19, 0.44, 0.206]],
+  centre: [0.06, 0.15, 0.88, 0.4125], egill: [0.27, 0.42, 0.46, 0.40],
+};
+export function layoutOf(aspect) {
+  const map = aspect >= 1 ? WIDE : UPRIGHT;
+  return { line: [...map.line], name: [...map.name], photo: map.photo.map(r => [...r]), centre: [...map.centre], egill: [...map.egill] };
+}
+
+export function wanted(seconds) {
+  const { index } = stopAt(seconds);
+  const stops = [STOPS[index]?.id, STOPS[index + 1]?.id];
+  return PHOTOS.filter(photo => stops.includes(photo.stop)).map(photo => photo.id);
+}
+
+const decode = doc => url => {
+  const img = doc.createElement('img');
+  img.decoding = 'async';
+  img.src = url;
+  return img.decode().then(() => img);
+};
+const round = x => Math.round(x * 1000) / 1000;
+
+export function createPhotos(doc, { base = 'assets/ferdin/', aspect = 16 / 10, reduced = false, load = decode(doc) } = {}) {
+  const element = doc.createElement('div');
+  element.className = 'ferdin-myndir';
+  element.setAttribute('aria-hidden', 'true');
+  const map = layoutOf(aspect);
+  const frames = new Map(); // id -> { frame, photo, drop, shown } for each decoded, wanted photograph
+  const asked = new Set(); // ids whose load is under way
+  const failed = []; // ids whose load failed, in the order they failed
+  let want = new Set();
+  let gone = false;
+
+  const place = photo => (photo.big ? map.centre : map.photo[photo.n - 1]);
+  function frameOf(photo, image) {
+    const frame = doc.createElement('div');
+    frame.className = photo.big ? 'ferdin-mynd stor' : 'ferdin-mynd';
+    frame.setAttribute('data-photo', photo.id);
+    const [x, y, w, h] = place(photo);
+    Object.assign(frame.style, { left: `${x * 100}%`, top: `${y * 100}%`, width: `${w * 100}%`, height: `${h * 100}%`, zIndex: String(photo.n), opacity: '0' });
+    const img = image && image.tagName === 'IMG' ? image : doc.createElement('img');
+    if (img !== image) img.src = base + photo.file;
+    img.alt = '';
+    frame.append(img);
+    // from wholly under the frame's bottom edge (in its own heights, and a little more for the tilt and the shadow) up into its place
+    const drop = ((1 - y) / h) * 100 + 12;
+    const tilt = PHOTO.tilt[(photo.n - 1) % PHOTO.tilt.length] * (photo.big ? 0.5 : 1);
+    return { frame, photo, drop, tilt, shown: '' };
+  }
+
+  function ask(id) {
+    if (asked.has(id) || frames.has(id) || failed.includes(id)) return;
+    const photo = PHOTOS.find(p => p.id === id);
+    asked.add(id);
+    Promise.resolve()
+      .then(() => load(base + photo.file))
+      .then(image => {
+        asked.delete(id);
+        if (gone || !want.has(id) || frames.has(id)) return; // no longer wanted by the time it decoded: let it go
+        const entry = frameOf(photo, image);
+        frames.set(id, entry);
+        element.append(entry.frame);
+        draw(entry);
+      }, error => {
+        asked.delete(id);
+        if (failed.includes(id)) return;
+        failed.push(id);
+        console.warn(`ferðin: photograph ${id} did not load (${error?.message ?? error}); its place stays empty`);
+      });
+  }
+
+  let shownNow = new Map(); // id -> photosAt state at the last update
+  function draw(entry) {
+    const state = shownNow.get(entry.photo.id);
+    let opacity = 0;
+    let lift = entry.drop;
+    if (state) {
+      opacity = reduced ? state.level : Math.min(1, state.level * 2);
+      const into = state.u <= 1 ? state.u : 2 - state.u; // 0 below the edge, 1 in place
+      lift = reduced ? 0 : entry.drop * (1 - ease(Math.max(0, Math.min(1, into))));
+    }
+    const look = `${round(opacity)}|${round(lift)}`;
+    if (look === entry.shown) return;
+    entry.shown = look;
+    entry.frame.style.opacity = String(round(opacity));
+    entry.frame.style.transform = `translateY(${round(lift)}%) rotate(${entry.tilt}deg)`;
+  }
+
+  return {
+    element,
+    update(seconds) {
+      if (gone) return;
+      want = new Set(wanted(seconds));
+      for (const [id, entry] of frames) {
+        if (want.has(id)) continue;
+        entry.frame.remove();
+        frames.delete(id);
+      }
+      for (const id of want) ask(id);
+      shownNow = new Map(photosAt(seconds).map(state => [state.id, state]));
+      for (const entry of frames.values()) draw(entry);
+    },
+    loaded: () => [...frames.keys()],
+    missing: () => [...failed],
+    dispose() {
+      gone = true;
+      for (const entry of frames.values()) entry.frame.remove();
+      frames.clear();
+      element.remove?.();
+    },
+  };
 }

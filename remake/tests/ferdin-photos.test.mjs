@@ -2,10 +2,12 @@
 // stop, and all of a stop's gone as the next section takes over. Lean: how many, where, and when they are up.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SLOTS, PHOTOS, PHOTO, riseAt, photosAt } from '../chapters/ferdin-photos.js';
+import { SLOTS, PHOTOS, PHOTO, riseAt, photosAt, layoutOf, wanted, createPhotos } from '../chapters/ferdin-photos.js';
 import { ORDER, STOPS, stopOf } from '../chapters/ferdin-stops.js';
-import { BARS } from '../chapters/ferdin-score.js';
+import { BARS, RIDE_SECONDS } from '../chapters/ferdin-score.js';
 import { SONG } from '../chapters/ferdin-song.js';
+import fs from 'node:fs';
+import { FakeDocument } from './fake-dom.mjs';
 
 test('22 photographs: three a friend, two of the tracks, one big for Mosi, one of everyone', () => {
   const count = id => PHOTOS.filter(photo => photo.stop === id).length;
@@ -54,4 +56,57 @@ test('a photograph is not there before its bar, comes up over rise, and nothing 
   assert.equal(photosAt(at + PHOTO.rise + 0.01).find(p => p.id === first.id).level, 1);
   assert.deepEqual(photosAt(0), []);
   assert.deepEqual(photosAt(stopOf('endir').from + 1), []);
+});
+
+// The photographs on the screen (createPhotos): the owner's 22 files, loaded only for the stop now and the next, a missing one a gap.
+const fakeDoc = () => new FakeDocument();
+const tick = () => new Promise(resolve => setImmediate(resolve));
+// A WebP's size from its header: lossy (VP8), lossless (VP8L) or extended (VP8X).
+function webpSize(url) {
+  const b = fs.readFileSync(url);
+  assert.equal(b.toString('ascii', 0, 4) + b.toString('ascii', 8, 12), 'RIFFWEBP');
+  const kind = b.toString('ascii', 12, 16);
+  if (kind === 'VP8 ') return [b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff];
+  if (kind === 'VP8L') { const bits = b.readUInt32LE(21); return [(bits & 0x3fff) + 1, ((bits >> 14) & 0x3fff) + 1]; }
+  if (kind === 'VP8X') return [b.readUIntLE(24, 3) + 1, b.readUIntLE(27, 3) + 1];
+  throw new Error(`not a WebP I know: ${kind}`);
+}
+test('every photograph the map names is there: 22 files, each 800x600', () => {
+  for (const photo of PHOTOS) assert.deepEqual(webpSize(new URL(`../assets/ferdin/${photo.file}`, import.meta.url)), [800, 600], photo.id);
+});
+test('never more in memory than two stops need, from the first second to the last', async () => {
+  const photos = createPhotos(fakeDoc(), { base: '', aspect: 1.6, load: async () => ({}) });
+  for (let t = 0; t < RIDE_SECONDS; t += 0.5) {
+    photos.update(t); await tick();
+    assert.ok(photos.loaded().length <= 6, `${t} s`);
+    assert.ok(photos.loaded().every(id => wanted(t).includes(id)), `${t} s`);
+  }
+});
+test('a file that is missing leaves a gap and nothing else: no frame, no throw, the others rise', async () => { // Review Focus 3
+  const photos = createPhotos(fakeDoc(), { base: '', aspect: 1.6, load: async url => { if (url.includes('sloedla-2')) throw new Error('404'); return {}; } });
+  let third = false; // Slóeðla's stop ends at its bar line (42.88 s), and her photographs go with it: the third is looked for while it is up
+  for (let t = 25; t < 45; t += 1 / 30) {
+    photos.update(t); await tick();
+    assert.equal(photos.element.querySelector('[data-photo="sloedla-2"]'), null, `${t} s`);
+    if (photos.element.querySelector('[data-photo="sloedla-3"]') && photosAt(t).some(p => p.id === 'sloedla-3' && p.level === 1)) third = true;
+  }
+  assert.deepEqual(photos.missing(), ['sloedla-2']);
+  assert.ok(third, 'sloedla-3 rose and stood');
+});
+test('a seek into a stop has that stop\'s photographs at once', async () => { // update(70) on a new one: loaded() holds flugedla-1..3 after one tick
+  const photos = createPhotos(fakeDoc(), { base: '', aspect: 1.6, load: async () => ({}) });
+  photos.update(70); await tick();
+  for (const id of ['flugedla-1', 'flugedla-2', 'flugedla-3']) assert.ok(photos.loaded().includes(id), id);
+  assert.ok(photos.element.querySelector('[data-photo="flugedla-2"]'));
+});
+test('wide and upright: the line, the name and every photograph are inside the frame and none meets another\'s place or Egill\'s', () => { // Review Focus 4
+  for (const aspect of [1.6, 0.625]) {
+    const map = layoutOf(aspect);
+    const apart = (a, b) => a[0] + a[2] <= b[0] || b[0] + b[2] <= a[0] || a[1] + a[3] <= b[1] || b[1] + b[3] <= a[1];
+    for (const r of [map.line, map.name, ...map.photo, map.centre, map.egill]) assert.ok(r[0] >= 0.02 && r[1] >= 0.02 && r[0] + r[2] <= 0.98 && r[1] + r[3] <= 0.98);
+    for (const r of [map.name, ...map.photo, map.centre, map.egill]) assert.ok(apart(map.line, r), `the line at ${aspect}`);
+    for (const r of [...map.photo, map.centre]) assert.ok(apart(map.name, r), `the name at ${aspect}`);
+    for (const r of map.photo.slice(0, 2)) assert.ok(apart(map.egill, r), `Egill at ${aspect}`);
+    assert.ok(Math.abs(map.photo[0][2] * aspect / map.photo[0][3] - 4 / 3) < 0.02);
+  }
 });
