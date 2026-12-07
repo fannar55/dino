@@ -110,8 +110,10 @@ export function createPhotos(doc, { base = 'assets/ferdin/', aspect = 16 / 10, r
     // from wholly under the frame's bottom edge (in its own heights, and a little more for the tilt and the shadow) up into its place
     const drop = ((1 - y) / h) * 100 + 12;
     const tilt = PHOTO.tilt[(photo.n - 1) % PHOTO.tilt.length] * (photo.big ? 0.5 : 1);
-    return { frame, photo, drop, tilt, shown: '' };
+    return { frame, img, photo, drop, tilt, shown: '' };
   }
+  // off the page, and its pixels let go now rather than at the next collection
+  const letGo = entry => { entry.frame.remove(); entry.img.removeAttribute?.('src'); };
 
   function ask(id) {
     if (asked.has(id) || frames.has(id) || failed.includes(id)) return;
@@ -158,7 +160,7 @@ export function createPhotos(doc, { base = 'assets/ferdin/', aspect = 16 / 10, r
       want = new Set(wanted(seconds));
       for (const [id, entry] of frames) {
         if (want.has(id)) continue;
-        entry.frame.remove();
+        letGo(entry);
         frames.delete(id);
       }
       for (const id of want) ask(id);
@@ -169,7 +171,7 @@ export function createPhotos(doc, { base = 'assets/ferdin/', aspect = 16 / 10, r
     missing: () => [...failed],
     dispose() {
       gone = true;
-      for (const entry of frames.values()) entry.frame.remove();
+      for (const entry of frames.values()) letGo(entry);
       frames.clear();
       element.remove?.();
     },
