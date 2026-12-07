@@ -28,6 +28,23 @@ test('the pictures the spec ties to words are up on them, and all are gone as th
   for (const stop of STOPS) assert.deepEqual(photosAt(stop.to + 0.01).filter(photo => PHOTOS.find(p => p.id === photo.id).stop === stop.id), []);
   assert.deepEqual(photosAt(SONG.held.from + 0.01), [], 'nothing hangs before the constellations on the held note');
 });
+test('the sheets: six to eight captures a stop from its own chapter, the tracks from both, everyone\'s the group photograph alone', async () => {
+  const { CANDIDATES, checkPicks, wordsFor } = await import('../tools/ferdin-photos.mjs');
+  const CHAPTER = { gramedla: ['kafli6'], sloedla: ['kafli5'], flugedla: ['kafli4'], thorsedla: ['kafli3'], uggedla: ['kafli2'], kambedla: ['kafli1'], mosi: ['kafli1'], sporin: ['kafli6', 'kafli2'] };
+  for (const [stop, chapters] of Object.entries(CHAPTER)) {
+    const list = CANDIDATES[stop];
+    assert.ok(list.length >= 6 && list.length <= 8, `${stop}: ${list.length}`);
+    assert.deepEqual([...new Set(list.map(c => c.chapter))].sort(), [...chapters].sort(), stop);
+    assert.ok(list.every(c => c.id.startsWith(`${stop}-`) && c.what && c.t >= 0), stop);
+  }
+  assert.equal(new Set(Object.values(CANDIDATES).flat().map(c => c.id)).size, Object.values(CANDIDATES).flat().length);
+  assert.deepEqual(CANDIDATES.allir.map(c => c.file), ['allir/hopmynd.png']);
+  assert.ok(wordsFor(PHOTOS.find(p => p.id === 'mosi-1')).includes('sem lærði loks að syngja'));
+  const picks = Object.fromEntries(PHOTOS.map(p => [p.id, CANDIDATES[p.stop][p.n - 1].id]));
+  assert.equal(Object.keys(checkPicks(picks)).length, 22);
+  assert.throws(() => checkPicks({ ...picks, 'gramedla-2': picks['gramedla-1'] }), /two slots/);
+  assert.throws(() => checkPicks({ ...picks, 'mosi-1': 'gramedla-a' }), /not one of/);
+});
 test('a photograph is not there before its bar, comes up over rise, and nothing is on screen before the first or after the last', () => {
   const first = PHOTOS[0];
   const at = riseAt(first);
