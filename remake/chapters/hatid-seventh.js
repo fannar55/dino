@@ -4,6 +4,7 @@
 //   SEVENTH              its colour (a hue none of the six friends has), how long it takes to come near and to lift Egill, how
 //                        high it lifts him (m over where he stands)
 //   createSeventh(c)     the unknown star at SKY.seventh, blinking: { show(level), near(u), light(u), point, place, state(), dispose() }
+//                        and, for the ride back (chapters/ferdin-ride.js), ride({ from, distance, degrees, level, time }) | ride(null)
 //                        show: its light 0 to 1; near: 0 where the sky has it, 1 close over the top (growing as it comes); light: its
 //                        soft cone falling on Egill (createBeams) and the disc where it lands (createRings), 0 to 1
 //   createMoth(world, { horn })  the hero butterfly (assets/critters/butterfly.glb, loaded and posed as chapters/tjorn3d/cast.js does
@@ -28,6 +29,7 @@ export const SEVENTH = { colour: '#c8ff5e', seconds: { near: 8, lift: 9 }, heigh
 // How it looks: degrees across on the sky where it first shows and when near; how close it comes (m from where Egill stands, along
 // SKY.seventh's way, so it stays where the child first saw it); its blink (Hz, and how deep: never a flash, spec's twice a second);
 // its cone's width where it lands and the disc there (m), and their light
+const RIDE_DISC = 30; // m he rises over the lift's height before the disc under the cone has gone out (the ride back)
 const LOOK = { far: 2.6, close: 10, distance: 46, blink: { hz: 0.9, depth: 0.3 }, cone: 3.4, disc: 1.9, coneLevel: 0.55, discLevel: 0.6, halo: 3.2 };
 const smooth = x => { const k = Math.min(1, Math.max(0, x)); return k * k * (3 - 2 * k); };
 const rgb = new THREE.Color(SEVENTH.colour);
@@ -57,16 +59,27 @@ export function createSeventh(c) {
   const state = { level: 0, near: 0, light: 0 };
   const point = new THREE.Vector3();
   const through = new THREE.Vector3();
-  let clock = 0;
+  let ticking = 0;
+  // (the ride back, add-only) while set, the ride says where it is, how big, how bright and what its clock reads: ride()
+  let riding = null;
+  const origin = new THREE.Vector3();
 
   function frame() {
     const k = smooth(state.near);
-    const distance = SKY_DISTANCE * (LOOK.distance / SKY_DISTANCE) ** k; // as it comes it seems to come evenly nearer
-    point.copy(base).addScaledVector(way, distance);
-    const degrees = LOOK.far + (LOOK.close - LOOK.far) * k;
+    let distance = SKY_DISTANCE * (LOOK.distance / SKY_DISTANCE) ** k; // as it comes it seems to come evenly nearer
+    let degrees = LOOK.far + (LOOK.close - LOOK.far) * k;
+    let shown = state.level;
+    origin.copy(base);
+    const clock = riding ? riding.time : ticking; // the ride's star blinks on the song's second, not on a clock of its own
+    if (riding) {
+      origin.copy(riding.from);
+      ({ distance, degrees } = riding);
+      shown = riding.level;
+    }
+    point.copy(origin).addScaledVector(way, distance);
     const size = 2 * distance * Math.tan(THREE.MathUtils.degToRad(degrees) / 2);
     const blink = 1 - LOOK.blink.depth * (0.5 + 0.5 * Math.sin(clock * Math.PI * 2 * LOOK.blink.hz));
-    const level = state.level * blink;
+    const level = shown * blink;
     sprite.visible = level > 0.003;
     sprite.position.copy(point);
     sprite.scale.setScalar(size * (1 + 0.04 * Math.sin(clock * 5.3)));
@@ -77,32 +90,44 @@ export function createSeventh(c) {
     halo.end();
     beams.begin();
     rings.begin();
-    if (state.light > 0.003 && state.level > 0.003) {
+    if (state.light > 0.003 && shown > 0.003) {
       // through Egill wherever he is in his rise, on to the ground (so he is in its light all the way up)
       const him = world.actors?.get('egill')?.centre(through) ?? base;
       const k = point.y - him.y > 0.5 ? (point.y - base.y) / (point.y - him.y) : 1;
       const to = [point.x + (him.x - point.x) * k, base.y, point.z + (him.z - point.z) * k];
       beams.beam(point, to, LOOK.cone, ...SRGB, state.light * LOOK.coneLevel);
-      rings.disc(to[0], base.y + 0.06, to[2], LOOK.disc, ...SRGB, state.light * LOOK.discLevel);
+      // (the ride) its disc on the ground goes out as he leaves the top far below: it would land out over the sea of cloud
+      const landed = riding ? Math.max(0, Math.min(1, 1 - (him.y - base.y - SEVENTH.height - 2) / RIDE_DISC)) : 1;
+      if (landed > 0) rings.disc(to[0], base.y + 0.06, to[2], LOOK.disc, ...SRGB, state.light * LOOK.discLevel * landed);
     }
     beams.end();
     rings.end();
   }
-  const effect = { label: 'hátíð seventh star', update(dt) { clock += dt; frame(); return !c.ended && !disposed; } };
+  const effect = { label: 'hátíð seventh star', update(dt) { ticking += dt; frame(); return !c.ended && !disposed; } };
   let disposed = false;
   world.effects?.add?.(effect);
   frame();
   return {
-    show(level) { state.level = Math.max(0, Math.min(1, level)); frame(); },
-    near(u) { state.near = Math.max(0, Math.min(1, u)); frame(); },
-    light(u) { state.light = Math.max(0, Math.min(1, u)); frame(); },
+    show(level) { state.level = Math.max(0, Math.min(1, level)); if (!riding) frame(); },
+    near(u) { state.near = Math.max(0, Math.min(1, u)); if (!riding) frame(); },
+    light(u) { state.light = Math.max(0, Math.min(1, u)); if (!riding) frame(); },
+    /**
+     * (add-only, the ride back) From now the ride places it: `distance` m from `from` (a Vector3) along SKY.seventh's way,
+     * `degrees` across as seen from there, its light `level`, its blink and shimmer read from `time` (the song's second) and
+     * not from its own clock; its cone still falls through Egill. Called every frame of the ride (drawn with the frame's effects,
+     * after the actors); ride(null) gives it back to the festival's show(), near() and light(), which it keeps hearing meanwhile.
+     */
+    ride(to) {
+      if (!to) { riding = null; frame(); return; }
+      riding = { from: riding?.from?.copy(to.from) ?? to.from.clone(), distance: to.distance, degrees: to.degrees, level: Math.max(0, Math.min(1, to.level ?? 1)), time: to.time ?? 0 };
+    },
     /** Where it is now (a live Vector3), and where it lifts Egill to: SEVENTH.height over his place. */
     point,
     place: { ...SKY.seventh },
     lift: base.clone().add(new THREE.Vector3(0, SEVENTH.height, 0)),
     base,
     colour: SEVENTH.colour,
-    state: () => ({ ...state, at: point.toArray() }),
+    state: () => ({ ...state, at: point.toArray(), ...(riding ? { riding: { distance: riding.distance, degrees: riding.degrees, level: riding.level } } : {}) }),
     dispose() {
       disposed = true;
       sprite.removeFromParent();
