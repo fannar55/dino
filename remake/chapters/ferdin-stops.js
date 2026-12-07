@@ -11,9 +11,10 @@
 //   STOP_LOOK        'lines' (her drawing alone lights up) or 'model' (her model stands in it, tinted her hue): the owner picks from
 //                    the grey stills; 'lines' ships until he has, 'model' is seen with ?ferdin=model
 //   VIEW             the middle of the lens's view through the friends' stops: the seventh star's azimuth, and up
-//   LADDER           degrees: rung (from one constellation to the next up the sky), side (left or right of the view's middle, sides
-//                    in turn from Grameðla on the right), eye (the stop's own over the view's middle), span (its size)
-//   ALL              the last stop, all six at once: side and rows (degrees from the view's middle), span
+//   LADDER           degrees: rung (from one constellation to the next up the sky), lean (the ladder's own middle, right of the
+//                    view's) and side (left or right of that, sides in turn from Grameðla on the right), eye (the stop's own
+//                    over the view's middle), span (its size)
+//   ALL              the last stop, all six at once: right, left and rows (degrees from the view's middle), span
 //   climbAt(seconds) 0 to 6: how many rungs Egill has risen; k as ORDER[k]'s stop starts (eased over the two bars before it),
 //                    between 1 and 2 through the tracks, 6 from Mosi's stop on (all six below)
 //   skyPlaceOf(friend, seconds)  { azimuth, elevation, span, level }: her constellation (her own star) on the sky and its light
@@ -67,10 +68,14 @@ export function stopAt(seconds) {
 export const STOP_LOOK = 'lines';
 /** The view's middle through the friends' stops: hatid-route.js SKY.seventh's azimuth (tests/ferdin.test.mjs holds them equal). */
 export const VIEW = { azimuth: 45, elevation: 30 };
-export const LADDER = { rung: 30, side: 15, eye: 16, span: 20 };
-// All six at once (the last stop): three a side of the big photograph, in rows over one another (first values: the stop's own task
-// makes them dance)
-export const ALL = { side: 32, rows: [-6, 11, 28], span: 13 };
+// (Set by eye from the grey stills: a drawing lies to the left of its own star, her head, and the photographs stand left and right
+// of the view's middle, so the ladder leans `lean` degrees right of the middle and its sides are only `side` either way of that: a
+// drawing then lies whole between the photographs, over Egill. The plan's first value was side 15 and no lean: the right ones' heads
+// and the left ones whole were then behind the photographs.)
+export const LADDER = { rung: 30, side: 3, lean: 8, eye: 16, span: 20 };
+// All six at once (the last stop): three a side of the big photograph, in rows over one another, each side's stars so far out that
+// its drawings lie clear of the photograph (first values: the stop's own task makes them dance)
+export const ALL = { right: 37, left: -24, rows: [-6, 11, 28], span: 13 };
 export const PARTS = { alive: [0, 1], name: [1, -1], wave: [-3, -2], leave: [-1, 0] };
 // A drawing that is not the stop's own; how far up or down the ladder one is still seen (rungs: whole inside `far - fade`, gone at
 // `far`); how long the name takes to come and go (s)
@@ -120,7 +125,7 @@ export function skyPlaceOf(friend, seconds) {
   const rung = k - climbAt(seconds);
   const seen = smooth((RANGE.far - Math.abs(rung)) / RANGE.fade);
   const ladder = {
-    azimuth: VIEW.azimuth + (side * LADDER.side) / Math.cos((VIEW.elevation + LADDER.eye) * rad),
+    azimuth: VIEW.azimuth + (LADDER.lean + side * LADDER.side) / Math.cos((VIEW.elevation + LADDER.eye) * rad),
     elevation: clamp(VIEW.elevation + LADDER.eye + rung * LADDER.rung, -85, 85),
     span: LADDER.span,
     level: seen * (DIM + (1 - DIM) * aliveOf(friend, seconds)),
@@ -128,7 +133,7 @@ export function skyPlaceOf(friend, seconds) {
   const together = togetherAt(seconds);
   if (together <= 0) return ladder;
   const elevation = VIEW.elevation + ALL.rows[k >> 1];
-  const all = { azimuth: VIEW.azimuth + (side * ALL.side) / Math.cos(elevation * rad), elevation, span: ALL.span, level: mix(1, DIM, sunkAt(seconds)) };
+  const all = { azimuth: VIEW.azimuth + (side > 0 ? ALL.right : ALL.left) / Math.cos(elevation * rad), elevation, span: ALL.span, level: mix(1, DIM, sunkAt(seconds)) };
   return {
     azimuth: mix(ladder.azimuth, all.azimuth, together), elevation: mix(ladder.elevation, all.elevation, together),
     span: mix(ladder.span, all.span, together), level: mix(ladder.level, all.level, together),
@@ -173,33 +178,39 @@ export function createStops(c, hand, { doc, aspect = 16 / 10, reduced = false, l
   const places = {};
   const placeOf = friend => places[friend];
 
-  // 'model': her own model up in her drawing, a body's length across the drawing's span from the lens, her head on her star
+  // 'model': her own model up in her drawing, as big as the drawing and turned as it was traced (seen from her right side, her
+  // root where the drawing has it): the drawing's own map from her root's frame to the sky (constellations.skyOf) says where
   let stood = null;
   function unstand() {
     if (!stood) return;
     const { actor, at, heading, shade } = stood;
     shade?.dispose?.();
+    actor.root.rotation.set(0, 0, 0);
     actor.place(at[0], at[1], heading);
     stood = null;
   }
+  const wayOf = ({ azimuth, elevation }) => [Math.cos(elevation * rad) * Math.cos(azimuth * rad), Math.sin(elevation * rad), Math.cos(elevation * rad) * Math.sin(azimuth * rad)];
   function stand(friend, alive) {
     if (stood && stood.friend !== friend) unstand();
     const actor = friend ? c?.[friend]?.raw : null;
-    if (!actor || !(alive > 0)) { unstand(); return; }
+    if (!actor || !figures || !(alive > 0)) { unstand(); return; }
     const hue = FRIENDS.find(f => f.key === friend).colour;
-    stood ??= { friend, actor, at: [actor.root.position.x, actor.root.position.z], heading: actor.heading, shade: tint?.(actor.model, { colour: hue, white: '#ffffff' }) ?? null, length: null };
+    stood ??= { friend, actor, at: [actor.root.position.x, actor.root.position.z], heading: actor.heading, shade: tint?.(actor.model, { colour: hue, white: '#ffffff' }) ?? null };
     const camera = c.world.camera.position;
-    const p = places[friend];
-    const root = actor.root.position;
-    const head = actor.headPosition();
-    const tail = actor.model.getObjectByName('Tail3')?.getWorldPosition?.(head.clone()) ?? null;
-    stood.length ??= Math.max(4, tail ? 1.25 * tail.distanceTo(head) : 8);
-    const distance = stood.length / (2 * Math.tan((p.span * rad) / 2));
-    const e = p.elevation * rad, a = p.azimuth * rad;
-    const to = [camera.x + Math.cos(e) * Math.cos(a) * distance, camera.y + Math.sin(e) * distance, camera.z + Math.cos(e) * Math.sin(a) * distance];
-    // side on to the lens, her head toward the middle of the view; then her head onto her star
-    actor.root.rotation.y = -(VIEW.azimuth + (p.azimuth > VIEW.azimuth ? -90 : 90)) * rad;
-    root.set(root.x + to[0] - head.x, root.y + to[1] - head.y, root.z + to[2] - head.z);
+    // (this file has no three.js: a point of her frame is all skyOf reads through `dot`, and the model's own classes make the turn)
+    const origin = wayOf(figures.skyOf(friend, { dot: () => 0 }));
+    const over = wayOf(figures.skyOf(friend, { dot: v => v.y }));
+    const perMetre = Math.acos(clamp(origin[0] * over[0] + origin[1] * over[1] + origin[2] * over[2], -1, 1)); // radians a metre of her
+    const distance = 1 / Math.tan(Math.max(perMetre, 1e-4));
+    actor.root.position.set(camera.x + origin[0] * distance, camera.y + origin[1] * distance, camera.z + origin[2] * distance);
+    // her nose to the right of the view, her back up the screen, her right side to the lens
+    const a = places[friend].azimuth * rad;
+    const Vector = actor.root.position.constructor, Matrix = actor.root.matrix.constructor;
+    const east = new Vector(-Math.sin(a), 0, Math.cos(a));
+    const toLens = new Vector(-origin[0], -origin[1], -origin[2]);
+    const north = new Vector().crossVectors(toLens, east).normalize();
+    east.crossVectors(north, toLens).normalize();
+    actor.root.quaternion.setFromRotationMatrix(new Matrix().makeBasis(east, north, toLens));
     stood.shade?.set(0.55 * alive, 1);
   }
 

@@ -374,7 +374,7 @@ test('on the tile the song starts RIDE.lead s in; "Aftur" plays the same ride ag
   assert.equal(run.world.sound.elements.filter(element => !element.paused).length <= 1, true, 'one song at a time');
   assert.ok(c.chapterLog.filter(e => e.type === 'ride').length === 2);
   // the constellations' ladder, as the map has it and as played
-  assert.deepEqual(LADDER, { rung: 30, side: 15, eye: 16, span: 20 });
+  assert.deepEqual(LADDER, { rung: 30, side: 3, lean: 8, eye: 16, span: 20 }); // (side 15 and no lean in the plan: set by eye, the drawings clear of the photographs)
   assert.equal(VIEW.azimuth, SKY.seventh.azimuth, 'the view\'s middle is the seventh star\'s azimuth');
   assert.deepEqual(PARTS, { alive: [0, 1], name: [1, -1], wave: [-3, -2], leave: [-1, 0] });
   assert.ok(['model', 'lines'].includes(STOP_LOOK));
@@ -384,7 +384,11 @@ test('on the tile the song starts RIDE.lead s in; "Aftur" plays the same ride ag
     for (const t of [stop.from, (stop.from + stop.to) / 2, secondsAtBar(barAt(stop.to) - 2) - 0.01]) assert.ok(Math.abs(climbAt(t) - k) < 1e-9, `${friend}: climb ${climbAt(t)} at ${t}`);
     const mid = skyPlaceOf(friend, (stop.from + stop.to) / 2);
     assert.ok(Math.abs(mid.elevation - (VIEW.elevation + LADDER.eye)) < 1e-9 && mid.span === LADDER.span && mid.level === 1, `${friend} in her place in her stop`);
-    assert.equal(Math.sign(mid.azimuth - VIEW.azimuth), k % 2 ? -1 : 1, `${friend} on her side`);
+    const middle = VIEW.azimuth + LADDER.lean / Math.cos(THREE.MathUtils.degToRad(mid.elevation));
+    assert.equal(Math.sign(mid.azimuth - middle), k % 2 ? -1 : 1, `${friend} on her side of the ladder`);
+    // and her drawing (it lies up to `span` degrees left of her star) between the photographs, wide: 16.7 degrees either side of the middle
+    const off = (mid.azimuth - VIEW.azimuth) * Math.cos(THREE.MathUtils.degToRad(mid.elevation));
+    assert.ok(off < 16.7 - 2 && off - LADDER.span > -16.7, `${friend}'s drawing between the photographs (${off.toFixed(1)})`);
     for (const other of ORDER) if (other !== friend) assert.ok(skyPlaceOf(other, (stop.from + stop.to) / 2).level <= 0.35 + 1e-9, `${other} dim in ${friend}'s stop`);
     assert.ok(Math.abs(one.frames[100].sky[friend].level - skyPlaceOf(friend, one.frames[100].second).level) < 1e-6);
   });
