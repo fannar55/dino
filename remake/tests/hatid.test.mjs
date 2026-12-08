@@ -1131,3 +1131,44 @@ test('an old save loses nothing: its stars, places, finds and seen are all there
   assert.deepEqual(run.saveAtEnd.getHals().found, OLD.fossils, 'the fossils');
   assert.equal(run.saveAtEnd.getStickers().sloedla, 2, 'the stickers');
 });
+
+// The owner's ear, 2026-12-08 ("stjörnuhátíðarlag er að spila ofan í lokalagið á sama tíma"): on a `?t=` link past the party the
+// page's seek ran the party many times faster than its song could follow, the song lost the clock (music.js: follow) and began
+// again from its top at the tap, over the seventh star and the whole ride. The song is not played while the page seeks.
+const sought = (seekEnds, more) => {
+  const seen = { during: [], after: null, c: null };
+  return playUnattended({ ...veisla }, {
+    seeking: true, limit: seekEnds + more, shaped: true, audio: createFakeContext({ state: 'running' }),
+    savedWith: save => EARNED.forEach(id => save.addStar(id)),
+    onFrame({ world, stage }) {
+      const c = world.chapterState;
+      if (!c) return;
+      seen.c = c;
+      const sounding = world.sound.elements.filter(element => !element.paused).length;
+      if (stage.seeking) {
+        if (c.song.playing || sounding) seen.during.push(c.s.time);
+        if (c.s.time >= seekEnds - 1e-9) stage.seeking = false; // the seek is over: the page plays on from here
+      } else seen.after = { time: c.s.time, playing: c.song.playing, sounding, position: c.song.position, start: c.partyStart, element: world.sound.elements.at(-1)?.currentTime ?? null };
+    },
+  }).then(run => ({ ...run, watched: seen }));
+};
+
+test('a seek that ends inside the party: the song is silent while the page seeks, and then plays from where the clock is', async () => {
+  const run = await sought(ALONE.toot + 30, 3);
+  const { during, after } = run.watched;
+  assert.deepEqual(during, [], `the song played while the page sought, first at ${during[0]?.toFixed(2)} s`);
+  assert.ok(after && after.start != null && after.time > after.start + 30, `the seek ended in the party: ${JSON.stringify(after)}`);
+  assert.equal(after.playing, true, 'the song plays once the seek is over');
+  assert.equal(after.sounding, 1, 'one element sounds');
+  assert.ok(Math.abs(after.position - (after.time - after.start)) < FRAME, `the song is ${after.position.toFixed(2)} s in, the party ${(after.time - after.start).toFixed(2)} s`);
+  assert.ok(Math.abs(after.element - after.position) < 0.2, `its element is at ${after.element?.toFixed(2)} s, the song at ${after.position.toFixed(2)} s`);
+});
+
+test('a seek that ends after the party: its song is never played, in the seek or after it', async () => {
+  const run = await sought(ALONE.toot + LENGTH + 6, 3);
+  const { during, after } = run.watched;
+  assert.deepEqual(during, [], `the song played while the page sought, first at ${during[0]?.toFixed(2)} s`);
+  assert.ok(after && after.time > after.start + LENGTH, `the seek ended after the party: ${JSON.stringify(after)}`);
+  assert.equal(after.playing, false, 'the song does not play after the party');
+  assert.equal(after.sounding, 0, 'no element sounds');
+});

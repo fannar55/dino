@@ -776,7 +776,11 @@ function* theParty(s, c) {
   c.partyStart = start;
   c.partyBeat = beatAt(0);
   c.inParty = true;
-  c.song.play(0);
+  // (ferðin, the owner's ear of 2026-12-08) not while the page seeks (`?t=`): a seek runs the party many times faster than its
+  // song can follow, the song lost the clock and began again from its top at the tap, over the seventh star and the ride. It
+  // starts where the clock is as the seek ends inside the party (everyFrame), and a seek that ends after the party never plays it.
+  let sung = !s.seeking;
+  if (sung) c.song.play(0);
   c.log({ type: 'party' });
   c.dance = createDance(c); // Task 15: the called dance, the groove, the drawings dancing with them, the feet under the floor
   // her plates as her sign lit them (hatid-arrival.js); the party alone (the tile) has had no arrival, so it lights them here
@@ -813,6 +817,10 @@ function* theParty(s, c) {
   let over = false;
   s.after(0, function* everyFrame() {
     while (!over && !c.ended) {
+      if (!sung && !s.seeking) {
+        sung = true;
+        c.song.play(s.time - start);
+      }
       frame();
       yield;
     }
