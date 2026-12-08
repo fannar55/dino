@@ -86,7 +86,7 @@ export const EFFECTS = {
       const v = u - each * i;
       if (v < 0) return { o: 0, x: 0, y: 0, r: 0 };
       const q = c01(v / fall), left = 1 - q * q;
-      return { o: c01(v / 0.07), x: 0.12 * noise(i, 1) * left, y: -0.75 * left + 0.07 * bump((v - fall) / settle), r: 14 * noise(i, 2) * left };
+      return { o: c01(v / 0.07), x: 0.12 * noise(i, 1) * left, y: -0.55 * left + 0.07 * bump((v - fall) / settle), r: 14 * noise(i, 2) * left };
     });
     return { letters, busy: u < each * (n - 1) + fall + settle };
   },

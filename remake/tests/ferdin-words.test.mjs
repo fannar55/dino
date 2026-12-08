@@ -178,7 +178,7 @@ test('the effects follow the words\' meaning: the heart beats on the song\'s bea
     // "Við stöðvumst": the whole line glides and has stopped dead when the word is sung
     const stops = placeOf('pre1-3', aspect);
     const line = t => textAt(t, aspect).find(one => one.id === 'pre1-3');
-    assert.ok(Math.abs(line(stops.at[0] + 0.02).dx) > 2 && line(stops.at[1] + 0.25).dx === 0 && line(stops.at[2]).dx === 0);
+    assert.ok(Math.abs(line(stops.at[0] + 0.02).dx) > 0.8 && line(stops.at[1] + 0.25).dx === 0 && line(stops.at[2]).dx === 0);
   }
 });
 

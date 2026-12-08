@@ -116,7 +116,7 @@ export const PLACES = {
     upright: { rows: [1, 2, 1], size: 9, cx: 78, cy: 108.6 },
   },
   'pre1-3': { // Við stöðvumst, en förum samt
-    line: { fx: 'slide', from: -3, stop: 1 },
+    line: { fx: 'slide', from: -1.2, stop: 1 },
     words: { 1: { fx: 'still' }, 2: { fx: 'step' }, 3: { fx: 'step' }, 4: { fx: 'step' } },
     wide: { rows: [5], size: 9, cx: 80, cy: 9.6 },
     upright: { rows: [2, 3], size: 9, cx: 50, cy: 140 },

@@ -1,8 +1,8 @@
 // Ferðin til baka in grey (chapters/ferdin-ride.js, ferdin-stops.js, and the book tile's chapter chapters/ferdin.js): the whole ride
 // locked to the owner's song, played by children of several kinds (tests/chapter-harness.mjs): one who touches nothing (and taps
 // "Aftur" on the end card), one who taps the screen all over, one whose book stands open for 30 s in the first chorus, one who asks
-// for less motion, one whose tablet stands upright, and captures that seek into the middle of a stop. The clock, the line, the stops' data and the photographs have
-// their own tests (ferdin-song, ferdin-stops, ferdin-photos).
+// for less motion, one whose tablet stands upright, and captures that seek into the middle of a stop. The clock, the lyric on the
+// screen, the stops' data and the photographs have their own tests (ferdin-song, ferdin-words, ferdin-stops, ferdin-photos).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -12,7 +12,7 @@ import { createFakeContext } from './fake-audio.mjs';
 import { RIDE, rideTime, PATH, heightAt, viewAt, starAt, moonRideAt, lensOf, rideFrame } from '../chapters/ferdin-ride.js';
 import { ORDER, STOPS, stopOf, LADDER, VIEW, PARTS, STOP_LOOK, climbAt, skyPlaceOf } from '../chapters/ferdin-stops.js';
 import { BARS, sectionAt, secondsAtBar, barAt, FRAMHALD, TONES } from '../chapters/ferdin-score.js';
-import { CHORUSES, LINE, lineAt } from '../chapters/ferdin-words.js';
+import { LYRICS, placeOf, textAt } from '../chapters/ferdin-words.js';
 import { SONG } from '../chapters/ferdin-song.js';
 import { layoutOf, wanted, photosAt } from '../chapters/ferdin-photos.js';
 import { SEVENTH } from '../chapters/hatid-seventh.js';
@@ -31,7 +31,7 @@ const module = { chapter: ferdin.chapter };
  * The tile's chapter played by `child`, with what the run sees of each ride it plays (`watched.rides[n]`): the ride's log, its
  * rideFrame at WATCH (`frames`, keyed by the second), each whole second's root, head, camera and bone scales (`everySecond`), the
  * most tap targets there were, with `sky` each drawing's box in the frame each whole second of the first ride (skyBoxes); and the
- * save as it began, the song and the ride's second while the game is held, the line on the page against the song after it.
+ * save as it began, the song and the ride's second while the game is held, the lyric's words seen on the page against the song after it.
  */
 function playIt({ aspect = 1.6, reduced = false, child = null, pauses = [], limit = RIDE.seconds + 4, seeking = false, again = 0, sky = false } = {}) {
   const seen = { saved: null, rides: [], held: [], after: null, words: [], targets: 0, cards: 0, first: null };
@@ -81,8 +81,14 @@ function playIt({ aspect = 1.6, reduced = false, child = null, pauses = [], limi
         if (t >= pause.at + 1 && t < pause.at + pause.seconds - 1) seen.held.push({ second, position: song.position, paused: element?.paused ?? null });
         if (!seen.after && t >= pause.at + pause.seconds + 3) seen.after = { second, position: song.position, paused: element?.paused ?? null, current: element?.currentTime ?? null };
         if (t >= pause.at + pause.seconds && t < pause.at + pause.seconds + 14 && c.ride) {
-          const spans = c.ride.element.findAll(e => e.tagName === 'SPAN' && LINE.includes(e.textContent));
-          seen.words.push({ second, page: spans.map(span => (span.classList.contains('lit') ? 1 : 0)), sung: lineAt(second).lit });
+          // each line seen on the page with which of its words are seen, against what the song's second asks for
+          const some = o => (Math.round(Number(o) * 1000) > 0 ? 1 : 0);
+          const lines = c.ride.element.findAll(e => e.classList.contains('ferdin-ljod') && some(e.style.opacity));
+          seen.words.push({
+            second,
+            page: lines.map(line => line.getAttribute('data-line') + ' ' + line.children.map(word => some(word.style.opacity)).join('')),
+            sung: textAt(second, aspect).filter(line => some(line.opacity)).map(line => line.id + ' ' + line.words.map(word => some(word.o)).join('')),
+          });
         }
       }
       child?.(c, frame, seen);
@@ -150,15 +156,15 @@ function sameFrame(a, b, what) {
     const [p, q] = [a.sky[friend], b.sky[friend]];
     assert.ok(Math.abs(p.azimuth - q.azimuth) < 1e-6 && Math.abs(p.elevation - q.elevation) < 1e-6 && Math.abs(p.level - q.level) < 1e-6, `${what}: ${friend}'s drawing at ${JSON.stringify(p)} not ${JSON.stringify(q)}`);
   }
-  assert.deepEqual(a.line, b.line, `${what}: the line`);
+  assert.deepEqual(a.text, b.text, `${what}: the lyric`);
   assert.deepEqual(a.photos, b.photos, `${what}: the photographs`);
 }
 function sameFrames(a, b, seconds, what) {
   for (const second of seconds) sameFrame(a[second], b[second], `${what} at ${second} s`);
 }
 function sameLog(mine, theirs, what) {
-  assert.ok(theirs.length > 80, `${what}: ${theirs.length} things in the ride`);
-  const words = e => `${e.type} ${e.id ?? e.text ?? e.lit ?? ''}`;
+  assert.ok(theirs.length > 60, `${what}: ${theirs.length} things in the ride`);
+  const words = e => `${e.type} ${e.id ?? e.text ?? ''}`;
   assert.deepEqual(mine.map(words), theirs.map(words), what);
   assert.deepEqual(mine.filter((e, k) => Math.abs(e.at - theirs[k].at) > FRAME + 1e-6).slice(0, 5), [], `${what}: each in the same frame of the song`);
 }
@@ -211,13 +217,16 @@ test('nobody speaks, nothing sounds but the song, and a child tapping every 0.7 
   assert.deepEqual(run.book.opened, [], 'no book on the tile');
 });
 
-test('the names come one at a time, each in its own stop; the line shows only in the three choruses and lights nine times', async () => {
+test('the names come one at a time, each in its own stop; every placed line of the lyric comes once, as its first word is sung, the chorus line nine times', async () => {
   const run = await alone();
   assert.deepEqual(rideLog(run, 'name').map(e => e.text), ['Grameðla', 'Slóeðla', 'Flugeðla', 'Þórseðla', 'Uggeðla', 'Kambeðla']);
   rideLog(run, 'name').forEach((e, i) => { const stop = stopOf(ORDER[i]); assert.ok(e.at > stop.from && e.at < stop.to, `${e.text} in her own stop`); });
-  assert.equal(rideLog(run, 'line').filter(e => e.lit === 0).length, 9); // the first word lit: once a singing
-  assert.ok(rideLog(run, 'line').every(e => CHORUSES.includes(sectionAt(e.at)?.id)));
-  assert.equal(rideLog(run, 'line').length, 45, 'five words, nine times');
+  const placed = LYRICS.filter(line => line.placed);
+  assert.deepEqual(rideLog(run, 'lyric').map(e => e.id), placed.map(line => line.id));
+  rideLog(run, 'lyric').forEach((e, i) => assert.ok(e.at >= placed[i].at[0] - 1e-6 && e.at < placed[i].at[0] + 2 * FRAME, `${e.id} at ${e.at.toFixed(2)} s, sung at ${placed[i].at[0]}`));
+  assert.equal(rideLog(run, 'lyric').filter(e => LYRICS.find(line => line.id === e.id).chorus).length, 9, 'the chorus line nine times');
+  assert.ok(rideLog(run, 'lyric').filter(e => LYRICS.find(line => line.id === e.id).chorus).every(e => /^chorus[123]$/.test(sectionAt(e.at)?.id)));
+  assert.deepEqual(rideLog(run, 'line'), [], 'the grey chorus line is gone');
 });
 
 test('the book open for 30 s in chorus 1: the song and the ride stand still together and go on together, on the word being sung', async () => { // Review Focus 1
@@ -228,10 +237,11 @@ test('the book open for 30 s in chorus 1: the song and the ride stand still toge
   assert.equal(run.watched.after.paused, false, 'and plays on');
   assert.ok(Math.abs(run.watched.after.second - run.watched.after.position) < 1e-6);
   assert.ok(Math.abs(run.watched.after.current - run.watched.after.position) < 0.15, `the record ${run.watched.after.current?.toFixed(2)} s in`);
-  // the word lit on the page afterwards is the word being sung (the line's third singing comes 8 s after the book shuts)
+  // the words seen on the page afterwards are the words being sung (the chorus line's third singing comes 8 s after the book shuts)
   const { words } = run.watched;
-  assert.ok(words.some(w => w.sung.some(Boolean)) && words.some(w => w.sung.every(Boolean)), 'a line is sung after the pause');
-  assert.deepEqual(words.filter(w => String(w.page) !== String(w.sung)).slice(0, 3), [], 'the page lights the word the song sings');
+  assert.ok(words.some(w => w.sung.includes('chorus1-7 11000')) && words.some(w => w.sung.includes('chorus1-7 11111')), 'the chorus line is sung word by word after the pause');
+  assert.ok(words.every(w => w.sung.length <= 2) && words.some(w => w.sung.length === 2));
+  assert.deepEqual(words.filter(w => String(w.page) !== String(w.sung)).slice(0, 3), [], 'the page shows the words the song sings');
   sameLog(rideLog(run), rideLog(await alone()), 'the ride through the pause');
 });
 
@@ -299,15 +309,14 @@ test('Egill rises all the way: never down, never over 6 m/s, and at every friend
     assert.ok(under.length >= 5, `${id}: ${under.length} whole seconds with its photograph in place`);
     for (const f of under) assert.ok(!meets(boxOf(f), centre), `${id} at ${f.second.toFixed(0)} s: his body ${boxOf(f).map(v => v.toFixed(3))} meets the photograph ${centre}`);
   }
-  // with all six he floats between the two: under the photograph and, to his boots' soles, over the line's words (their capitals' tops
-  // stand 0.025 under the top of the line's place on the 1280x800 still, 0.824 when a word is lit and grown: style.css .ferdin-lina)
-  const WORDS_UNDER = 0.024;
-  const [, lineTop] = layoutOf(1.6).line;
+  // with all six he floats between the two: under the photograph and, to his boots' soles, over the chorus line's words (the top of
+  // their place, kindling and all: ferdin-words.js placeOf; every line against his whole body all through the song is ferdin-words.test.mjs)
+  const lineTop = placeOf(LYRICS.find(line => line.chorus === 8).id, 1.6).box[1] - 0.01;
   const f = everySecond[176];
   const box = boxOf(f);
   const soles = screenOf([f.root[0], f.root[1] + BODY.low, f.root[2]], lensAt(f.second, 1.6, [f.root[0], ground + heightAt(f.second), f.root[2]]));
   assert.ok(box[1] > centre[1] + centre[3], `at 176 s his body ${box.map(v => v.toFixed(3))} is under the photograph`);
-  assert.ok(soles[1] < lineTop + WORDS_UNDER,`at 176 s his soles at ${soles[1].toFixed(3)} are over the line's words`);
+  assert.ok(soles[1] < lineTop, `at 176 s his soles at ${soles[1].toFixed(3)} are over the line's words (${lineTop.toFixed(3)})`);
 });
 
 test('every constellation that should be seen is whole in the frame, wide and upright: each friend\'s own all through her stop, all six from the last stop to the end', async () => {

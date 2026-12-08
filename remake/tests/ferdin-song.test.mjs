@@ -1,6 +1,7 @@
 // Ferðin til baka's song (chapters/ferdin-song.js, written by tools/ferdin-song.mjs from assets/audio/ferdin/song.json): the owner's
 // own song "Risaeðlu-skógur" as it is, its beat map measured bar by bar, and the clock every picture of the ride reads it through
-// (chapters/ferdin-score.js). Lean: the bars and sections the ride is cut to, and how loud the child hears it.
+// (chapters/ferdin-score.js). Lean: the bars and sections the ride is cut to, how loud the child hears it, and a second for every
+// sung word.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -10,8 +11,6 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { SONG } from '../chapters/ferdin-song.js';
 import { SECONDS, BARS, barAt, secondsAtBar, barBefore, sectionOf } from '../chapters/ferdin-score.js';
-import { LINE, CHORUSES, lineAt, createLine } from '../chapters/ferdin-words.js';
-import { FakeDocument } from './fake-dom.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const near = (a, b, within = 1e-6) => Math.abs(a - b) < within;
@@ -60,60 +59,50 @@ test('the last note is in the outro, and the module is the file', () => {
   execFileSync(process.execPath, [path.join(ROOT, 'remake/tools/ferdin-song.mjs'), '--check'], { stdio: 'pipe' }); // throws unless it exits 0
 });
 
-// The chorus line "Egill fer í gegnum skóginn" (chapters/ferdin-words.js): shown in the three choruses, each word lit as it is sung.
-// The fake page's text is its words' text, as the browser's textContent is.
-const fakeDoc = () => {
-  const doc = new FakeDocument();
-  const make = doc.createElement.bind(doc);
-  doc.createElement = tag => {
-    const element = make(tag);
-    let own = '';
-    Object.defineProperty(element, 'textContent', {
-      get: () => own + element.children.map(child => child.textContent).join(''),
-      set: value => { own = String(value ?? ''); },
-    });
-    return element;
-  };
-  return doc;
-};
+// The song's words (`lyrics`, written by tools/ferdin-song.mjs --words): every sung word of the whole song with its second, as the
+// screen shows it. How the words stand on the screen is chapters/ferdin-words.js's (ferdin-words.test.mjs).
 const STARTS = [57.0, 64.1, 74.7, 113.4, 119.8, 130.0, 164.2, 170.5, 180.6]; // spec §6
-test('the screen says Egill: the line is five words, and Ey-yitl is nowhere', () => {
-  assert.deepEqual(LINE, ['Egill', 'fer', 'í', 'gegnum', 'skóginn']);
-  assert.equal(createLine(fakeDoc()).element.textContent.replace(/\s+/g, ' ').trim(), 'Egill fer í gegnum skóginn');
+const SECTIONS = ['verse1a', 'verse1b', 'pre1', 'chorus1', 'verse2', 'pre2', 'chorus2', 'bridge', 'chorus3'];
+test('every sung word of the whole song has its second: 56 lines, 284 words, rising, each line inside its own section', () => {
+  const { lyrics } = SONG;
+  assert.equal(lyrics.length, 56);
+  assert.equal(lyrics.reduce((sum, line) => sum + line.words.length, 0), 284);
+  assert.deepEqual([...new Set(lyrics.map(line => line.section))], SECTIONS);
+  assert.deepEqual(SECTIONS.map(id => lyrics.filter(line => line.section === id).length), [4, 4, 4, 8, 8, 4, 8, 8, 8]);
+  assert.equal(new Set(lyrics.map(line => line.id)).size, 56);
+  let before = 0;
+  for (const line of lyrics) {
+    assert.ok(line.words.length >= 4 && line.words.length === line.at.length, line.id);
+    assert.ok(line.at.every(at => Number.isFinite(at)) && Number.isFinite(line.end), `${line.id}: a second for every word`);
+    assert.ok(line.at[0] >= before - 0.05, `${line.id} after the line before`);
+    assert.ok(line.at.every((at, i) => i === 0 || at > line.at[i - 1]), `${line.id}: its words in order, no two at once`);
+    assert.ok(line.end > line.at.at(-1) && line.end - line.at[0] < 12, `${line.id}: its end`);
+    const part = sectionOf(line.section);
+    assert.ok(line.at[0] >= part.from - 0.01 && line.end <= part.to + 0.01, `${line.id} in ${line.section}`);
+    before = line.end;
+  }
+  // each section's first word is the second the ride is cut to
+  for (const [id, word] of Object.entries(FIRST)) if (id !== 'outro') assert.ok(Math.abs(lyrics.find(line => line.section === id).at[0] - word) < 0.01, id);
 });
-test('the line is sung nine times, three a chorus, each within 0.35 s of the spec\'s second', () => {
-  assert.equal(SONG.line.sung.length, 9);
-  SONG.line.sung.forEach((words, n) => {
-    assert.equal(words.length, 5);
-    assert.ok(Math.abs(words[0] - STARTS[n]) <= 0.35, `line ${n + 1}`);
-    assert.ok(words.every((at, i) => i === 0 || at >= words[i - 1]) && SONG.line.ends[n] > words[4]);
-    assert.ok(CHORUSES.some(id => words[0] >= sectionOf(id).from - 0.01 && SONG.line.ends[n] <= sectionOf(id).to));
+test('the words are the screen\'s spelling: Egill, og, Einn skuggarisi; the three names the song sings them by are nowhere', () => {
+  const said = SONG.lyrics.map(line => line.words.join(' '));
+  assert.equal(said[0], 'Egill fer inn í skóg');
+  assert.equal(said[3], 'og hjartað slær svo vandræðalega');
+  assert.equal(said[22], 'Einn skuggarisi lyftir haus');
+  assert.equal(said[24], 'Þú hvíslar: „Ekki hlaupa burt“');
+  const all = said.join('\n');
+  assert.ok(!/ey-yitl|skugga-risa/i.test(all) && !SONG.lyrics.some(line => line.words.some(word => /^où\W*$/i.test(word))));
+  assert.ok(!/[”"]/.test(all), 'Icelandic quotation marks');
+  assert.equal(said.filter(line => line === 'Egill fer í gegnum skóginn').length, 9);
+  assert.equal(said.filter(line => line === 'í gegnum skóginn fullan af risaeðlum').length, 6);
+});
+test('the chorus line is sung nine times, three a chorus, each within 0.35 s of the spec\'s second; `line` is those nine lines of the lyric', () => {
+  const sung = SONG.lyrics.filter(line => line.words.join(' ') === 'Egill fer í gegnum skóginn');
+  assert.deepEqual(sung.map(line => line.section), ['chorus1', 'chorus1', 'chorus1', 'chorus2', 'chorus2', 'chorus2', 'chorus3', 'chorus3', 'chorus3']);
+  sung.forEach((line, n) => {
+    assert.ok(Math.abs(line.at[0] - STARTS[n]) <= 0.35, `line ${n + 1}`);
+    assert.ok(line.at[0] >= sectionOf(line.section).from - 0.01 && line.end <= sectionOf(line.section).to);
   });
-});
-test('it shows only in the three choruses', () => {
-  for (const t of [0, 10, 30, 50, 90, 105, 150, 195, 205]) assert.equal(lineAt(t).level, 0, `${t} s`);
-  for (const t of [60, 80, 116, 135, 167, 186]) assert.equal(lineAt(t).level, 1, `${t} s`);
-});
-test('it lights nine times, a word at a time as it is sung, and stands dim between and through the held note', () => {
-  let rises = 0, was = 0;
-  for (let t = 0; t < SECONDS; t += 1 / 30) { const now = lineAt(t).lit[0]; if (now && !was) rises++; was = now; }
-  assert.equal(rises, 9);
-  SONG.line.sung.forEach((words, n) => words.forEach((at, i) => {
-    assert.equal(lineAt(at + 0.03).lit[i], 1);
-    if (i > 0 && at - words[i - 1] > 0.1) assert.equal(lineAt(words[i - 1] + 0.03).lit[i], 0, 'not before its turn');
-  }));
-  for (const t of [62, 72, 127, 178, 184, 188.9]) assert.deepEqual(lineAt(t).lit, [0, 0, 0, 0, 0], `${t} s`);
-});
-test('the line is set only through opacity and transform: lit words full, the rest dim, all at the chorus\'s level', () => {
-  const line = createLine(fakeDoc());
-  const words = line.element.children.filter(child => child.tagName === 'SPAN');
-  assert.ok(line.element.classList.contains('ferdin-lina') && words.length === 5);
-  line.set(lineAt(SONG.line.sung[0][1] + 0.03));
-  assert.equal(Number(line.element.style.opacity), 1);
-  assert.deepEqual(words.map(word => Number(word.style.opacity)), [1, 1, 0.35, 0.35, 0.35]);
-  const touched = new Set(words.flatMap(word => Object.keys(word.style).filter(key => typeof word.style[key] !== 'function')));
-  for (const key of touched) assert.ok(['opacity', 'transform'].includes(key), key);
-  line.set(lineAt(30));
-  assert.equal(Number(line.element.style.opacity), 0);
-  line.dispose();
+  assert.deepEqual(SONG.line.sung, sung.map(line => line.at));
+  assert.deepEqual(SONG.line.ends, sung.map(line => line.end));
 });
