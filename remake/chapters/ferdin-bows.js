@@ -342,12 +342,19 @@ export function createBows(c, hand, { viewAt, aspect = () => 1.6 } = {}) {
     const view = viewAt(seconds, aspect());
     const toHead = [-view.position[0], 0.89 - 0.45 - view.position[1], -view.position[2]]; // his chest from the lens
     const chest = toView({ azimuth: Math.atan2(toHead[2], toHead[0]) / rad, elevation: Math.atan2(toHead[1], Math.hypot(toHead[0], toHead[2])) / rad });
+    // her drawing's middle goes round (not her star, which is her head): the star is laid off the middle's path by the middle's
+    // offset turned as her drawing is turned (follow's turn, counter-clockwise in the sky's plane)
+    const k = partsFor('flugedla', place);
+    const scale = (place.span ?? 20) / 20;
+    const [mx, my] = k ? k.middle.map(v => v * scale) : [0, 0];
     const [sx, sy] = toView(place);
-    const ry = (sy - chest[1]) / 2;
+    const cx = sx + mx, cy = sy + my;
+    const ry = (cy - chest[1]) / 2;
     const rx = LAP_RX;
     const phi = Math.PI / 2 - 2 * Math.PI * lap.g; // round from over him, to his right on the screen first
-    const x = sx + rx * Math.cos(phi), y = sy - ry + ry * Math.sin(phi);
-    return { ...place, ...fromView(x, y) };
+    const x = cx + rx * Math.cos(phi), y = cy - ry + ry * Math.sin(phi);
+    const a = -2 * Math.PI * lap.g, cs = Math.cos(a), sn = Math.sin(a);
+    return { ...place, ...fromView(x - (mx * cs - my * sn), y - (mx * sn + my * cs)) };
   }
 
   function lights(friend, bow, live, p) {
@@ -366,17 +373,17 @@ export function createBows(c, hand, { viewAt, aspect = () => 1.6 } = {}) {
       lit(k.head, bow.roar.open);
       const [jx, jy] = flat(k.jaw);
       for (const wave of bow.roar.waves) {
-        for (let n = 0; n < 5; n++) {
-          const a = (-40 + 20 * n) * rad;
+        for (let n = 0; n < 7; n++) {
+          const a = (-60 + 20 * n) * rad;
           const reach = (1.2 + ROAR.reach * wave.age) * span;
-          glints.push({ sky: skyFrom(home, jx + reach * Math.cos(a), jy + reach * Math.sin(a)), light: (1 - wave.age) * live, size: 0.55, what: 'roar' });
+          glints.push({ sky: skyFrom(home, jx + reach * Math.cos(a), jy + reach * Math.sin(a)), light: (1 - wave.age * wave.age) * live, size: 0.85, what: 'roar' });
         }
       }
     }
     if (friend === 'sloedla') {
       lit(k.crest, bow.light.crest);
       const [tx, ty] = flat(k.tip);
-      for (const note of bow.notes) glints.push({ sky: skyFrom(home, tx + (-1.2 * note.age + 0.5 * Math.sin(note.k + note.age * 6)) * 3 * span, ty + 7 * note.age * span), light: (1 - note.age) * live, size: 0.6, what: 'note' });
+      for (const note of bow.notes) glints.push({ sky: skyFrom(home, tx + (-1.2 * note.age + 0.5 * Math.sin(note.k + note.age * 6)) * 3 * span, ty + 10 * note.age * span), light: (1 - note.age * note.age) * live, size: 0.95, what: 'note' });
     }
     if (friend === 'uggedla') {
       if (bow.light.sail > 0) {
@@ -385,16 +392,16 @@ export function createBows(c, hand, { viewAt, aspect = () => 1.6 } = {}) {
       }
       for (const fish of bow.fish) {
         if (fish.caught) {
-          glints.push({ point: k.jaw, light: live, size: 0.9, what: 'fish' });
+          glints.push({ point: k.jaw, light: live, size: 1.4, what: 'fish' });
         } else {
           const sky = figures.skyOf(friend, new THREE.Vector3(...fish.at));
-          glints.push({ sky, light: live, size: 0.9, what: 'fish' });
+          glints.push({ sky, light: live, size: 1.4, what: 'fish' });
         }
       }
     }
     if (friend === 'kambedla' && bow.rows) {
       bow.rows.forEach((v, r) => lit(k.rows[r], v));
-      bow.sparks.forEach((v, r) => { if (v > 0.02) glints.push({ point: k.tops[r], light: v * live, size: 1.1, what: 'spark' }); });
+      bow.sparks.forEach((v, r) => { if (v > 0.02) glints.push({ point: k.tops[r], light: v * live, size: 1.7, what: 'spark' }); });
     }
     if (any || glints.length) figures.shine(friend, { points: any ? points : null, glints });
     else figures.shine(friend);
@@ -428,6 +435,9 @@ export function createBows(c, hand, { viewAt, aspect = () => 1.6 } = {}) {
         } catch { /* not in the sky */ }
       }
       if (taken && figures && places[friend]) lights(friend, bow, state.alive, places[friend]);
+      // her festival star sprite stays where her traced head was: out while her drawing is alive (its own star moves with her head)
+      const sprite = friend ? c.skyStars?.stars?.[friend]?.sprite : null;
+      if (sprite) sprite.material.opacity *= 1 - state.alive;
       // Egill: his wave clip over his lifted (the float's own) as egillAt has it
       const e = egillAt(seconds);
       if (egill) {

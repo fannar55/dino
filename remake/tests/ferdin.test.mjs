@@ -21,6 +21,7 @@ import { skyDirection } from '../engine/night-sky.js';
 import { MOON, MOON_ACTS } from '../engine/moon-face.js';
 
 const FRAME = 1 / 30;
+const deg = THREE.MathUtils.radToDeg;
 const WATCH = [20, 21, 36, 70, 89.3, 100, 104, 124, 146, 186]; // the ride's seconds whose rideFrame is kept
 const EARNED = ['k1_kambedla', 'k2_uggedla', 'k2_thorsedla', 'k4_flugedla', 'k5_sloedla', 'k6_gramedla'];
 const ASPECTS = [1.6, 0.625];
@@ -134,7 +135,9 @@ function bowFrame(c, world, second) {
   }
   const egill = world.actors.get('egill');
   const weight = name => { const action = egill.mixer.existingAction(egill.clips.get(name)); return action && action.isRunning() ? action.getEffectiveWeight() : 0; };
-  out.egill = { heading: egill.heading, wave: weight('wave'), waveLeft: weight('waveLeft') };
+  // his heading from his root's turn (actor.heading reads the turn as Euler angles, which fold past 90 degrees)
+  const ahead = new THREE.Vector3(1, 0, 0).applyQuaternion(egill.root.getWorldQuaternion(new THREE.Quaternion()));
+  out.egill = { heading: deg(Math.atan2(ahead.z, ahead.x)), wave: weight('wave'), waveLeft: weight('waveLeft') };
   return out;
 }
 /** The middle of a drawing's points on the sky (their mean way). */
@@ -571,7 +574,6 @@ test('on the tile the song starts RIDE.lead s in; "Aftur" plays the same ride ag
 // -----------------------------------------------------------------------------------------------
 // Task 6: each stop comes alive, the six bows as lines of light (the owner's "Bara línurnar"), and Egill's answer.
 
-const deg = THREE.MathUtils.radToDeg;
 /** The untouched ride's bow frames (every frame of the first ride). */
 const bowFrames = async () => (await alone()).watched.rides[0].bows;
 /** The bow frame nearest a second. */
