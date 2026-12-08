@@ -13,7 +13,7 @@ import { LINE, LYRICS, placeOf, textAt, wordBoxAt, createText } from '../chapter
 import { UNITS, MIN_SIZE, SAMPLE, PLACES } from '../chapters/ferdin-lyrics.js';
 import { layoutOf, photosAt, PHOTOS } from '../chapters/ferdin-photos.js';
 import { stopAt, stopState } from '../chapters/ferdin-stops.js';
-import { heightAt, bobAt, viewAt, lensOf, PATH } from '../chapters/ferdin-ride.js';
+import { heightAt, bobAt, viewAt, lensOf, PATH, mosiBoxAt } from '../chapters/ferdin-ride.js';
 import { FakeDocument } from './fake-dom.mjs';
 
 const FRAME = 1 / 30;

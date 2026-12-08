@@ -13,16 +13,23 @@
 //   PATH             { intro, climb, bob }: m over the top's ground at the first stop and at the outro's first bar; his bob (m)
 //   heightAt(s)      his height over the ground under him (m): never down, never quicker than 6 m/s
 //   bobAt(s)         his bob on it (m), a bar long; none with less motion
-//   viewAt(s, aspect)  { position, target, fov }: the lens round his place on his way (offsets in m from his root there, no bob)
+//   viewAt(s, aspect, mosi)  { position, target, fov }: the lens round his place on his way (offsets in m from his root there, no
+//                    bob); `mosi` where Mosi stands from the point under him: { bearing, distance, ground } (MOSI_AT if not given)
+//   MOSI_AT          Mosi's gather stand from under Egill's lift, as the festival's stands have it (measured)
+//   mosiBoxAt(s, aspect)  Mosi's box on the screen through viewAt's lens ([x0, y0, x1, y1], fractions from the top left) in his
+//                    stop, his head up included; null outside it (tests/ferdin-words.test.mjs keeps the lyric off him)
+//   AURORA_RIDE, auroraRideAt(s)  the northern lights with all six: up over the last stop's first two bars, fullest through the
+//                    held note, gone over the outro's first two bars
 //   lensOf(fov, aspect)  the lens the director draws that fov with on a screen of that shape (its effectiveFov)
 //   starAt(s)        { degrees, distance, height }: the seventh star, `distance` m along SKY.seventh's way from the point `height`
 //                    m over the ground under him, `degrees` across from there
 //   moonRideAt(s)    { azimuth, elevation, shown }: the moon's place in its pose while it tips its hat, and when it is put away
-//   createRide(c, hand, { doc, aspect, reduced, log })  { element, photos, frame(seconds), state(), dispose() }
+//   createRide(c, hand, { doc, aspect, reduced, log })  { element, photos, frame(seconds), state(), dispose() }: state().shine is
+//                    the sky's light (0 to 1: the drawings' light and swell and the northern lights; 1 only through the held note)
 //   ride(s, c, hand) the scene: the song made, held and started, the frames, the log (c.rideLog), the black at the end
 //   rideFrame(c)     what a frame of it is (the tests compare a seek with playback)
 import * as THREE from 'three';
-import { BARS, barAt, FRAMHALD, TONES, BLACK, RIDE_SECONDS } from './ferdin-score.js';
+import { BARS, barAt, secondsAtBar, FRAMHALD, TONES, BLACK, RIDE_SECONDS } from './ferdin-score.js';
 import { SONG } from './ferdin-song.js';
 import { ORDER, stopOf, stopAt, VIEW, STOP_LOOK, createStops } from './ferdin-stops.js';
 import { textAt, createText } from './ferdin-words.js';
@@ -77,6 +84,11 @@ export const bobAt = (seconds, { reduced = false } = {}) => (reduced ? 0 : PATH.
 const HEAD = 0.89; // m: his head over his root in the festival's lifted pose (measured: 0.888)
 /** Mosi's bearing from Egill at the gathering (hatid-route.js RING.mosi: -130 from the stage's), where no stands are given. */
 const TO_MOSI = BEARING.stage - 130;
+/** Where Mosi stands from the point under Egill's lift: his bearing, m away, and his ground over the lift's (the festival's stands, measured: 8 m, 0.40 m). */
+export const MOSI_AT = { bearing: TO_MOSI, distance: 8, ground: 0.4 };
+/** Mosi's box round his root at his stand (m, the world's axes as he stands there: his model's box, measured) and room for his head up. */
+const MOSI_BODY = { min: [-1.7, 0, -4.14], max: [1.67, 4.68, 4.49], pad: 0.4, up: 0.8 };
+const MOSI_MID = [0, 2.35, 0.18];
 const ABOVE = { back: 4, up: 3.5, ahead: 10, fov: 58 };
 const startOf = mosi => ({
   az: mosi, el: Math.atan2(-(SEVENTH.height + ABOVE.up), ABOVE.back + ABOVE.ahead) / rad, far: Math.hypot(SEVENTH.height + ABOVE.up, ABOVE.back + ABOVE.ahead),
@@ -87,18 +99,18 @@ const startOf = mosi => ({
 // him, the top glowing far below; wide for all six, and further off and lower again, so he floats whole between the big photograph
 // and the chorus line (never behind a photograph: layoutOf's centre is sized for it); up at the seventh star at the end (wide only
 // a little up, and with the same lens as for all six: the six stay whole in the frame to the end, three a side of him and the star).
-const VIEWS = {
+export const VIEWS = { // (exported for the tools that search a view)
   wide: {
     friend: { az: VIEW.azimuth, el: VIEW.elevation, far: 20, haz: VIEW.azimuth, hel: 26.2, dist: 4.0, fov: 58 },
     sporin: { az: VIEW.azimuth, el: VIEW.elevation, far: 20, haz: VIEW.azimuth, hel: 17, dist: 6.5, fov: 58 },
-    mosi: { az: VIEW.azimuth, el: -66, far: 20, haz: VIEW.azimuth, hel: -88, dist: 7, fov: 58 },
+    mosi: { mosi: true, haz: 90, hel: -85, dist: 34, fov: 11, aim: [0.5, 0.82] },
     allir: { az: VIEW.azimuth, el: VIEW.elevation, far: 20, haz: VIEW.azimuth, hel: 16.5, dist: 6.4, fov: 64 },
     endir: { az: VIEW.azimuth, el: 40, far: 20, haz: VIEW.azimuth, hel: 23.3, dist: 4.1, fov: 64 },
   },
   upright: {
     friend: { az: VIEW.azimuth, el: VIEW.elevation, far: 20, haz: VIEW.azimuth, hel: 26.8, dist: 3.0, fov: 58 },
     sporin: { az: VIEW.azimuth, el: VIEW.elevation, far: 20, haz: VIEW.azimuth, hel: 5.6, dist: 4.0, fov: 58 },
-    mosi: { az: VIEW.azimuth, el: -56, far: 20, haz: VIEW.azimuth, hel: -88, dist: 7, fov: 58 },
+    mosi: { mosi: true, haz: 90, hel: -85, dist: 34, fov: 8, aim: [0.4, 0.75] },
     allir: { az: VIEW.azimuth, el: VIEW.elevation, far: 20, haz: VIEW.azimuth, hel: 2.9, dist: 4.2, fov: 64 },
     endir: { az: VIEW.azimuth, el: 46, far: 20, haz: VIEW.azimuth, hel: 19, dist: 3.4, fov: 58 },
   },
@@ -113,26 +125,80 @@ const MOVES = [['sporin', 1, 2, true], ['mosi', 1, 3], ['allir', 2, 3], ['endir'
 const KEYS = ['az', 'el', 'far', 'haz', 'hel', 'dist', 'fov'];
 const TILTED = ['el', 'hel'];
 
+/**
+ * (Task 7) Mosi's view at a second: the lens high over Egill (`haz` degrees round from Mosi's bearing, `hel`, `dist` m from his head),
+ * a long lens (`fov`) looking down at Mosi on the top far below, turned so his middle lies at `aim` of the frame (under the big
+ * photograph; Egill floats whole beside him where no line of the song stands).
+ */
+function mosiView(v, seconds, aspect, mosi) {
+  const height = heightAt(seconds);
+  const haz = mosi.bearing + v.haz;
+  const toHead = way(haz, v.hel);
+  const lens = [-toHead[0] * v.dist, HEAD - toHead[1] * v.dist, -toHead[2] * v.dist];
+  const b = mosi.bearing * rad;
+  const mid = [Math.cos(b) * mosi.distance + MOSI_MID[0] - lens[0], -height + mosi.ground + MOSI_MID[1] - lens[1], Math.sin(b) * mosi.distance + MOSI_MID[2] - lens[2]];
+  const far = Math.hypot(...mid);
+  const d = mid.map(x => x / far);
+  // turn the lens so that point lies at aim (the camera's up from the world's, as lookAt has it)
+  const tv = Math.tan((lensOf(v.fov, aspect) * rad) / 2), th = tv * aspect;
+  const want = [2 * v.aim[0] - 1, 1 - 2 * v.aim[1]];
+  let f = d.slice();
+  for (let k = 0; k < 8; k++) {
+    const right = norm(cross(f, [0, 1, 0])); // the camera's right as three's lookAt makes it (forward x up)
+    const up = cross(right, f);
+    const along = dot(d, f);
+    const x = dot(d, right) / along / th, y = dot(d, up) / along / tv;
+    f = norm(f.map((c, i) => c + right[i] * (x - want[0]) * th + up[i] * (y - want[1]) * tv));
+  }
+  return { az: Math.atan2(f[2], f[0]) / rad, el: Math.asin(clamp(f[1], -1, 1)) / rad, far, haz, hel: v.hel, dist: v.dist, fov: v.fov };
+}
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const norm = a => { const n = Math.hypot(...a); return a.map(x => x / n); };
+
 function viewOf(seconds, aspect, mosi) {
   const set = aspect >= 1 ? VIEWS.wide : VIEWS.upright;
-  const start = startOf(mosi);
+  if (typeof mosi === 'number') mosi = { ...MOSI_AT, bearing: mosi };
+  const start = startOf(mosi.bearing);
   const around = smooth(seconds / TURN.around), up = smooth(seconds / TURN.up);
   const p = {};
   for (const key of KEYS) p[key] = mix(start[key], set.friend[key], TILTED.includes(key) ? up : around);
   const bar = barAt(seconds);
   for (const { id, from, bars, back } of MOVES) {
     const k = smooth((bar - from) / bars) * (back === null ? 1 : 1 - smooth((bar - back) / bars));
-    if (k > 0) for (const key of KEYS) p[key] = mix(p[key], set[id][key], k);
+    const v = set[id].mosi ? mosiView(set[id], seconds, aspect, mosi) : set[id];
+    if (k > 0) for (const key of KEYS) p[key] = mix(p[key], v[key], k);
   }
   return p;
 }
 
 /** The lens at the ride's second on a screen of `aspect`: offsets from his root on his way (no bob). `mosi`: Mosi's bearing from him. */
-export function viewAt(seconds, aspect = 1.6, mosi = TO_MOSI) {
+export function viewAt(seconds, aspect = 1.6, mosi = MOSI_AT) {
   const p = viewOf(Math.max(0, seconds), aspect, mosi);
   const toHead = way(p.haz, p.hel), look = way(p.az, p.el);
   const position = [-toHead[0] * p.dist, HEAD - toHead[1] * p.dist, -toHead[2] * p.dist];
   return { position, target: position.map((v, i) => v + look[i] * p.far), fov: p.fov };
+}
+
+/** (Task 7) Mosi's box on the screen in his stop through viewAt's lens (his stand from MOSI_AT), his head up and a margin included. */
+export function mosiBoxAt(seconds, aspect = 1.6, mosi = MOSI_AT) {
+  const stop = stopOf('mosi');
+  if (!(seconds >= stop.from) || seconds >= stop.to) return null;
+  const view = viewAt(seconds, aspect, mosi);
+  const camera = new THREE.PerspectiveCamera(lensOf(view.fov, aspect), aspect, 0.1, 3000);
+  camera.position.set(...view.position);
+  camera.lookAt(...view.target);
+  camera.updateMatrixWorld();
+  const b = mosi.bearing * rad;
+  const root = [Math.cos(b) * mosi.distance, -heightAt(seconds) + mosi.ground, Math.sin(b) * mosi.distance];
+  const box = [Infinity, Infinity, -Infinity, -Infinity];
+  const v = new THREE.Vector3();
+  const { min, max, pad, up } = MOSI_BODY;
+  for (const x of [min[0] - pad, max[0] + pad]) for (const y of [min[1], max[1] + up]) for (const z of [min[2] - pad, max[2] + pad]) {
+    v.set(root[0] + x, root[1] + y, root[2] + z).project(camera);
+    box[0] = Math.min(box[0], (v.x + 1) / 2); box[1] = Math.min(box[1], (1 - v.y) / 2); box[2] = Math.max(box[2], (v.x + 1) / 2); box[3] = Math.max(box[3], (1 - v.y) / 2);
+  }
+  return box;
 }
 
 /** The vertical lens the director draws `fov` with on a screen of `aspect` (engine/camera/director.js effectiveFov). */
@@ -180,6 +246,27 @@ export function moonRideAt(seconds) {
 }
 
 // ---------------------------------------------------------------------------------------------
+// (Task 7) The northern lights with all six (engine/night-sky.js aurora): up to `allir` over the last stop's first two bars, up to
+// full over the bar before the held note and full through it, back to `allir` over its last half bar, gone over the outro's first two
+// bars; waving on the song's second. So the sky is at its brightest only through the held "skóginn".
+export const AURORA_RIDE = { allir: 0.6, held: 1 };
+const ALLIR_AT = stopOf('allir').from;
+export function auroraRideAt(seconds) {
+  const up = smooth((seconds - ALLIR_AT) / (secondsAtBar(barAt(ALLIR_AT) + 2) - ALLIR_AT));
+  const toHeld = smooth((seconds - secondsAtBar(barAt(SONG.held.from) - 1)) / (SONG.held.from - secondsAtBar(barAt(SONG.held.from) - 1)));
+  const fromHeld = smooth((seconds - SONG.held.to) / (secondsAtBar(barAt(SONG.held.to) + 0.5) - SONG.held.to));
+  const down = 1 - smooth((seconds - OUTRO) / (secondsAtBar(barAt(OUTRO) + 2) - OUTRO));
+  const level = up * down * (AURORA_RIDE.allir + (AURORA_RIDE.held - AURORA_RIDE.allir) * toHeld * (1 - fromHeld));
+  return level > 1e-4 ? level : 0;
+}
+/** The sky's light, 0 to 1, from the drawings' places (their light and breath) and the northern lights. */
+function skyShineOf(places, aurora) {
+  let sum = 0;
+  for (const friend of ORDER) { const p = places[friend]; sum += (p?.level ?? 0) * (0.75 + 0.25 * (p?.breath ?? 0)); }
+  return (sum / ORDER.length) * (0.7 + 0.3 * aurora);
+}
+
+// ---------------------------------------------------------------------------------------------
 const CARD = { text: 'Framhald…', fade: 0.6 }; // grey: a plain card for the ending (its own task draws the real one)
 const NO_PAGE = { createElement: () => ({ style: {}, setAttribute() {}, append() {}, remove() {} }) }; // a world with no page: nothing is drawn on it
 const askedLook = () => (/[?&]ferdin=model\b/.test(globalThis.location?.search ?? '') ? 'model' : STOP_LOOK);
@@ -199,7 +286,13 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
   const home = { at: egill.root.position.clone(), heading: egill.heading };
   // Mosi's bearing from him as the festival's stands have it (rise_above's own line)
   const stand = c.stands?.gather?.mosi?.at ?? null;
-  const mosi = stand ? Math.atan2(stand[1] - base.z, stand[0] - base.x) / rad : TO_MOSI;
+  const mosiActor = c.mosi?.raw ?? hand.mosi ?? null;
+  const mosi = stand ? {
+    bearing: Math.atan2(stand[1] - base.z, stand[0] - base.x) / rad, distance: Math.hypot(stand[1] - base.z, stand[0] - base.x),
+    ground: mosiActor ? mosiActor.root.position.y - base.y : MOSI_AT.ground,
+  } : MOSI_AT;
+  const night = hand.sky ?? c.night ?? null;
+  let aurora = 0;
   const shape = () => aspect ?? world.camera?.aspect ?? 1.6;
 
   // Egill: the festival's own float, taken over where he is (no new move, no clip begun: he is in `lifted` already)
@@ -257,7 +350,7 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
     root.classList.toggle('upprett', laid < 1);
     photos = createPhotos(doc, { base: PHOTO_BASE, aspect: laid, reduced, load });
     text = createText(doc, { aspect: laid, ...words });
-    root.append(photos.element, stops.element, text.element);
+    root.append(photos.element, stops.element, stops.mosiName, text.element);
     if (card) root.append(card);
   }
   if (root) {
@@ -290,6 +383,8 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
     stops.update(seconds);
     bows.update(seconds, stops.places());
     holder.heading = headingAt(seconds) + bows.heading(seconds, headingAt(seconds), stops.places());
+    aurora = auroraRideAt(seconds);
+    night?.aurora?.(aurora, seconds);
     const far = starAt(seconds);
     from.set(base.x, base.y + far.height, base.z);
     star.ride({ from, distance: far.distance, degrees: far.degrees, level: 1, time: seconds });
@@ -339,6 +434,7 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
     state: () => ({
       second, stop: now.stop, text: now.text, photos: now.photos, star: now.star, moon: now.moon, view, bow: bows.state(),
       sky: Object.fromEntries(ORDER.map(friend => [friend, { ...stops.places()[friend] }])),
+      aurora, shine: skyShineOf(stops.places(), aurora), dance: bows.state().dance, spot: bows.state().spot,
     }),
     dispose() {
       for (const url of [...tickets.keys()]) settle(url);
@@ -348,6 +444,7 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
       text?.dispose();
       root?.remove?.();
       star.ride(null);
+      night?.aurora?.(0, 0);
       if (moon) {
         c.rideMoon = null;
         const k = moon.acts.indexOf(tip);
