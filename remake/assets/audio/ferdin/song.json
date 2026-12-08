@@ -1,6 +1,6 @@
 {
   "about": {
-    "text": "Risaeðlu-skógur, the owner's own song (made by him with Suno on 2026-12-07, his own lyrics), as the ride back plays it: unchanged, only its level set in the player (`level`, to the festival song's -16 LUFS). `bars` are the seconds of its bar lines, measured one by one by tools/ferdin-song.mjs --measure (`fit.medianMs`: the median distance of a line from the nearest onset; `phase`: which beat is beat 1). `sections` are the sung spans of qa/remake/ferdin/lag/kaflar.json with the bar line before each; `line` the nine shown chorus lines \"Egill fer í gegnum skóginn\", the start of each of their five words and when the last one ends; `held` the long \"skóginn\" of the last chorus (not a shown line). Read it through chapters/ferdin-score.js.",
+    "text": "Risaeðlu-skógur, the owner's own song (made by him with Suno on 2026-12-07, his own lyrics), as the ride back plays it: unchanged, only its level set in the player (`level`, to the festival song's -16 LUFS). `bars` are the seconds of its bar lines, measured one by one by tools/ferdin-song.mjs --measure (`fit.medianMs`: the median distance of a line from the nearest onset; `phase`: which beat is beat 1). `sections` are the sung spans of qa/remake/ferdin/lag/kaflar.json with the bar line before each; `line` the nine chorus lines \"Egill fer í gegnum skóginn\", the start of each of their five words and when the last one ends; `lyrics` every sung line of the lyric as the screen writes it (as sung; Egill, og and Einn skuggarisi spelled so), a start second for each of its words and the line's end, laid against the word times by tools/ferdin-song.mjs --words (the one source of the words' times: `line` is read from it); `held` the long \"skóginn\" of the last chorus. Read it through chapters/ferdin-score.js.",
     "fit": {
       "medianMs": 8.91,
       "onsets": "analyze.mjs onsets() of the mono mix"
@@ -111,6 +111,400 @@
     ],
     "ends": [59.52, 66.58, 77.26, 115.3, 122.16, 132.46, 166.18, 172.88, 182.98]
   },
+  "lyrics": [
+    {
+      "id": "verse1a-1",
+      "section": "verse1a",
+      "words": ["Egill", "fer", "inn", "í", "skóg"],
+      "at": [14.44, 15.32, 16.06, 16.54, 16.8],
+      "end": 17.26
+    },
+    {
+      "id": "verse1a-2",
+      "section": "verse1a",
+      "words": ["með", "sokka", "fulla", "af", "sandi"],
+      "at": [17.34, 17.54, 17.98, 19.2, 19.54],
+      "end": 20.22
+    },
+    {
+      "id": "verse1a-3",
+      "section": "verse1a",
+      "words": ["Ég", "held", "á", "korti,", "þú", "á", "steini"],
+      "at": [20.94, 21.14, 21.4, 21.54, 21.96, 22.26, 22.38],
+      "end": 22.86
+    },
+    {
+      "id": "verse1a-4",
+      "section": "verse1a",
+      "words": ["og", "hjartað", "slær", "svo", "vandræðalega"],
+      "at": [23.6, 23.74, 24.2, 24.66, 24.92],
+      "end": 26.76
+    },
+    {
+      "id": "verse1b-1",
+      "section": "verse1b",
+      "words": ["Milli", "trjánna", "heyrist", "glamur"],
+      "at": [28.66, 29.06, 29.56, 30.2],
+      "end": 31.04
+    },
+    {
+      "id": "verse1b-2",
+      "section": "verse1b",
+      "words": ["eins", "og", "eitthvað", "stórt", "sé", "að", "vakna"],
+      "at": [31.2, 31.64, 31.84, 32.16, 33.3, 33.64, 33.82],
+      "end": 34.44
+    },
+    {
+      "id": "verse1b-3",
+      "section": "verse1b",
+      "words": ["Við", "hlæjum", "hátt,", "en", "öll", "erum", "við"],
+      "at": [35.12, 35.26, 35.78, 36.28, 36.54, 36.96, 37.36],
+      "end": 37.96
+    },
+    {
+      "id": "verse1b-4",
+      "section": "verse1b",
+      "words": ["með", "augun", "víð", "af", "forvitni"],
+      "at": [38.68, 38.88, 39.34, 40.02, 40.22],
+      "end": 41.32
+    },
+    {
+      "id": "pre1-1",
+      "section": "pre1",
+      "words": ["Sérðu", "spor", "í", "moldinni?"],
+      "at": [43.34, 43.47, 43.61, 43.74],
+      "end": 44.16
+    },
+    {
+      "id": "pre1-2",
+      "section": "pre1",
+      "words": ["Stærri", "en", "okkar", "fætur"],
+      "at": [44.38, 44.92, 45.12, 45.5],
+      "end": 45.92
+    },
+    {
+      "id": "pre1-3",
+      "section": "pre1",
+      "words": ["Við", "stöðvumst,", "en", "förum", "samt"],
+      "at": [45.94, 46.1, 47.08, 47.26, 47.94],
+      "end": 48.7
+    },
+    {
+      "id": "pre1-4",
+      "section": "pre1",
+      "words": ["því", "leiðin", "kallar", "hærra"],
+      "at": [49.68, 49.94, 51.68, 52.5],
+      "end": 56.96
+    },
+    {
+      "id": "chorus1-1",
+      "section": "chorus1",
+      "words": ["Egill", "fer", "í", "gegnum", "skóginn"],
+      "at": [57.04, 57.84, 58.14, 58.32, 58.68],
+      "end": 59.52
+    },
+    {
+      "id": "chorus1-2",
+      "section": "chorus1",
+      "words": ["í", "gegnum", "skóginn", "fullan", "af", "risaeðlum"],
+      "at": [59.9, 60.08, 60.48, 61.4, 61.9, 62.1],
+      "end": 63.92
+    },
+    {
+      "id": "chorus1-3",
+      "section": "chorus1",
+      "words": ["Egill", "fer", "í", "gegnum", "skóginn"],
+      "at": [64.14, 64.92, 65.22, 65.38, 65.8],
+      "end": 66.58
+    },
+    {
+      "id": "chorus1-4",
+      "section": "chorus1",
+      "words": ["og", "enginn", "snýr", "við", "núna"],
+      "at": [66.98, 67.2, 67.54, 68.26, 68.44],
+      "end": 68.88
+    },
+    {
+      "id": "chorus1-5",
+      "section": "chorus1",
+      "words": ["Við", "hlaupum", "áfram,", "höldum", "fast"],
+      "at": [68.94, 69.32, 70.28, 70.7, 71.1],
+      "end": 71.48
+    },
+    {
+      "id": "chorus1-6",
+      "section": "chorus1",
+      "words": ["þegar", "jörðin", "titrar", "undir"],
+      "at": [71.52, 72.24, 73.34, 73.82],
+      "end": 74.26
+    },
+    {
+      "id": "chorus1-7",
+      "section": "chorus1",
+      "words": ["Egill", "fer", "í", "gegnum", "skóginn"],
+      "at": [74.7, 75.52, 75.84, 75.98, 76.36],
+      "end": 77.26
+    },
+    {
+      "id": "chorus1-8",
+      "section": "chorus1",
+      "words": ["í", "gegnum", "skóginn", "fullan", "af", "risaeðlum"],
+      "at": [77.56, 77.74, 78.14, 80.12, 80.44, 80.82],
+      "end": 82.08
+    },
+    {
+      "id": "verse2-1",
+      "section": "verse2",
+      "words": ["Bak", "við", "runna", "blikar", "auga"],
+      "at": [84.74, 84.96, 85.22, 85.6, 86.38],
+      "end": 86.52
+    },
+    {
+      "id": "verse2-2",
+      "section": "verse2",
+      "words": ["og", "greinar", "sveiflast", "hægt"],
+      "at": [86.58, 86.72, 87.34, 87.82],
+      "end": 88.02
+    },
+    {
+      "id": "verse2-3",
+      "section": "verse2",
+      "words": ["Einn", "skuggarisi", "lyftir", "haus"],
+      "at": [88.06, 88.22, 89.1, 89.54],
+      "end": 89.76
+    },
+    {
+      "id": "verse2-4",
+      "section": "verse2",
+      "words": ["og", "andar", "yfir", "lyngið"],
+      "at": [89.82, 90.04, 90.92, 91.3],
+      "end": 91.88
+    },
+    {
+      "id": "verse2-5",
+      "section": "verse2",
+      "words": ["Þú", "hvíslar:", "„Ekki", "hlaupa", "burt“"],
+      "at": [91.94, 92.12, 92.66, 93.02, 93.48],
+      "end": 93.7
+    },
+    {
+      "id": "verse2-6",
+      "section": "verse2",
+      "words": ["en", "þú", "ert", "samt", "á", "undan", "mér"],
+      "at": [93.74, 93.9, 94.16, 94.34, 94.62, 94.82, 95.22],
+      "end": 95.44
+    },
+    {
+      "id": "verse2-7",
+      "section": "verse2",
+      "words": ["Við", "stígum", "létt", "á", "rætur"],
+      "at": [95.58, 95.81, 96.1, 96.36, 96.52],
+      "end": 96.96
+    },
+    {
+      "id": "verse2-8",
+      "section": "verse2",
+      "words": ["og", "lærum", "að", "vera", "djörf"],
+      "at": [97.02, 97.16, 97.68, 97.86, 98.26],
+      "end": 99.06
+    },
+    {
+      "id": "pre2-1",
+      "section": "pre2",
+      "words": ["Sérðu", "spor", "í", "moldinni?"],
+      "at": [99.12, 99.51, 99.75, 99.98],
+      "end": 100.4
+    },
+    {
+      "id": "pre2-2",
+      "section": "pre2",
+      "words": ["Stærri", "en", "okkar", "fætur"],
+      "at": [100.6, 101.14, 101.34, 101.72],
+      "end": 102.1
+    },
+    {
+      "id": "pre2-3",
+      "section": "pre2",
+      "words": ["Við", "stöðvumst,", "en", "förum", "samt"],
+      "at": [102.14, 102.34, 103.26, 103.42, 104.08],
+      "end": 105.2
+    },
+    {
+      "id": "pre2-4",
+      "section": "pre2",
+      "words": ["því", "leiðin", "kallar", "hærra"],
+      "at": [105.78, 106.88, 107.72, 108.47],
+      "end": 109.22
+    },
+    {
+      "id": "chorus2-1",
+      "section": "chorus2",
+      "words": ["Egill", "fer", "í", "gegnum", "skóginn"],
+      "at": [113.4, 113.72, 114.14, 114.36, 114.56],
+      "end": 115.3
+    },
+    {
+      "id": "chorus2-2",
+      "section": "chorus2",
+      "words": ["í", "gegnum", "skóginn", "fullan", "af", "risaeðlum"],
+      "at": [115.7, 115.86, 116.26, 117.14, 117.64, 117.84],
+      "end": 119.68
+    },
+    {
+      "id": "chorus2-3",
+      "section": "chorus2",
+      "words": ["Egill", "fer", "í", "gegnum", "skóginn"],
+      "at": [119.78, 120.56, 120.86, 120.98, 121.38],
+      "end": 122.16
+    },
+    {
+      "id": "chorus2-4",
+      "section": "chorus2",
+      "words": ["og", "enginn", "snýr", "við", "núna"],
+      "at": [122.56, 122.76, 123.1, 123.78, 123.96],
+      "end": 124.38
+    },
+    {
+      "id": "chorus2-5",
+      "section": "chorus2",
+      "words": ["Við", "hlaupum", "áfram,", "höldum", "fast"],
+      "at": [124.44, 125.24, 125.74, 126.14, 126.56],
+      "end": 126.9
+    },
+    {
+      "id": "chorus2-6",
+      "section": "chorus2",
+      "words": ["þegar", "jörðin", "titrar", "undir"],
+      "at": [127.02, 127.6, 128.68, 129.28],
+      "end": 129.6
+    },
+    {
+      "id": "chorus2-7",
+      "section": "chorus2",
+      "words": ["Egill", "fer", "í", "gegnum", "skóginn"],
+      "at": [130, 130.4, 131.08, 131.2, 131.58],
+      "end": 132.46
+    },
+    {
+      "id": "chorus2-8",
+      "section": "chorus2",
+      "words": ["í", "gegnum", "skóginn", "fullan", "af", "risaeðlum"],
+      "at": [132.58, 132.68, 133.28, 135.24, 135.74, 135.92],
+      "end": 137.24
+    },
+    {
+      "id": "bridge-1",
+      "section": "bridge",
+      "words": ["Svo", "heyrirðu", "hljóð", "í", "fjarri"],
+      "at": [137.3, 137.6, 138.2, 138.96, 139.04],
+      "end": 139.68
+    },
+    {
+      "id": "bridge-2",
+      "section": "bridge",
+      "words": ["eins", "og", "tromma", "í", "djúpum", "bergi"],
+      "at": [140.58, 140.82, 140.98, 141.44, 141.62, 142.48],
+      "end": 143.06
+    },
+    {
+      "id": "bridge-3",
+      "section": "bridge",
+      "words": ["En", "það", "er", "bara", "hjartað", "mitt"],
+      "at": [143.16, 143.56, 144, 144.38, 145.16, 145.88],
+      "end": 146.3
+    },
+    {
+      "id": "bridge-4",
+      "section": "bridge",
+      "words": ["sem", "lærði", "loks", "að", "syngja"],
+      "at": [146.68, 146.88, 147.78, 148.2, 148.6],
+      "end": 149.82
+    },
+    {
+      "id": "bridge-5",
+      "section": "bridge",
+      "words": ["Og", "ef", "hún", "kemur", "nær", "í", "nótt"],
+      "at": [150.12, 150.34, 150.52, 150.72, 151.14, 151.4, 151.58],
+      "end": 151.96
+    },
+    {
+      "id": "bridge-6",
+      "section": "bridge",
+      "words": ["segjum", "við:", "„Komdu", "bara“"],
+      "at": [153.44, 154.1, 154.48, 155.18],
+      "end": 155.58
+    },
+    {
+      "id": "bridge-7",
+      "section": "bridge",
+      "words": ["Við", "erum", "ekki", "smá", "lengur"],
+      "at": [156.42, 156.64, 157.1, 158.02, 158.5],
+      "end": 159.52
+    },
+    {
+      "id": "bridge-8",
+      "section": "bridge",
+      "words": ["við", "erum", "stormur", "í", "skógi"],
+      "at": [159.74, 160, 160.36, 161.54, 161.78],
+      "end": 164.1
+    },
+    {
+      "id": "chorus3-1",
+      "section": "chorus3",
+      "words": ["Egill", "fer", "í", "gegnum", "skóginn"],
+      "at": [164.18, 164.58, 164.88, 165.02, 165.4],
+      "end": 166.18
+    },
+    {
+      "id": "chorus3-2",
+      "section": "chorus3",
+      "words": ["í", "gegnum", "skóginn", "fullan", "af", "risaeðlum"],
+      "at": [166.54, 166.7, 167.06, 167.94, 168.42, 168.6],
+      "end": 170.46
+    },
+    {
+      "id": "chorus3-3",
+      "section": "chorus3",
+      "words": ["Egill", "fer", "í", "gegnum", "skóginn"],
+      "at": [170.54, 171.28, 171.58, 171.74, 172.1],
+      "end": 172.88
+    },
+    {
+      "id": "chorus3-4",
+      "section": "chorus3",
+      "words": ["og", "enginn", "snýr", "við", "núna"],
+      "at": [173.26, 173.46, 173.78, 174.46, 174.64],
+      "end": 175.04
+    },
+    {
+      "id": "chorus3-5",
+      "section": "chorus3",
+      "words": ["Við", "hlaupum", "áfram,", "höldum", "fast"],
+      "at": [175.1, 175.88, 176.38, 176.76, 177.16],
+      "end": 177.52
+    },
+    {
+      "id": "chorus3-6",
+      "section": "chorus3",
+      "words": ["þegar", "jörðin", "titrar", "undir"],
+      "at": [177.66, 178.62, 179.28, 179.74],
+      "end": 180.22
+    },
+    {
+      "id": "chorus3-7",
+      "section": "chorus3",
+      "words": ["Egill", "fer", "í", "gegnum", "skóginn"],
+      "at": [180.58, 181.32, 181.64, 181.94, 182.16],
+      "end": 182.98
+    },
+    {
+      "id": "chorus3-8",
+      "section": "chorus3",
+      "words": ["í", "gegnum", "skóginn", "fullan", "af", "risaeðlum"],
+      "at": [183.1, 183.2, 183.82, 189.06, 189.52, 189.72],
+      "end": 190.9
+    }
+  ],
   "held": {
     "from": 183.82,
     "to": 189.04

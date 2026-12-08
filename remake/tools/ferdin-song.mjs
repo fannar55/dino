@@ -11,6 +11,10 @@
 //   node remake/tools/ferdin-song.mjs --measure      decodes the game's mp3 (locally, ffmpeg) and writes bars, fit, loudness, level,
 //                                                    md5, seconds, each section's bar and the last note into song.json
 //   node remake/tools/ferdin-song.mjs --measure --phase <0..3>   the same with beat 1 picked by ear over the tool's own pick
+//   node remake/tools/ferdin-song.mjs --words        a second for every sung word: the owner's lyric (qa/remake/ferdin/lag/texti.txt, as
+//                                                    sung, with Egill, og and Einn skuggarisi) laid against the word times
+//                                                    (ord-scribe.json) and written into song.json as `lyrics` (and the module); `line`
+//                                                    is read from it; prints every place the recogniser heard something else
 //   node remake/tools/ferdin-song.mjs --click        qa/remake/ferdin/lag/click.mp3: the song with a click on every beat, a bell on
 //                                                    every bar line (to hear whether the bell is on beat 1)
 //   node remake/tools/ferdin-song.mjs                writes chapters/ferdin-song.js from song.json
@@ -40,7 +44,7 @@ const REACH = 0.07; // s: how far a bar line may sit from where the last two bar
 const SHOWN_LINES = [57.0, 64.1, 74.7, 113.4, 119.8, 130.0, 164.2, 170.5, 180.6]; // the spec's starts of "Egill fer í gegnum skóginn"
 const LINE_WORDS = ['fer', 'í', 'gegnum', 'skóginn'];
 
-const ORDER = ['about', 'name', 'src', 'md5', 'seconds', 'bpm', 'beatsPerBar', 'keyName', 'loudness', 'level', 'bars', 'sections', 'line', 'held', 'liftHead', 'lastNote'];
+const ORDER = ['about', 'name', 'src', 'md5', 'seconds', 'bpm', 'beatsPerBar', 'keyName', 'loudness', 'level', 'bars', 'sections', 'line', 'lyrics', 'held', 'liftHead', 'lastNote'];
 const ordered = song => Object.fromEntries([...ORDER.filter(key => key in song), ...Object.keys(song).filter(key => !ORDER.includes(key))].map(key => [key, song[key]]));
 const r3 = x => Math.round(x * 1000) / 1000;
 const r2 = x => Math.round(x * 100) / 100;
@@ -50,7 +54,10 @@ const plain = word => word.toLowerCase().replace(/[.,!?„“"]/g, '');
 /** JSON with arrays of numbers kept on one line. */
 export function jsonOf(song) {
   const text = JSON.stringify(ordered(song), null, 2);
-  return `${text.replace(/\[\s+([-\d.,\s]+?)\s+\]/g, (_, inner) => `[${inner.split(/,\s*/).join(', ')}]`)}\n`;
+  const numbers = text.replace(/\[\s+([-\d.,\s]+?)\s+\]/g, (_, inner) => `[${inner.split(/,\s*/).join(', ')}]`);
+  // and a line's words (an array of plain strings) on one line too
+  const words = numbers.replace(/\[\n\s+("[^"\\\n]*"(?:,\n\s+"[^"\\\n]*")*)\n\s+\]/g, (_, inner) => `[${inner.split(/,\n\s+/).join(', ')}]`);
+  return `${words}\n`;
 }
 const moduleOf = json => `// Ferðin til baka's song as the ride reads it: assets/audio/ferdin/song.json as a module (read it through ferdin-score.js).
 // Written by tools/ferdin-song.mjs: do not edit it by hand.
@@ -154,7 +161,191 @@ function seed() {
   fs.writeFileSync(JSON_FILE, jsonOf(song));
 }
 
-const ABOUT = 'Risaeðlu-skógur, the owner\'s own song (made by him with Suno on 2026-12-07, his own lyrics), as the ride back plays it: unchanged, only its level set in the player (`level`, to the festival song\'s -16 LUFS). `bars` are the seconds of its bar lines, measured one by one by tools/ferdin-song.mjs --measure (`fit.medianMs`: the median distance of a line from the nearest onset; `phase`: which beat is beat 1). `sections` are the sung spans of qa/remake/ferdin/lag/kaflar.json with the bar line before each; `line` the nine shown chorus lines "Egill fer í gegnum skóginn", the start of each of their five words and when the last one ends; `held` the long "skóginn" of the last chorus (not a shown line). Read it through chapters/ferdin-score.js.';
+// ---------------------------------------------------------------------------------------------
+// --words: a second for every sung word. The owner's lyric (qa/.../texti.txt) is laid against the recogniser's words
+// (qa/.../ord-scribe.json) and written into song.json as `lyrics`; the nine chorus lines in `line` are then read from it.
+
+/** The screen's spelling: the lyric as sung, with the three spellings the owner changed (spec §5) and Icelandic quotation marks. */
+export const shown = text => text.replace(/Ey-yitl/g, 'Egill').replace(/(^|\s)où(?=\s|$)/g, '$1og').replace(/Ein skugga-risa/g, 'Einn skuggarisi').replace(/[”"]/g, '“');
+const SECTIONS_OF = { 'Verse 1': ['verse1a', 'verse1b'], 'Pre-Chorus': ['pre1', 'pre2'], Chorus: ['chorus1', 'chorus2', 'chorus3'], 'Verse 2': ['verse2'], Bridge: ['bridge'] };
+
+/** The lyric's lines in order: [{ id, section, words }]. Verse 1's two stanzas are two sections (two stops); what stands before the first [header] is not lyric. */
+export function lyricLines(text) {
+  const met = {}; // header -> how many times it has come
+  const lines = [];
+  let ids = null, stanza = 0, blank = false;
+  for (const raw of text.split(/\r?\n/)) {
+    const row = raw.trim();
+    const header = row.match(/^\[(.+)\]$/);
+    if (header) {
+      const own = SECTIONS_OF[header[1]];
+      if (!own) throw new Error(`texti.txt: unknown part [${header[1]}]`);
+      const n = met[header[1]] ?? 0;
+      met[header[1]] = n + 1;
+      ids = header[1] === 'Verse 1' ? own : [own[n]];
+      if (!ids[0]) throw new Error(`texti.txt: [${header[1]}] comes more often than the song has it`);
+      stanza = 0; blank = false;
+      continue;
+    }
+    if (!ids) continue;
+    if (!row) { blank = true; continue; }
+    if (blank && lines.length && lines.at(-1).section === ids[Math.min(stanza, ids.length - 1)]) stanza++;
+    blank = false;
+    const section = ids[Math.min(stanza, ids.length - 1)];
+    const n = lines.filter(line => line.section === section).length + 1;
+    lines.push({ id: `${section}-${n}`, section, words: shown(row).split(/\s+/) });
+  }
+  return lines;
+}
+
+const bare = word => word.toLowerCase().replace(/[^\p{L}]/gu, '');
+function distance(a, b) {
+  const row = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    let before = row[0];
+    row[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const keep = row[j];
+      row[j] = Math.min(row[j] + 1, row[j - 1] + 1, before + (a[i - 1] === b[j - 1] ? 0 : 1));
+      before = keep;
+    }
+  }
+  return row[b.length];
+}
+const SKIP = 0.7; // a word of the text nobody heard, or a heard word the text does not have (two of them cost more than any pair)
+const pairCost = (a, b) => (a === b ? 0 : Math.min(1, distance(a, b) / Math.max(a.length, b.length, 1)));
+const ROOM = 0.12; // s: a missed word needs this much silence between its neighbours to be put there
+const SAME = { egill: 'egil' }; // the name is heard so every time: not a difference
+
+/**
+ * The text's words laid against the heard ones (one global alignment over the whole song): each word of the text gets the heard
+ * word in its place, if any. Returns per text word { heard: index | null }.
+ */
+function align(text, heard) {
+  const n = text.length, m = heard.length;
+  const cost = Array.from({ length: n + 1 }, () => new Float64Array(m + 1));
+  const from = Array.from({ length: n + 1 }, () => new Uint8Array(m + 1));
+  for (let i = 1; i <= n; i++) { cost[i][0] = i * SKIP; from[i][0] = 1; }
+  for (let j = 1; j <= m; j++) { cost[0][j] = j * SKIP; from[0][j] = 2; }
+  for (let i = 1; i <= n; i++) for (let j = 1; j <= m; j++) {
+    const pair = cost[i - 1][j - 1] + pairCost(text[i - 1], heard[j - 1]);
+    const missed = cost[i - 1][j] + SKIP, extra = cost[i][j - 1] + SKIP;
+    const best = Math.min(pair, missed, extra);
+    cost[i][j] = best;
+    from[i][j] = best === pair ? 0 : best === missed ? 1 : 2;
+  }
+  const partner = new Array(n).fill(null);
+  const extras = [];
+  for (let i = n, j = m; i > 0 || j > 0;) {
+    const step = from[i][j];
+    if (step === 0) { partner[i - 1] = j - 1; i--; j--; } else if (step === 1) i--; else { extras.push(j - 1); j--; }
+  }
+  return { partner, extras };
+}
+
+/**
+ * `lyrics`: every sung line with a start second for each of its words and the line's end. A word takes the heard word's start; a
+ * word nobody heard (or heard with no length) is put between its neighbours: in the silence between them where there is some,
+ * else sharing the neighbour's own span (the recogniser folded it into that word). Also returns every place the text and the
+ * recogniser differ.
+ */
+export function lyricsOf(text, scribe) {
+  const lines = lyricLines(text);
+  const heard = scribe.filter(word => word.type === 'word');
+  const flat = lines.flatMap((line, l) => line.words.map((word, k) => ({ l, k, word })));
+  const { partner, extras } = align(flat.map(w => bare(w.word)), heard.map(w => bare(w.text)));
+  // anchors: a heard word with a length; the rest are unplaced
+  const at = flat.map((w, i) => (partner[i] !== null && heard[partner[i]].end > heard[partner[i]].start ? heard[partner[i]].start : null));
+  const span = flat.map((w, i) => (at[i] !== null ? heard[partner[i]].end : null));
+  const placed = [];
+  for (let i = 0; i < flat.length; i++) {
+    if (at[i] !== null) continue;
+    let j = i;
+    while (j < flat.length && at[j] === null) j++;
+    const k = j - i; // a run of k unplaced words
+    const a = i - 1 >= 0 && flat[i - 1].l === flat[i].l ? i - 1 : -1; // the anchor before, in the same line
+    const b = j < flat.length && flat[j].l === flat[j - 1].l ? j : -1; // the anchor after, in the same line
+    let how;
+    if (a >= 0 && b >= 0 && at[b] - span[a] >= ROOM * k) {
+      for (let u = 0; u < k; u++) at[i + u] = span[a] + ((at[b] - span[a]) * (u + 1)) / (k + 1);
+      how = 'in the silence between its neighbours';
+    } else if (a >= 0 && b >= 0) {
+      for (let u = 0; u < k; u++) at[i + u] = at[a] + ((at[b] - at[a]) * (u + 1)) / (k + 1);
+      how = 'no silence between its neighbours: evenly from the word before to the word after';
+    } else if (a >= 0) {
+      for (let u = 0; u < k; u++) at[i + u] = at[a] + ((span[a] - at[a]) * (u + 1)) / (k + 1);
+      how = 'last in its line: inside the word before';
+    } else if (b >= 0) {
+      const [start, end] = [at[b], span[b]];
+      for (let u = 0; u <= k; u++) at[i + u] = start + ((end - start) * u) / (k + 1);
+      how = 'first in its line: inside the word after';
+    } else throw new Error(`no word of "${lines[flat[i].l].words.join(' ')}" was heard`);
+    for (let u = 0; u < k; u++) placed.push({ line: lines[flat[i].l].id, word: flat[i + u].word, at: r2(at[i + u]), how });
+    i = j - 1;
+  }
+  const lyrics = lines.map((line, l) => {
+    const own = flat.map((w, i) => i).filter(i => flat[i].l === l);
+    const times = own.map(i => r2(at[i]));
+    const end = r2(Math.max(...own.map(i => span[i] ?? at[i])));
+    return { id: line.id, section: line.section, words: line.words, at: times, end };
+  });
+  lyrics.forEach((line, l) => {
+    line.at.forEach((t, k) => { if (k > 0 && t < line.at[k - 1]) throw new Error(`${line.id}: "${line.words[k]}" at ${t} comes before the word before it`); });
+    if (line.end < line.at.at(-1)) throw new Error(`${line.id} ends before its last word`);
+    if (l > 0 && line.at[0] < lyrics[l - 1].at.at(-1)) throw new Error(`${line.id} starts before ${lyrics[l - 1].id}'s last word`);
+  });
+  // where the recogniser heard something else: per line, the text's words and the heard ones over the same stretch
+  const differs = [];
+  lines.forEach((line, l) => {
+    const own = flat.map((w, i) => i).filter(i => flat[i].l === l);
+    const js = own.map(i => partner[i]).filter(j => j !== null);
+    const between = js.length ? extras.filter(j => j > Math.min(...js) && j < Math.max(...js)) : [];
+    const edge = extras.filter(j => !between.includes(j) && js.length && (j === Math.max(...js) + 1 || j === Math.min(...js) - 1) && heard[j].start >= lyrics[l].at[0] - 0.05 && heard[j].start <= lyrics[l].end + 0.05);
+    const odd = own.filter(i => partner[i] === null || (SAME[bare(flat[i].word)] ?? bare(flat[i].word)) !== bare(heard[partner[i]].text));
+    if (!odd.length && !between.length && !edge.length) return;
+    const all = [...js, ...between, ...edge].sort((x, y) => x - y);
+    differs.push({
+      line: line.id, text: line.words.join(' '), heard: all.map(j => heard[j].text).join(' '),
+      words: odd.map(i => ({ text: flat[i].word, heard: partner[i] === null ? null : heard[partner[i]].text, at: r2(at[i]) })),
+      from: lyrics[l].at[0], to: lyrics[l].end,
+    });
+  });
+  return { lyrics, differs, placed };
+}
+
+const LINE_TEXT = ['Egill', ...LINE_WORDS].join(' ');
+function words() {
+  const song = JSON.parse(fs.readFileSync(JSON_FILE, 'utf8'));
+  if (!song.sections) throw new Error('run --seed first');
+  const text = fs.readFileSync(path.join(LAG, 'texti.txt'), 'utf8');
+  const scribe = JSON.parse(fs.readFileSync(path.join(LAG, 'ord-scribe.json'), 'utf8')).words;
+  const { lyrics, differs, placed } = lyricsOf(text, scribe);
+  for (const line of lyrics) {
+    const part = song.sections.find(s => s.id === line.section);
+    if (!part) throw new Error(`${line.id}: no section ${line.section}`);
+    if (line.at[0] < part.from - 0.05 || line.end > part.to + 0.05) throw new Error(`${line.id} (${line.at[0]}..${line.end}) is outside ${part.id} (${part.from}..${part.to})`);
+    console.log(`${line.id.padEnd(10)} ${line.words.map((word, k) => `${word}@${line.at[k]}`).join(' ')}  (ends ${line.end})`);
+  }
+  // one source of truth: the nine shown chorus lines are the lyric's own entries
+  const chorus = lyrics.filter(line => line.words.join(' ') === LINE_TEXT);
+  if (chorus.length !== SHOWN_LINES.length) throw new Error(`the chorus line comes ${chorus.length} times in the lyric`);
+  const line = { sung: chorus.map(entry => entry.at), ends: chorus.map(entry => entry.end) };
+  if (song.line && JSON.stringify(song.line) !== JSON.stringify(line)) console.log(`NOTE: \`line\` changes:\n  was ${JSON.stringify(song.line)}\n  now ${JSON.stringify(line)}`);
+  Object.assign(song, { lyrics, line });
+  song.about = { ...song.about, text: ABOUT };
+  fs.writeFileSync(JSON_FILE, jsonOf(song));
+  fs.writeFileSync(MODULE, moduleOf(fs.readFileSync(JSON_FILE, 'utf8')));
+  console.log(`\n${lyrics.length} lines, ${lyrics.reduce((sum, entry) => sum + entry.words.length, 0)} words; wrote song.json and ${path.relative(ROOT, MODULE)}`);
+  console.log(`\nwords the recogniser gave no time (${placed.length}):`);
+  for (const p of placed) console.log(`  ${p.line.padEnd(10)} "${p.word}" at ${p.at}: ${p.how}`);
+  console.log(`\nlines the recogniser heard otherwise (${differs.length}):`);
+  for (const d of differs) console.log(`  ${d.line.padEnd(10)} ${d.from}-${d.to}  text "${d.text}"  heard "${d.heard}"`);
+  // for the report and the owner's page (git-ignored, beside the word times)
+  fs.writeFileSync(path.join(LAG, 'heyrt-annad.json'), `${JSON.stringify({ differs, placed }, null, 1)}\n`);
+  console.log(`wrote ${path.relative(ROOT, path.join(LAG, 'heyrt-annad.json'))}`);
+}
+
+const ABOUT = 'Risaeðlu-skógur, the owner\'s own song (made by him with Suno on 2026-12-07, his own lyrics), as the ride back plays it: unchanged, only its level set in the player (`level`, to the festival song\'s -16 LUFS). `bars` are the seconds of its bar lines, measured one by one by tools/ferdin-song.mjs --measure (`fit.medianMs`: the median distance of a line from the nearest onset; `phase`: which beat is beat 1). `sections` are the sung spans of qa/remake/ferdin/lag/kaflar.json with the bar line before each; `line` the nine chorus lines "Egill fer í gegnum skóginn", the start of each of their five words and when the last one ends; `lyrics` every sung line of the lyric as the screen writes it (as sung; Egill, og and Einn skuggarisi spelled so), a start second for each of its words and the line\'s end, laid against the word times by tools/ferdin-song.mjs --words (the one source of the words\' times: `line` is read from it); `held` the long "skóginn" of the last chorus. Read it through chapters/ferdin-score.js.';
 
 /** 44.1 kHz mono halved to 22.05 kHz, the rate theme-tempo analyses at (pairs averaged: a gentle low-pass first). */
 const halved = x => Float32Array.from({ length: x.length >> 1 }, (_, i) => (x[2 * i] + x[2 * i + 1]) / 2);
@@ -381,7 +572,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const phase = at >= 0 ? Number(args[at + 1]) : null;
     if (phase != null && ![0, 1, 2, 3].includes(phase)) throw new Error('--phase takes 0, 1, 2 or 3');
     measure(phase);
-  } else if (args.includes('--click')) click();
+  } else if (args.includes('--words')) words();
+  else if (args.includes('--click')) click();
   else if (args.includes('--page')) page();
   else {
     const json = fs.readFileSync(JSON_FILE, 'utf8');
