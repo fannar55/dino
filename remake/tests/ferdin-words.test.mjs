@@ -235,7 +235,7 @@ test('wide and upright, every 1/30 s of the whole song: at most two lines, each 
   }
 });
 
-test('upright, the shelf under Egill\'s boots: his place ends at his boots and holds him whole through a friend\'s stop, and no word of the sample comes within his head-to-boots box, wherever his bob has him', () => {
+test('upright, the shelf under Egill\'s boots: his place ends at his boots and holds him whole through a friend\'s stop, and no word of the sample comes within his head-to-boots box, wherever his bob has him, nor turns over his place or the other line', () => {
   const aspect = 0.625;
   const place = rect(layoutOf(aspect).egill);
   assert.ok(place[3] >= 0.68 && place[3] <= 0.70, `his place ends at ${place[3]}`);
@@ -256,6 +256,17 @@ test('upright, the shelf under Egill\'s boots: his place ends at his boots and h
   assert.ok(held > 2500, `${held} frames of friends' stops`);
   // the sample: no word within his box (and a hundredth round it) at any height of his bob; the shelf is used, and lies under his place
   const shelf = new Set();
+  const [wide, high] = UNITS.upright;
+  // (does a word's box, turned round its middle by the state's degrees, meet an upright box? By separating axes, in units.)
+  const turnedMeets = (box, degrees, other) => {
+    const mid = [(box[0] + box[2]) / 2 * wide, (box[1] + box[3]) / 2 * high], half = [(box[2] - box[0]) / 2 * wide, (box[3] - box[1]) / 2 * high];
+    const c = Math.cos(degrees * Math.PI / 180), s = Math.sin(degrees * Math.PI / 180);
+    const theirs = [(other[0] + other[2]) / 2 * wide, (other[1] + other[3]) / 2 * high], reach = [(other[2] - other[0]) / 2 * wide, (other[3] - other[1]) / 2 * high];
+    const d = [theirs[0] - mid[0], theirs[1] - mid[1]];
+    const axes = [[1, 0], [0, 1], [c, s], [-s, c]];
+    return axes.every(([x, y]) => Math.abs(d[0] * x + d[1] * y) < half[0] * Math.abs(c * x + s * y) + half[1] * Math.abs(-s * x + c * y) + reach[0] * Math.abs(x) + reach[1] * Math.abs(y));
+  };
+  let turns = 0;
   for (let t = SAMPLE.from - 1; t < SAMPLE.to + 2; t += FRAME) {
     const body = whole(t, 0.01);
     for (const state of textAt(t, aspect)) {
@@ -264,12 +275,21 @@ test('upright, the shelf under Egill\'s boots: his place ends at his boots and h
         if (!(w.o * state.opacity > 0.03)) return;
         const box = wordBoxAt(spot, state, i);
         assert.ok(!meets(box, body), `${state.id} "${spot.words[i].text}" within Egill's box at ${t.toFixed(2)} s: ${f3(box)} on ${f3(body)}`);
+        if (Math.abs(w.r) < 20 || Math.abs(w.r) > 340) return;
+        // turning ("snýr"): all the way round it is over neither him, his place nor a word of the other line
+        turns++;
+        assert.ok(!turnedMeets(box, w.r, body) && !(stopAt(t).stop.kind === 'friend' && turnedMeets(box, w.r, place)), `${state.id} "${spot.words[i].text}" turns over Egill's place at ${t.toFixed(2)} s, at ${w.r} degrees: ${f3(box)}`);
+        for (const other of textAt(t, aspect).filter(one => one.id !== state.id)) {
+          const theirs = placeOf(other.id, aspect);
+          other.words.forEach((o, j) => { if (o.o * other.opacity > 0.03) assert.ok(!turnedMeets(box, w.r, wordBoxAt(theirs, other, j)), `${state.id} "${spot.words[i].text}" turns over ${other.id} "${theirs.words[j].text}" at ${t.toFixed(2)} s`); });
+        }
       });
       const [, top, , bottom] = spot.box;
       if (stopAt(t).stop.kind === 'friend' && top >= place[3] && bottom < 0.83) shelf.add(state.id);
     }
   }
   assert.ok(shelf.size >= 5, `${shelf.size} lines of the sample stand on the shelf: ${[...shelf]}`);
+  assert.ok(turns >= 8, `${turns} frames of a word turning`);
 });
 
 test('a line comes with its first word and has gone before the line after the next one starts; on both screens it stands whole to be read', () => {

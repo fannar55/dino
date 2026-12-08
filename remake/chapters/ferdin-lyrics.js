@@ -131,7 +131,8 @@ export const PLACES = {
   'chorus1-4': { // og enginn snýr við núna
     words: { 2: { fx: 'spin', size: 1.15 } },
     wide: { rows: [5], size: 9, cx: 80, cy: 91.4 },
-    upright: { rows: [2, 3], size: 9, cx: 50, cy: 121.4, tilt: -1 },
+    // (upright "snýr" ends the first row, right of Egill's place: there its turn has clear sky, over neither his place nor the chorus line)
+    upright: { rows: [3, 2], size: 9, cx: 62.5, cy: 121.4, tilt: -1 },
   },
   'chorus1-5': { // Við hlaupum áfram, höldum fast
     words: { 1: { fx: 'rush', from: -7 }, 2: { fx: 'rush', from: -7 }, 4: { fx: 'squeeze', spacing: -0.03 } },
