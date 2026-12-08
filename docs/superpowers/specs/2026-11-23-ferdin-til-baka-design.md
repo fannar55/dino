@@ -23,8 +23,16 @@ og 26 sekúndur, án talaðra lína og án pikks.
   „í fjarri“, „ekki smá lengur“). Allt myndefni er læst við þessa skrá.
 - **Stoppin fylgja ferðinni aftur á bak** („leið 1“), og ljósmyndirnar eru valdar þannig að þær passi við orðin þar sem það gengur.
 - **Aðeins viðlagslínan sést á skjánum** („kostur 1“): „Egill fer í gegnum skóginn“ með stórum stöfum, og orðin lýsast upp um leið
-  og þau eru sungin. Í versunum sjást aðeins nöfn vinanna.
+  og þau eru sungin. Í versunum sjást aðeins nöfn vinanna. **Breytt 8. desember,** sjá hér að neðan.
 - **Þórseðla fær allt annað vers og Uggeðla forviðlagið á eftir** („Já, þannig“), því annað vers er of stutt fyrir tvö stopp.
+
+**Ákvarðanir eigandans 8. desember 2026,** eftir að hann sá gráu útgáfuna:
+
+- **Allur texti lagsins kemur á skjáinn:** „viljum hafa allan texta af lagi koma, en ekki bara svona einfald að lýsa upp á neðri
+  skjá, heldur birtast í takt við lag, hér og þar yfir skjá, eins og passar best, með brellum eins og þagar txti segir hjára þá
+  kannksi púlsar text rauður og eins ig hartsláttur og annað eins og það.“ Þetta kemur í stað „kostar 1“ (5. kafli).
+- **Textinn er skrifaður eins og sungið er** („Eins og sungið“): „í fjarri“ og „ekki smá lengur“ standa á skjánum. „Einn skuggarisi“
+  er skrifað rétt, því það hljómar eins og það sem er sungið.
 
 ## 1. Það sem tekið er úr fyrirmyndinni
 
@@ -42,7 +50,7 @@ Endirinn í Pacman-hunt er 180 sekúndna ferð niður turninn í öfugri röð. 
 - Hetjan fer upp en ekki niður, og spjaldið segir „Framhald…“ en ekki „Endir“.
 - Tónlistin er eitt sungið lag en ekki verk úr stefjum kaflanna. Tónlist hvers kafla fær því ekki sinn bút, og lokahljómurinn þar
   sem öll stefin hljóma saman fellur út.
-- Það eru orð: þau sem sungin eru í laginu, og viðlagslínan á skjánum. Enginn talar.
+- Það eru orð: þau sem sungin eru í laginu, og texti lagsins á skjánum. Enginn talar.
 
 ## 2. Það sem sést
 
@@ -53,7 +61,7 @@ Endirinn í Pacman-hunt er 180 sekúndna ferð niður turninn í öfugri röð. 
 - **Við hvert stjörnumerki er stopp** (3. kafli): stjörnumerkið lifnar og verður að vininum, hann hneigir sig, nafnið hans birtist
   og ljósmyndir úr kaflanum hans rísa inn.
 - **Sjöunda stjarnan** er beint fyrir ofan alla leiðina og stækkar hægt, úr depli í bjarta skífu.
-- **Viðlagslínan** birtist neðst á skjánum í hvert sinn sem viðlagið er sungið (5. kafli).
+- **Texti lagsins** birtist hér og þar um skjáinn, orð fyrir orð um leið og það er sungið (5. kafli).
 
 **Staðirnir sjást á ljósmyndunum, ekki í þrívídd.** Vinirnir eru lifandi en staðirnir þeirra eru á myndunum. Ástæðan er að heimur
 hvers kafla er nokkrar sekúndur að hlaðast, svo sex heimar í röð ganga ekki í samfelldri sýningu á spjaldtölvu.
@@ -135,20 +143,87 @@ eftir annarri, og Egill lítur niður á fæturna á sér. Ekkert nafn birtist.
 - **Hópmyndin** er til: hún var tekin þegar veislan var smíðuð (`hopmynd.png`, 1600 × 1200, í geymslunni
   `C:/Risaeðla/geymsla/dino-hatid/qa/remake/hatid/butur6/`).
 
-## 5. Viðlagslínan á skjánum
+## 5. Textinn á skjánum
 
-Egill er að byrja að lesa, og lagið er um hann sjálfan. Hann á að geta sungið með.
+Egill er að byrja að lesa, og lagið er um hann sjálfan. Hann á að geta lesið og sungið með. Þessi kafli var endurskrifaður
+8. desember 2026: áður sást aðeins viðlagslínan, neðst á skjánum.
 
-- **Línan er „Egill fer í gegnum skóginn“.** Á skjánum stendur „Egill“, þótt textinn sem lagið var búið til úr segi „Ey-yitl“ (það
-  er ritháttur til að söngröddin beri nafnið rétt fram).
-- **Hún sést aðeins í viðlögunum þremur.** Hún birtist þegar viðlagið byrjar og hverfur þegar því lýkur.
-- **Orðin lýsast upp eitt í einu** um leið og þau eru sungin. Línan er sungin þrisvar í hverju viðlagi, níu sinnum alls, og
-  lýsist upp í hvert sinn. Á milli stendur hún dauf.
-- **Annar texti viðlagsins sést ekki** („í gegnum skóginn fullan af risaeðlum“, „og enginn snýr við núna“, „Við hlaupum áfram…“).
-  Ein lína er nóg fyrir sex ára barn.
-- **Staðurinn:** neðst á skjánum, með letri leiksins, stór. Nafn vinarins er ofar og þau rekast aldrei á. Endanleg staðsetning er
-  ákveðin af kyrrmyndum í gráu útgáfunni, í báðum stærðum (1280 × 800 og 800 × 1280).
-- **Tímarnir** á orðunum koma úr orðatímum lagsins (6. kafli) og eru fínstilltir eftir auga og eyra eigandans.
+### Hvað stendur
+
+- **Allur textinn sést,** lína fyrir línu, og hvert orð birtist um leið og það er sungið.
+- **Skrifað eins og sungið er.** „í fjarri“ og „ekki smá lengur“ standa. Þrennt er skrifað öðruvísi en í textanum sem lagið var
+  búið til úr: „Egill“ (þar stendur „Ey-yitl“, ritháttur til að söngröddin beri nafnið rétt fram), „og“ (þar stendur „où“) og
+  „Einn skuggarisi“ (þar stendur „Ein skugga-risa“; rétti rithátturinn hljómar eins).
+- **Þar sem talgreiningin heyrði annað en textinn segir** (6. kafli) ræður eyra eigandans: hann hlustar og segir hvað er sungið.
+
+### Hvar og hvernig
+
+- **Línurnar birtast hér og þar um skjáinn,** hver á sínum stað, með þeim halla og þeirri stærð sem hæfir henni. Þær eru ekki í
+  einni rönd neðst.
+- **Ljósmyndirnar halda sínum stað og sinni stærð.** Textinn raðast í auða plássið í kringum þær, Egil og stjörnumerkin.
+- **Lína fer aldrei yfir** Egil, miðju ljósmyndar eða nafn vinar.
+- **Hver lína er heil innan myndar** í báðum stærðum (1280 × 800 og 800 × 1280). Hún á sinn stað í hvorri.
+- **Mest tvær línur sjást í einu:** sú sem er sungin, og sú á undan sem dofnar.
+- **Letur leiksins,** og stafirnir eru aldrei minni en nöfn vinanna.
+- **Lína lifir svona:** orðin koma eitt í einu, hvert á sínum tíma. Línan stendur heil þar til næsta lína er komin vel af stað
+  og dofnar þá.
+- **Viðlagslínan** „Egill fer í gegnum skóginn“ er stærst. Hún kemur eins í öll níu skiptin (sami staður, sami litur, sama
+  hreyfing) svo Egill þekki hana og syngi með. Hún stendur ekki lengur dauf á milli.
+
+### Brellur eftir merkingu
+
+Sum orð fá brellu sem sýnir hvað þau þýða.
+
+- **Brellurnar eru gerðar úr stöfunum sjálfum:** litur, stærð, hreyfing, ljómi og skuggi. Engar teiknaðar myndir bætast við.
+- **Brella er stutt** og fylgir taktinum þar sem það á við. Orðið er alltaf læsilegt þegar hún er búin.
+- **Annað vers er sungið tvöfalt hraðar** en það fyrra, svo þar eru brellurnar færri og styttri.
+
+Tillaga að brellum, dæmd af sýnishorni:
+
+| Kafli | Lína | Brella |
+|---|---|---|
+| Vers 1 | „með sokka fulla af sandi“ | „sandi“ er sandgult og stafirnir sáldrast aðeins niður |
+| Vers 1 | „og hjartað slær svo vandræðalega“ | „hjartað“ er rautt og púlsar eins og hjartsláttur, tvö slög í senn |
+| Vers 1 | „Milli trjánna heyrist glamur“ | „glamur“ hristist |
+| Vers 1 | „eins og eitthvað stórt sé að vakna“ | „stórt“ vex og verður stærst; „vakna“ byrjar dauft og birtir til |
+| Vers 1 | „Við hlæjum hátt“ | orðin hoppa |
+| Vers 1 | „með augun víð af forvitni“ | „víð“ breikkar |
+| Forviðlag | „Sérðu spor í moldinni?“ | orðin stimplast niður eitt og eitt eins og fótspor |
+| Forviðlag | „Stærri en okkar fætur“ | „Stærri“ stækkar |
+| Forviðlag | „Við stöðvumst, en förum samt“ | línan rennur inn og snarstoppar á „stöðvumst“ |
+| Forviðlag | „því leiðin kallar hærra“ | „hærra“ lyftist og rís áfram á meðan tóninum er haldið |
+| Viðlag | „Egill fer í gegnum skóginn“ | stærst og gullin; orðin kvikna eitt í einu |
+| Viðlag | „í gegnum skóginn fullan af risaeðlum“ | „risaeðlum“ er grænt og stórt og lendir með þunga |
+| Viðlag | „og enginn snýr við núna“ | „snýr“ snýst einn hring |
+| Viðlag | „Við hlaupum áfram, höldum fast“ | „hlaupum áfram“ hallar fram og þýtur inn frá hlið; „fast“ þjappast saman |
+| Viðlag | „þegar jörðin titrar undir“ | „titrar“ titrar |
+| Vers 2 | „Bak við runna blikar auga“ | „blikar“ blikkar einu sinni |
+| Vers 2 | „og greinar sveiflast hægt“ | línan vaggar hægt |
+| Vers 2 | „Einn skuggarisi lyftir haus“ | „skuggarisi“ er dökkt með stórum skugga; „lyftir“ lyftist |
+| Vers 2 | „og andar yfir lyngið“ | „andar“ þenst út og dregst saman |
+| Vers 2 | „Þú hvíslar: „Ekki hlaupa burt““ | lítið og dauft |
+| Vers 2 | „en þú ert samt á undan mér“ | „á undan“ skýst fram úr línunni |
+| Vers 2 | „Við stígum létt á rætur“ | orðin stíga létt, eitt og eitt |
+| Vers 2 | „og lærum að vera djörf“ | „djörf“ stendur stórt og þétt |
+| Brú | „Svo heyrirðu hljóð í fjarri“ | lítið og langt í burtu, færist nær |
+| Brú | „eins og tromma í djúpum bergi“ | „tromma“ slær á hverju slagi |
+| Brú | „En það er bara hjartað mitt“ | „hjartað“ er rautt og púlsar, eins og í fyrsta versi |
+| Brú | „sem lærði loks að syngja“ | „syngja“ er gullið og stafirnir bylgjast eins og laglína |
+| Brú | „Og ef hún kemur nær í nótt“ | „nær“ stækkar í átt að áhorfandanum |
+| Brú | „segjum við: „Komdu bara““ | stórt og hlýtt |
+| Brú | „Við erum ekki smá lengur“ | „smá“ er lítið, og svo vex línan |
+| Brú | „við erum stormur í skógi“ | stafirnir hallast og fjúka til, og standa svo |
+| Viðlag 3 | síðasta „skóginn“, haldið í fimm sekúndur | orðið ljómar og stækkar hægt allan tóninn |
+
+### Tækni og tímar
+
+- **Textinn er hreint fall af klukku lagsins,** eins og allt annað í ferðinni: sami tími gefur sömu mynd.
+- **Á hverjum ramma breytast aðeins gegnsæi, færsla, stærð og snúningur.** Litur og skuggi eru föst útlit orðs. Ekkert má raða
+  síðunni upp á nýtt á meðan lagið spilast.
+- **Tímarnir:** hvert orð fær sinn tíma úr orðatímum lagsins (6. kafli). Orð sem talgreiningin fann ekki fær tíma á milli
+  nágranna sinna. Allt er fínstillt eftir eyra eigandans.
+- **Fyrst kemur sýnishorn:** fyrsta versið, forviðlagið og fyrsta viðlagið (0:14 til 1:22). Eigandinn dæmir stílinn, og þá er
+  restin af laginu gerð.
 
 ## 6. Lagið
 
@@ -179,9 +254,9 @@ Egill er að byrja að lesa, og lagið er um hann sjálfan. Hann á að geta sun
 - **Mælingarnar** eru í aðalafritinu undir `qa/remake/ferdin/lag/`, utan repo: `ord-scribe.json` (tími á hvert orð), `kaflar.json`
   (kaflarnir) og `texti.txt` (texti eigandans). Orðatímarnir eru réttir upp á 0,1 til 0,3 sekúndur.
 - **Viðlagið greindist eins og textinn** í öll þrjú skiptin. Nokkur orð í versunum greindust öðruvísi en í textanum (til dæmis
-  „kallar alltaf“ fyrir „kallar hærra“). Það skiptir ekki máli hér, því aðeins viðlagslínan sést.
+  „kallar alltaf“ fyrir „kallar hærra“). Allur textinn sést nú á skjánum (5. kafli), svo eigandinn sker úr um þessi orð með eyranu.
 - **Taktkort:** með laginu fylgir skrá með tímanum á hverjum takti, mældum takt fyrir takt úr skránni sem fer í leikinn,
-  kaflaskilunum, slögunum sem ljósmyndirnar rísa á og tímanum á hverju orði viðlagslínunnar. Allt myndefni les tímann úr henni.
+  kaflaskilunum, slögunum sem ljósmyndirnar rísa á og tímanum á hverju sungnu orði. Allt myndefni les tímann úr henni.
 - **Skráin í leiknum** er `remake/assets/audio/ferdin/risaedlu-skogur.mp3`, upptakan óbreytt (hátíðarlagið er stærra, 6,4 MB,
   svo stærðin er í lagi).
 - **Styrkurinn** er stilltur með einni tölu í spilaranum svo lagið sé jafn hátt og hátíðarlagið á undan. Hljóðið sjálft er ekki
@@ -190,7 +265,8 @@ Egill er að byrja að lesa, og lagið er um hann sjálfan. Hann á að geta sun
   kveðjulínurnar fjórar eru sagðar, svo söngurinn liggi ekki undir töluðu máli. Forspilið (14 sekúndur) er leiðin áfram upp. Reiturinn í bókinni byrjar á sama stað.
 - **Réttur:** lagið fer í opið repo og á vefinn. Áskrift eigandans að Suno ræður hvort það má, og hann staðfestir það áður en
   skráin er sett í repoið. Lagið fær færslu í `remake/assets/audio/ferdin/CREDITS.md`.
-- **Hráefni** (mælingar, orðatímar) fer ekki í repoið, aðeins lagið og taktkortið.
+- **Hráefni** (mælingar og hrá úttak talgreiningarinnar) fer ekki í repoið, aðeins lagið og taktkortið. Tími hvers orðs í
+  textanum er hluti af taktkortinu.
 
 ## 7. Egill, Mosi, tunglið og „Framhald…“
 
@@ -223,7 +299,7 @@ Egill er að byrja að lesa, og lagið er um hann sjálfan. Hann á að geta sun
   - `chapters/ferdin-score.js`: taktkortið, búið til úr skrá lagsins.
   - `chapters/ferdin-stops.js`: stoppin, nöfnin og hneigingarnar.
   - `chapters/ferdin-photos.js`: ljósmyndirnar, hvenær hver rís og hvenær hún fer úr minni.
-  - `chapters/ferdin-words.js`: viðlagslínan og hvenær hvert orð lýsist.
+  - `chapters/ferdin-words.js`: texti lagsins: línurnar, staður hverrar í báðum stærðum, hvenær hvert orð birtist og brellurnar.
 - **Úr hátíðinni** kemur allt sem hún afhendir þegar Egill lyftist (`hand` í `hatid.js`): Egill, fiðrildið, Mosi, toppurinn,
   næturhiminninn (`engine/night-sky.js`), stjörnumerkin (`engine/constellations.js` og teikningarnar í
   `engine/constellation-figures.js`), tunglið (`engine/moon-face.js`) og sjöunda stjarnan.
@@ -235,7 +311,11 @@ Egill er að byrja að lesa, og lagið er um hann sjálfan. Hann á að geta sun
   - að ósnert ferð nái „Framhald…“ á þeim tíma sem taktkortið segir;
   - að stoppin komi í réttri röð og hvert á sínum kafla lagsins;
   - að hver ljósmynd sem taktkortið nefnir sé til, og að aldrei séu fleiri í minni en tvö stopp þurfa;
-  - að viðlagslínan sjáist aðeins í viðlögunum þremur, að hún lýsist níu sinnum og að á skjánum standi „Egill“;
+  - að hvert orð textans eigi sinn tíma og tímarnir fari hækkandi, og að á skjánum standi „Egill“, „og“ og „Einn skuggarisi“;
+  - að viðlagslínan komi níu sinnum og eins í hvert sinn;
+  - að hver lína sé heil innan myndar í báðum stærðum, fari ekki yfir Egil, miðju ljósmyndar eða nafn vinar, og að aldrei
+    sjáist fleiri en tvær línur í einu;
+  - að textinn sé sama myndin á sama tíma, og að aðeins gegnsæi, færsla, stærð og snúningur breytist á milli ramma;
   - að engin töluð lína heyrist og að pikk breyti engu;
   - að ferðin sé sama myndin á sama tíma, hvort sem hún kemur á eftir hátíðinni eða af reitnum í bókinni;
   - að reiturinn opnist fyrst þegar hátíðin hefur verið séð.
@@ -253,6 +333,8 @@ er að stilla er sýnt og spurt; mælt er og prófað í heild einu sinni, í lo
 2. **Ljósmyndirnar:** örk með tillögum fyrir hvert stopp, með línunni úr laginu við hverja, og eigandinn velur.
 3. **Grá útgáfa af allri ferðinni,** læst við lagið: Egill á leiðinni upp, stoppin með einföldum staðgenglum, nöfnin,
    ljósmyndirnar sem rísa og viðlagslínan. Myndband með hljóði.
+   - **3b. Textinn** (bætt við 8. desember): allur texti lagsins á skjánum með brellum (5. kafli). Fyrst sýnishorn af fyrsta
+     versi, forviðlagi og fyrsta viðlagi, sem eigandinn dæmir. Þá restin af laginu, og myndband af allri ferðinni.
 4. **Stoppin:** stjörnumerkin sem lifna, hneigingarnar, viðbrögð Egils, sporin, stopp Mosa og síðasta stoppið. Myndband.
 5. **Endirinn:** koman að sjöundu stjörnunni, „Framhald…“, reiturinn í bókinni og tengingin við hátíðina. Heil spilun frá því að
    Egill lyftist.
@@ -269,7 +351,9 @@ er að stilla er sýnt og spurt; mælt er og prófað í heild einu sinni, í lo
   lifandi.
 - **Orðlaust remix úr tónlist kaflanna,** um 185 sekúndur, eins og í fyrirmyndinni. Vikið fyrir lagi eigandans 7. desember 2026.
 - **Að myndefnið elti textann línu fyrir línu.** Þá væri röðin á vinunum ekki ferðin til baka. Hafnað („leið 1“).
-- **Allur textinn á skjánum,** eins og karókí. Of mikið að lesa fyrir sex ára barn og keppir við myndirnar. Hafnað („kostur 1“).
+- **Aðeins viðlagslínan á skjánum,** neðst, og orðin lýsast upp („kostur 1“). Smíðað í gráu útgáfunni. Eigandinn sá hana og vildi
+  meira 8. desember 2026: allan textann, hér og þar um skjáinn, með brellum (5. kafli).
+- **Allur textinn í einni rönd neðst,** eins og karókí. Ekki valið: eigandinn vill að textinn sé hluti af sýningunni.
 
 ## 12. Opið
 
@@ -280,3 +364,5 @@ er að stilla er sýnt og spurt; mælt er og prófað í heild einu sinni, í lo
 - **Síðasta hljóðið:** stef sjöundu stjörnunnar (tillagan) eða litla öskrið hans Mosa að neðan.
 - **Myndirnar af sporunum:** úr hvaða kafla þær eru teknar, valið af örk í búti 2.
 - **Ljósmyndirnar:** valdar af örkum í búti 2.
+- **Brellurnar:** listinn í 5. kafla er tillaga. Eigandinn dæmir stílinn af sýnishorninu í búti 3b.
+- **Orðin sem greindust öðruvísi en textinn:** eigandinn segir hvað er sungið þegar hann hlustar á textann með laginu.
