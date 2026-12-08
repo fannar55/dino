@@ -219,7 +219,7 @@ export const EFFECTS = {
     const s = 0.5 + 0.5 * k;
     // the block is scaled round its own middle: each word nearer that middle while the line is small
     const mx = (word.x + word.w / 2) / word.size, my = (word.y + word.h / 2) / word.size;
-    return { o: c01(u / 0.12) * (0.55 + 0.45 * k), sx: s, sy: s, x: (s - 1) * mx, y: (s - 1) * my, busy: k < 1 };
+    return { o: c01(u / 0.12) * (0.55 + 0.45 * k), sx: s, sy: s, x: (s - 1) * mx, y: (s - 1) * my, busy: k < 1 || u < 0.12 };
   },
   /** "tromma": it beats like a drum on every beat of the song while its line stands. */
   drum(u, word, { seconds, line }) {
@@ -242,9 +242,9 @@ export const EFFECTS = {
     return { letters, busy: u < d };
   },
   /** "nær": it grows towards the one watching, past its own size, and settles back. */
-  near(u) {
-    const d = 0.9, up = 0.55;
-    const s = u < up ? 0.5 + 0.85 * easeOut(u / up) : 1.35 - 0.35 * smooth((u - up) / (d - up));
+  near(u, word) {
+    const d = 0.9, up = 0.55, peak = word.peak ?? 1.35;
+    const s = u < up ? 0.5 + (peak - 0.5) * easeOut(u / up) : peak - (peak - 1) * smooth((u - up) / (d - up));
     return { o: c01(u / 0.1), sx: s, sy: s, busy: u < d };
   },
   /** "smá": it is small (`small` of its size) until its line's last word is sung, then grows to its own size. */

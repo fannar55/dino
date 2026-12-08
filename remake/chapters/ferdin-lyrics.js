@@ -1,8 +1,8 @@
 // Ferðin til baka's lyric on the screen, the data (spec §5): where each sung line of the owner's song stands on the wide and on the
 // upright screen, how it is set in rows, and which of its words carry an effect that shows what they mean. Pure data and the
 // typeface's measure: ferdin-words.js turns it into the picture of a second. The words and their times are the song's own
-// (ferdin-song.js `lyrics`); a line with no entry here has no place yet and is not shown (the sample is verse 1, pre-chorus 1 and
-// chorus 1; the chorus line "Egill fer í gegnum skóginn" has its one place for all nine singings).
+// (ferdin-song.js `lyrics`). Every sung line has its entry, the chorus line "Egill fer í gegnum skóginn" its one place for all nine
+// singings (CHORUS); the sample the owner judged the style from was verse 1, pre-chorus 1 and chorus 1 (SAMPLE).
 //
 //   UNITS             the screen in units: the wide one is 160 x 100, the upright one 100 x 160 (a unit is 1 vmin at 1280x800 and
 //                     at 800x1280); every place and size below is in them
@@ -48,7 +48,7 @@ export function widthOf(text) {
   return width;
 }
 
-export const LOOKS = { gull: 'gull', hjarta: 'hjarta', sandur: 'sandur', graenn: 'graenn' };
+export const LOOKS = { gull: 'gull', hjarta: 'hjarta', sandur: 'sandur', graenn: 'graenn', skuggi: 'skuggi', hvisl: 'hvisl', hlyr: 'hlyr' };
 
 // "Egill fer í gegnum skóginn": the biggest text of all, gold, in the same place every time; its words kindle one at a time.
 const KINDLE = { fx: 'kindle', look: 'gull' };
@@ -148,5 +148,153 @@ export const PLACES = {
     words: { 5: { fx: 'land', look: 'graenn', size: 1.2 } },
     wide: { rows: [2, 1, 3], size: 9, right: 155, bottom: 97.2, align: 'right' },
     upright: { rows: [3, 3], size: 9, cx: 50, cy: 121.4, words: { 5: { size: 1.1, drop: 0.9 } } },
+  },
+
+  // ---- verse 2: Þórseðla's stop, sung twice as fast (a line every 1.5 to 2 s): two places in turn, few and short effects ----
+  // Wide: right-high while it is free (her second photograph rises at 90.4 s), then left-low and right-low in turn, beside and under
+  // Egill. Upright: the top right while free, then the shelf and the band in turn, as at the first stops.
+  'verse2-1': { // Bak við runna blikar auga
+    words: { 3: { fx: 'blink', size: 1.1 } },
+    wide: { rows: [2, 1, 2], size: 9, cx: 130, cy: 40, tilt: -2 },
+    upright: { rows: [2, 1, 1, 1], size: 9, cx: 74.6, cy: 43, tilt: -2 },
+  },
+  'verse2-2': { // og greinar sveiflast hægt
+    words: { 1: { fx: 'sway' }, 2: { fx: 'sway' }, 3: { fx: 'sway' } },
+    wide: { rows: [2, 1, 1], size: 9, cx: 30.5, cy: 80, tilt: -2 },
+    upright: { rows: [2, 2], size: 9, cx: 50, cy: 121.4, tilt: 1 },
+  },
+  'verse2-3': { // Einn skuggarisi lyftir haus
+    words: { 1: { look: 'skuggi', size: 1.1 }, 2: { fx: 'lift' } },
+    wide: { rows: [1, 1, 2], size: 9, cx: 128, cy: 80, tilt: 2 },
+    upright: { rows: [2, 2], size: 9, cx: 50, cy: 145.4, tilt: -1 },
+  },
+  'verse2-4': { // og andar yfir lyngið
+    words: { 1: { fx: 'breathe', size: 1.1 } },
+    wide: { rows: [2, 2], size: 9, cx: 30.5, cy: 80, tilt: -2 },
+    upright: { rows: [2, 2], size: 9, cx: 50, cy: 121.4, tilt: 1 },
+  },
+  'verse2-5': { // Þú hvíslar: „Ekki hlaupa burt“ (a whisper: pale and still, never small)
+    words: Object.fromEntries([0, 1, 2, 3, 4].map(i => [i, { fx: 'still', dur: 0.35, look: 'hvisl' }])),
+    wide: { rows: [2, 2, 1], size: 9, cx: 129.5, cy: 81, tilt: 1.5 },
+    upright: { rows: [2, 3], size: 9, cx: 50, cy: 145.4 },
+  },
+  'verse2-6': { // en þú ert samt á undan mér
+    words: { 4: { fx: 'dash' }, 5: { fx: 'dash' } },
+    wide: { rows: [3, 1, 3], size: 9, cx: 30.5, cy: 82.6, tilt: -2 },
+    upright: { rows: [3, 4], size: 9, cx: 50, cy: 121.4, tilt: 1 },
+  },
+  'verse2-7': { // Við stígum létt á rætur
+    words: Object.fromEntries([0, 1, 2, 3, 4].map(i => [i, { fx: 'step' }])),
+    wide: { rows: [2, 3], size: 9, cx: 126, cy: 80, tilt: 2 },
+    upright: { rows: [2, 3], size: 9, cx: 50, cy: 145.4, tilt: -1 },
+  },
+  'verse2-8': { // og lærum að vera djörf
+    words: { 4: { fx: 'firm', size: 1.2, spacing: -0.02 } },
+    wide: { rows: [2, 2, 1], size: 9, cx: 30.5, cy: 82.6, tilt: -2 },
+    upright: { rows: [3, 2], size: 9, cx: 50, cy: 121.4, tilt: 1 },
+  },
+  // ---- pre-chorus 2: Uggeðla's stop (her first photograph rises as it starts); the effects of pre-chorus 1 ----
+  'pre2-1': { // Sérðu spor í moldinni?
+    words: { 0: { fx: 'stamp', foot: -1 }, 1: { fx: 'stamp', foot: 1 }, 2: { fx: 'stamp', foot: 1 }, 3: { fx: 'stamp', foot: -1 } },
+    wide: { rows: [1, 2, 1], size: 9, cx: 126, cy: 80, tilt: 3, nudge: { 0: [-0.5, 0], 1: [0.55, 0], 2: [0.55, 0] } },
+    upright: { rows: [1, 2, 1], size: 9, cx: 74.6, cy: 43, tilt: -2, nudge: { 0: [-0.5, 0], 1: [0.4, 0], 2: [0.4, 0] } },
+  },
+  'pre2-2': { // Stærri en okkar fætur ((wide) gone as her second photograph rises into that place)
+    words: { 0: { fx: 'grow', size: 1.2, dur: 0.5 } },
+    wide: { rows: [1, 2, 1], size: 9, cx: 135, cy: 41, tilt: 3, out: [102.45, 102.85] },
+    upright: { rows: [2, 2], size: 9, cx: 50, cy: 145.4 },
+  },
+  'pre2-3': { // Við stöðvumst, en förum samt
+    line: { fx: 'slide', from: -1.2, stop: 1 },
+    words: { 1: { fx: 'still' }, 2: { fx: 'step' }, 3: { fx: 'step' }, 4: { fx: 'step' } },
+    wide: { rows: [5], size: 9, cx: 80, cy: 91.4 },
+    upright: { rows: [2, 3], size: 9, cx: 50, cy: 121.4 },
+  },
+  'pre2-4': { // því leiðin kallar hærra ("hærra" held shorter here: it rises less)
+    words: { 3: { fx: 'rise', size: 1.15 } },
+    wide: { rows: [2, 2], size: 9, right: 156, cy: 84, align: 'right', words: { 3: { rise: 1.5 } } },
+    upright: { rows: [2, 2], size: 9, right: 97, cy: 145, align: 'right', nudge: { 0: [-3.7, 0], 1: [-3.7, 0] }, words: { 3: { rise: 2.6 } } },
+  },
+  // ---- the bridge: Mosi's stop. The lens looks down on the glowing top far below (Egill on it, in the middle low); one big
+  // photograph rises in the middle on "hjartað mitt". Wide: the top band, then the columns left and right of the photograph in turn;
+  // upright: the top band and the bottom band in turn. Mosi himself (chunk 4) will be on the top, under the photograph. ----
+  'bridge-1': { // Svo heyrirðu hljóð í fjarri (far off, coming nearer)
+    words: Object.fromEntries([0, 1, 2, 3, 4].map(i => [i, { fx: 'afar' }])),
+    wide: { rows: [5], size: 9, cx: 80, cy: 9.5 },
+    upright: { rows: [2, 3], size: 9, cx: 50, cy: 12.6 },
+  },
+  'bridge-2': { // eins og tromma í djúpum bergi
+    words: { 2: { fx: 'drum', size: 1.15 } },
+    wide: { rows: [2, 1, 2, 1], size: 9, cx: 26.5, cy: 46, tilt: -2 },
+    upright: { rows: [3, 3], size: 9, cx: 50, cy: 145.4 },
+  },
+  'bridge-3': { // En það er bara hjartað mitt (the heart of verse 1)
+    words: { 4: { fx: 'heart', look: 'hjarta', size: 1.2 } },
+    wide: { rows: [2, 2, 1, 1], size: 9, cx: 133.5, cy: 46, tilt: 2 },
+    upright: { rows: [3, 3], size: 9, cx: 50, cy: 12.6, nudge: { 3: [-0.3, 0], 5: [0.3, 0] } },
+  },
+  'bridge-4': { // sem lærði loks að syngja
+    words: { 4: { fx: 'melody', look: 'gull', size: 1.15 } },
+    wide: { rows: [2, 2, 1], size: 9, cx: 26.5, cy: 46, tilt: -2 },
+    upright: { rows: [3, 2], size: 9, cx: 50, cy: 145.4 },
+  },
+  'bridge-5': { // Og ef hún kemur nær í nótt
+    words: { 4: { fx: 'near', size: 1.15 } },
+    wide: { rows: [3, 1, 1, 2], size: 9, cx: 133.5, cy: 46, tilt: 2 },
+    upright: { rows: [3, 4], size: 9, cx: 50, cy: 12.6, words: { 4: { peak: 1.15 } } }, // (upright it grows less: the photograph is right under it)
+  },
+  'bridge-6': { // segjum við: „Komdu bara“ (big and warm)
+    words: { 2: { fx: 'kindle', look: 'hlyr', size: 1.2 }, 3: { fx: 'kindle', look: 'hlyr', size: 1.2 } },
+    wide: { rows: [1, 1, 1, 1], size: 9, cx: 26.5, cy: 46, tilt: -2 },
+    upright: { rows: [2, 2], size: 9, cx: 50, cy: 145.4 },
+  },
+  'bridge-7': { // Við erum ekki smá lengur
+    words: { 3: { fx: 'small' }, 4: { fx: 'grow', size: 1.15, dur: 0.6 } },
+    wide: { rows: [2, 2, 1], size: 9, cx: 133.5, cy: 46, tilt: 2 },
+    upright: { rows: [3, 2], size: 9, cx: 50, cy: 12.6 },
+  },
+  'bridge-8': { // við erum stormur í skógi
+    words: { 2: { fx: 'storm', size: 1.1 }, 3: { fx: 'rush', from: -2.5 }, 4: { fx: 'rush', from: -2.5 } },
+    wide: { rows: [2, 1, 2], size: 9, cx: 27, cy: 83, tilt: -2 },
+    upright: { rows: [2, 3], size: 9, cx: 50, cy: 145.4 },
+  },
+
+  // ---- chorus 2: Kambeðla's stop, a friend's stop with the same photograph slots as Flugeðla's: chorus 1's places ----
+  'chorus2-2': { words: { 5: { fx: 'land', look: 'graenn', size: 1.2 } }, wide: { rows: [2, 1, 2, 1], size: 9, cx: 129.8, cy: 45.6, tilt: -2 }, upright: { rows: [2, 1, 2, 1], size: 9, cx: 74.6, cy: 42, words: { 5: { size: 1.04 } } } },
+  'chorus2-4': { words: { 2: { fx: 'spin', size: 1.15 } }, wide: { rows: [5], size: 9, cx: 80, cy: 91.4 }, upright: { rows: [3, 2], size: 9, cx: 62.5, cy: 121.4, tilt: -1 } },
+  'chorus2-5': { words: { 1: { fx: 'rush', from: -7 }, 2: { fx: 'rush', from: -7 }, 4: { fx: 'squeeze', spacing: -0.03 } }, wide: { rows: [2, 1, 2], size: 9, left: 2.6, cy: 76.6, align: 'left' }, upright: { rows: [3, 2], size: 9, cx: 50, cy: 145.4 } },
+  'chorus2-6': { words: { 2: { fx: 'tremble', size: 1.12 } }, wide: { rows: [2, 2], size: 9, cx: 130.4, cy: 72.4, tilt: 1.5 }, upright: { rows: [2, 2], size: 9, cx: 50, cy: 121.4, tilt: 1 } },
+  // (its last line: as the stop ends the lens turns down to Mosi's and Egill sinks through the low middle, so wide it keeps to the
+  // right of him, under the right photograph's place, and upright it has gone from the shelf before he comes down into it)
+  'chorus2-8': { words: { 5: { fx: 'land', look: 'graenn', size: 1.2 } }, wide: { rows: [2, 1, 2, 1], size: 9, cx: 129.5, cy: 78.8, tilt: 1.5 }, upright: { rows: [3, 3], size: 9, cx: 50, cy: 121.4, words: { 5: { size: 1.1, drop: 0.9 } }, out: [136.6, 137.0] } },
+
+  // ---- chorus 3: all six. The big group photograph stands in the middle (171.3 to 182.2 s), the six constellations three a side;
+  // Egill lower in the middle. Wide: the middle over him while the photograph is not there, else low left and low right beside him
+  // (under the lowest drawings); upright: the middle top while the photograph is not there, else the top band, and the bottom band.
+  // The held last "skóginn" glows and grows in the middle of the sky, the song's peak. ----
+  'chorus3-2': { // í gegnum skóginn fullan af risaeðlum (gone as the group photograph rises)
+    words: { 5: { fx: 'land', look: 'graenn', size: 1.2 } },
+    wide: { rows: [2, 1, 2, 1], size: 9, cx: 80, cy: 39, out: [170.3, 170.75] },
+    upright: { rows: [2, 1, 2, 1], size: 9, cx: 50, cy: 24, out: [170.3, 170.75], words: { 5: { size: 1.1 } } },
+  },
+  'chorus3-4': { // og enginn snýr við núna
+    words: { 2: { fx: 'spin', size: 1.15 } },
+    wide: { rows: [3, 2], size: 9, right: 156, cy: 85, align: 'right' },
+    upright: { rows: [3, 2], size: 9, cx: 50, cy: 12.6 },
+  },
+  'chorus3-5': { // Við hlaupum áfram, höldum fast
+    words: { 1: { fx: 'rush', from: -7 }, 2: { fx: 'rush', from: -7 }, 4: { fx: 'squeeze', spacing: -0.03 } },
+    wide: { rows: [2, 1, 2], size: 9, left: 2.6, cy: 84, align: 'left' },
+    upright: { rows: [3, 2], size: 9, cx: 50, cy: 145.4 },
+  },
+  'chorus3-6': { // þegar jörðin titrar undir ((wide) gone before the chorus line's words come under it)
+    words: { 2: { fx: 'tremble', size: 1.12 } },
+    wide: { rows: [2, 2], size: 9, right: 156, cy: 85, align: 'right', out: [181.0, 181.5] },
+    upright: { rows: [2, 2], size: 9, cx: 50, cy: 12.6 },
+  },
+  'chorus3-8': { // í gegnum skóginn fullan af risaeðlum (the held "skóginn": the peak)
+    words: { 2: { fx: 'swell', look: 'gull', size: 1.2 }, 5: { fx: 'land', look: 'graenn', size: 1.2 } },
+    wide: { rows: [2, 1, 2, 1], size: 9, cx: 80, cy: 39 },
+    upright: { rows: [2, 1, 2, 1], size: 9, cx: 50, cy: 24, words: { 5: { size: 1.1 } } },
   },
 };
