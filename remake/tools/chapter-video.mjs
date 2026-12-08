@@ -10,7 +10,8 @@
 // It serves the repo on a throwaway static server and loads remake/index.html?chapter=<id>&<query> at --size. When the page says it is
 // ready (window.__demoReady: the chapter drawn once behind the black and the start button showing) it starts the screencast and taps
 // the start button, as a child would (that also starts the music and lets the browser sound), so second 0 of the video is the scene's
-// first frame. It records until the chapter's script has ended (window.__chapterEnd, set by main.js) and two seconds more, or --max
+// first frame (with --query "t=<s>&play=1" the page stands at that second and waits for a touch: it gets one, and plays on with its
+// sound). It records until the chapter's script has ended (window.__chapterEnd, set by main.js) and two seconds more, or --max
 // seconds, and writes <out>/video.mp4 (15 fps, laid out by when the browser drew each frame) and <out>/report.json. <out> is relative
 // to the repo root (qa/ is outside git).
 //
@@ -234,9 +235,11 @@ async function main() {
     const timed = o.stats ? await ev('window.__gpuTap()').catch(() => false) : false;
     await send('Page.startScreencast', { format: 'jpeg', quality: 80, maxWidth: o.width, maxHeight: o.height, everyNthFrame: 1 });
     if (o.sound) report.sound = { startedAt: (await ev('window.__snd.start()')).at };
-    // The start button, as a child taps it: the scene opens from black and the music begins.
+    // The start button, as a child taps it: the scene opens from black and the music begins. A page asked to stand at a second and
+    // play on from there (--query "t=<s>&play=1") shows no start button: it waits for a touch (main.js), so it is given one.
     const startAt = Date.now();
-    const perfAtStart = await ev(`(() => { const b = document.getElementById('start'); if (b && !b.hidden) b.click(); return performance.now(); })()`);
+    const touch = new URLSearchParams(o.query).has('t') && new URLSearchParams(o.query).get('play') === '1';
+    const perfAtStart = await ev(`(() => { const b = document.getElementById('start'); if (b && !b.hidden) b.click(); if (${touch}) window.dispatchEvent(new PointerEvent('pointerdown')); return performance.now(); })()`);
     console.log(`[0.0] ${o.chapter} started (page ready in ${((startAt - t0) / 1000).toFixed(1)} s), ${o.size}${timed ? ', GPU timed' : o.stats ? ', no GPU timer' : ''}`);
 
     const marks = [];
