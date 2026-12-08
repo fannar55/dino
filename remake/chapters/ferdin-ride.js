@@ -550,8 +550,8 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
  * renderer.compileAsync (which links them off the frame, as warmParty's are) and let go once it has stopped waiting on them. The
  * festival calls it behind its start button (chapter.later), the tile behind its black. c.rideWarm { at, done, settled }.
  * `whole`: the tile's, once asLifted has set the festival from the lift: the whole scene is handed too (the page's warm-up draws
- * only the start shot, and the ride flies over ground, cloud sea, moon and crowd it never framed), and the page waits for it
- * (world.loading) before the tile plays.
+ * only the start shot, and the ride flies over ground, cloud sea, moon and crowd it never framed), once the files the scene waits
+ * on are in (the moth's model; not the song's), and the page waits for it (world.loading) before the tile plays.
  */
 export function warmRide(c, { whole = false } = {}) {
   const { world } = c;
@@ -571,8 +571,11 @@ export function warmRide(c, { whole = false } = {}) {
   }
   const free = () => { for (const part of made) { try { part.dispose?.(); } catch { /* gone */ } } group.clear(); };
   const warm = { at: c.s?.time ?? 0, done: false };
-  const roots = whole ? [group, world.scene] : [group];
-  warm.settled = Promise.all(roots.map(root => renderer.compileAsync(root, world.camera, world.scene)))
+  const compile = root => renderer.compileAsync(root, world.camera, world.scene);
+  // the whole scene once the files it waits on are in (the moth's model), but not the song's (it has no shader)
+  const waiting = whole ? [...(world.loading ?? [])].filter(p => p !== c.ridePrepared?.ticket) : [];
+  const scene = whole ? Promise.allSettled(waiting).then(() => compile(world.scene)) : null;
+  warm.settled = Promise.all([compile(group), scene])
     .then(() => { warm.done = true; free(); }, () => { warm.done = true; free(); });
   if (whole) {
     const loading = (world.loading ??= new Set());
@@ -619,6 +622,8 @@ export function prepareRide(s, c) {
     });
     loading.add(waiting);
     waiting.then(() => loading.delete(waiting));
+    c.ridePrepared = { song, release, element, ticket: waiting };
+    return c.ridePrepared;
   }
   c.ridePrepared = { song, release, element };
   return c.ridePrepared;
@@ -690,8 +695,14 @@ export function rideFrame(c) {
     text: state.text, photos: state.photos,
     // (Task 6) each friend's Head, Neck and Tail1 in the world, and the light beyond her drawing's stars
     bones: Object.fromEntries(ORDER.map(friend => [friend, bonesOf(world.actors.get(friend), ['Head', 'Neck', 'Tail1'])])),
-    // (Task 9) and where each friend stands, and her heading
-    roots: Object.fromEntries(ORDER.map(friend => [friend, [...(world.actors.get(friend)?.root.position.toArray() ?? []), world.actors.get(friend)?.heading ?? null]])),
+    // (Task 9) and the same bones in her root's own frame, where each friend stands, and her heading
+    local: Object.fromEntries(ORDER.map(friend => {
+      const actor = world.actors.get(friend);
+      const bones = bonesOf(actor, ['Head', 'Neck', 'Tail1']);
+      if (actor) actor.root.updateWorldMatrix(true, false);
+      return [friend, Object.fromEntries(Object.entries(bones).map(([name, p]) => [name, actor.root.worldToLocal(new THREE.Vector3(...p)).toArray()]))];
+    })),
+    roots:Object.fromEntries(ORDER.map(friend => [friend, [...(world.actors.get(friend)?.root.position.toArray() ?? []), world.actors.get(friend)?.heading ?? null]])),
     shine: Object.fromEntries(ORDER.map(friend => [friend, shineOf(c.figures ?? null, friend)])),
   };
 }

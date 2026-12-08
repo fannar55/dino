@@ -50,14 +50,18 @@ function playIt({ aspect = 1.6, reduced = false, child = null, pauses = [], limi
   let ride = null;
   let save = null;
   // (Task 9) what the renderer was handed to build before the ride, what was drawn before it, and what the ride draws first
-  const w = warm ? { handed: [], drawn: new Set(), known: null, fresh: [], rideWarm: null } : null;
+  const w = warm ? { handed: [], drawn: new Set(), known: null, fresh: [], firsts: [], rideStart: null, rideWarm: null } : null;
   const slow = []; // (Task 9) song files that come `loadDelay` s of the sound's clock after they are asked for, as over a network
   const played = chapterModule.chapter;
   const wrapped = { chapter: { ...played, *script(s) {
     const world = s.actor('mosi').raw.world;
     if (w) {
       world.renderer.compileAsync = root => {
-        w.handed.push({ at: s.time, keys: new Set(drawables(root).map(shaderOf)) });
+        // (the tile hands its scene once the moth's model is in: a warm asked for behind the black, which the page waits for,
+        // world.loading, before the tile plays; the harness plays it at once)
+        const c = world.chapterState;
+        const behind = Boolean(c?.rideWarm && !c.rideWarm.done && c.rideWarm.at < (c.rideStart ?? Infinity));
+        w.handed.push({ at: s.time, behind, keys: new Set(drawables(root).map(shaderOf)) });
         return Promise.resolve(root);
       };
     }
@@ -101,11 +105,13 @@ function playIt({ aspect = 1.6, reduced = false, child = null, pauses = [], limi
         const riding = c.rideStart != null && c.ride;
         if (!riding && seen.rides.length === 0) for (const o of visibleDrawables(world.scene)) w.drawn.add(shaderOf(o));
         if (riding) {
-          w.known ??= new Set([...w.drawn, ...w.handed.filter(h => h.at < c.rideStart).flatMap(h => [...h.keys])]);
+          // what the ride draws, each shader the first time; held against what was built once the run is over (a warm asked for
+          // behind the black is the page's to wait for, however late in the harness's frames it was handed)
+          w.rideStart ??= c.rideStart;
           w.rideWarm ??= c.rideWarm ? { at: c.rideWarm.at, done: c.rideWarm.done } : null;
           for (const o of visibleDrawables(world.scene)) {
             const key = shaderOf(o);
-            if (!w.known.has(key) && !w.fresh.some(f => f.key === key)) w.fresh.push({ key, name: o.name, ride: seen.rides.length, second: c.s.time - c.rideStart });
+            if (!w.firsts.some(f => f.key === key)) w.firsts.push({ key, name: o.name, ride: seen.rides.length, second: c.s.time - c.rideStart });
           }
         }
       }
@@ -173,7 +179,13 @@ function playIt({ aspect = 1.6, reduced = false, child = null, pauses = [], limi
       }
       child?.(c, frame, seen);
     },
-  }).then(run => ({ ...run, watched: seen, warm: w }));
+  }).then(run => {
+    if (w && w.rideStart != null) {
+      w.known = new Set([...w.drawn, ...w.handed.filter(h => h.at < w.rideStart || h.behind).flatMap(h => [...h.keys])]);
+      w.fresh = w.firsts.filter(f => !w.known.has(f.key));
+    }
+    return { ...run, watched: seen, warm: w };
+  });
 }
 
 // (Task 9, as tests/hatid.test.mjs has it) what a shader is made of, as three keys its program: the kind of object and each
@@ -368,7 +380,8 @@ const rideLog = (run, type, n = 0) => run.watched.rides[n].log.filter(e => !type
 const near = (a, b, eps) => a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) <= eps);
 /**
  * `placed` (Task 9, the festival against the tile): metres a friend may stand from the tile's place for her (the festival walks her
- * there, the tile sets her there); her bones are then held round her own root.
+ * there, the tile sets her there; she may face up to 2 degrees otherwise, as her turn there ended); her bones are then held in her
+ * own root's frame, and only the stop's own friend's (no other is taken: they stand as the festival or the tile left them).
  */
 function sameFrame(a, b, what, { placed = 0 } = {}) {
   assert.ok(a && b, `${what}: both frames`);
@@ -380,12 +393,16 @@ function sameFrame(a, b, what, { placed = 0 } = {}) {
     const [p, q] = [a.sky[friend], b.sky[friend]];
     assert.ok(Math.abs(p.azimuth - q.azimuth) < 1e-6 && Math.abs(p.elevation - q.elevation) < 1e-6 && Math.abs(p.level - q.level) < 1e-6, `${what}: ${friend}'s drawing at ${JSON.stringify(p)} not ${JSON.stringify(q)}`);
   }
-  for (const friend of ORDER) for (const bone of ['Head', 'Neck', 'Tail1']) {
+  // (placed: only the stop's own friend, whom the ride takes and whose drawing follows her bones; the others stand far below as
+  // the festival or the tile left them, their drawings stars)
+  for (const friend of ORDER.filter(f => !placed || f === a.stop)) for (const bone of ['Head', 'Neck', 'Tail1']) {
     let [p, q] = [a.bones?.[friend]?.[bone], b.bones?.[friend]?.[bone]];
     if (placed && p && q) {
       const [r, t] = [a.roots[friend], b.roots[friend]];
       assert.ok(Math.hypot(r[0] - t[0], r[1] - t[1], r[2] - t[2]) <= placed, `${what}: ${friend} stands at ${r} not ${t}`);
-      [p, q] = [p.map((v, i) => v - r[i]), q.map((v, i) => v - t[i])];
+      const turned = ((((r[3] - t[3]) % 360) + 540) % 360) - 180;
+      assert.ok(Math.abs(turned) <= 2, `${what}: ${friend} faces ${r[3]} not ${t[3]}`);
+      [p, q] = [a.local[friend][bone], b.local[friend][bone]];
     }
     assert.ok(p && q && near(p, q, 1e-4), `${what}: ${friend}'s ${bone} at ${p} not ${q}${placed ? ` round her root (${a.roots[friend]} and ${b.roots[friend]})` : ''}`);
   }

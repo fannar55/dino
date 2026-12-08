@@ -1814,7 +1814,8 @@ export const lifted = {
         // two tones are fetched; once asLifted has set the scene, it and what the ride adds are handed to compileAsync
         prepareRide(s, c);
         const hand = yield* asLifted(s, c);
-        if (first) warmRide(c, { whole: true }); // all that is set now, and the page waits for it
+        // behind the black, once what asLifted asked for is in (the moth's model), all that is set then; the page waits for it
+        if (first) warmRide(c, { whole: true });
         c.log({ type: 'hand', at: s.time });
         c.handState = liftedState(c);
         c.hand = hand;
