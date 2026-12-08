@@ -2548,8 +2548,8 @@ test('"Djamm skógarins" stands under the right Myndbönd page\'s four videos: w
   const grid = page('right').findAll(e => e.classList.contains('video-tiles'))[0];
   assert.ok(grid.classList.contains('with-show'), 'the right page is laid for a show under its videos (book.css)');
   const beside = grid.children.filter(e => e.classList.contains('video-tile'));
-  const show = beside.at(-2);
-  assert.equal(beside.length, 6, 'four videos and the two shows after them (Djamm skógarins, then Stjörnuhátíðin)');
+  const show = beside.at(-3);
+  assert.equal(beside.length, 7, 'four videos and the three shows after them (Djamm skógarins, Stjörnuhátíðin, Ferðin til baka)');
   assert.ok(grid.children.at(-1).classList.contains('video-3d-column'), 'and the 3D column after the shows');
   assert.equal(show.getAttribute('data-video'), 'djamm');
   assert.ok(show.classList.contains('video-tile-show'), 'marked as a show of the game');
