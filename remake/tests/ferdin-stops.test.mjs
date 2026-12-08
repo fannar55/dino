@@ -79,10 +79,14 @@ test('Flugeðla\'s lap is one round: she leaves her place and comes back to it, 
   assert.ok(start.g === 0 && end.g === 1 && Math.abs(bowOf('flugedla', 1).sky.turn + 360) < 1e-9 && bowOf('flugedla', 0).sky.turn === 0);
   const mid = bowOf('flugedla', 0.5);
   assert.ok(mid.lap.g > 0.3 && mid.lap.g < 0.7 && mid.clips.some(c => c.name === 'fly' && c.weight > 0.9), 'flying half way round');
-  // (fix round 1) only ever flying: her fly clip whole, alone, at every point of her bow, before her lap and after it too
+  // (fix round 1) only ever flying: her fly clip whole (her beat and her hover, both her fly clip), never her idle, at every point of
+  // her bow, before her lap and after it too; off her lap her wings never higher than in her traced frame (fly 0.6 to 1.04 s)
   for (let u = 0; u <= 1; u += 0.01) {
-    const { clips } = bowOf('flugedla', u);
-    assert.ok(clips.length === 1 && clips[0].name === 'fly' && clips[0].weight === 1, `flying at u ${u.toFixed(2)}`);
+    const { clips, lap } = bowOf('flugedla', u);
+    assert.ok(clips.every(c => c.name === 'fly' || c.name === 'flyHover') && Math.abs(clips.reduce((s, c) => s + c.weight, 0) - 1) < 1e-9, `flying at u ${u.toFixed(2)}`);
+    const hover = clips.find(c => c.name === 'flyHover');
+    assert.ok(hover.time >= 0.6 - 1e-9 && hover.time <= 1.04 + 1e-9, `hovering low at u ${u.toFixed(2)} (${hover.time.toFixed(2)})`);
+    if (lap.k === 0) assert.equal(hover.weight, 1);
   }
 });
 

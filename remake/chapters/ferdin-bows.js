@@ -91,6 +91,10 @@ const FISH_NEAR = 0.2;
 const FISH_DOWN = 0.8;
 const KAMB = { rows: 8, at: 2, up: [1.75, 4.75] };
 const CLIP = { roar: 3.6, lowerHead: 4.5, liftUp: 8, fly: 1.4, call: 5 };
+/** Flugeðla's hover (fix round 1): her fly clip's time rocked mid ± half (s): 0.6 to 1.04, her wings from below her traced frame's
+ * (1.015) down through their lowest (0.8) and back. ALIAS: a second action on one of her own clips (the mixer has one per clip). */
+const HOVER = { mid: 0.82, half: 0.22 };
+const ALIAS = { flyHover: 'fly' };
 const SOLO_UGG = PARTY.song.solos.find(s => s.who === 'uggedla');
 const STAND_UGG = partyStands().uggedla;
 const GROUND = 1.2; // the top's flat, as hatid-band.js's trickOf has it with no ground given
@@ -156,8 +160,11 @@ export function bowOf(friend, u, out = {}) {
       // only ever flying (the owner, fix round 1: "nota bara flogið og sleppa þessu"): her fly clip whole through her stop, never her
       // idle under it. Her drawing was traced from a frame of this clip seen from above (FIGURES.flugedla.view tilt 45), so her
       // standing pose (wings folded) knotted it into crossing lines before and after her lap; as she comes alive and becomes stars
-      // again her drawing blends between two flying shapes (the traced frame and her wings now), which never knots
-      clips.push({ name: 'fly', time: fract(t / CLIP.fly) * CLIP.fly, weight: 1 });
+      // again her drawing blends between two flying shapes (the traced frame and her wings now), which never knots. Off her lap she
+      // hovers: her fly clip rocked about its downstroke (HOVER: her wings never higher than in her traced frame, so her raised wing
+      // keeps off her name), under her full beat as she flies round Egill (lapAt's k)
+      clips.push({ name: 'fly', time: fract(t / CLIP.fly) * CLIP.fly, weight: l.k });
+      clips.push({ name: 'flyHover', time: HOVER.mid + HOVER.half * Math.sin((2 * Math.PI * t) / CLIP.fly), weight: 1 - l.k });
       break;
     }
     case 'thorsedla': {
@@ -414,9 +421,10 @@ export function createBows(c, hand, { viewAt, aspect = () => 1.6 } = {}) {
     const action = name => {
       if (!actions.has(name)) {
         // her own clip without its scale tracks (Slóeðla's call breathes by scaling her Spine and Chest): no bone is scaled in the ride
-        const clip = actor.clips.get(name);
-        const bare = clip && clip.tracks.some(t => t.name.endsWith('.scale'))
-          ? new THREE.AnimationClip(`${clip.name} (no scale)`, clip.duration, clip.tracks.filter(t => !t.name.endsWith('.scale')))
+        // (an ALIAS is a copy of her own clip under another name, for a second action on it: Flugeðla's hover under her beat)
+        const clip = actor.clips.get(ALIAS[name] ?? name);
+        const bare = clip && (ALIAS[name] || clip.tracks.some(t => t.name.endsWith('.scale')))
+          ? new THREE.AnimationClip(`${clip.name} (${ALIAS[name] ? name : 'no scale'})`, clip.duration, clip.tracks.filter(t => !t.name.endsWith('.scale')))
           : clip;
         actions.set(name, bare ? actor.mixer.clipAction(bare) : null);
       }
