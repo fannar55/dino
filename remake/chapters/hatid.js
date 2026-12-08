@@ -1811,10 +1811,10 @@ export const lifted = {
       for (;;) {
         mark(c, 'seventh');
         // (ferðin Task 9) behind the black: the ride's song asks for its file (the page waits for it before the tile plays) and its
-        // two tones are fetched, and what the ride draws that asLifted has not is handed to compileAsync
+        // two tones are fetched; once asLifted has set the scene, it and what the ride adds are handed to compileAsync
         prepareRide(s, c);
-        warmRide(c);
         const hand = yield* asLifted(s, c);
+        if (first) warmRide(c, { whole: true }); // all that is set now, and the page waits for it
         c.log({ type: 'hand', at: s.time });
         c.handState = liftedState(c);
         c.hand = hand;

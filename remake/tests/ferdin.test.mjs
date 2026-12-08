@@ -366,7 +366,11 @@ const seekTo = t => playIt({ seeking: true, limit: (Math.round(t * 30) - 0.5) / 
 
 const rideLog = (run, type, n = 0) => run.watched.rides[n].log.filter(e => !type || e.type === type);
 const near = (a, b, eps) => a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) <= eps);
-function sameFrame(a, b, what) {
+/**
+ * `placed` (Task 9, the festival against the tile): metres a friend may stand from the tile's place for her (the festival walks her
+ * there, the tile sets her there); her bones are then held round her own root.
+ */
+function sameFrame(a, b, what, { placed = 0 } = {}) {
   assert.ok(a && b, `${what}: both frames`);
   assert.equal(a.stop, b.stop, `${what}: the stop`);
   assert.ok(near(a.egill, b.egill, 1e-6), `${what}: Egill at ${a.egill} not ${b.egill}`);
@@ -377,8 +381,13 @@ function sameFrame(a, b, what) {
     assert.ok(Math.abs(p.azimuth - q.azimuth) < 1e-6 && Math.abs(p.elevation - q.elevation) < 1e-6 && Math.abs(p.level - q.level) < 1e-6, `${what}: ${friend}'s drawing at ${JSON.stringify(p)} not ${JSON.stringify(q)}`);
   }
   for (const friend of ORDER) for (const bone of ['Head', 'Neck', 'Tail1']) {
-    const [p, q] = [a.bones?.[friend]?.[bone], b.bones?.[friend]?.[bone]];
-    assert.ok(p && q && near(p, q, 1e-4), `${what}: ${friend}'s ${bone} at ${p} not ${q}`);
+    let [p, q] = [a.bones?.[friend]?.[bone], b.bones?.[friend]?.[bone]];
+    if (placed && p && q) {
+      const [r, t] = [a.roots[friend], b.roots[friend]];
+      assert.ok(Math.hypot(r[0] - t[0], r[1] - t[1], r[2] - t[2]) <= placed, `${what}: ${friend} stands at ${r} not ${t}`);
+      [p, q] = [p.map((v, i) => v - r[i]), q.map((v, i) => v - t[i])];
+    }
+    assert.ok(p && q && near(p, q, 1e-4), `${what}: ${friend}'s ${bone} at ${p} not ${q}${placed ? ` round her root (${a.roots[friend]} and ${b.roots[friend]})` : ''}`);
   }
   assert.deepEqual(a.shine, b.shine, `${what}: the drawing's light`);
   assert.deepEqual(rounded(a.text), rounded(b.text), `${what}: the lyric`);
@@ -386,8 +395,8 @@ function sameFrame(a, b, what) {
 }
 /** Numbers to 1e-6 (a second reached by another clock differs in its last bits). */
 const rounded = x => JSON.parse(JSON.stringify(x ?? null, (k, v) => (typeof v === 'number' ? Math.round(v * 1e6) / 1e6 : v)));
-function sameFrames(a, b, seconds, what) {
-  for (const second of seconds) sameFrame(a[second], b[second], `${what} at ${second} s`);
+function sameFrames(a, b, seconds, what, options) {
+  for (const second of seconds) sameFrame(a[second], b[second], `${what} at ${second} s`, options);
 }
 function sameLog(mine, theirs, what) {
   assert.ok(theirs.length > 60, `${what}: ${theirs.length} things in the ride`);
@@ -1317,7 +1326,7 @@ test('the ride is the same picture after the festival and on the tile: rideFrame
   const after = await festival();
   const tile = await alone();
   sameLog(rideLog(after), rideLog(tile), 'after the festival and on the tile');
-  sameFrames(after.watched.rides[0].frames, tile.watched.rides[0].frames, SEEN_AT, 'after the festival and on the tile');
+  sameFrames(after.watched.rides[0].frames, tile.watched.rides[0].frames, SEEN_AT, 'after the festival and on the tile', { placed: 0.05 });
 });
 
 test('the festival runs into the ride with no black and no cut, and ends in the book on its dinosaurs with nothing of the ride left on the page', async () => {

@@ -29,7 +29,9 @@
 //   createRide(c, hand, { doc, aspect, reduced, log })  { element, photos, frame(seconds), state(), dispose() }: state().shine is
 //                    the sky's light (0 to 1: the drawings' light and swell and the northern lights; 1 only through the held note);
 //                    state().light and .word the ending's (endingAt)
-//   ride(s, c, hand) the scene: the song made, held and started, the frames, the log (c.rideLog), the seventh star's two tones
+//   warmRide(c)      (Task 9) what the ride draws that the festival never has, handed to compileAsync before it (c.rideWarm)
+//   prepareRide(s, c)  (Task 9) the song made and held, its file asked for, the two tones fetched, before the ride (c.ridePrepared)
+//   ride(s, c, hand) the scene: the song (prepareRide's) started, the frames, the log (c.rideLog), the seventh star's two tones
 //                    (sample seventhTwo) as the log hears 'tone', the black at the end
 //   rideFrame(c)     what a frame of it is (the tests compare a seek with playback)
 import * as THREE from 'three';
@@ -547,8 +549,11 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
  * all six) and of the fireflies' spot at Mosi's stop (a ring and its lights), out of any scene, handed to three's
  * renderer.compileAsync (which links them off the frame, as warmParty's are) and let go once it has stopped waiting on them. The
  * festival calls it behind its start button (chapter.later), the tile behind its black. c.rideWarm { at, done, settled }.
+ * `whole`: the tile's, once asLifted has set the festival from the lift: the whole scene is handed too (the page's warm-up draws
+ * only the start shot, and the ride flies over ground, cloud sea, moon and crowd it never framed), and the page waits for it
+ * (world.loading) before the tile plays.
  */
-export function warmRide(c) {
+export function warmRide(c, { whole = false } = {}) {
   const { world } = c;
   const renderer = world.renderer;
   if (c.rideWarm || !renderer?.compileAsync || !world.scene || !world.camera) return c.rideWarm ?? null;
@@ -566,7 +571,14 @@ export function warmRide(c) {
   }
   const free = () => { for (const part of made) { try { part.dispose?.(); } catch { /* gone */ } } group.clear(); };
   const warm = { at: c.s?.time ?? 0, done: false };
-  warm.settled = renderer.compileAsync(group, world.camera, world.scene).then(() => { warm.done = true; free(); }, () => { warm.done = true; free(); });
+  const roots = whole ? [group, world.scene] : [group];
+  warm.settled = Promise.all(roots.map(root => renderer.compileAsync(root, world.camera, world.scene)))
+    .then(() => { warm.done = true; free(); }, () => { warm.done = true; free(); });
+  if (whole) {
+    const loading = (world.loading ??= new Set());
+    loading.add(warm.settled);
+    warm.settled.then(() => loading.delete(warm.settled));
+  }
   c.rideWarm = warm;
   return warm;
 }
@@ -614,6 +626,9 @@ export function prepareRide(s, c) {
 
 export function* ride(s, c, hand) {
   const { world } = c;
+  // (Task 9) on the frame's own time, in this same frame: the festival hands over at a wait's exact deadline, a part of a frame
+  // after the frame began, so its ride's seconds fell between the tile's (and between the song's, which counts from the frame)
+  yield s.until(() => true);
   c.log?.({ type: 'ride', lifted: hand?.lifted ?? null });
   const doc = world.page ?? globalThis.document ?? null;
   const { song, release } = prepareRide(s, c);
@@ -675,6 +690,8 @@ export function rideFrame(c) {
     text: state.text, photos: state.photos,
     // (Task 6) each friend's Head, Neck and Tail1 in the world, and the light beyond her drawing's stars
     bones: Object.fromEntries(ORDER.map(friend => [friend, bonesOf(world.actors.get(friend), ['Head', 'Neck', 'Tail1'])])),
+    // (Task 9) and where each friend stands, and her heading
+    roots: Object.fromEntries(ORDER.map(friend => [friend, [...(world.actors.get(friend)?.root.position.toArray() ?? []), world.actors.get(friend)?.heading ?? null]])),
     shine: Object.fromEntries(ORDER.map(friend => [friend, shineOf(c.figures ?? null, friend)])),
   };
 }
