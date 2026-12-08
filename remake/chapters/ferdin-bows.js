@@ -19,13 +19,13 @@
 //                            (LOOK_UP.mosi) from his stop's second bar; he has no wave of his own (idle and walk are his only clips)
 //   downAt(seconds)          0 to 1: Egill looks down (at his own feet from the tracks' second photograph to their last bar; at Mosi
 //                            through Mosi's stop)
-//   danceAt(friend, seconds) { rise (degrees), turn (degrees) }: with all six, each drawing hops on every second beat and twirls a
-//                            bar about its own middle, from the last stop's second bar to the held note (still through it); lines only
+//   danceAt(friend, seconds) { rise (degrees), turn (degrees) }: with all six, each drawing hops on every second beat and twists
+//                            each bar about its own middle, from the last stop's second bar to the held note (still through it); lines only
 import * as THREE from 'three';
 import { barAt, secondsAtBar } from './ferdin-score.js';
 import { SONG } from './ferdin-song.js';
 import { ORDER, BOWS, PARTS, VIEW, stopOf, stopAt, stopState, fromView } from './ferdin-stops.js';
-import { rigOf, lay, moveOf, grooveOf, LOOK_UP, DANCE } from './hatid-dance.js';
+import { rigOf, lay, moveOf, grooveOf, LOOK_UP } from './hatid-dance.js';
 import { soloPose, lapAt, trickOf } from './hatid-band.js';
 import { SONG as PARTY } from './hatid-song.js';
 import { HEAD, partyStands } from './hatid-route.js';
@@ -231,15 +231,16 @@ export function egillAt(seconds) {
 // up at Egill over the first bar and down over the last half, the fireflies' spot on him, Egill's wave down from the sixth bar (the
 // hand on Mosi's side of him on the screen); the spot: a disc of the fireflies' light on the ground round him and SPOT.count
 // fireflies circling over him. The tracks: Egill looks down at his own feet from the second photograph's rise to the stop's last
-// bar. All six: a hop of DANCE_HOP degrees on every second beat and a twirl a bar long on every second bar (the next one down her
-// column on the bars between), from the last stop's second bar until a bar before the held note, eased in and out over a bar.
+// bar. All six: a hop of DANCE_HOP degrees on every second beat and a twist each bar (DANCE_TWIST degrees each way about her
+// drawing's middle), from the last stop's second bar until a bar before the held note, eased in and out over a bar.
 // Kambeðla: on the wide screen her drawing a little lower through her stop (KAMB_DROP degrees as she is alive), so her raised plates keep clear of her name.
 export const MOSI_STOP = { up: [2, -1], look: [1, -0.5], spot: [0.5, -0.5], wave: 6, hand: 'wave' };
 const SPOT = { count: 28, radius: 4.6, height: 3.6, size: 0.55, disc: 5.2, discLevel: 0.5, colour: [1, 0.851, 0.541] }; // FIREFLIES.colour
 const MOSI_MIDDLE = new THREE.Vector3(0.18, 2.35, 0); // m: his body's middle over his root (his model's box at his gather stand, measured)
 const KAMB_DROP = 3;
 const DANCE_BARS = { from: 1, before: 1 };
-const DANCE_HOP = 1.1; // degrees: a little under the festival's DANCE.skyHop, so the top row hops whole inside the wide frame
+const DANCE_HOP = 1.1; // degrees: a little under the festival's sky hop (DANCE.skyHop 1.5), so the top row hops whole in the wide frame
+const DANCE_TWIST = 20; // degrees each way
 const atStop = (id, bar) => (bar < 0 ? secondsAtBar(barAt(stopOf(id).to) + bar) : secondsAtBar(barAt(stopOf(id).from) + bar));
 const SPORIN_DOWN = [riseAt(PHOTOS.find(p => p.id === 'sporin-2')), atStop('sporin', -1)];
 
@@ -278,10 +279,11 @@ export function danceAt(friend, seconds) {
   const rise = u < 1 ? DANCE_HOP * 4 * u * (1 - u) * w : 0;
   const f = fract(beats / 4); // a bar
   const index = ORDER.indexOf(friend);
-  const side = index % 2 === 0 ? -1 : 1; // the right column turns one way, the left the other
-  // a twirl every second bar, the next one down her column on the bars between: two neighbours never swing round at once
-  const mine = (Math.floor(beats / 4) + Math.floor(index / 2)) % 2 === 0;
-  const turn = mine ? side * 360 * (f - Math.sin(2 * Math.PI * f) / (2 * Math.PI)) * w : 0;
+  // the right column turns one way and the left the other, each one the other way from the one over her (neighbours swing apart)
+  const side = (index % 2 === 0 ? -1 : 1) * (Math.floor(index / 2) % 2 === 0 ? 1 : -1);
+  // a twist a bar: round DANCE_TWIST degrees one way and back through the other, the six together (a whole turn of a long drawing
+  // would not fit between its neighbours in the approved arrangement: Uggeðla's nose would cross Flugeðla, her tail the frame's top)
+  const turn = side * DANCE_TWIST * Math.sin(2 * Math.PI * f) * w;
   return { rise, turn };
 }
 
@@ -374,7 +376,7 @@ export function createBows(c, hand, { viewAt, aspect = () => 1.6 } = {}) {
       const star = figures.starOf(friend);
       const span = place?.span ?? 20;
       const flat = figures.drawingOf(friend).map(p => flatFrom(star, p).map(v => (v * 20) / span));
-      parts[friend] = { ...partsOf(friend, flat), flat };
+      parts[friend] = partsOf(friend, flat);
     } catch { parts[friend] = null; }
     return parts[friend];
   }
@@ -511,29 +513,17 @@ export function createBows(c, hand, { viewAt, aspect = () => 1.6 } = {}) {
     if (want) egill.lookAt(want, want === MOSI_HEAD ? MOSI_LOOK : { weight: 1, maxPitch: 50 });
     else egill.lookAt(null);
   }
-  /** (Task 7) A drawing with all six: twirled about its own middle (her star laid off it, as Flugeðla's lap), and Kambeðla's drop. */
-  const homes = {}; // (each dancer's rest middle, the view's flat picture's up: whose side of the six she is on)
+  /** (Task 7) A drawing with all six: twisted about its own middle (her star laid off it, as Flugeðla's lap), and Kambeðla's drop. */
   function dancePlace(friend, seconds, place) {
     const k = parts[friend];
     if (!k) return place;
     const scale = (place.span ?? 20) / 20;
     const [mx, my] = k.middle.map(v => v * scale);
     const [sx, sy] = toView(place);
-    homes[friend] = sy + my;
     const { turn } = danceAt(friend, seconds);
     if (!turn) return place;
     const a = turn * rad, cs = Math.cos(a), sn = Math.sin(a);
-    // turned, a long drawing reaches higher than at rest: the top one of each column slides down by what it grows past its rest
-    // top (and a fifth of a degree more at her widest), so she stays whole under the frame's top as she hops
-    const column = ORDER.filter((f, i) => i % 2 === ORDER.indexOf(friend) % 2 && homes[f] !== undefined);
-    const top = column.every(f => homes[f] <= homes[friend]);
-    let restUp = -Infinity, up = -Infinity;
-    for (const [px, py] of k.flat ?? []) {
-      const x = px * scale - mx, y = py * scale - my;
-      restUp = Math.max(restUp, y); up = Math.max(up, x * sn + y * cs);
-    }
-    const slide = k.flat && top ? -(Math.max(0, up - restUp) + 0.2 * Math.abs(sn)) : 0;
-    return { ...place, ...fromView(sx + mx - (mx * cs - my * sn), sy + my - (mx * sn + my * cs) + slide) };
+    return { ...place, ...fromView(sx + mx - (mx * cs - my * sn), sy + my - (mx * sn + my * cs)) };
   }
 
   /** Flugeðla's lap: her drawing round Egill (the view's flat picture), from her ladder place and back, turned once round as she goes. */
@@ -613,7 +603,7 @@ export function createBows(c, hand, { viewAt, aspect = () => 1.6 } = {}) {
     shift(friend, seconds, place) {
       const stop = stopAt(seconds).stop.id;
       if (stop === 'allir') {
-        if (!parts[friend] && !danceAt(friend, seconds).turn) partsFor(friend, place); // (read as traced, before she twirls)
+        if (!parts[friend] && !danceAt(friend, seconds).turn) partsFor(friend, place); // (read as traced, before she twists)
         return dancePlace(friend, seconds, place);
       }
       if (friend === 'kambedla' && stop === 'kambedla' && aspect() >= 1) {

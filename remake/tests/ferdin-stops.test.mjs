@@ -134,7 +134,7 @@ test('Mosi does "Hendur upp!" from his stop\'s second bar to its last, and Egill
   assert.equal(egillAt(barOf('mosi', 6.5)).turn, 0, 'he waves down where he floats, not turned');
 });
 
-test('with all six, each drawing hops on every second beat and twirls a bar, still through the held note', () => {
+test('with all six, each drawing hops on every second beat and twists each bar, still through the held note', () => {
   const beat = 60 / SONG.bpm;
   const t0 = barOf('allir', 2);
   const rises = [];

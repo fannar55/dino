@@ -813,7 +813,7 @@ test('?t= in the middle of a bow is the bow playback shows: 20, 36, 70, 89.3, 10
 
 const bar = (id, n) => secondsAtBar(barAt(stopOf(id).from) + n);
 const FLASH = 0.2; // a light up and down again by this much (of its full light) is a flash
-const TWIRL = 300; // degrees each drawing turns at least with all six (a twirl)
+const TWIRL = 35; // degrees each drawing turns through at least with all six (a twist: DANCE_TWIST each way)
 const meetsBox = (a, b) => Boolean(a && b) && a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
 const rectBox = ([x, y, w, h]) => [x, y, x + w, y + h];
 const insideBox = (a, b) => Boolean(a) && a[0] >= b[0] && a[1] >= b[1] && a[2] <= b[2] && a[3] <= b[3];
