@@ -18,8 +18,8 @@ test('the stops are the journey backwards, end to end, each from the bar line be
   for (const id of ['gramedla', 'sloedla', 'uggedla']) assert.ok(stopOf(id).to - stopOf(id).from > 12 && stopOf(id).to - stopOf(id).from < 16.5, id); // spec §3: 14 s
   assert.ok(stopOf('flugedla').to - stopOf('flugedla').from > 24 && stopOf('mosi').to - stopOf('mosi').from > 25);
 });
-test('six names, a word each; the tracks, Mosi, all together, the start and the end have none', () => {
-  assert.deepEqual(STOPS.filter(stop => stop.name).map(stop => stop.name), ['Grameðla', 'Slóeðla', 'Flugeðla', 'Þórseðla', 'Uggeðla', 'Kambeðla']);
+test('six names and Mosi\'s, a word each (Task 7: the owner\'s "Já, nafnið birtist"); the tracks, all together, the start and the end have none', () => {
+  assert.deepEqual(STOPS.filter(stop => stop.name).map(stop => stop.name), ['Grameðla', 'Slóeðla', 'Flugeðla', 'Þórseðla', 'Uggeðla', 'Kambeðla', 'Mosi']);
 });
 test('stopAt names the stop a second is in and how many bars into it', () => {
   const at = stopAt(stopOf('flugedla').from + 0.001);
@@ -103,4 +103,45 @@ test('Egill turns to her over the bar before he waves, waves through PARTS.wave 
     assert.equal(egillAt(barOf(friend, BOWS[friend].bars[1] - 0.5)).turn, 0, `${friend}: not turned in her bow`);
   }
   assert.equal(egillAt(150).turn, 0);
+});
+
+// ---------------------------------------------------------------------------------------------
+// Task 7: Mosi's stop (the owner's "Já, nafnið birtist": his name as the friends' are), his "Hendur upp!" and Egill's wave down;
+// the tracks' look down; all six dancing as lines. As drawn and played: ferdin.test.mjs.
+import { MOSI } from '../chapters/ferdin-stops.js';
+import { mosiAt, danceAt } from '../chapters/ferdin-bows.js';
+
+test('Mosi\'s stop has his name, in his own green, from its third bar to the bar before its end; the tracks still have none', () => {
+  assert.deepEqual(MOSI, { name: 'Mosi', colour: '#5fae5a', bars: [3, -1] });
+  assert.equal(stopOf('mosi').name, 'Mosi');
+  const bars = barsOf('mosi');
+  assert.equal(stopState(barOf('mosi', 2.9)).name, 0);
+  assert.equal(stopState(barOf('mosi', 3.5)).name, 1);
+  assert.equal(stopState(barOf('mosi', bars - 1.5)).name, 1);
+  assert.equal(stopState(barOf('mosi', bars - 0.5)).name, 0);
+  assert.equal(stopState(barOf('mosi', 6)).stop, 'mosi');
+  for (let t = stopOf('sporin').from; t < stopOf('sporin').to; t += 0.1) assert.equal(stopState(t).name, 0);
+});
+
+test('Mosi does "Hendur upp!" from his stop\'s second bar to its last, and Egill waves down to him from its sixth', () => {
+  const bars = barsOf('mosi');
+  assert.equal(mosiAt(barOf('mosi', 1.5)).up, 0);
+  assert.ok(mosiAt(barOf('mosi', 3)).up === 1 && mosiAt(barOf('mosi', bars - 1.5)).up === 1);
+  assert.equal(mosiAt(barOf('mosi', bars + 0.5)).up, 0);
+  const waving = egillAt(barOf('mosi', 6.5));
+  assert.ok(waving.wave.weight > 0.99 && ['wave', 'waveLeft'].includes(waving.wave.name), JSON.stringify(waving));
+  assert.equal(egillAt(barOf('mosi', 5.8)).wave.weight, 0);
+  assert.equal(egillAt(barOf('mosi', 6.5)).turn, 0, 'he waves down where he floats, not turned');
+});
+
+test('with all six, each drawing hops on every second beat and twirls a bar, still through the held note', () => {
+  const beat = 60 / SONG.bpm;
+  const t0 = barOf('allir', 2);
+  const rises = [];
+  for (let t = t0; t < t0 + 4 * beat; t += beat / 8) rises.push(danceAt('gramedla', t).rise);
+  assert.ok(Math.max(...rises) >= 1 && Math.min(...rises) === 0);
+  for (const friend of ORDER) {
+    assert.deepEqual(danceAt(friend, SONG.held.from + 1), { rise: 0, turn: 0 }, `${friend} still in the held note`);
+    assert.deepEqual(danceAt(friend, barOf('mosi', 4)), { rise: 0, turn: 0 }, `${friend} not dancing before all six`);
+  }
 });

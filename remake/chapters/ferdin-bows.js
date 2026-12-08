@@ -11,17 +11,30 @@
 //   HAND                     which hand Egill waves to each friend with: the side of the view her drawing lies on
 //   egillAt(seconds)         { friend, turn (0 to 1: turned to her), wave { name, time, weight } }
 //   createBows(c, hand, { viewAt, aspect })  { shift(friend, seconds, place), update(seconds, places), heading(seconds), state(), dispose() }
+//
+// Task 7: Mosi's stop, the tracks and all six together.
+//   mosiAt(seconds)          { up (0 to 1: his "Hendur upp!"), n (dance beats into it), look (0 to 1: his head up at Egill), spot
+//                            (0 to 1: the fireflies' light on him) }: Mosi stays on his gather stand on the top and does the festival's
+//                            "Hendur upp!" (moveOf 'mosi' 'up': his head and horn up on the dance beat) with the festival's look up
+//                            (LOOK_UP.mosi) from his stop's second bar; he has no wave of his own (idle and walk are his only clips)
+//   downAt(seconds)          0 to 1: Egill looks down (at his own feet from the tracks' second photograph to their last bar; at Mosi
+//                            through Mosi's stop)
+//   danceAt(friend, seconds) { rise (degrees), turn (degrees) }: with all six, each drawing hops on every second beat and twirls a
+//                            bar about its own middle, from the last stop's second bar to the held note (still through it); lines only
 import * as THREE from 'three';
 import { barAt, secondsAtBar } from './ferdin-score.js';
 import { SONG } from './ferdin-song.js';
 import { ORDER, BOWS, PARTS, VIEW, stopOf, stopAt, stopState, fromView } from './ferdin-stops.js';
-import { rigOf, lay, moveOf, grooveOf } from './hatid-dance.js';
+import { rigOf, lay, moveOf, grooveOf, LOOK_UP, DANCE } from './hatid-dance.js';
 import { soloPose, lapAt, trickOf } from './hatid-band.js';
 import { SONG as PARTY } from './hatid-song.js';
 import { HEAD, partyStands } from './hatid-route.js';
 import { NOD } from './kafli6-gramedla.js';
 import { BLOW } from './kafli5-sloedla.js';
 import { FIGURES } from '../engine/constellation-figures.js';
+import { createRings } from '../engine/show/rings.js';
+import { createLightPoints } from '../engine/show/lights.js';
+import { PHOTOS, riseAt } from './ferdin-photos.js';
 
 const BEAT = 60 / SONG.bpm;
 const rad = Math.PI / 180;
@@ -68,7 +81,7 @@ const turnOf = (out, bone, pitch, k = 1) => { const t = (out.turns[bone] ??= [0,
 // head, neck and jaws, and its fish, the last leaping one and the one she snaps out of the air; a fish is a light, its leap brought
 // FISH_NEAR of the way in to her so it is seen beside her drawing, not 58 m off). Kambeðla: her tail up (moveOf 'up') while her
 // plates light from her head back, a row a beat from bar 2, all held lit.
-const ROAR = { at: 1, open: [0.85, 2.3], wave: 0.42, life: 0.8, reach: 7 };
+const ROAR = { at: 1, open: [0.85, 2.3], wave: 0.55, life: 0.8, reach: 7 }; // (wave: an arc each 0.55 s, under two a second)
 const NODS = { at: 3.25 };
 const CALL = { at: 1.25, seconds: 5 };
 const LAP_BARS = [4, 10];
@@ -126,10 +139,10 @@ export function bowOf(friend, u, out = {}) {
       clips.push({ name: 'call', time: clamp(t - t0, 0, CLIP.call), weight: w });
       turnOf(pose, 'Head', BLOW.raise, w);
       const beat = (t - t0) / BEAT;
-      r.light.crest = w * (0.55 + 0.45 * Math.exp(-4 * fract(Math.max(0, beat))));
-      // a note on each beat from her first full one to the last before her horn comes down, rising 1.6 s
-      for (let k = 1; k * BEAT < CALL.seconds - BLOW.out; k++) {
-        const age = (t - (t0 + k * BEAT)) / 1.6;
+      r.light.crest = w * (0.55 + 0.45 * Math.exp(-2 * fract(Math.max(0, beat) / 2))); // on every second beat (never two flashes a second)
+      // a note on every second beat from her first full one to the last before her horn comes down, rising 1.6 s
+      for (let k = 1; 2 * k * BEAT < CALL.seconds - BLOW.out; k++) {
+        const age = (t - (t0 + 2 * k * BEAT)) / 1.6;
         if (age >= 0 && age < 1) r.notes.push({ k, age });
       }
       break;
@@ -199,6 +212,11 @@ export const HAND = { gramedla: 'wave', sloedla: 'waveLeft', flugedla: 'wave', t
 const TURN = { in: [0, 0.3], wave: 0.15, back: [1.5, 1.9], fade: 0.25, out: 0.3, clip: 2.4 };
 export function egillAt(seconds) {
   const { stop, bar, bars } = stopAt(seconds);
+  if (stop.kind === 'mosi') {
+    const into = seconds - atStop('mosi', MOSI_STOP.wave);
+    const weight = into > -TURN.fade && into < TURN.clip ? between(into, -TURN.fade, TURN.clip, TURN.fade, TURN.out) : 0;
+    return { friend: null, turn: 0, wave: { name: MOSI_STOP.hand, time: clamp(into, 0, TURN.clip - 1e-3), weight } };
+  }
   if (stop.kind !== 'friend') return { friend: null, turn: 0, wave: { name: null, time: 0, weight: 0 } };
   const b = bar - (bars + PARTS.wave[0]); // bars into the wave bar
   const turn = smooth((b - TURN.in[0]) / (TURN.in[1] - TURN.in[0])) * (1 - smooth((b - TURN.back[0]) / (TURN.back[1] - TURN.back[0])));
@@ -206,6 +224,61 @@ export function egillAt(seconds) {
   const into = seconds - t0;
   const weight = into > -TURN.fade && into < TURN.clip ? between(into, -TURN.fade, TURN.clip, TURN.fade, TURN.out) : 0;
   return { friend: stop.friend, turn, wave: { name: HAND[stop.friend], time: clamp(into, 0, TURN.clip - 1e-3), weight } };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Task 7. Mosi's stop, in bars from its bar line (an end's from its end): his "Hendur upp!" from the second bar to the last, his look
+// up at Egill over the first bar and down over the last half, the fireflies' spot on him, Egill's wave down from the sixth bar (the
+// hand on Mosi's side of him on the screen); the spot: a disc of the fireflies' light on the ground round him and SPOT.count
+// fireflies circling over him. The tracks: Egill looks down at his own feet from the second photograph's rise to the stop's last
+// bar. All six: a hop of DANCE.skyHop degrees (the festival's sky hop) on every second beat and a twirl a bar, from the last stop's
+// second bar until a bar before the held note, eased in and out over a bar. Kambeðla: on the wide screen her drawing a little lower
+// through her stop (KAMB_DROP degrees as she is alive), so her raised plates keep clear of her name.
+export const MOSI_STOP = { up: [2, -1], look: [1, -0.5], spot: [0.5, -0.5], wave: 6, hand: 'wave' };
+const SPOT = { count: 28, radius: 4.6, height: 3.6, size: 0.55, disc: 5.2, discLevel: 0.5, colour: [1, 0.851, 0.541] }; // FIREFLIES.colour
+const MOSI_MIDDLE = new THREE.Vector3(0.18, 2.35, 0); // m: his body's middle over his root (his model's box at his gather stand, measured)
+const KAMB_DROP = 3;
+const DANCE_BARS = { from: 1, before: 1 };
+const atStop = (id, bar) => (bar < 0 ? secondsAtBar(barAt(stopOf(id).to) + bar) : secondsAtBar(barAt(stopOf(id).from) + bar));
+const SPORIN_DOWN = [riseAt(PHOTOS.find(p => p.id === 'sporin-2')), atStop('sporin', -1)];
+
+export function mosiAt(seconds) {
+  const stop = stopOf('mosi');
+  if (!(seconds >= stop.from) || seconds >= stop.to) return { up: 0, n: 0, look: 0, spot: 0 };
+  const bar = secondsAtBar(barAt(stop.from) + 1) - stop.from;
+  const [u0, u1] = MOSI_STOP.up.map(b => atStop('mosi', b));
+  const [l0, l1] = MOSI_STOP.look.map(b => atStop('mosi', b));
+  const [s0, s1] = MOSI_STOP.spot.map(b => atStop('mosi', b));
+  return {
+    up: between(seconds, u0, u1, BEAT, BEAT),
+    n: Math.max(0, (seconds - u0) / (BEAT * PARTY.danceBeats)),
+    look: between(seconds, l0, l1, bar, bar / 2),
+    spot: between(seconds, s0, s1, bar, bar / 2),
+  };
+}
+
+export function downAt(seconds) {
+  const [a, b] = SPORIN_DOWN;
+  if (seconds >= a && seconds < b) return between(seconds, a, b, 0.5, 0.5);
+  const stop = stopOf('mosi');
+  if (seconds >= stop.from && seconds < stop.to) return between(seconds, atStop('mosi', 2), atStop('mosi', -1), 0.5, 0.5);
+  return 0;
+}
+
+const ALLIR_FROM = atStop('allir', DANCE_BARS.from);
+const DANCE_TO = secondsAtBar(barAt(SONG.held.from) - DANCE_BARS.before);
+export function danceAt(friend, seconds) {
+  if (!(seconds > ALLIR_FROM) || seconds >= SONG.held.from) return { rise: 0, turn: 0 };
+  const bar = secondsAtBar(barAt(ALLIR_FROM) + 1) - ALLIR_FROM;
+  const w = between(seconds, ALLIR_FROM, DANCE_TO + bar, bar, bar);
+  if (!(w > 0)) return { rise: 0, turn: 0 };
+  const beats = (barAt(seconds) - barAt(ALLIR_FROM)) * 4;
+  const u = 2 * fract(beats / 2); // 0 to 2 over each pair of beats: up and down over the first, still on the second
+  const rise = u < 1 ? DANCE.skyHop * 4 * u * (1 - u) * w : 0;
+  const f = fract(beats / 4); // a bar
+  const side = ORDER.indexOf(friend) % 2 === 0 ? -1 : 1; // the right column turns one way, the left the other
+  const turn = side * 360 * (f - Math.sin(2 * Math.PI * f) / (2 * Math.PI)) * w;
+  return { rise, turn };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -280,6 +353,12 @@ export function createBows(c, hand, { viewAt, aspect = () => 1.6 } = {}) {
   const egill = hand?.egill ?? c.egill?.raw ?? null;
   const parts = {};
   let taken = null; // { friend, actor, rig, pose, at, heading, actions }
+  let mosiTaken = null; // (Task 7) { actor, rig, pose, at, idle }
+  let spot = null; // (Task 7) { rings, lights }
+  let spotNow = { level: 0, at: null };
+  let looking = null; // (Task 7) Egill's look down: the spec he looks at, or null
+  const feet = out => out.set(1, 0, 0).applyQuaternion(egill.root.quaternion).setY(0).normalize().multiplyScalar(0.6).add(egill.root.position).setY(egill.root.position.y - 0.8); // (Task 7) a point at his feet, a little ahead of him: where he looks at the tracks
+  const MOSI_HEAD = { actor: 'mosi', part: 'head' };
   let now = { friend: null, bow: 0, live: 0, lives: Object.fromEntries(ORDER.map(f => [f, 0])), egill: egillAt(0) };
   const scratch = {};
 
@@ -347,6 +426,97 @@ export function createBows(c, hand, { viewAt, aspect = () => 1.6 } = {}) {
     for (const cl of list) put(action(cl.name), cl.time, cl.weight);
     // a clip of her bow not playing at this second has no say (Þórseðla's lowerHead once her liftUp has begun)
     for (const [name, a] of actions) if (a && name !== 'idle' && !list.some(cl => cl.name === name) && a.isScheduled()) a.stop();
+  }
+
+  /** (Task 7) Mosi taken for his stop: his root held on his stand, his idle at the song's second, his "Hendur upp!" and look up laid after. */
+  function takeMosi() {
+    const actor = c.mosi?.raw ?? hand?.mosi ?? null;
+    if (!actor) return null;
+    const rig = rigOf('mosi', actor);
+    const pose = blank({});
+    const at = actor.root.position.clone();
+    actor.lookAt(null); // his look up after Egill (the festival's) is laid as a pose now, on the song's second
+    actor.mixer.stopAllAction();
+    const idle = actor.mixer.clipAction(actor.clips.get('idle'));
+    actor.control(() => { actor.root.position.copy(at); }, () => lay(rig, pose));
+    return { actor, rig, pose, at, idle };
+  }
+  function releaseMosi() {
+    if (!mosiTaken) return;
+    const { actor, rig } = mosiTaken;
+    actor.control(null);
+    rig.guard.release();
+    actor.model.position.set(0, 0, 0);
+    actor.model.rotation.set(0, 0, 0);
+    actor.mixer.stopAllAction();
+    actor.play('idle', { fade: 0 });
+    actor.lookAt(MOSI_HEAD_UP, { weight: 0.9, maxPitch: 45 }); // as the festival left him: looking up after Egill
+    mosiTaken = null;
+  }
+  function mosiFrame(seconds) {
+    const m = mosiAt(seconds);
+    const inStop = stopAt(seconds).stop.kind === 'mosi';
+    if (inStop && !mosiTaken) mosiTaken = takeMosi();
+    if (!inStop && mosiTaken) releaseMosi();
+    if (mosiTaken) {
+      const { actor, pose, idle } = mosiTaken;
+      blank(pose);
+      if (m.up > 0) addScaled(pose, moveOf('mosi', 'up', m.n, {}), m.up);
+      for (const [bone, d] of Object.entries(LOOK_UP.mosi)) turnOf(pose, bone, d, m.look);
+      if (idle) {
+        if (!idle.isScheduled()) { idle.reset(); idle.play(); }
+        idle.enabled = true;
+        idle.setEffectiveTimeScale(0);
+        idle.setEffectiveWeight(1);
+        const d = idle.getClip().duration;
+        idle.time = fract(seconds / d) * d;
+      }
+      void actor;
+    }
+    // the fireflies' spot on him
+    if (m.spot > 0 && !spot && c.world?.scene) spot = { rings: createRings(c.world, { capacity: 1, name: 'Ferðin Mosi spot' }), lights: createLightPoints(c.world, { capacity: SPOT.count, name: 'Ferðin Mosi fireflies' }) };
+    const actor = c.mosi?.raw ?? hand?.mosi ?? null;
+    if (spot && actor) {
+      const p = actor.root.position;
+      const mid = MOSI_MIDDLE.clone().applyQuaternion(actor.root.quaternion).add(p);
+      const cx = mid.x, cz = mid.z;
+      const [r, g, b] = SPOT.colour;
+      spot.rings.begin();
+      if (m.spot > 0) spot.rings.disc(cx, p.y + 0.06, cz, SPOT.disc, r, g, b, SPOT.discLevel * m.spot);
+      spot.rings.end();
+      spot.lights.begin();
+      if (m.spot > 0) {
+        for (let i = 0; i < SPOT.count; i++) {
+          const a = (2 * Math.PI * i) / SPOT.count + 0.22 * seconds + 0.4 * Math.sin(i * 1.7);
+          const radius = SPOT.radius + 0.7 * Math.sin(i * 2.3 + 0.5 * seconds);
+          const y = p.y + SPOT.height + 1.1 * Math.sin(i * 1.3 + 0.7 * seconds);
+          spot.lights.add(cx + radius * Math.cos(a), y, cz + radius * Math.sin(a), SPOT.size, r, g, b, m.spot * (0.75 + 0.25 * Math.sin(i * 3.1 + 0.9 * seconds)), 0);
+        }
+      }
+      spot.lights.end();
+      spotNow = { level: m.spot, at: [cx, p.y + 0.06, cz] };
+    } else spotNow = { level: m.spot, at: null };
+  }
+  /** (Task 7) Egill's look down, set when it changes (the actor eases his head to it). */
+  function lookDown(seconds) {
+    if (!egill) return;
+    const want = downAt(seconds) > 0 ? (stopAt(seconds).stop.kind === 'mosi' ? MOSI_HEAD : feet) : null;
+    if (want === looking) return;
+    looking = want;
+    if (want) egill.lookAt(want, { weight: 1, maxPitch: 50 });
+    else egill.lookAt(null);
+  }
+  /** (Task 7) A drawing with all six: twirled about its own middle (her star laid off it, as Flugeðla's lap), and Kambeðla's drop. */
+  function dancePlace(friend, seconds, place) {
+    const { turn } = danceAt(friend, seconds);
+    if (!turn) return place;
+    const k = parts[friend];
+    if (!k) return place;
+    const scale = (place.span ?? 20) / 20;
+    const [mx, my] = k.middle.map(v => v * scale);
+    const a = turn * rad, cs = Math.cos(a), sn = Math.sin(a);
+    const [sx, sy] = toView(place);
+    return { ...place, ...fromView(sx + mx - (mx * cs - my * sn), sy + my - (mx * sn + my * cs)) };
   }
 
   /** Flugeðla's lap: her drawing round Egill (the view's flat picture), from her ladder place and back, turned once round as she goes. */
@@ -424,7 +594,16 @@ export function createBows(c, hand, { viewAt, aspect = () => 1.6 } = {}) {
   return {
     /** Where a drawing is: its ladder place, but Flugeðla's lap round Egill. */
     shift(friend, seconds, place) {
-      if (friend !== 'flugedla' || stopAt(seconds).stop.id !== 'flugedla') return place;
+      const stop = stopAt(seconds).stop.id;
+      if (stop === 'allir') {
+        if (!parts[friend] && !danceAt(friend, seconds).turn) partsFor(friend, place); // (read as traced, before she twirls)
+        return dancePlace(friend, seconds, place);
+      }
+      if (friend === 'kambedla' && stop === 'kambedla' && aspect() >= 1) {
+        const [sx, sy] = toView(place);
+        return { ...place, ...fromView(sx, sy - KAMB_DROP * stopState(seconds).alive) };
+      }
+      if (friend !== 'flugedla' || stop !== 'flugedla') return place;
       return lapPlace(seconds, place);
     },
     /** The stop's friend's bow at the song's second, after the ladder has placed the drawings (`places`). */
@@ -443,11 +622,14 @@ export function createBows(c, hand, { viewAt, aspect = () => 1.6 } = {}) {
         clipsAt(seconds, bow.clips);
       }
       if (taken && places[friend]) partsFor(friend, places[friend]); // (read with her drawing as traced: before it follows her)
+      const dance = Object.fromEntries(ORDER.map(f => [f, danceAt(f, seconds)]));
       for (const f of ORDER) {
         try {
-          figures?.follow(f, { live: lives[f], turn: f === friend && bow?.sky ? bow.sky.turn : 0 });
+          figures?.follow(f, { live: lives[f], turn: f === friend && bow?.sky ? bow.sky.turn : dance[f].turn, rise: dance[f].rise });
         } catch { /* not in the sky */ }
       }
+      mosiFrame(seconds);
+      lookDown(seconds);
       if (taken && figures && places[friend]) lights(friend, bow, state.alive, places[friend]);
       // her festival star sprite stays where her traced head was: out while her drawing is alive (its own star moves with her head)
       const sprite = friend ? c.skyStars?.stars?.[friend]?.sprite : null;
@@ -471,7 +653,7 @@ export function createBows(c, hand, { viewAt, aspect = () => 1.6 } = {}) {
         }
         if (lifted) lifted.setEffectiveWeight(1 - e.wave.weight);
       }
-      now = { friend, bow: state.bow, live: state.alive, lives, egill: e, rows: friend === 'kambedla' ? parts.kambedla?.rows ?? null : null, jaw: friend === 'uggedla' ? parts.uggedla?.jaw : undefined };
+      now = { friend, bow: state.bow, live: state.alive, lives, egill: e, rows: friend === 'kambedla' ? parts.kambedla?.rows ?? null : null, jaw: friend === 'uggedla' ? parts.uggedla?.jaw : undefined, dance, spot: spotNow, mosi: mosiAt(seconds) };
     },
     /** Degrees Egill is turned from the ride's own heading (toward the stop's friend's drawing's middle, by the side of his hand). */
     heading(seconds, base, places = {}) {
@@ -488,6 +670,9 @@ export function createBows(c, hand, { viewAt, aspect = () => 1.6 } = {}) {
     state: () => ({ ...now, lives: { ...now.lives } }),
     dispose() {
       release();
+      releaseMosi();
+      if (spot) { spot.rings.dispose(); spot.lights.dispose(); spot = null; }
+      if (looking && egill) { egill.lookAt(null); looking = null; }
       for (const f of ORDER) { try { figures?.follow(f, { live: 0 }); figures?.shine(f); } catch { /* not in the sky */ } }
       if (egill) {
         for (const name of ['wave', 'waveLeft']) { const clip = egill.clips.get(name); if (clip) egill.mixer.existingAction(clip)?.stop(); }
@@ -497,3 +682,4 @@ export function createBows(c, hand, { viewAt, aspect = () => 1.6 } = {}) {
   };
 }
 const LAP_RX = 12; // degrees: half her lap's width round Egill (first value, by eye from the stills)
+const MOSI_HEAD_UP = { actor: 'egill', part: 'head' }; // (Task 7) what Mosi looks up at after his stop, as the festival has him (hatid.js EGILL_HEAD)

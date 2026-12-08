@@ -330,7 +330,10 @@ test('wide and upright, every 1/30 s of the whole song: at most two lines, each 
       if (!shown.length) continue;
       const body = egillBox(t, aspect);
       const friend = stopAt(t).stop.kind === 'friend';
-      const named = stopState(t).name > 0.02;
+      const mosiStop = stopState(t).stop === 'mosi';
+      const named = !mosiStop && stopState(t).name > 0.02;
+      const mosiNamed = mosiStop && stopState(t).name > 0.02;
+      const mosiBox = mosiStop ? mosiBoxAt(t, aspect) : null;
       const standing = photosAt(t).filter(photo => photo.u === 1).map(photo => photoRect(photo.id));
       const boxes = shown.map(state => {
         const place = placeOf(state.id, aspect);
@@ -345,6 +348,9 @@ test('wide and upright, every 1/30 s of the whole song: at most two lines, each 
         assert.ok(!meets(box, body), `${text} over Egill ${at}: ${f3(box)} on ${f3(body)}`);
         if (friend) assert.ok(!meets(box, rect(layout.egill)), `${text} over Egill's place ${at}: ${f3(box)}`);
         if (named) assert.ok(!meets(box, rect(layout.name)), `${text} over the name ${at}: ${f3(box)}`);
+        // (Task 7, the owner's "Já, nafnið birtist") Mosi's name in his stop, in its own place on each screen, and Mosi himself
+        if (mosiNamed) assert.ok(!meets(box, rect(layout.mosi)), `${text} over Mosi's name ${at}: ${f3(box)}`);
+        if (mosiBox) assert.ok(!meets(box, mosiBox), `${text} over Mosi ${at}: ${f3(box)} on ${f3(mosiBox)}`);
         for (const photo of standing) assert.ok(!meets(box, photo), `${text} over a photograph ${at}: ${f3(box)} on ${f3(photo)}`);
       }
       if (boxes.length === 2) for (const a of boxes[0]) for (const b of boxes[1]) assert.ok(!meets(a.box, b.box), `${a.text} and ${b.text} lie over each other ${at}`);

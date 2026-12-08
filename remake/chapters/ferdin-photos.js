@@ -10,7 +10,7 @@
 //   goneAt(photo)    the second it has sunk away by: its stop's end (everyone's: the bar line before the held note)
 //   photosAt(t)      [{ id, level, u }] the ones on the screen: level 0..1 how far in (eased), u 0..1 while it rises, 1 while it
 //                    stays, 1..2 while it sinks away
-//   layoutOf(aspect) { line, name, photo: [r0, r1, r2], centre, egill }: each [x, y, w, h] in fractions of the frame from its top
+//   layoutOf(aspect) { line, name, mosi, photo: [r0, r1, r2], centre, egill }: each [x, y, w, h] in fractions of the frame from its top
 //                    left; wide at aspect >= 1, upright below; a photograph is 4:3 at both
 //   wanted(seconds)  the ids of the photographs of the stop a second is in and of the next: all that may be in memory then
 //   createPhotos(doc, { base, aspect, reduced, load })
@@ -61,6 +61,7 @@ const WIDE = {
   line: [0.08, 0.80, 0.84, 0.14], name: [0.25, 0.05, 0.50, 0.13],
   photo: [[0.03, 0.22, 0.30, 0.36], [0.67, 0.22, 0.30, 0.36], [0.05, 0.30, 0.30, 0.36]],
   centre: [0.32, 0.19, 0.36, 0.432], egill: [0.38, 0.48, 0.24, 0.30],
+  mosi: [0.25, 0.05, 0.50, 0.13], // (Task 7) Mosi's name: where a friend's is (the top band is free once the bridge's first line has gone)
 };
 // Upright, Egill's place ends at his boots: at a friend's stop his body (raised hands to soles, whatever his bob) is drawn between
 // 0.453 and 0.661 of the frame's height, so 0.42 to 0.69 holds him with a margin, and the sky under it is free for the song's words.
@@ -68,10 +69,11 @@ const UPRIGHT = {
   line: [0.04, 0.86, 0.92, 0.09], name: [0.10, 0.04, 0.80, 0.09],
   photo: [[0.03, 0.15, 0.44, 0.206], [0.53, 0.15, 0.44, 0.206], [0.05, 0.19, 0.44, 0.206]],
   centre: [0.06, 0.15, 0.88, 0.4125], egill: [0.27, 0.42, 0.46, 0.27],
+  mosi: [0.10, 0.585, 0.80, 0.065], // (Task 7) Mosi's name: under the big photograph, over him (the bridge's lines hold both bands)
 };
 export function layoutOf(aspect) {
   const map = aspect >= 1 ? WIDE : UPRIGHT;
-  return { line: [...map.line], name: [...map.name], photo: map.photo.map(r => [...r]), centre: [...map.centre], egill: [...map.egill] };
+  return { line: [...map.line], name: [...map.name], mosi: [...map.mosi], photo: map.photo.map(r => [...r]), centre: [...map.centre], egill: [...map.egill] };
 }
 
 export function wanted(seconds) {

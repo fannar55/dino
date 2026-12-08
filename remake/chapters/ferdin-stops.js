@@ -22,7 +22,10 @@
 //                    its light; the screen's shape tells only where the six stand together
 //   PARTS            a friend's stop in bars (negative: from its end): alive, name, wave, leave
 //   BOWS             { friend: { bars: [from, to] } }: her bow, in bars from her stop's bar line (ferdin-bows.js does it)
-//   stopState(seconds)  { stop, friend, alive, name, bow, wave }: pure (bow 0 to 1 through BOWS[friend].bars, 1 after it)
+//   stopState(seconds)  { stop, friend, alive, name, bow, wave }: pure (bow 0 to 1 through BOWS[friend].bars, 1 after it); in Mosi's
+//                    stop `name` is his name's (MOSI.bars)
+//   MOSI             { name, colour, bars }: Mosi's name in his stop (the owner's "Já, nafnið birtist", 2026-12-08), in his own green
+//                    (the festival's light of him, hatid-stage.js OTHER_COLOURS), from `bars` [from, to] of his stop (to: from its end)
 //   fromView(x, y)   a place in the view's own flat picture (degrees right and up of VIEW's middle) on the sky
 //   createStops(c, hand, { doc, aspect, reduced, layout, look, shift })  { element, update(seconds), state(), dispose() }
 import { BARS, barAt, secondsAtBar, pulseAt, sectionOf, RIDE_SECONDS } from './ferdin-score.js';
@@ -51,6 +54,7 @@ const fromOf = section => (section === 'intro' ? 0 : BARS[sectionOf(section).bar
 export const STOPS = PLAN.map((stop, i) => ({
   ...stop,
   ...(stop.kind === 'friend' ? { friend: stop.id, name: nameOf(stop.id) } : {}),
+  ...(stop.kind === 'mosi' ? { name: 'Mosi' } : {}),
   from: fromOf(stop.section),
   to: i + 1 < PLAN.length ? fromOf(PLAN[i + 1].section) : RIDE_SECONDS,
 }));
@@ -108,6 +112,11 @@ function allOf(friend, aspect) {
 }
 export const PARTS = { alive: [0, 1], name: [1, -1], wave: [-3, -2], leave: [-1, 0] };
 /**
+ * Mosi's name (Task 7): as a friend's comes and goes, but from his stop's third bar (the bridge's first line stands in the wide
+ * screen's top band until then) to the bar before its end. No star beside it: he has no constellation.
+ */
+export const MOSI = { name: 'Mosi', colour: '#5fae5a', bars: [3, -1] };
+/**
  * Each friend's bow (spec §3, 4), bars from her stop's bar line, ending before Egill waves (PARTS.wave): Grameðla roars and nods,
  * Slóeðla blows her horn, Flugeðla flies once round Egill (the long chorus: the lap is six bars of it), Þórseðla's head goes all
  * the way down and comes up on "lyftir haus" (so it begins half a bar into her stop: her lowerHead takes 4.5 s to the ground),
@@ -132,6 +141,8 @@ const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const smooth = x => { const k = clamp(x, 0, 1); return k * k * (3 - 2 * k); };
 const mix = (a, b, k) => a + (b - a) * k;
 const twoBefore = seconds => secondsAtBar(barAt(seconds) - 2);
+/** 1 on every second beat, falling to the next but one; 0 outside the bars (pulseAt at half the pace: never over two swells a second). */
+const halfPulseAt = seconds => (pulseAt(seconds) > 0 ? Math.exp(-2 * (((barAt(seconds) * 4) / 2) % 1)) : 0);
 
 const CLIMB = [
   ...ORDER.map((friend, k) => ({ at: stopOf(friend).from, value: k })),
@@ -187,10 +198,14 @@ export function skyPlaceOf(friend, seconds, aspect = 16 / 10) {
 /** The stop a second is in and how far its parts have come: pure. `bow`: 0 to 1 through her BOWS bars (and 1 after them). */
 export function stopState(seconds) {
   const { stop, bar, bars } = stopAt(seconds);
+  const named = ([from, to]) => {
+    const nameFrom = secondsAtBar(barAt(stop.from) + from);
+    const nameTo = secondsAtBar(barAt(stop.to) + to);
+    return Math.min(smooth((seconds - nameFrom) / NAME_FADE), smooth((nameTo - seconds) / NAME_FADE));
+  };
+  if (stop.kind === 'mosi') return { stop: stop.id, friend: null, alive: 0, name: named(MOSI.bars), bow: 0, wave: 0 };
   if (stop.kind !== 'friend') return { stop: stop.id, friend: null, alive: 0, name: 0, bow: 0, wave: 0 };
-  const nameFrom = secondsAtBar(barAt(stop.from) + PARTS.name[0]);
-  const nameTo = secondsAtBar(barAt(stop.to) + PARTS.name[1]);
-  const name = Math.min(smooth((seconds - nameFrom) / NAME_FADE), smooth((nameTo - seconds) / NAME_FADE));
+  const name = named(PARTS.name);
   const wave = bar >= bars + PARTS.wave[0] && bar < bars + PARTS.wave[1] ? 1 : 0;
   const [from, to] = BOWS[stop.friend].bars;
   const bow = clamp((bar - from) / (to - from), 0, 1);
@@ -200,7 +215,8 @@ export function stopState(seconds) {
 /**
  * The stops on the screen, in grey: the six constellations on their ladder (hand.constellations; the six stars with them where the
  * festival's are at hand, c.skyStars), the stop's own lit and breathing on the song's beat, the others dim; and the friend's name
- * (div.ferdin-nafn in `layout.name`, her hue, the journal's star beside it). Mosi's stop and the tracks show no name. `home`
+ * (div.ferdin-nafn in `layout.name`, her hue, the journal's star beside it); in Mosi's stop his (`mosiName`, Task 7); the tracks
+ * show none. `home`
  * ({ placeOf(friend), span }) is where dispose() puts the drawings back; `look` 'model' stands her model in her drawing while it
  * is alive, tinted her hue with `tint` (chapter 6's createTint) and side on to the lens: a stand-in for the stops' own task, seen
  * only when asked for. `shift(friend, seconds, place)`, if given, may move a drawing off its ladder place (Flugeðla's lap: the bows,
@@ -220,7 +236,15 @@ export function createStops(c, hand, { doc, aspect = 16 / 10, reduced = false, l
   star.innerHTML = STAR_SVG;
   const word = doc.createElement('span');
   element.append(star, word);
-  let named = null, shown = '';
+  // Mosi's name (Task 7): the same look and the same coming and going, his own green, no star, in its own place on each screen
+  // (layout.mosi: wide where a friend's is; upright under the big photograph, the top band being the bridge's lines')
+  const mosiName = doc.createElement('div');
+  mosiName.className = 'ferdin-nafn ferdin-nafn-mosi';
+  mosiName.setAttribute('aria-hidden', 'true');
+  const [mx, my, mw, mh] = layout?.mosi ?? layout?.name ?? [x, y, w, h];
+  Object.assign(mosiName.style, { left: `${mx * 100}%`, top: `${my * 100}%`, width: `${mw * 100}%`, height: `${mh * 100}%`, opacity: '0', color: MOSI.colour });
+  mosiName.textContent = MOSI.name;
+  let named = null, shown = '', mosiShown = '';
   let state = stopState(0);
   const places = {};
   const placeOf = friend => places[friend];
@@ -265,7 +289,7 @@ export function createStops(c, hand, { doc, aspect = 16 / 10, reduced = false, l
     element,
     update(seconds) {
       state = stopState(seconds);
-      const beat = reduced ? 0 : pulseAt(seconds);
+      const beat = reduced ? 0 : halfPulseAt(seconds);
       const held = seconds >= SONG.held.from && seconds < SONG.held.to ? 1 : 0; // the last "skóginn": all six at their brightest
       for (const friend of ORDER) places[friend] = shift ? shift(friend, seconds, skyPlaceOf(friend, seconds, aspect)) : skyPlaceOf(friend, seconds, aspect);
       if (skyStars) {
@@ -276,7 +300,8 @@ export function createStops(c, hand, { doc, aspect = 16 / 10, reduced = false, l
         const p = places[friend];
         try {
           figures?.place(friend, p);
-          figures?.set(friend, { drawn: 1, level: p.level, breath: clamp((p.level - DIM) / (1 - DIM), 0, 1) * Math.max(beat, held) });
+          p.breath = clamp((p.level - DIM) / (1 - DIM), 0, 1) * Math.max(beat, held);
+          figures?.set(friend, { drawn: 1, level: p.level, breath: p.breath });
         } catch { /* not in the sky */ }
         const sprite = sprites[friend]?.sprite;
         if (sprite) sprite.material.opacity *= p.level; // her own star dims with her drawing
@@ -288,7 +313,14 @@ export function createStops(c, hand, { doc, aspect = 16 / 10, reduced = false, l
         word.textContent = name;
         element.style.color = colour;
       }
-      const level = String(Math.round(state.name * 1000) / 1000);
+      const mosi = state.stop === 'mosi' ? state.name : 0;
+      const mosiLevel = String(Math.round(mosi * 1000) / 1000);
+      if (mosiLevel !== mosiShown) {
+        mosiShown = mosiLevel;
+        mosiName.style.opacity = mosiLevel;
+        mosiName.style.transform = reduced ? 'none' : `translateY(${Math.round((1 - mosi) * 18)}%)`;
+      }
+      const level = String(Math.round((state.stop === 'mosi' ? 0 : state.name) * 1000) / 1000);
       if (level !== shown) {
         shown = level;
         element.style.opacity = level;
@@ -298,10 +330,13 @@ export function createStops(c, hand, { doc, aspect = 16 / 10, reduced = false, l
     state: () => ({ ...state }),
     /** Where the ladder has each drawing now, and its light: { friend: { azimuth, elevation, span, level } }. */
     places: () => places,
-    get named() { return state.name > 0 ? word.textContent : null; },
+    get named() { return state.name > 0 ? (state.stop === 'mosi' ? MOSI.name : word.textContent) : null; },
+    /** Mosi's name on the page (put beside `element` by the ride). */
+    mosiName,
     dispose() {
       unstand();
       element.remove?.();
+      mosiName.remove?.();
       if (home) {
         if (skyStars) {
           skyStars.gather(home.placeOf, { seconds: 0, span: home.span });

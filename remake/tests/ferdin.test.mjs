@@ -10,11 +10,11 @@ import * as ferdin from '../chapters/ferdin.js';
 import { playUnattended } from './chapter-harness.mjs';
 import { createFakeContext } from './fake-audio.mjs';
 import { RIDE, rideTime, PATH, heightAt, viewAt, starAt, moonRideAt, lensOf, rideFrame } from '../chapters/ferdin-ride.js';
-import { ORDER, STOPS, stopOf, stopAt, LADDER, VIEW, PARTS, BOWS, STOP_LOOK, climbAt, skyPlaceOf } from '../chapters/ferdin-stops.js';
+import { ORDER, STOPS, stopOf, stopAt, LADDER, VIEW, PARTS, BOWS, STOP_LOOK, climbAt, skyPlaceOf, stopState, MOSI } from '../chapters/ferdin-stops.js';
 import { BARS, sectionAt, secondsAtBar, barAt, FRAMHALD, TONES } from '../chapters/ferdin-score.js';
-import { LYRICS, placeOf, textAt } from '../chapters/ferdin-words.js';
+import { LYRICS, placeOf, textAt, wordBoxAt } from '../chapters/ferdin-words.js';
 import { SONG } from '../chapters/ferdin-song.js';
-import { layoutOf, wanted, photosAt } from '../chapters/ferdin-photos.js';
+import { layoutOf, wanted, photosAt, PHOTOS, riseAt } from '../chapters/ferdin-photos.js';
 import { SEVENTH } from '../chapters/hatid-seventh.js';
 import { SKY } from '../chapters/hatid-route.js';
 import { skyDirection } from '../engine/night-sky.js';
@@ -138,7 +138,74 @@ function bowFrame(c, world, second) {
   // his heading from his root's turn (actor.heading reads the turn as Euler angles, which fold past 90 degrees)
   const ahead = new THREE.Vector3(1, 0, 0).applyQuaternion(egill.root.getWorldQuaternion(new THREE.Quaternion()));
   out.egill = { heading: deg(Math.atan2(ahead.z, ahead.x)), wave: weight('wave'), waveLeft: weight('waveLeft') };
+  // (Task 7) Egill's head (its face's way down from level, degrees) and his body's reach round his root (in his root's frame);
+  // Mosi's root and head; the sky's light; each drawing's light and breath; and on the screen Mosi's, Egill's and the spot's boxes
+  out.egill.down = faceDown(egill);
+  out.egill.reach = reachOf(egill);
+  const mosi = world.actors.get('mosi');
+  out.mosi = { root: mosi.root.position.toArray(), head: boneOf(mosi, 'Head').getWorldQuaternion(new THREE.Quaternion()).toArray(), neck: boneOf(mosi, 'Neck').getWorldQuaternion(new THREE.Quaternion()).toArray() };
+  const ride = c.ride.state();
+  out.shine = ride.shine;
+  out.aurora = ride.aurora;
+  out.sky = Object.fromEntries(ORDER.map(f => [f, { level: ride.sky[f].level, breath: ride.sky[f].breath }]));
+  out.dance = ride.dance ?? null;
+  out.spot = ride.spot ?? null;
+  const stop = stopAt(second).stop.id;
+  if (stop === 'mosi' || stop === 'sporin') {
+    world.camera.updateMatrixWorld(true);
+    out.view = { el: deg(Math.asin(new THREE.Vector3(0, 0, -1).applyQuaternion(world.camera.quaternion).y)) };
+    out.boxes = { mosi: screenBox(bonePoints(mosi, 0.5), world.camera), egill: screenBox(bonePoints(egill, 0.12), world.camera) };
+    if (ride.spot?.at) out.boxes.spot = screenBox([ride.spot.at], world.camera);
+  }
+  if (stop === 'allir') out.figures = Object.fromEntries(ORDER.map(f => [f, c.figures.drawingOf(f).map(p => [p.azimuth, p.elevation])]));
   return out;
+}
+/** (Task 7) How far down his face looks, degrees: the head's own forward (its rest pose's way ahead of him) below level. */
+function faceDown(actor) {
+  const head = boneOf(actor, 'Head');
+  const q = head.getWorldQuaternion(new THREE.Quaternion());
+  const rest = (actor.__faceAxis ??= (() => {
+    // the head's own axis that points most nearly ahead of him (his heading) as he stands: read once
+    const ahead = new THREE.Vector3(1, 0, 0).applyQuaternion(actor.root.getWorldQuaternion(new THREE.Quaternion()));
+    const inv = q.clone().invert();
+    return ahead.applyQuaternion(inv).normalize();
+  })());
+  const face = rest.clone().applyQuaternion(q);
+  return deg(Math.asin(Math.max(-1, Math.min(1, -face.y))));
+}
+/** (Task 7) His bones' reach round his root, in his root's frame: { low, top, side } in metres. */
+function reachOf(actor) {
+  actor.root.updateMatrixWorld(true);
+  const inv = actor.root.matrixWorld.clone().invert();
+  const r = { low: Infinity, top: -Infinity, side: 0 };
+  const v = new THREE.Vector3();
+  actor.model.traverse(o => {
+    if (!o.isBone) return;
+    o.getWorldPosition(v).applyMatrix4(inv);
+    r.low = Math.min(r.low, v.y); r.top = Math.max(r.top, v.y); r.side = Math.max(r.side, Math.abs(v.x), Math.abs(v.z));
+  });
+  return r;
+}
+/** (Task 7) Every bone of an actor in the world, and points `pad` m round each (his body's flesh round its bones). */
+function bonePoints(actor, pad) {
+  const out = [];
+  actor.model.traverse(o => {
+    if (!o.isBone) return;
+    const p = o.getWorldPosition(new THREE.Vector3());
+    for (const [x, y, z] of [[0, 0, 0], [pad, 0, 0], [-pad, 0, 0], [0, pad, 0], [0, -pad, 0], [0, 0, pad], [0, 0, -pad]]) out.push(p.clone().add(new THREE.Vector3(x, y, z)));
+  });
+  return out;
+}
+/** (Task 7) The box round points on the screen, [x0, y0, x1, y1] in fractions from the top left (null with one behind the lens). */
+function screenBox(points, camera) {
+  const box = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const point of points) {
+    const v = (point.isVector3 ? point.clone() : new THREE.Vector3(...point)).project(camera);
+    if (v.z >= 1) return null;
+    const x = (v.x + 1) / 2, y = (1 - v.y) / 2;
+    box[0] = Math.min(box[0], x); box[1] = Math.min(box[1], y); box[2] = Math.max(box[2], x); box[3] = Math.max(box[3], y);
+  }
+  return box;
 }
 /** The middle of a drawing's points on the sky (their mean way). */
 function middleOf(points) {
@@ -192,7 +259,7 @@ const tapping = () => play('tapping', () => playIt({
 }));
 const held = pauses => play(`held ${JSON.stringify(pauses)}`, () => playIt({ pauses, limit: RIDE.seconds + 4 + pauses.reduce((sum, p) => sum + p.seconds, 0) }));
 const calm = () => play('calm', () => playIt({ reduced: true }));
-const tall = () => play('tall', () => playIt({ aspect: 0.625, sky: true })); // the tablet upright
+const tall = () => play('tall', () => playIt({ aspect: 0.625, sky: true, bows: true })); // the tablet upright
 /** A capture at the tile's second `t` (?chapter=ferdin&t=): the harness steps whole frames, so the frame the page's seek ends on. */
 const seekTo = t => playIt({ seeking: true, limit: (Math.round(t * 30) - 0.5) / 30 });
 
@@ -278,8 +345,9 @@ test('nobody speaks, nothing sounds but the song, and a child tapping every 0.7 
 
 test('the names come one at a time, each in its own stop; every placed line of the lyric comes once, as its first word is sung, the chorus line nine times', async () => {
   const run = await alone();
-  assert.deepEqual(rideLog(run, 'name').map(e => e.text), ['Grameðla', 'Slóeðla', 'Flugeðla', 'Þórseðla', 'Uggeðla', 'Kambeðla']);
-  rideLog(run, 'name').forEach((e, i) => { const stop = stopOf(ORDER[i]); assert.ok(e.at > stop.from && e.at < stop.to, `${e.text} in her own stop`); });
+  // (Task 7, the owner's "Já, nafnið birtist": Mosi's name in his stop as the friends' in theirs)
+  assert.deepEqual(rideLog(run, 'name').map(e => e.text), ['Grameðla', 'Slóeðla', 'Flugeðla', 'Þórseðla', 'Uggeðla', 'Kambeðla', 'Mosi']);
+  rideLog(run, 'name').forEach((e, i) => { const stop = stopOf([...ORDER, 'mosi'][i]); assert.ok(e.at > stop.from && e.at < stop.to, `${e.text} in its own stop`); });
   const placed = LYRICS.filter(line => line.placed);
   assert.equal(placed.length, 56, 'every line of the song');
   assert.deepEqual(rideLog(run, 'lyric').map(e => e.id), placed.map(line => line.id));
@@ -738,4 +806,194 @@ test('?t= in the middle of a bow is the bow playback shows: 20, 36, 70, 89.3, 10
     assert.equal(sought.task.failed, false, String(sought.task.error?.stack ?? sought.task.error));
     sameFrame(rideFrame(sought.world.chapterState), (await alone()).watched.rides[0].frames[second], `${second} s`);
   }
+});
+
+// -----------------------------------------------------------------------------------------------
+// Task 7: the tracks, Mosi's stop (the lens looks down at him on the top, "Hendur upp!", his name), and all six together.
+
+const bar = (id, n) => secondsAtBar(barAt(stopOf(id).from) + n);
+const FLASH = 0.2; // a light up and down again by this much (of its full light) is a flash
+const TWIRL = 300; // degrees each drawing turns at least with all six (a twirl)
+const meetsBox = (a, b) => Boolean(a && b) && a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+const rectBox = ([x, y, w, h]) => [x, y, x + w, y + h];
+const insideBox = (a, b) => Boolean(a) && a[0] >= b[0] && a[1] >= b[1] && a[2] <= b[2] && a[3] <= b[3];
+const f3 = box => box?.map(v => v.toFixed(3)).join(' ') ?? 'none';
+/** The visible words' boxes of the lyric at a second, on a screen of that shape. */
+const wordsAt = (second, aspect) => textAt(second, aspect).flatMap(state => {
+  const place = placeOf(state.id, aspect);
+  return state.words.map((w, i) => (w.o * state.opacity > 0.03 ? { text: `${state.id} "${place.words[i].text}"`, box: wordBoxAt(place, state, i) } : null)).filter(Boolean);
+});
+
+test('at the tracks no name shows and no drawing is brighter than at rest; Egill\'s head is turned down 20 degrees or more from the second photograph on', async () => {
+  const run = await alone();
+  const tracks = stopOf('sporin');
+  assert.deepEqual(rideLog(run, 'name').filter(e => e.at >= tracks.from && e.at < tracks.to), [], 'no name at the tracks');
+  const frames = inStop(await bowFrames(), 'sporin');
+  for (const f of frames) for (const friend of ORDER) {
+    assert.ok(f.sky[friend].level <= 0.35 + 1e-6 && f.sky[friend].breath === 0, `${friend} at ${f.second.toFixed(2)} s: ${JSON.stringify(f.sky[friend])}`);
+  }
+  assert.ok(frames.every(f => !f.drawing), 'no drawing alive');
+  const second = riseAt(PHOTOS.find(p => p.id === 'sporin-2'));
+  const before = frames.find(f => f.second >= tracks.from + 1).egill.down;
+  const looking = frames.filter(f => f.second >= second + 0.8 && f.second < bar('sporin', barAt(tracks.to) - barAt(tracks.from) - 1));
+  assert.ok(looking.length > 150, `${looking.length} frames`);
+  for (const f of looking) assert.ok(f.egill.down >= 20 && f.egill.down >= before + 15, `his face ${f.egill.down.toFixed(1)} degrees down at ${f.second.toFixed(2)} s (${before.toFixed(1)} before)`);
+  // and his body inside the box the lyric's test keeps the words out of (raised hands to soles, 0.3 m to each side)
+  for (const f of frames) assert.ok(f.egill.reach.low >= BODY.low - 1e-3 && f.egill.reach.top <= BODY.top && f.egill.reach.side <= BODY.side, `his body at ${f.second.toFixed(2)} s: ${JSON.stringify(f.egill.reach)}`);
+});
+
+test('Mosi stays on the top: his root is on the ground at his gather stand from the first second to the last', async () => {
+  const run = await alone();
+  const frames = await bowFrames();
+  const [x, z] = run.world.chapterState.stands.gather.mosi.at;
+  const y = frames[0].mosi.root[1];
+  for (const f of frames) assert.ok(Math.abs(f.mosi.root[0] - x) < 1e-6 && Math.abs(f.mosi.root[2] - z) < 1e-6 && Math.abs(f.mosi.root[1] - y) < 1e-6, `Mosi at ${f.mosi.root} at ${f.second.toFixed(2)} s`);
+  // and he does what the festival taught him only in his stop: still (no "Hendur upp!") before it and after it
+  const head = frames.find(f => f.second >= stopOf('kambedla').from + 2).mosi.head;
+  for (const f of frames.filter(g => g.second < stopOf('mosi').from - 1 || g.second > stopOf('allir').from + 2)) assert.ok(quatAngle(f.mosi.head, head) < 12, `Mosi's head turned ${quatAngle(f.mosi.head, head).toFixed(1)} at ${f.second.toFixed(2)} s`);
+});
+
+test('at Mosi\'s stop the lens looks down more than 50 degrees, he is in frame with the spot on him at both sizes, his head and horn go up on the beat, and the big photograph is up by 146.0 s', async () => {
+  assert.ok(photosAt(146).some(p => p.id === 'mosi-1' && p.u === 1 && p.level === 1), 'the big photograph up by 146.0 s');
+  const stop = stopOf('mosi');
+  const bars = barAt(stop.to) - barAt(stop.from);
+  for (const [shape, aspect, run] of [['wide', 1.6, await alone()], ['upright', 0.625, await tall()]]) {
+    const layout = layoutOf(aspect);
+    const frames = inStop(run.watched.rides[0].bows, 'mosi');
+    const settled = frames.filter(f => f.second >= bar('mosi', 2) && f.second < bar('mosi', bars - 2));
+    assert.ok(settled.length > 500, `${shape}: ${settled.length} frames`);
+    for (const f of settled) {
+      const at = `${shape} at ${f.second.toFixed(2)} s`;
+      assert.ok(f.view.el < -50, `${at}: the lens looks ${f.view.el.toFixed(1)} down`);
+      const { mosi, egill, spot } = f.boxes;
+      assert.ok(insideBox(mosi, [0.02, 0.02, 0.98, 0.98]), `${at}: Mosi ${f3(mosi)} in frame`);
+      assert.ok(insideBox(egill, [0.01, 0.01, 0.99, 0.99]) && !meetsBox(mosi, egill), `${at}: Egill ${f3(egill)} in frame and clear of Mosi ${f3(mosi)}`);
+      assert.ok(f.spot.level > 0.5 && insideBox(spot, [mosi[0] - 0.02, mosi[1] - 0.02, mosi[2] + 0.02, mosi[3] + 0.02]), `${at}: the spot ${f3(spot)} on Mosi ${f3(mosi)} (${f.spot.level})`);
+      if (photosAt(f.second).some(p => p.id === 'mosi-1' && p.u === 1)) {
+        assert.ok(!meetsBox(mosi, rectBox(layout.centre)) && !meetsBox(egill, rectBox(layout.centre)), `${at}: Mosi ${f3(mosi)} and Egill ${f3(egill)} clear of the photograph`);
+      }
+      // no word of the approved lyric over him, and his name clear of him, of Egill, of the photograph's place and of every word
+      for (const w of wordsAt(f.second, aspect)) assert.ok(!meetsBox(w.box, mosi), `${at}: ${w.text} ${f3(w.box)} over Mosi ${f3(mosi)}`);
+      if (stopState(f.second).name > 0.02) {
+        const name = rectBox(layout.mosi);
+        assert.ok(!meetsBox(name, mosi) && !meetsBox(name, egill) && !meetsBox(name, rectBox(layout.centre)), `${at}: his name ${f3(name)} over Mosi, Egill or the photograph`);
+        for (const w of wordsAt(f.second, aspect)) assert.ok(!meetsBox(w.box, name), `${at}: ${w.text} over his name`);
+      }
+    }
+  }
+  // his name shows, whole, a good while: as long as the friends' do but for his stop's first bars
+  const named = [];
+  for (let t = stop.from; t < stop.to; t += FRAME) if (stopState(t).name > 0.99) named.push(t);
+  assert.ok(named.length * FRAME > 12, `his name whole ${(named.length * FRAME).toFixed(1)} s`);
+  assert.equal(MOSI.name, 'Mosi');
+  assert.equal(MOSI.colour, '#5fae5a', 'his own green: the festival\'s light of him (hatid-stage.js OTHER_COLOURS)');
+  // "Hendur upp!": his head and horn up from the stop's second bar, pumped on the dance beat, and up at Egill
+  const frames = inStop(await bowFrames(), 'mosi');
+  const rest = frames[0].mosi.head;
+  const up = frames.filter(f => f.second >= bar('mosi', 2.5) && f.second < bar('mosi', bars - 1.5));
+  assert.ok(up.every(f => quatAngle(f.mosi.head, rest) >= 20), `his head up (${Math.min(...up.map(f => quatAngle(f.mosi.head, rest))).toFixed(1)} at least)`);
+  const beat = 60 / SONG.bpm;
+  for (let t = bar('mosi', 3); t + 2 * beat < bar('mosi', bars - 2); t += 2 * beat) {
+    const some = up.filter(f => f.second >= t && f.second < t + 2 * beat).map(f => quatAngle(f.mosi.head, rest));
+    assert.ok(Math.max(...some) - Math.min(...some) >= 3, `pumped on the beat at ${t.toFixed(1)} s (${(Math.max(...some) - Math.min(...some)).toFixed(1)})`);
+  }
+  // Egill waves down to him from the sixth bar, with his body in the box the lyric's test keeps clear
+  const waving = frames.filter(f => f.second >= bar('mosi', 6.3) && f.second < bar('mosi', 7));
+  assert.ok(waving.length > 20 && waving.every(f => f.egill.wave + f.egill.waveLeft > 0.95), 'Egill waves down');
+  assert.ok(frames.filter(f => f.second < bar('mosi', 5.8)).every(f => f.egill.wave + f.egill.waveLeft < 1e-6), 'not before the sixth bar');
+  for (const f of frames) assert.ok(f.egill.reach.low >= BODY.low - 1e-3 && f.egill.reach.top <= BODY.top && f.egill.reach.side <= BODY.side, `his body at ${f.second.toFixed(2)} s: ${JSON.stringify(f.egill.reach)}`);
+});
+
+test('all together: six drawings in frame at both sizes, none nearer another than 4 degrees, each hopping and turning, and no friend off the top', async () => {
+  const from = bar('allir', 1), to = SONG.held.from;
+  const beat = 60 / SONG.bpm;
+  for (const [shape, run] of [['wide', await alone()], ['upright', await tall()]]) {
+    const frames = run.watched.rides[0].bows.filter(f => f.second >= from && f.second < to);
+    assert.ok(frames.length > 400, `${shape}: ${frames.length} frames`);
+    const ways = list => list.map(([a, e]) => skyDirection(a, e));
+    for (let k = 0; k < frames.length; k += 3) {
+      const f = frames[k];
+      const drawn = Object.fromEntries(ORDER.map(friend => [friend, ways(f.figures[friend])]));
+      for (let a = 0; a < ORDER.length; a++) for (let b = a + 1; b < ORDER.length; b++) {
+        let nearest = Infinity;
+        for (const p of drawn[ORDER[a]]) for (const q of drawn[ORDER[b]]) nearest = Math.min(nearest, p.angleTo(q));
+        assert.ok(deg(nearest) >= 4, `${shape} at ${f.second.toFixed(2)} s: ${ORDER[a]} and ${ORDER[b]} ${deg(nearest).toFixed(1)} degrees apart`);
+      }
+    }
+    for (const friend of ORDER) {
+      const rises = frames.map(f => f.dance[friend].rise), turns = frames.map(f => f.dance[friend].turn);
+      assert.ok(Math.max(...rises) >= 1 && Math.min(...rises) <= 0.05, `${shape}: ${friend} hops (${Math.min(...rises).toFixed(2)} to ${Math.max(...rises).toFixed(2)})`);
+      assert.ok(Math.max(...turns) - Math.min(...turns) >= TWIRL, `${shape}: ${friend} turns (${Math.min(...turns).toFixed(0)} to ${Math.max(...turns).toFixed(0)})`);
+      // a hop on every second beat: as many hops as pairs of beats
+      let hops = 0;
+      for (let k = 1; k < rises.length; k++) if (rises[k - 1] < 0.5 && rises[k] >= 0.5) hops++;
+      const pairs = (to - from) / (2 * beat);
+      assert.ok(Math.abs(hops - pairs) <= 2, `${shape}: ${friend} hops ${hops} times in ${pairs.toFixed(1)} pairs of beats`);
+    }
+    for (const f of frames) assert.ok(Object.values(f.state.lives).every(live => live === 0), `${shape} at ${f.second.toFixed(2)} s: only lines dance`);
+  }
+  const frames = await bowFrames();
+  const home = frames[0].roots;
+  for (const f of frames.filter(g => g.second >= from)) for (const who of ORDER) assert.ok(near(f.roots[who], home[who], 1e-6), `${who} off her stand at ${f.second.toFixed(2)} s`);
+});
+
+test('through the held note, 183.82 to 189.04 s, shine is 1 and higher than at any second before 183', async () => {
+  for (const [shape, run] of [['wide', await alone()], ['upright', await tall()]]) {
+    const frames = run.watched.rides[0].bows;
+    const held = frames.filter(f => f.second >= SONG.held.from + FRAME && f.second < SONG.held.to - FRAME);
+    assert.ok(held.length > 140, `${shape}: ${held.length} frames`);
+    for (const f of held) {
+      assert.ok(f.shine > 0.999 && f.aurora > 0.999, `${shape} at ${f.second.toFixed(2)} s: shine ${f.shine}, the northern lights ${f.aurora}`);
+      for (const friend of ORDER) assert.ok(f.sky[friend].level > 0.999 && f.sky[friend].breath > 0.999, `${shape}: ${friend} at ${f.second.toFixed(2)} s: ${JSON.stringify(f.sky[friend])}`);
+    }
+    const before = Math.max(...frames.filter(f => f.second < 183).map(f => f.shine));
+    assert.ok(before < 0.95, `${shape}: shine ${before.toFixed(3)} before the held note`);
+  }
+});
+
+test('no light flashes more than twice a second anywhere in the ride', async () => {
+  const frames = await bowFrames();
+  const say = [];
+  // each light's flashes: up by FLASH and down by FLASH again; no more than two begin in any second
+  const check = (what, times, values) => {
+    const peaks = [];
+    let low = values[0], high = values[0], highAt = times[0], rising = false;
+    for (let k = 1; k < values.length; k++) {
+      const v = values[k];
+      if (!rising) { if (v < low) low = v; if (v - low >= FLASH) { rising = true; high = v; highAt = times[k]; } }
+      else { if (v > high) { high = v; highAt = times[k]; } if (high - v >= FLASH) { peaks.push(highAt); rising = false; low = v; } }
+    }
+    for (let i = 0; i < peaks.length; i++) if (peaks.filter(t => t >= peaks[i] && t < peaks[i] + 1).length > 2) { say.push(`${what} flashes ${peaks.filter(t => t >= peaks[i] && t < peaks[i] + 1).length} times from ${peaks[i].toFixed(2)} s`); break; }
+  };
+  const times = frames.map(f => f.second);
+  // the drawings (their light, with their stars' swell), the northern lights, and each lit line of the stop's own drawing
+  for (const friend of ORDER) check(`${friend}'s drawing`, times, frames.map(f => f.sky[friend].level * (1 + 0.35 * f.sky[friend].breath)));
+  check('the northern lights', times, frames.map(f => f.aurora));
+  for (const friend of ORDER) {
+    const mine = inStop(frames, friend);
+    const count = mine.find(f => f.drawing?.shine?.points)?.drawing.shine.points.length ?? 0;
+    for (let i = 0; i < count; i++) check(`${friend}'s line ${i}`, mine.map(f => f.second), mine.map(f => f.drawing.shine.points?.[i] ?? 0));
+    // a loose light (a roar's arc, a note, a spark, a fish) born bright in a place: no place gets more than two a second
+    const births = [];
+    let before = [];
+    for (const f of mine) {
+      const bright = (f.drawing.shine.glints ?? []).filter(g => g.light > 0.95).map(g => ({ what: g.what, at: g.sky ?? (g.point < 0 ? f.drawing.star : f.drawing.points[g.point]) }));
+      for (const g of bright) if (!before.some(b => b.what === g.what && apart(b.at, g.at) < 1)) births.push({ ...g, t: f.second });
+      before = bright;
+    }
+    for (const b of births) {
+      const same = births.filter(o => o.what === b.what && o.t >= b.t && o.t < b.t + 1 && apart(o.at, b.at) < 1);
+      if (same.length > 2) { say.push(`${friend}'s ${b.what} born ${same.length} times in a second from ${b.t.toFixed(2)} s`); break; }
+    }
+  }
+  assert.deepEqual(say, []);
+});
+
+test('Kambeðla\'s raised plates keep clear of her name on the wide screen', async () => {
+  const run = await alone();
+  const name = rectBox(layoutOf(1.6).name);
+  const stop = stopOf('kambedla');
+  const seen = run.watched.rides[0].everySecond.filter(f => f.second >= stop.from && f.second < stop.to && stopState(f.second).name > 0);
+  assert.ok(seen.length > 15);
+  for (const f of seen) assert.ok(f.sky.kambedla.box[1] >= name[3], `at ${f.second.toFixed(0)} s her drawing's top ${f.sky.kambedla.box[1].toFixed(3)} under her name's ${name[3]}`);
 });
