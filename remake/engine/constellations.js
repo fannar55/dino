@@ -563,9 +563,10 @@ export function createConstellations(world, { capacity = 6, lineWidth = LINE_WID
     pose(c);
     lightUp(c);
     write(c);
-    let any = false;
-    for (const o of all.values()) any ||= o.state.level > 0;
-    stars.visible = lines.visible = glints.visible = any;
+    let any = false, shining = false;
+    for (const o of all.values()) { any ||= o.state.level > 0; shining ||= o.shine.glints.length > 0; }
+    stars.visible = lines.visible = any;
+    glints.visible = any && shining; // (add-only) a third draw call only while some drawing has glints
   }
 
   const get = key => {

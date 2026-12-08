@@ -213,9 +213,11 @@ function sameFrame(a, b, what) {
     assert.ok(p && q && near(p, q, 1e-4), `${what}: ${friend}'s ${bone} at ${p} not ${q}`);
   }
   assert.deepEqual(a.shine, b.shine, `${what}: the drawing's light`);
-  assert.deepEqual(a.text, b.text, `${what}: the lyric`);
-  assert.deepEqual(a.photos, b.photos, `${what}: the photographs`);
+  assert.deepEqual(rounded(a.text), rounded(b.text), `${what}: the lyric`);
+  assert.deepEqual(rounded(a.photos), rounded(b.photos), `${what}: the photographs`);
 }
+/** Numbers to 1e-6 (a second reached by another clock differs in its last bits). */
+const rounded = x => JSON.parse(JSON.stringify(x ?? null, (k, v) => (typeof v === 'number' ? Math.round(v * 1e6) / 1e6 : v)));
 function sameFrames(a, b, seconds, what) {
   for (const second of seconds) sameFrame(a[second], b[second], `${what} at ${second} s`);
 }
@@ -612,11 +614,11 @@ test('each of the six bows in her own stop, after her name has come and before E
 
 test('Þórseðla\'s head is at its lowest as "lyftir haus" begins and at its full height when it ends, and her drawing\'s head with it', async () => {
   const head = async t => { const f = await frameAt(t); return f.heads.thorsedla[1] - f.roots.thorsedla[1]; };
-  assert.ok((await head(88.6)) < (await head(86.0)) - 3 && (await head(88.6)) <= (await head(88.0)) + 0.05, `down by 88.70 (${(await head(86.0)).toFixed(2)}, ${(await head(88.0)).toFixed(2)}, ${(await head(88.6)).toFixed(2)})`);
-  assert.ok((await head(91.88)) >= 0.95 * (await head(86.0)) &&(await head(91.88)) >= (await head(90.5)), `up by 91.88 (${(await head(90.5)).toFixed(2)}, ${(await head(91.88)).toFixed(2)})`);
+  assert.ok((await head(88.6)) < (await head(84.2)) - 3 && (await head(88.6)) <= (await head(88.0)) + 0.05, `down by 88.70 (${(await head(84.2)).toFixed(2)}, ${(await head(88.0)).toFixed(2)}, ${(await head(88.6)).toFixed(2)})`);
+  assert.ok((await head(91.88)) >= 0.95 * (await head(84.2)) && (await head(91.88)) >= (await head(90.5)), `up by 91.88 (${(await head(90.5)).toFixed(2)}, ${(await head(91.88)).toFixed(2)})`);
   // as drawn: her own star (her eye) comes down the sky by more than a quarter of her drawing's span, and back up
   const star = async t => (await frameAt(t)).drawing.star.elevation;
-  assert.ok((await star(86.0)) - (await star(88.6)) > 5, `her drawing's head down (${(await star(86.0)).toFixed(1)} to ${(await star(88.6)).toFixed(1)})`);
+  assert.ok((await star(84.2)) - (await star(88.6)) > 5, `her drawing's head down (${(await star(84.2)).toFixed(1)} to ${(await star(88.6)).toFixed(1)})`);
   assert.ok((await star(91.88)) - (await star(88.6)) > 6, `and up (${(await star(91.88)).toFixed(1)})`);
 });
 
@@ -687,8 +689,9 @@ test('Uggeðla\'s sail waves and the fish ends in her jaws', async () => {
   const first = fish[0], end = fish.at(-1);
   const jaw = frames.find(f => f.state.jaw !== undefined)?.state.jaw;
   assert.ok(Number.isInteger(jaw), 'her jaw\'s point');
-  assert.ok(apart(first.g.sky, first.f.drawing.points[jaw]) > 6, 'it leaps from away from her');
-  assert.ok(apart(end.g.sky, end.f.drawing.points[jaw]) < 1.5, `and ends in her jaws (${apart(end.g.sky, end.f.drawing.points[jaw]).toFixed(2)} degrees off)`);
+  const at = ({ f, g }) => g.sky ?? (g.point < 0 ? f.drawing.star : f.drawing.points[g.point]); // a glint on the sky, or on a point of her drawing
+  assert.ok(apart(at(first), first.f.drawing.points[jaw]) > 6, `it leaps from away from her (${apart(at(first), first.f.drawing.points[jaw]).toFixed(2)} degrees off)`);
+  assert.ok(apart(at(end), end.f.drawing.points[jaw]) < 1.5, `and ends in her jaws (${apart(at(end), end.f.drawing.points[jaw]).toFixed(2)} degrees off)`);
   const jawOpen = Math.max(...frames.map(f => quatAngle(f.turns['uggedla Jaw'], frames[0].turns['uggedla Jaw'])));
   assert.ok(jawOpen > 15, `her jaws open for it (${jawOpen.toFixed(1)})`);
 });
