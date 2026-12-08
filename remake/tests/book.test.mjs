@@ -2394,7 +2394,7 @@ test('the Myndbönd page has thirteen videos, nine on the left page (story order
   const onPage = side => leaf.findAll(e => e.classList.contains('book-page') && e.classList.contains(side))[0]
     .findAll(e => e.classList.contains('video-tile')).map(e => e.getAttribute('data-video'));
   assert.deepEqual(onPage('left'), ['heimur', 'grannar', 'landrek', 'thorsedla', 'fuglar', 'krakkar', 'fundur', 'gramedla', 'loftsteinn'], 'nine on the left page in story order');
-  assert.deepEqual(onPage('right'), ['mary', 'raf', 'steinn', 'tennur', 'djamm', 'veisla', 'fidrildi3d', 'tjorn3d', 'flugedla3d', 'gramedla3d'], 'four fossil videos on the right, the two shows under them, then the 3D column in story order');
+  assert.deepEqual(onPage('right'), ['mary', 'raf', 'steinn', 'tennur', 'djamm', 'veisla', 'ferdin', 'fidrildi3d', 'tjorn3d', 'flugedla3d', 'gramedla3d'], 'four fossil videos on the right, the three shows under them, then the 3D column in story order');
 
   const vtile = id => leaf.findAll(e => e.getAttribute('data-video') === id)[0];
   const videoRibbonDots = () => root.findAll(e => e.classList.contains('ribbon') && e.getAttribute('data-tab') === 'videos')[0]
@@ -2640,6 +2640,56 @@ test('the tile Stjörnuhátíðin is a "?" until hatid is seen, opens with Nýtt
   assert.equal(address.get('gler'), null, 'without the glasses');
   assert.deepEqual(shows, [true]);
   assert.ok(save.get().seen.includes('video:veisla'), 'seen: Nýtt! goes');
+  assert.equal(JSON.stringify({ ...save.get(), seen: null }), before, 'and nothing else in the save changed');
+  assert.ok(tile().classList.contains('found') && !tile().classList.contains('new'));
+});
+
+test('the tile Ferðin til baka is a "?" until hatid is seen, opens with Nýtt! after, and plays the chapter ferdin', () => {
+  const SIX = ['k1_kambedla', 'k2_uggedla', 'k2_thorsedla', 'k4_flugedla', 'k5_sloedla', 'k6_gramedla'];
+  const others = [...BOOK_VIDEOS, ...BOOK_SHOWS, ...BOOK_3D].filter(v => v.id !== 'ferdin'); // watched already: only this tile can be new
+  const { save, book, root, tap, shows } = fenRig({ fill: s => { SIX.forEach(id => s.addStar(id)); others.forEach(v => s.addSeen(videoSeenId(v.id))); } });
+  const tile = () => root.findAll(e => e.getAttribute('data-video') === 'ferdin')[0];
+  const name = () => tile().findAll(e => e.classList.contains('tile-name'))[0].textContent;
+  const dots = () => root.findAll(e => e.classList.contains('ribbon') && e.getAttribute('data-tab') === 'videos')[0]
+    .findAll(e => e.classList.contains('ribbon-new')).length;
+  assert.deepEqual(BOOK_SHOWS.find(v => v.id === 'ferdin'), {
+    id: 'ferdin', name: 'Ferðin til baka', title: 'Ferðin til baka', chapter: 'ferdin', poster: BOOK_SHOWS.find(v => v.id === 'ferdin')?.poster,
+    hue: '#2a3a7a', unlock: { seen: 'hatid' }, label: 'Ferðin til baka, lokalagið úr leiknum',
+  });
+  const veisla = root.findAll(e => e.getAttribute('data-video') === 'veisla')[0];
+  const row = veisla.parentNode.children;
+  assert.equal(row[row.indexOf(veisla) + 1], tile(), 'beside Stjörnuhátíðin');
+  assert.ok(tile().classList.contains('video-tile-show') && !tile().classList.contains('video-tile-3d'), 'a show of the game, no glasses');
+  assert.equal(name(), '?', 'all six stars, but the festival not seen: a "?"');
+  assert.ok(tile().classList.contains('unfound'));
+  assert.equal(tile().findAll(e => e.classList.contains('video-play-badge'))[0].hidden, true, 'with no play mark');
+  assert.equal(dots(), 0, 'nothing new on the Myndbönd ribbon for it');
+  book.open('videos', 'child');
+  tap(tile());
+  assert.equal(book.showPlayer.isOpen, false, 'a tap on the "?" plays nothing (it wiggles)');
+  assert.equal(save.get().seen.includes('video:ferdin'), false);
+  book.close();
+
+  save.addSeen('hatid'); // Egill lifts (journal.seen)
+  book.refresh();
+  assert.equal(name(), 'Ferðin til baka', 'open once the festival has been seen');
+  assert.ok(tile().classList.contains('new'), 'and new');
+  assert.equal(tile().findAll(e => e.classList.contains('badge-new'))[0]?.textContent, 'Nýtt!');
+  assert.ok(dots() > 0, 'with Nýtt! on the Myndbönd ribbon, as a video earned');
+  assert.equal(tile().getAttribute('aria-label'), 'Ferðin til baka, lokalagið úr leiknum');
+  assert.match(tile().findAll(e => e.tagName === 'IMG')[0].src, /assets\/book\/videos\/ferdin-thumb\.webp$/, 'its picture a still of the ride');
+  assert.ok(fs.existsSync(new URL('../assets/book/videos/ferdin-thumb.webp', import.meta.url)), 'which is there');
+
+  book.open('videos', 'child');
+  const before = JSON.stringify({ ...save.get(), seen: null });
+  tap(tile());
+  assert.equal(book.showPlayer.isOpen, true, 'the show player opens');
+  const frame = book.showPlayer.frame;
+  const address = new URLSearchParams(frame.src.slice(frame.src.indexOf('?')));
+  assert.equal(address.get('chapter'), 'ferdin', 'the ride alone');
+  assert.equal(address.get('gler'), null, 'without the glasses');
+  assert.deepEqual(shows, [true]);
+  assert.ok(save.get().seen.includes('video:ferdin'), 'seen: Nýtt! goes');
   assert.equal(JSON.stringify({ ...save.get(), seen: null }), before, 'and nothing else in the save changed');
   assert.ok(tile().classList.contains('found') && !tile().classList.contains('new'));
 });

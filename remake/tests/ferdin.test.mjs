@@ -7,8 +7,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import * as ferdin from '../chapters/ferdin.js';
+import * as hatid from '../chapters/hatid.js';
 import { playUnattended } from './chapter-harness.mjs';
-import { createFakeContext } from './fake-audio.mjs';
+import { createFakeContext, FakeMediaElement } from './fake-audio.mjs';
 import { RIDE, rideTime, PATH, heightAt, viewAt, starAt, moonRideAt, lensOf, rideFrame, ENDING, endingAt } from '../chapters/ferdin-ride.js';
 import { ORDER, STOPS, stopOf, stopAt, LADDER, VIEW, PARTS, BOWS, STOP_LOOK, climbAt, skyPlaceOf, stopState, MOSI, BELOW } from '../chapters/ferdin-stops.js';
 import { BARS, sectionAt, secondsAtBar, barAt, FRAMHALD, TONES, BLACK, RIDE_SECONDS, SECONDS } from '../chapters/ferdin-score.js';
@@ -29,6 +30,14 @@ const EARNED = ['k1_kambedla', 'k2_uggedla', 'k2_thorsedla', 'k4_flugedla', 'k5_
 const ASPECTS = [1.6, 0.625];
 const BODY = { low: -0.05, top: 1.15, side: 0.3 }; // Egill in the lifted pose round his root, metres: his boots' soles, his raised hands, his elbows (measured on the stills)
 const module = { chapter: ferdin.chapter };
+// (Task 9) the files a run asks the network for (a sample's fetch, engine/audio/sfx.js preloadSamples), each with the scene's second
+// of the run whose frame asked for it (runs that are played one at a time; node has no fetch of files, so each fails, unheard)
+let fetchOwner = null;
+const realFetch = globalThis.fetch;
+globalThis.fetch = (url, ...rest) => {
+  if (fetchOwner) (fetchOwner.seen.fetched ??= []).push({ url: String(url), at: fetchOwner.time });
+  return realFetch ? realFetch(url, ...rest) : Promise.reject(new Error('no fetch here'));
+};
 
 /**
  * The tile's chapter played by `child`, with what the run sees of each ride it plays (`watched.rides[n]`): the ride's log, its
@@ -36,21 +45,87 @@ const module = { chapter: ferdin.chapter };
  * most tap targets there were, with `sky` each drawing's box in the frame each whole second of the first ride (skyBoxes); and the
  * save as it began, the song and the ride's second while the game is held, the lyric's words seen on the page against the song after it.
  */
-function playIt({ aspect = 1.6, reduced = false, child = null, pauses = [], limit = RIDE.seconds + 4, seeking = false, again = 0, sky = false, bows = false } = {}) {
-  const seen = { saved: null, rides: [], held: [], after: null, words: [], targets: 0, cards: 0, first: null };
+function playIt({ aspect = 1.6, reduced = false, child = null, pauses = [], limit = RIDE.seconds + 4, seeking = false, again = 0, sky = false, bows = false, chapterModule = module, savedWith = save => EARNED.forEach(id => save.addStar(id)), warm = false, loadDelay = 0 } = {}) {
+  const seen = { saved: null, rides: [], held: [], after: null, words: [], targets: 0, cards: 0, first: null, joinBlack: 0, sync: [], songAsked: null, loadingAtStart: null, saveAtRide: null };
   let ride = null;
-  return playUnattended(module, {
+  let save = null;
+  // (Task 9) what the renderer was handed to build before the ride, what was drawn before it, and what the ride draws first
+  const w = warm ? { handed: [], drawn: new Set(), known: null, fresh: [], rideWarm: null } : null;
+  const slow = []; // (Task 9) song files that come `loadDelay` s of the sound's clock after they are asked for, as over a network
+  const played = chapterModule.chapter;
+  const wrapped = { chapter: { ...played, *script(s) {
+    const world = s.actor('mosi').raw.world;
+    if (w) {
+      world.renderer.compileAsync = root => {
+        w.handed.push({ at: s.time, keys: new Set(drawables(root).map(shaderOf)) });
+        return Promise.resolve(root);
+      };
+    }
+    if (world.sound) {
+      const elements = world.sound.elements;
+      world.sound.createElement = () => {
+        const element = new FakeMediaElement({ duration: 220 });
+        Object.defineProperty(element, 'src', {
+          get() { return this.address; },
+          set(value) {
+            this.address = String(value);
+            this.asked = s.time;
+            if (/risaedlu-skogur/.test(this.address)) seen.songAsked ??= s.time;
+            if (loadDelay > 0) slow.push({ element, at: world.sound.context.currentTime + loadDelay });
+            else this.load();
+          },
+        });
+        elements.push(element);
+        return element;
+      };
+    }
+    return yield* played.script.call(this, s);
+  } } };
+  return playUnattended(wrapped, {
     seeking, limit, shaped: true, aspect, reduced, pauses, audio: createFakeContext({ state: 'running' }),
-    savedWith: save => { EARNED.forEach(id => save.addStar(id)); seen.saved = JSON.stringify(save.get()); },
+    savedWith: made => { save = made; savedWith?.(made); seen.saved = JSON.stringify(made.get()); },
     onFrame(frame) {
       const { world, t, pointer } = frame;
       const c = world.chapterState;
-      if (!c || c.rideStart == null) return;
+      for (const item of slow.filter(e => world.sound.context.currentTime >= e.at - 1e-9)) {
+        slow.splice(slow.indexOf(item), 1);
+        item.element.load();
+      }
+      if (!c) return;
+      fetchOwner = { seen, time: c.s.time };
+      seen.loadingAtStart ??= { size: world.loading?.size ?? 0, at: c.s.time };
+      if (c.rideStart == null) seen.beforeRide = { camera: world.camera.position.toArray(), at: c.s.time };
+      // (Task 9) the festival into the ride: the black from his lift to the ride's own fade-in after the hand
+      if (c.lifted && (c.rideStart == null || c.s.time <= c.rideStart + RIDE.fadeIn) && seen.rides.length === 0) seen.joinBlack = Math.max(seen.joinBlack, frame.ui.fadeLevel);
+      if (w) {
+        const riding = c.rideStart != null && c.ride;
+        if (!riding && seen.rides.length === 0) for (const o of visibleDrawables(world.scene)) w.drawn.add(shaderOf(o));
+        if (riding) {
+          w.known ??= new Set([...w.drawn, ...w.handed.filter(h => h.at < c.rideStart).flatMap(h => [...h.keys])]);
+          w.rideWarm ??= c.rideWarm ? { at: c.rideWarm.at, done: c.rideWarm.done } : null;
+          for (const o of visibleDrawables(world.scene)) {
+            const key = shaderOf(o);
+            if (!w.known.has(key) && !w.fresh.some(f => f.key === key)) w.fresh.push({ key, name: o.name, ride: seen.rides.length, second: c.s.time - c.rideStart });
+          }
+        }
+      }
+      if (c.rideStart == null) return;
       const second = c.s.time - c.rideStart;
-      if (ride && ride.start === c.rideStart && !c.ride && ride.black == null) ride.black = frame.ui.fadeLevel; // the ride just over
+      if (ride && ride.start === c.rideStart && !c.ride && ride.black == null) {
+        ride.black = frame.ui.fadeLevel; // the ride just over
+        ride.after = { overlay: world.page.body.findAll(e => [...e.classList].some(name => name.startsWith('ferdin'))).length, opened: frame.book.opened.length, save: JSON.stringify(save.get()) };
+      }
       if (!ride || ride.start !== c.rideStart) {
         ride = { start: c.rideStart, log: c.rideLog, frames: {}, everySecond: [], scales: null };
         seen.rides.push(ride);
+        if (seen.rides.length === 1) seen.saveAtRide = JSON.stringify(save.get());
+      }
+      // (Task 9) the song against the ride's clock as it starts
+      if (seen.rides.length === 1 && c.ride && second <= 12) {
+        const element = world.sound.elements.filter(e => /risaedlu-skogur/.test(e.src)).at(-1) ?? null;
+        for (const at of [0.5, 1, 2, 5, 10]) {
+          if (second >= at - 1e-6 && !seen.sync.some(e => e.at === at)) seen.sync.push({ at, second, position: c.rideSong?.position ?? null, current: element?.currentTime ?? null, paused: element?.paused ?? null, asked: element?.asked ?? null });
+        }
       }
       const egill = world.actors.get('egill');
       if (c.ride && second <= RIDE.seconds + 1e-6) {
@@ -98,8 +173,19 @@ function playIt({ aspect = 1.6, reduced = false, child = null, pauses = [], limi
       }
       child?.(c, frame, seen);
     },
-  }).then(run => ({ ...run, watched: seen }));
+  }).then(run => ({ ...run, watched: seen, warm: w }));
 }
+
+// (Task 9, as tests/hatid.test.mjs has it) what a shader is made of, as three keys its program: the kind of object and each
+// material's type and patch (its own source for a ShaderMaterial), its maps and colours; not its name
+const shaderOf = o => [o.isInstancedMesh && 'instanced', o.isSkinnedMesh && 'skinned', o.isPoints && 'points', o.isSprite && 'sprite',
+  o.geometry?.morphAttributes?.position?.length && 'morphs',
+  ...[o.material].flat().filter(Boolean).map(m => (m.isShaderMaterial ? `${m.type} ${m.vertexShader} ${m.fragmentShader}` : m.type)
+    + ` ${m.customProgramCacheKey?.() ?? ''} ${Boolean(m.vertexColors)} ${Boolean(m.map)} ${Boolean(m.emissiveMap)} ${m.fog}`)].filter(Boolean).join(' / ');
+const isDrawable = o => o.isMesh || o.isPoints || o.isLine || o.isSprite;
+const drawables = root => { const out = []; root.traverse(o => { if (isDrawable(o)) out.push(o); }); return out; };
+/** What the renderer would draw: drawables whose every ancestor is shown (and whose material is). */
+const visibleDrawables = root => { const out = []; root.traverseVisible(o => { if (isDrawable(o) && [o.material].flat().some(m => m && m.visible !== false)) out.push(o); }); return out; };
 
 /** (Task 6) Every bone's scale of all eight: { who: [x, y, z, ...] }. */
 function allScales(world) {
@@ -258,7 +344,11 @@ const play = (name, make) => {
   return once.get(name);
 };
 /** Untouched, and "Aftur" once: the ride twice (the tests of the untouched ride look at the first). */
-const alone = () => play('alone', () => playIt({ again: 1, limit: 2 * RIDE.seconds + 12, sky: true, bows: true }));
+const alone = () => play('alone', () => playIt({ again: 1, limit: 2 * RIDE.seconds + 12, sky: true, bows: true, warm: true }));
+/** (Task 9) The tile opened by its address on a save that has nothing (the festival not seen), its song's file slow to come. */
+const bare = () => play('bare', () => playIt({ savedWith: () => {}, loadDelay: 3 }));
+/** (Task 9) The festival untouched from its start through the ride to the book, its song files 5 s slow to come. */
+const festival = () => play('festival', () => playIt({ chapterModule: hatid, limit: 700 + Math.ceil(RIDE.seconds) + 6, warm: true, loadDelay: 5 }));
 const tapping = () => play('tapping', () => playIt({
   child(c, frame, seen) {
     if (c.s.time - (seen.lastTap ?? -Infinity) < 0.7) return;
@@ -1191,4 +1281,79 @@ test('the moth is with him to the light', async () => {
   const frames = (await bowFrames()).filter(f => f.second >= stopOf('endir').from && f.second <= FRAMHALD.at + 0.5);
   assert.ok(frames.length > 300);
   for (const f of frames) assert.ok(f.moth && new THREE.Vector3(...f.moth).distanceTo(new THREE.Vector3(...f.root)) < 2.5, `the moth ${f.moth} from him ${f.root} at ${f.second.toFixed(2)} s`);
+});
+
+// -----------------------------------------------------------------------------------------------
+// Task 9: the book's tile, and the festival runs into the ride (spec sections 2, 7's last line, 8 and 9).
+
+const SEEN_AT = [20, 70, 100, 146, 186];
+const earned = run => JSON.parse(run.watched.saved).stars;
+
+test('opened by its address on a save that has not seen the festival, the ride plays to its end and the save is byte for byte as it was; its song is asked for behind the black and the page waits for it', async () => { // Review Focus 2
+  const run = await bare();
+  assert.equal(run.task.failed, false, String(run.task.error?.stack ?? run.task.error));
+  assert.equal(JSON.parse(run.watched.saved).seen.includes('hatid'), false, 'a save that has not seen the festival');
+  assert.ok(rideLog(run, 'black').length === 1, 'the ride plays to its end');
+  assert.equal(run.watched.rides[0].after.save, run.watched.saved, 'byte for byte as it was when the ride ended');
+  assert.equal(JSON.stringify(run.save.get()), run.watched.saved, 'and at the end card');
+  assert.ok(run.watched.songAsked != null && run.watched.songAsked < run.watched.rides[0].start, `its song asked for at ${run.watched.songAsked} s, before the ride at ${run.watched.rides[0].start} s`);
+  assert.ok(run.watched.loadingAtStart.size > 0, 'and among the files the page waits for before the tile plays (world.loading)');
+});
+
+test('the ride saves nothing after the festival either: hatid is in seen once, from the lift, and the six stars are as they were', async () => {
+  const run = await festival();
+  assert.equal(run.task.failed, false, String(run.task.error?.stack ?? run.task.error));
+  assert.equal(run.task.done, true, 'the festival ends');
+  const atRide = run.watched.saveAtRide;
+  assert.ok(JSON.parse(atRide).seen.includes('hatid'), 'the festival seen by the time the ride starts');
+  assert.equal(run.watched.rides[0].after.save, atRide, 'byte for byte from the ride\'s start to its end');
+  const end = run.save.get();
+  assert.equal(JSON.stringify(end), atRide, 'and at the festival\'s end');
+  assert.deepEqual(end.stars, earned(run), 'the six stars as they were');
+  assert.equal(end.seen.filter(id => id === 'hatid').length, 1, 'hatid once');
+});
+
+test('the ride is the same picture after the festival and on the tile: rideFrame at 20, 70, 100, 146, 186 s and the same rideLog', async () => {
+  const after = await festival();
+  const tile = await alone();
+  sameLog(rideLog(after), rideLog(tile), 'after the festival and on the tile');
+  sameFrames(after.watched.rides[0].frames, tile.watched.rides[0].frames, SEEN_AT, 'after the festival and on the tile');
+});
+
+test('the festival runs into the ride with no black and no cut, and ends in the book on its dinosaurs with nothing of the ride left on the page', async () => {
+  const run = await festival();
+  assert.ok(run.watched.joinBlack < 0.01, `black ${run.watched.joinBlack.toFixed(3)} from the lift to the ride's fade-in`);
+  const [ride] = run.watched.rides;
+  const moved = Math.hypot(...run.watched.first.camera.map((v, i) => v - run.watched.beforeRide.camera[i]));
+  assert.ok(moved < 0.05, `the lens ${moved.toFixed(3)} m from the frame before the ride: no cut`);
+  assert.ok(ride.black > 0.999, 'the ride ends in black');
+  assert.deepEqual(run.book.opened.at(-1)?.[0], 'dinosaurs', 'the book opens on its dinosaurs');
+  assert.ok(ride.after.opened >= 1 && run.book.opened.length === ride.after.opened, 'once the ride is over, and last');
+  assert.equal(ride.after.overlay, 0, 'nothing of the ride\'s overlay on the page behind the book');
+  assert.equal(run.world.page.body.findAll(e => [...e.classList].some(name => name.startsWith('ferdin'))).length, 0, 'nor at the end');
+});
+
+test('the song is ready when the ride starts: its first seconds are heard on the ride\'s clock, after the festival (its file slow to come) and on the tile; the two tones are fetched before', async () => {
+  for (const [what, run] of [['after the festival', await festival()], ['on the tile', await alone()]]) {
+    const start = run.watched.rides[0].start;
+    assert.ok(run.watched.songAsked != null && run.watched.songAsked <= start - (what === 'on the tile' ? 0 : 10), `${what}: its file asked for at ${run.watched.songAsked?.toFixed(2)} s, the ride at ${start.toFixed(2)} s`);
+    assert.equal(run.watched.sync.length, 5, `${what}: watched`);
+    for (const e of run.watched.sync) {
+      assert.equal(e.paused, false, `${what}: sounding at ${e.at} s`);
+      assert.ok(Math.abs(e.current - e.second) <= 2 * FRAME + 1e-6, `${what}: at the ride's ${e.second.toFixed(3)} s the record is ${e.current?.toFixed(3)} s in`);
+      assert.ok(Math.abs(e.position - e.second) <= 1e-6, `${what}: the playhead on the ride's clock`);
+    }
+    const tones = (run.watched.fetched ?? []).filter(f => /seventh-two\.mp3$/.test(f.url));
+    assert.ok(tones.length >= 1 && tones[0].at <= start - (what === 'on the tile' ? 0 : 10), `${what}: the two tones fetched at ${tones[0]?.at?.toFixed(2)} s`);
+  }
+});
+
+test('the ride\'s first frame builds no shader, nor any later second of it, after the festival and on the tile: all it draws was drawn before or handed to compileAsync behind the festival\'s start and the tile\'s black', async () => {
+  for (const [what, run] of [['after the festival', await festival()], ['on the tile', await alone()]]) {
+    assert.ok(run.warm.known, `${what}: the ride ran`);
+    assert.deepEqual(run.warm.fresh.map(f => `${f.name} in ride ${f.ride} at ${f.second.toFixed(2)} s: ${f.key.slice(0, 160)}`), [], `${what}: drawn with a shader nobody built before`);
+    assert.ok(run.warm.rideWarm, `${what}: the ride's things warmed`);
+    if (what === 'after the festival') assert.ok(run.warm.rideWarm.at < 0.05, `${what}: warmed behind the festival's start button, not at ${run.warm.rideWarm.at.toFixed(2)} s`);
+    else assert.ok(run.warm.rideWarm.at < run.watched.rides[0].start, `${what}: warmed behind the black`);
+  }
 });
