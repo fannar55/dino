@@ -4,7 +4,7 @@
 // everything that moves is a pure function of the song's second, no tap does anything, it saves nothing, nobody speaks.
 //
 // In grey (this file's first build): his rise, the lens, the sky's ladder (ferdin-stops.js), the names, the photographs
-// (ferdin-photos.js) and the chorus line (ferdin-words.js) are whole; the stops' own life (bows, models coming alive, Egill's
+// (ferdin-photos.js) and the song's words on the screen (ferdin-words.js, ferdin-lyrics.js) are whole; the stops' own life (bows, models coming alive, Egill's
 // answers), Mosi's stop and the ending come in their own tasks. A plain "Framhald…" card stands in for the ending.
 //
 //   RIDE             { seconds, lead, fadeIn }: the ride's length; the tile's seconds before the song starts; its fade from black
@@ -24,7 +24,7 @@ import * as THREE from 'three';
 import { BARS, barAt, FRAMHALD, TONES, BLACK, RIDE_SECONDS } from './ferdin-score.js';
 import { SONG } from './ferdin-song.js';
 import { ORDER, stopOf, stopAt, VIEW, STOP_LOOK, createStops } from './ferdin-stops.js';
-import { lineAt, createLine } from './ferdin-words.js';
+import { textAt, createText } from './ferdin-words.js';
 import { photosAt, layoutOf, wanted, createPhotos } from './ferdin-photos.js';
 import { SEVENTH } from './hatid-seventh.js';
 import { SKY, BEARING, partyPlace } from './hatid-route.js';
@@ -181,12 +181,14 @@ export function moonRideAt(seconds) {
 const CARD = { text: 'Framhald…', fade: 0.6 }; // grey: a plain card for the ending (its own task draws the real one)
 const NO_PAGE = { createElement: () => ({ style: {}, setAttribute() {}, append() {}, remove() {} }) }; // a world with no page: nothing is drawn on it
 const askedLook = () => (/[?&]ferdin=model\b/.test(globalThis.location?.search ?? '') ? 'model' : STOP_LOOK);
+// (a proposal, seen only when asked for: the upright screen's second shelf of words, ferdin-lyrics.js `shelves`)
+const askedShelves = () => /[?&]ferdin=hillur\b/.test(globalThis.location?.search ?? '');
 
 /**
  * The ride on the screen and in the world, set whole by frame(seconds): Egill on his way (the festival's float holds him: his seat
  * and his heading are the ride's), the lens (driven: the director draws it after the scene's frame), the sky's ladder and the name
  * (createStops), the seventh star, the moon, and the page's overlay (div.ferdin under the black: the photographs, the name, the
- * chorus line, the grey card). `log(type, extra)` hears each thing as it comes. A screen that changes shape is laid out again.
+ * song's words, the grey card). `log(type, extra)` hears each thing as it comes. A screen that changes shape is laid out again.
  * dispose() puts back every place, level and pose it changed and takes its overlay off the page.
  */
 export function createRide(c, hand, { doc = null, aspect = null, reduced = false, log = () => {} } = {}) {
@@ -222,7 +224,8 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
 
   // the page: one overlay under the black
   const root = doc?.createElement('div') ?? null;
-  let laid = null, stops = null, photos = null, line = null, card = null;
+  let laid = null, stops = null, photos = null, text = null, card = null;
+  const words = { reduced, shelves: askedShelves() };
   const loading = (world.loading ??= new Set());
   const tickets = new Map(); // a photograph's file -> its load's ticket in world.loading (a seek waits for it: main.js)
   const settle = url => { tickets.get(url)?.(); tickets.delete(url); };
@@ -246,15 +249,13 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
     const layout = layoutOf(laid);
     stops?.dispose();
     photos?.dispose();
-    line?.dispose();
+    text?.dispose();
     stops = createStops(c, hand, { doc: doc ?? NO_PAGE, aspect: laid, reduced, layout, look: askedLook(), tint: createTint });
     if (!root) return;
     root.classList.toggle('upprett', laid < 1);
     photos = createPhotos(doc, { base: PHOTO_BASE, aspect: laid, reduced, load });
-    line = createLine(doc);
-    const [x, y, w, h] = layout.line;
-    Object.assign(line.element.style, { position: 'absolute', left: `${x * 100}%`, top: `${y * 100}%`, width: `${w * 100}%`, height: `${h * 100}%` });
-    root.append(photos.element, stops.element, line.element);
+    text = createText(doc, { aspect: laid, ...words });
+    root.append(photos.element, stops.element, text.element);
     if (card) root.append(card);
   }
   if (root) {
@@ -271,9 +272,9 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
   lay();
 
   // what has come, for the log
-  const seen = { stop: null, name: null, photos: new Set(), lit: [0, 0, 0, 0, 0], card: false, tone: false };
+  const seen = { stop: null, name: null, photos: new Set(), lyrics: new Set(), card: false, tone: false };
   let cardShown = '';
-  const now = { stop: null, line: null, photos: [], star: null, moon: null };
+  const now = { stop: null, text: [], photos: [], star: null, moon: null };
 
   function frame(seconds) {
     second = seconds;
@@ -299,9 +300,9 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
       now.moon = at;
     }
     // the page
-    const sung = lineAt(seconds);
+    const sung = textAt(seconds, laid, words);
     const up = photosAt(seconds);
-    line?.set(sung);
+    text?.update(seconds);
     if (photos) {
       photos.update(seconds);
       const have = photos.loaded(), lost = photos.missing();
@@ -318,11 +319,11 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
     const named = stops.named;
     if (named && named !== seen.name) { seen.name = named; log('name', { text: named }); }
     for (const p of up) if (!seen.photos.has(p.id)) { seen.photos.add(p.id); log('photo', { id: p.id }); }
-    sung.lit.forEach((on, i) => { if (on && !seen.lit[i]) log('line', { lit: i }); seen.lit[i] = on; });
+    for (const line of sung) if (!seen.lyrics.has(line.id)) { seen.lyrics.add(line.id); log('lyric', { id: line.id }); }
     if (!seen.card && seconds >= FRAMHALD.at) { seen.card = true; log('card', { text: CARD.text, until: FRAMHALD.at + FRAMHALD.seconds }); }
     if (!seen.tone && seconds >= TONES.at) { seen.tone = true; log('tone', {}); } // grey: nothing sounds (the star's tones are the ending's)
     now.stop = stop.id;
-    now.line = sung;
+    now.text = sung;
     now.photos = up;
   }
 
@@ -332,14 +333,14 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
     get second() { return second; },
     frame,
     state: () => ({
-      second, stop: now.stop, line: now.line, photos: now.photos, star: now.star, moon: now.moon, view,
+      second, stop: now.stop, text: now.text, photos: now.photos, star: now.star, moon: now.moon, view,
       sky: Object.fromEntries(ORDER.map(friend => [friend, { ...stops.places()[friend] }])),
     }),
     dispose() {
       for (const url of [...tickets.keys()]) settle(url);
       stops.dispose();
       photos?.dispose();
-      line?.dispose();
+      text?.dispose();
       root?.remove?.();
       star.ride(null);
       if (moon) {
@@ -373,8 +374,8 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
  * The festival's last scene, and the book tile's whole show (hatid.js `lifted`): the owner's song made, held with the game's sound
  * and started as the ride takes over; every frame frame(s.time - c.rideStart), after the festival's own frames (scene 4's and the
  * sky's: this one's task is begun after theirs); c.rideLog hears each thing as it comes ({ type, at } in the song's seconds:
- * 'stop' { id }, 'name' { text }, 'photo' { id }, 'line' { lit }, 'card' { text, until }, 'tone', 'black'). It ends at RIDE.seconds
- * with the screen black.
+ * 'stop' { id }, 'name' { text }, 'photo' { id }, 'lyric' { id } as each sung line's first word comes, 'card' { text, until },
+ * 'tone', 'black'). It ends at RIDE.seconds with the screen black.
  */
 export function* ride(s, c, hand) {
   const { world } = c;
@@ -422,7 +423,7 @@ export function* ride(s, c, hand) {
   }
 }
 
-/** A frame of the ride as the tests compare it: where Egill and the lens are, the sky's ladder, the line, the photographs, the stop. */
+/** A frame of the ride as the tests compare it: where Egill and the lens are, the sky's ladder, the song's words, the photographs, the stop. */
 export function rideFrame(c) {
   const made = c?.ride;
   if (!made) return null;
@@ -434,6 +435,6 @@ export function rideFrame(c) {
     egill: world.actors.get('egill').root.position.toArray(),
     camera: { position: world.camera.position.toArray(), target: rig?.target.toArray() ?? null, fov: rig?.fov ?? null },
     sky: Object.fromEntries(ORDER.map(friend => [friend, { azimuth: state.sky[friend].azimuth, elevation: state.sky[friend].elevation, level: state.sky[friend].level }])),
-    line: state.line, photos: state.photos,
+    text: state.text, photos: state.photos,
   };
 }
