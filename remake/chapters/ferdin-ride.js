@@ -4,8 +4,9 @@
 // everything that moves is a pure function of the song's second, no tap does anything, it saves nothing, nobody speaks.
 //
 // In grey (this file's first build): his rise, the lens, the sky's ladder (ferdin-stops.js), the names, the photographs
-// (ferdin-photos.js) and the song's words on the screen (ferdin-words.js, ferdin-lyrics.js) are whole; the stops' own life (bows, models coming alive, Egill's
-// answers), Mosi's stop and the ending come in their own tasks. A plain "Framhald…" card stands in for the ending.
+// (ferdin-photos.js) and the song's words on the screen (ferdin-words.js, ferdin-lyrics.js: the first verse, pre-chorus and
+// chorus so far) are whole; the stops' own life (bows, models coming alive, Egill's answers), Mosi's stop and the ending come
+// in their own tasks. A plain "Framhald…" card stands in for the ending.
 //
 //   RIDE             { seconds, lead, fadeIn }: the ride's length; the tile's seconds before the song starts; its fade from black
 //   rideTime(s)      the tile's second of the ride's (the song's) second `s`: for ?chapter=ferdin&t=

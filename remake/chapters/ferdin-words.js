@@ -75,7 +75,7 @@ export const EFFECTS = {
     const cycle = (barAt(seconds) * 4 - word.beat) % 2; // beats since the last lub (the first is on the beat the word is sung on)
     const beats = cycle >= 0 && seconds < line.out[0];
     const lub = beats ? bump(cycle / 0.4) : 0, dub = beats ? bump((cycle - 0.6) / 0.36) : 0;
-    const s = enter * (1 + 0.2 * lub + 0.12 * dub);
+    const s = enter * (1 + 0.17 * lub + 0.1 * dub);
     return { o: c01(u / 0.07), sx: s, sy: s, glow: Math.max(lub, 0.7 * dub), busy: u < come || lub > 0 || dub > 0 };
   },
   /** "sandi": its letters sift down like sand, one after another, and settle. */

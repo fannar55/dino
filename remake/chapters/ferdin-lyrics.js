@@ -79,7 +79,7 @@ export const PLACES = {
   },
   'verse1a-4': { // og hjartað slær svo vandræðalega
     words: { 1: { fx: 'heart', look: 'hjarta', size: 1.2 } },
-    wide: { rows: [2, 2, 1], size: 9, right: 153, cy: 80, align: 'right', nudge: { 0: [-0.2, 0] } },
+    wide: { rows: [2, 2, 1], size: 9, right: 155, cy: 80, align: 'right', nudge: { 0: [-0.4, 0] } },
     upright: { rows: [3, 2], size: 9, cx: 50, cy: 145.4, nudge: { 0: [-0.3, 0], 2: [0.3, 0] } },
   },
   // ---- verse 1, second half: Slóeðla's stop ----
