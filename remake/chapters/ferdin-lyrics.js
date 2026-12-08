@@ -227,7 +227,7 @@ export const PLACES = {
   'bridge-2': { // eins og tromma í djúpum bergi
     words: { 2: { fx: 'drum', size: 1.15 } },
     wide: { rows: [2, 1, 2, 1], size: 9, cx: 26.5, cy: 46, tilt: -2 },
-    upright: { rows: [3, 3], size: 9, cx: 50, cy: 145.4 },
+    upright: { rows: [3, 3], size: 9, cx: 50, cy: 145.4, nudge: { 0: [-0.15, 0], 1: [-0.15, 0], 2: [0.2, 0] } }, // the beating drum clear of "og"
   },
   'bridge-3': { // En það er bara hjartað mitt (the heart of verse 1)
     words: { 4: { fx: 'heart', look: 'hjarta', size: 1.2 } },
@@ -242,7 +242,7 @@ export const PLACES = {
   'bridge-5': { // Og ef hún kemur nær í nótt
     words: { 4: { fx: 'near', size: 1.15 } },
     wide: { rows: [3, 1, 1, 2], size: 9, cx: 133.5, cy: 46, tilt: 2 },
-    upright: { rows: [3, 4], size: 9, cx: 50, cy: 12.6, words: { 4: { peak: 1.15 } } }, // (upright it grows less: the photograph is right under it)
+    upright: { rows: [3, 4], size: 9, cx: 50, cy: 12.6, words: { 4: { peak: 1.15 } }, nudge: { 3: [-0.25, 0], 5: [0.2, 0], 6: [0.2, 0] } }, // (upright it grows less: the photograph is right under it; its neighbours stand aside)
   },
   'bridge-6': { // segjum við: „Komdu bara“ (big and warm)
     words: { 2: { fx: 'kindle', look: 'hlyr', size: 1.2 }, 3: { fx: 'kindle', look: 'hlyr', size: 1.2 } },
