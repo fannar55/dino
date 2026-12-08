@@ -170,8 +170,9 @@ export const PLACES = {
   },
   'verse2-4': { // og andar yfir lyngið
     words: { 1: { fx: 'breathe', size: 1.1 } },
-    wide: { rows: [2, 2], size: 9, cx: 30.5, cy: 80, tilt: -2 },
-    upright: { rows: [2, 2], size: 9, cx: 50, cy: 121.4, tilt: 1 },
+    // ("og" stands a little off, so the breath does not touch it)
+    wide: { rows: [2, 2], size: 9, cx: 30.5, cy: 80, tilt: -2, nudge: { 0: [-0.3, 0] } },
+    upright: { rows: [2, 2], size: 9, cx: 50, cy: 121.4, tilt: 1, nudge: { 0: [-0.3, 0] } },
   },
   'verse2-5': { // Þú hvíslar: „Ekki hlaupa burt“ (a whisper: pale and still, never small)
     words: Object.fromEntries([0, 1, 2, 3, 4].map(i => [i, { fx: 'still', dur: 0.35, look: 'hvisl' }])),
@@ -212,7 +213,7 @@ export const PLACES = {
   },
   'pre2-4': { // því leiðin kallar hærra ("hærra" held shorter here: it rises less)
     words: { 3: { fx: 'rise', size: 1.15 } },
-    wide: { rows: [2, 2], size: 9, right: 156, cy: 84, align: 'right', words: { 3: { rise: 1.5 } } },
+    wide: { rows: [4], size: 9, right: 156.5, cy: 92.4, align: 'right', words: { 3: { rise: 2.5 } } }, // (as pre-chorus 1: "hærra" rises up the free right side)
     upright: { rows: [2, 2], size: 9, right: 97, cy: 145, align: 'right', nudge: { 0: [-3.7, 0], 1: [-3.7, 0] }, words: { 3: { rise: 2.6 } } },
   },
   // ---- the bridge: Mosi's stop. The lens looks down on the glowing top far below (Egill on it, in the middle low); one big
