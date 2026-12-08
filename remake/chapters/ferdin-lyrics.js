@@ -13,10 +13,10 @@
 //   CHORUS            the chorus line's one place and look
 //   PLACES            { [lyric id]: { words, line, wide, upright } }
 //
-// A place (`wide`, `upright`): { rows, size, cx | left | right, cy | top | bottom, align, tilt, nudge, words, out }. `rows` how many words stand in each row; `size` the letters' size in units; the block's
-// middle (`cx`, `cy`) or an edge of it; `align` of the rows in the block ('centre' unless said); `tilt` in degrees; `nudge`
-// { word: [dx, dy] } moves a word in em; `words` adds to the line's own word effects for this screen; `out` [from, to] seconds, the
-// line's fade when the usual one does not suit.
+// A place (`wide`, `upright`): { rows, size, cx | left | right, cy | top | bottom, align, tilt, nudge, words, out }. `rows` how
+// many words stand in each row; `size` the letters' size in units; the block's middle (`cx`, `cy`) or an edge of it; `align` of the
+// rows in the block ('centre' unless said); `tilt` in degrees; `nudge` { word: [dx, dy] } moves a word in em; `words` adds to the
+// line's own word effects for this screen; `out` [from, to] seconds, the line's fade when the usual one does not suit.
 // A word (`words` { index: {...} }): `fx` its effect (ferdin-words.js EFFECTS), `size` its letters against the line's, `look`,
 // `spacing` extra room between its letters in em, and what its effect asks (`dur`, `from`, `rise`, `foot`, `drop`).
 //
