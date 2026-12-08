@@ -79,6 +79,11 @@ test('Flugeðla\'s lap is one round: she leaves her place and comes back to it, 
   assert.ok(start.g === 0 && end.g === 1 && Math.abs(bowOf('flugedla', 1).sky.turn + 360) < 1e-9 && bowOf('flugedla', 0).sky.turn === 0);
   const mid = bowOf('flugedla', 0.5);
   assert.ok(mid.lap.g > 0.3 && mid.lap.g < 0.7 && mid.clips.some(c => c.name === 'fly' && c.weight > 0.9), 'flying half way round');
+  // (fix round 1) only ever flying: her fly clip whole, alone, at every point of her bow, before her lap and after it too
+  for (let u = 0; u <= 1; u += 0.01) {
+    const { clips } = bowOf('flugedla', u);
+    assert.ok(clips.length === 1 && clips[0].name === 'fly' && clips[0].weight === 1, `flying at u ${u.toFixed(2)}`);
+  }
 });
 
 test('Kambeðla\'s plates light from her head back, a row a beat, all lit and held to the end of her bow', () => {

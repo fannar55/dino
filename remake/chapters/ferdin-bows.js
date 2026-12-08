@@ -153,7 +153,11 @@ export function bowOf(friend, u, out = {}) {
       const l = lapAt(b);
       r.lap = { g: l.g, k: l.k, air: l.air, lift: l.lift };
       r.sky = { turn: -360 * l.g };
-      clips.push({ name: 'fly', time: fract(t / CLIP.fly) * CLIP.fly, weight: l.k });
+      // only ever flying (the owner, fix round 1: "nota bara flogið og sleppa þessu"): her fly clip whole through her stop, never her
+      // idle under it. Her drawing was traced from a frame of this clip seen from above (FIGURES.flugedla.view tilt 45), so her
+      // standing pose (wings folded) knotted it into crossing lines before and after her lap; as she comes alive and becomes stars
+      // again her drawing blends between two flying shapes (the traced frame and her wings now), which never knots
+      clips.push({ name: 'fly', time: fract(t / CLIP.fly) * CLIP.fly, weight: 1 });
       break;
     }
     case 'thorsedla': {

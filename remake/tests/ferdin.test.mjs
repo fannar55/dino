@@ -19,6 +19,7 @@ import { SEVENTH } from '../chapters/hatid-seventh.js';
 import { SKY } from '../chapters/hatid-route.js';
 import { skyDirection } from '../engine/night-sky.js';
 import { MOON, MOON_ACTS } from '../engine/moon-face.js';
+import { FIGURES } from '../engine/constellation-figures.js';
 
 const FRAME = 1 / 30;
 const deg = THREE.MathUtils.radToDeg;
@@ -1024,5 +1025,37 @@ test('each bow\'s drawing, whole in the frame through her bow at both sizes (its
       const mean = k => Math.round(px.reduce((s, p) => s + p[k], 0) / px.length);
       t.diagnostic(`bow size ${shape} ${friend}: ${mean(0)} x ${mean(1)} px (min ${Math.round(Math.min(...px.map(p => p[0])))} x ${Math.round(Math.min(...px.map(p => p[1])))}) of ${w} x ${h}`);
     }
+  }
+});
+
+// -----------------------------------------------------------------------------------------------
+// Task 6 fix round 1 (the owner, 2026-12-08: "nota bara flogið og sleppa þessu"): Flugeðla's drawing is only ever seen flying.
+// The measure: how many pairs of her outline's lines cross (not neighbours), in the sky's plane at her own star. Her traced drawing
+// (a frame of her fly clip) has none, and her flight round Egill (the lap he likes) has at most 7 as her wings beat; a pose her
+// drawing must never show (her wings folded as she stands, the knot of his screenshot) has 30 to 46.
+const FLIGHT_CROSSINGS = 10;
+/** Pairs of a drawing's outline lines that cross, in the sky's plane at `home`. */
+function crossingsOf(figure, points, home) {
+  const n = figure.outline;
+  const a = home.azimuth * Math.PI / 180, e = home.elevation * Math.PI / 180;
+  const h = new THREE.Vector3(Math.cos(e) * Math.cos(a), Math.sin(e), Math.cos(e) * Math.sin(a));
+  const east = new THREE.Vector3(-Math.sin(a), 0, Math.cos(a));
+  const north = new THREE.Vector3().crossVectors(east, h);
+  const f = points.slice(0, n).map(p => { const d = skyDirection(p.azimuth, p.elevation); const k = d.dot(h); return [d.dot(east) / k, d.dot(north) / k]; });
+  const side = (p, q, r) => Math.sign((q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]));
+  let count = 0;
+  for (let i = 0; i < n; i++) for (let j = i + 2; j < n; j++) {
+    if (i === 0 && j === n - 1) continue;
+    const [p, q, r, s] = [f[i], f[(i + 1) % n], f[j], f[(j + 1) % n]];
+    if (side(p, q, r) * side(p, q, s) < 0 && side(r, s, p) * side(r, s, q) < 0) count++;
+  }
+  return count;
+}
+test('Flugeðla\'s drawing only ever flies: through her whole stop, wide and upright, it never knots', async () => {
+  for (const [shape, run] of [['wide', await alone()], ['upright', await tall()]]) {
+    const frames = run.watched.rides[0].bows.filter(f => f.drawing?.friend === 'flugedla');
+    assert.ok(frames.length > 25 * (stopOf('flugedla').to - stopOf('flugedla').from) * 0.9, `${shape}: her stop seen (${frames.length} frames)`);
+    const knots = frames.map(f => ({ second: f.second, n: crossingsOf(FIGURES.flugedla, f.drawing.points, f.drawing.star) })).filter(k => k.n > FLIGHT_CROSSINGS);
+    assert.deepEqual(knots.map(k => `${k.second.toFixed(2)} s: ${k.n}`).slice(0, 12), [], `${shape}: her drawing knotted in ${knots.length} frames`);
   }
 });
