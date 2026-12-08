@@ -177,11 +177,12 @@ const togetherAt = seconds => smooth((seconds - twoBefore(ALLIR.from)) / (ALLIR.
 const sunkAt = seconds => smooth((seconds - ENDIR.from) / (secondsAtBar(barAt(ENDIR.from) + 2) - ENDIR.from));
 /**
  * (Task 8) The six fade below as the seventh star grows: from the outro's bar `bars[0]` to its bar `bars[1]` each drawing goes down
- * the sky `drop` degrees and out (its light from the dim of `sunk` to nothing). `from` and `to` are those bars' seconds.
+ * the sky `drop` degrees and out (its light from the dim of `sunk` to nothing over the first `out` of that span, so a drawing is
+ * faint before it reaches the frame's edge). `from` and `to` are those bars' seconds.
  */
 export const BELOW = (() => {
   const bars = [1, 6];
-  return { bars, drop: 14, from: secondsAtBar(barAt(ENDIR.from) + bars[0]), to: secondsAtBar(barAt(ENDIR.from) + bars[1]) };
+  return { bars, drop: 14, out: 0.6, from: secondsAtBar(barAt(ENDIR.from) + bars[0]), to: secondsAtBar(barAt(ENDIR.from) + bars[1]) };
 })();
 export const belowAt = seconds => smooth((seconds - BELOW.from) / (BELOW.to - BELOW.from));
 
@@ -200,7 +201,8 @@ export function skyPlaceOf(friend, seconds, aspect = 16 / 10) {
   if (together <= 0) return ladder;
   const below = belowAt(seconds);
   const at = allOf(friend, aspect);
-  const all = { ...at, elevation: at.elevation - BELOW.drop * below, level: mix(1, DIM, sunkAt(seconds)) * (1 - below) };
+  const out = smooth((seconds - BELOW.from) / ((BELOW.to - BELOW.from) * BELOW.out)); // the light goes before they have gone far
+  const all = { ...at, elevation: at.elevation - BELOW.drop * below, level: mix(1, DIM, sunkAt(seconds)) * (1 - out) };
   return {
     azimuth: mix(ladder.azimuth, all.azimuth, together), elevation: mix(ladder.elevation, all.elevation, together),
     span: mix(ladder.span, all.span, together), level: mix(ladder.level, all.level, together),

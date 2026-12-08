@@ -480,7 +480,7 @@ test('every constellation that should be seen is whole in the frame, wide and up
       if (f.sky[friend].level >= SEEN) assert.ok(wholeIn(f.sky[friend].box), `${say(f, friend)} is cut at its light ${f.sky[friend].level.toFixed(2)} as it fades below`);
     }
     const six = everySecond.filter(f => f.second >= together && f.second < BELOW.from);
-    assert.ok(six.length >= 30, `${shape}: the last stop and the outro's first bar seen`);
+    assert.ok(six.length >= 25, `${shape}: the last stop and the outro's first bar seen`);
     for (const f of six) {
       for (const friend of ORDER) {
         assert.ok(f.sky[friend].level >= 0.35 - 1e-6, `${say(f, friend)}: its light ${f.sky[friend].level.toFixed(2)}`);

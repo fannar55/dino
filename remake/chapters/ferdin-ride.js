@@ -226,7 +226,7 @@ const headingAt = seconds => BEARING.stage + 180 * smooth(seconds / TURN.around)
 // (Task 8) Through the outro it grows on from 10 until, on the song's last note (FRAMHALD.at), it fills the frame's upper half:
 // `full` degrees across on each shape of screen (the upright lens is taller), eased in and out on a log scale (so it seems to come
 // evenly nearer), and stays so to the end.
-const STAR = { from: { degrees: 10, distance: 46 }, far: 2, close: 10, away: 2.5, full: { wide: 31, upright: 57 } };
+const STAR = { from: { degrees: 10, distance: 46 }, far: 2, close: 10, away: 2.5, full: { wide: 41, upright: 70 } };
 export function starAt(seconds, aspect = 1.6) {
   const t = Math.max(0, seconds);
   const k = smooth(t / STAR.away);
@@ -287,17 +287,23 @@ function skyShineOf(places, aurora) {
 // once, and the picture goes to black over the ride's last BLACK s (ride()). The light rises once and never falls before the black.
 //   ENDING           { six: { from, to }, light: { from, to }, word: { from, until, in, out, grow } }: seconds of the song
 //   endingAt(s, { reduced })  { light, word, scale }: the light's and the word's opacity (0 to 1) and the word's size (1 with less motion)
+// The light comes from the star: its core (div.ferdin-birta-kjarni, round the star's place) comes up first, from two bars before the
+// note, and the light over the whole picture after it, slowly at first (so the night never looks grey under a thin veil of it).
 export const ENDING = {
   six: { from: BELOW.from, to: BELOW.to },
+  core: { from: secondsAtBar(barAt(FRAMHALD.at) - 2), to: FRAMHALD.at },
   light: { from: secondsAtBar(barAt(FRAMHALD.at) - 1), to: FRAMHALD.at },
   word: { from: FRAMHALD.at, until: FRAMHALD.at + FRAMHALD.seconds, in: 0.9, out: 0.6, grow: 0.9 },
 };
 export function endingAt(seconds, { reduced = false } = {}) {
-  const { light, word } = ENDING;
-  const lit = seconds >= light.to ? 1 : smooth((seconds - light.from) / (light.to - light.from));
+  const { core, light, word } = ENDING;
+  const up = seconds >= light.to ? 1 : smooth((seconds - light.from) / (light.to - light.from));
   const coming = smooth((seconds - word.from) / word.in);
   const shown = Math.min(coming, smooth((word.until - seconds) / word.out));
-  return { light: lit, word: shown, scale: reduced ? 1 : mix(word.grow, 1, coming) };
+  return {
+    core: seconds >= core.to ? 1 : smooth((seconds - core.from) / (core.to - core.from)),
+    light: up * up, word: shown, scale: reduced ? 1 : mix(word.grow, 1, coming),
+  };
 }
 const CARD = { text: 'Framhald…' };
 const NO_PAGE = { createElement: () => ({ style: {}, setAttribute() {}, append() {}, remove() {} }) }; // a world with no page: nothing is drawn on it
@@ -349,7 +355,7 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
 
   // the page: one overlay under the black
   const root = doc?.createElement('div') ?? null;
-  let laid = null, stops = null, photos = null, text = null, card = null, light = null;
+  let laid = null, stops = null, photos = null, text = null, card = null, light = null, core = null;
   const words = { reduced };
   const loading = (world.loading ??= new Set());
   const tickets = new Map(); // a photograph's file -> its load's ticket in world.loading (a seek waits for it: main.js)
@@ -383,6 +389,7 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
     photos = createPhotos(doc, { base: PHOTO_BASE, aspect: laid, reduced, load });
     text = createText(doc, { aspect: laid, ...words });
     root.append(photos.element, stops.element, stops.mosiName, text.element);
+    if (core) root.append(core);
     if (light) root.append(light); // (Task 8) over the picture and the page's words, under "Framhald…"
     if (card) root.append(card);
   }
@@ -396,6 +403,9 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
     light = doc.createElement('div');
     light.className = 'ferdin-birta';
     light.style.opacity = '0';
+    core = doc.createElement('div');
+    core.className = 'ferdin-birta-kjarni';
+    core.style.opacity = '0';
     const fade = doc.getElementById?.('fade') ?? null;
     if (fade?.parentNode) fade.parentNode.insertBefore(root, fade);
     else doc.body.append(root);
@@ -404,7 +414,7 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
 
   // what has come, for the log
   const seen = { stop: null, name: null, photos: new Set(), lyrics: new Set(), card: false, tone: false };
-  let cardShown = '', lightShown = '', grown = '';
+  let cardShown = '', lightShown = '', coreShown = '', grown = '';
   let ending = endingAt(0, { reduced });
   const now = { stop: null, text: [], photos: [], star: null, moon: null };
 
@@ -445,6 +455,10 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
     }
     // the ending: the light and "Framhald…" (opacity, and the word's size, only)
     ending = endingAt(seconds, { reduced });
+    if (core) {
+      const level = String(Math.round(ending.core * 1000) / 1000);
+      if (level !== coreShown) { coreShown = level; core.style.opacity = level; }
+    }
     if (light) {
       const level = String(Math.round(ending.light * 1000) / 1000);
       if (level !== lightShown) { lightShown = level; light.style.opacity = level; }
@@ -479,7 +493,7 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
       second, stop: now.stop, text: now.text, photos: now.photos, star: now.star, moon: now.moon, view, bow: bows.state(),
       sky: Object.fromEntries(ORDER.map(friend => [friend, { ...stops.places()[friend] }])),
       aurora, shine: skyShineOf(stops.places(), aurora), dance: bows.state().dance, spot: bows.state().spot,
-      light: ending.light, word: ending.word,
+      light: ending.light, core: ending.core, word: ending.word,
     }),
     dispose() {
       for (const url of [...tickets.keys()]) settle(url);

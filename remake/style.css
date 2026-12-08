@@ -396,6 +396,14 @@ body:has(#book.child-open) .caption { display: none; }
   position: absolute; inset: 0; opacity: 0; will-change: opacity; pointer-events: none;
   background: radial-gradient(ellipse 90% 75% at 50% 28%, #fffdf2 0%, #fff7d8 45%, #fff3c4 100%);
 }
+/* its core: the light pouring out of the star (round its place in the upper middle), before the whole picture goes bright */
+.ferdin-birta-kjarni {
+  position: absolute; inset: 0; opacity: 0; will-change: opacity; pointer-events: none;
+  background: radial-gradient(circle at 50% 24%, rgba(255, 253, 240, 0.95) 0%, rgba(255, 246, 206, 0.8) 18%, rgba(255, 243, 196, 0.35) 42%, rgba(255, 243, 196, 0) 70%);
+}
+.ferdin.upprett .ferdin-birta-kjarni {
+  background: radial-gradient(circle at 50% 27%, rgba(255, 253, 240, 0.95) 0%, rgba(255, 246, 206, 0.8) 14%, rgba(255, 243, 196, 0.35) 32%, rgba(255, 243, 196, 0) 55%);
+}
 .ferdin-framhald {
   position: absolute; left: 0; right: 0; top: 50%; margin-top: -0.6em; line-height: 1.2; text-align: center; white-space: nowrap;
   opacity: 0; will-change: opacity, transform; transform-origin: 50% 50%;
