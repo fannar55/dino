@@ -341,6 +341,15 @@ test('on the tile the song starts RIDE.lead s in; "Aftur" plays the same ride ag
 - [ ] **Step 5:** `node remake/tools/chapter-video.mjs --out qa/remake/ferdin/butur3 --chapter ferdin --size 1280x800 --max 230 --sound` and a phone copy (`simi.mp4`, 960x600). Stills at 1280x800 and 800x1280 of: the intro with the moon's hat off, each friend's stop with its name and three photographs up, the tracks, Mosi's, all together, and each chorus with the line lit (`--shot name="chapter=ferdin&t=<rideTime(s)>"`). Two more of Grameðla's stop at 1280x800: `STOP_LOOK` `'lines'` and `'model'` (her model stood where her drawing is, tinted her hue with chapter 6's `createTint`).
 - [ ] **Step 6: Show the owner and stop.** `http://localhost:4370/remake/?chapter=ferdin&play=1`, the phone video and the stills on one page (`qa/remake/ferdin/butur3/index.html`). Ask, one at a time: "Er línan á góðum stað, á breidd og upprétt?"; "Vinurinn sjálfur í stjörnumerkinu, eða bara ljóslínurnar?" (the two stills); "Á nafnið Mosi að sjást í hans stoppi?"; then the pace of the rise and the stops. **Do not start chunk 4 before his yes.**
 
+### Task 5b (added 2026-12-08): "Textinn", all the song's words on screen
+
+After seeing the grey ride the owner asked for the whole lyric on screen, placed over the screen in time with the song, with
+effects that follow the meaning. The design is spec §5 "Textinn á skjánum" (amended in fe07d600; it replaces Task 2's
+chorus-line-only design and Task 5's first question). Part 1 is a sample, verse 1 to chorus 1 (0:14 to 1:22), with a time for
+every sung word in the beat map; the owner judges the style from it; part 2 is the rest of the song and a whole-ride video. The
+briefs and rulings are in the ledger (`.superpowers/sdd/ferdin/task-3b-*-brief.md`, `progress.md`). Chunk 3's held questions
+(model or lines, Mosi's name, the pace) are asked after 3b is approved, then chunk 4.
+
 ## Chunk 4: The stops
 
 ### Task 6: A constellation comes alive, the six bows, and Egill's answer
