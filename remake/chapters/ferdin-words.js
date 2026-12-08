@@ -128,9 +128,10 @@ export const EFFECTS = {
     const left = (1 - c01((u - fall) / press)) ** 2;
     return { sx: 1 + 0.14 * left, sy: 1 - 0.22 * left, y: 0.11 * left, busy: u < fall + press };
   },
-  /** A word that comes with no motion of its own (the line it rides in is what moves). */
-  still(u) {
-    return { o: c01(u / 0.06), busy: u < 0.06 };
+  /** A word that comes with no motion of its own (the line it rides in is what moves; a whisper fades in over its `dur`). */
+  still(u, word) {
+    const d = word.dur ?? 0.06;
+    return { o: c01(u / d), busy: u < d };
   },
   /** "en förum samt": the word steps in from behind, going on. */
   step(u) {
@@ -179,9 +180,111 @@ export const EFFECTS = {
       r: u < d ? 2.6 * Math.sin(2 * Math.PI * 13 * u + 2) * left : 0, busy: u < d,
     };
   },
+  // ---- verse 2 (sung twice as fast: each of these is over in about half a second) ----
+  /** "blikar": it blinks once, like an eye: shut flat, and open again. */
+  blink(u) {
+    const d = 0.36, shut = bump((u - 0.06) / (d - 0.06));
+    return { o: c01(u / 0.06), sy: 1 - 0.9 * shut, sx: 1 + 0.06 * shut, busy: u < d };
+  },
+  /** "sveiflast hægt": it sways once like a branch, slowly over and back. */
+  sway(u) {
+    const d = 0.65, q = c01(u / d), left = 1 - q;
+    return { o: c01(u / 0.1), r: u < d ? 7 * Math.sin(2 * Math.PI * q) * left : 0, x: u < d ? 0.08 * Math.sin(2 * Math.PI * q) * left : 0, busy: u < d };
+  },
+  /** "lyftir": it is lifted up into its place from below. */
+  lift(u) {
+    const d = 0.45;
+    return { o: c01(u / 0.08), y: 0.7 * (1 - backOut(u / d, 1.4)), busy: u < d };
+  },
+  /** "andar": it breathes in and out once (swells and shrinks). */
+  breathe(u) {
+    const d = 0.55, s = 1 + 0.16 * bump(u / d);
+    return { o: c01(u / 0.08), sx: s, sy: s, busy: u < d };
+  },
+  /** "á undan": it shoots out ahead along its line (`ahead` em) and comes back to its place. */
+  dash(u, word) {
+    const d = 0.45, q = c01(u / d), ahead = word.ahead ?? 0.6;
+    return { o: c01(u / 0.05), x: ahead * Math.sin(Math.PI * q) * (1 - q * 0.3), k: u < d ? -14 * bump(q) : 0, busy: u < d };
+  },
+  /** "djörf": it stands down firmly, big, with one solid thud. */
+  firm(u) {
+    const d = 0.32, left = (1 - c01(u / d)) ** 2;
+    return { o: c01(u / 0.04), sx: 1 + 0.12 * left, sy: 1 - 0.14 * left * Math.cos(Math.PI * c01(u / d)), busy: u < d };
+  },
+  // ---- the bridge ----
+  /** "Svo heyrirðu hljóð í fjarri": the whole line is far off and comes nearer, from small towards its own size, whole at its last word. */
+  afar(u, word, { seconds, line }) {
+    const from = line.at[0], to = line.at.at(-1);
+    const k = smooth((seconds - from) / Math.max(0.3, to - from));
+    const s = 0.5 + 0.5 * k;
+    // the block is scaled round its own middle: each word nearer that middle while the line is small
+    const mx = (word.x + word.w / 2) / word.size, my = (word.y + word.h / 2) / word.size;
+    return { o: c01(u / 0.12) * (0.55 + 0.45 * k), sx: s, sy: s, x: (s - 1) * mx, y: (s - 1) * my, busy: k < 1 };
+  },
+  /** "tromma": it beats like a drum on every beat of the song while its line stands. */
+  drum(u, word, { seconds, line }) {
+    const come = 0.12, enter = 0.8 + 0.2 * easeOut(u / come);
+    const into = barAt(seconds) * 4 - word.beat;
+    const k = into - Math.floor(into); // the beat's own fraction (its first on the beat the word is sung on)
+    const hit = into >= 0 && seconds < line.out[0] && k < 0.45 ? (1 - k / 0.45) ** 3 : 0;
+    const s = enter * (1 + 0.16 * hit);
+    return { o: c01(u / 0.06), sx: s, sy: enter * (1 - 0.05 * hit), y: 0.06 * hit, glow: hit, busy: u < come || hit > 0 };
+  },
+  /** "syngja": its letters wave like a tune, up and down one after another, and settle. */
+  melody(u, word) {
+    const d = 1.3, each = 0.07;
+    const letters = word.letters.map((_, i) => {
+      const v = u - each * i;
+      if (v < 0) return { o: 0, x: 0, y: 0, r: 0 };
+      const left = 1 - c01(v / (d - each * i));
+      return { o: c01(v / 0.08), x: 0, y: v < d ? -0.22 * Math.sin(2 * Math.PI * 1.6 * v) * left : 0, r: 0 };
+    });
+    return { letters, busy: u < d };
+  },
+  /** "nær": it grows towards the one watching, past its own size, and settles back. */
+  near(u) {
+    const d = 0.9, up = 0.55;
+    const s = u < up ? 0.5 + 0.85 * easeOut(u / up) : 1.35 - 0.35 * smooth((u - up) / (d - up));
+    return { o: c01(u / 0.1), sx: s, sy: s, busy: u < d };
+  },
+  /** "smá": it is small (`small` of its size) until its line's last word is sung, then grows to its own size. */
+  small(u, word, { seconds, line }) {
+    const at = line.at.at(-1), grow = 0.5, low = word.small ?? 0.5;
+    const s = seconds < at ? low : low + (1 - low) * backOut((seconds - at) / grow, 1.8);
+    return { o: c01(u / 0.08), sx: s, sy: s, busy: seconds < at + grow };
+  },
+  /** "stormur": its letters lean and blow about in the wind, and then stand. */
+  storm(u, word) {
+    const d = 1.2, each = 0.04;
+    const letters = word.letters.map((_, i) => {
+      const v = u - each * i;
+      if (v < 0) return { o: 0, x: 0, y: 0, r: 0 };
+      const left = (1 - c01(v / (d - each * i))) ** 1.5;
+      if (v >= d - each * i) return { o: 1, x: 0, y: 0, r: 0 };
+      return {
+        o: c01(v / 0.06), x: (0.25 * Math.sin(2 * Math.PI * 2.2 * v + i) + 0.2) * left, y: 0.1 * Math.sin(2 * Math.PI * 3.1 * v + 2 * i) * left,
+        r: (22 * Math.sin(2 * Math.PI * 1.7 * v + 0.9 * i) + 10) * left,
+      };
+    });
+    return { letters, busy: u < d };
+  },
+  // ---- chorus 3 ----
+  /** The held last "skóginn": it glows and grows slowly through the whole held note (from `low` to `peak` of its size), and settles. */
+  swell(u, word) {
+    const held = Math.max(1, (word.held ?? 5) ), low = word.low ?? 0.6, peak = word.peak ?? 1.15, settle = 0.7;
+    if (u < held) {
+      const k = smooth(u / held) * 0.85 + 0.15 * (u / held);
+      const s = low + (peak - low) * k;
+      return { o: c01(u / 0.1), sx: s, sy: s, glow: Math.min(1, 0.25 + 0.75 * (u / held)), busy: true };
+    }
+    const q = c01((u - held) / settle), s = peak + (1 - peak) * smooth(q);
+    return { sx: s, sy: s, glow: 1 - q, busy: q < 1 };
+  },
 };
 /** The effects that light a second layer over the word. */
-const GLOWS = ['kindle', 'heart', 'wake', 'rise', 'land'];
+const GLOWS = ['kindle', 'heart', 'wake', 'rise', 'land', 'drum', 'swell'];
+/** The effects that move a word's letters one by one. */
+const LETTERED = ['sift', 'melody', 'storm'];
 
 /** A whole line's own motion: { dx, dy (em of the line), skew (degrees) }. */
 const LINE_EFFECTS = {
@@ -208,7 +311,9 @@ function layOut(line, spec, key) {
     if (!EFFECTS[fx]) throw new Error(`ferdin-lyrics: ${line.id}: no effect "${fx}"`);
     return {
       ...w, text, at: line.at[i], size, spacing, fx, look: w.look ? LOOKS[w.look] : null, glows: GLOWS.includes(fx),
-      letters: fx === 'sift' ? [...text] : null, beat: Math.round(barAt(line.at[i]) * 4),
+      letters: LETTERED.includes(fx) ? [...text] : null, beat: Math.round(barAt(line.at[i]) * 4),
+      // (a swelling word swells for as long as the song holds its note)
+      ...(fx === 'swell' ? { held: w.held ?? SONG.held.to - line.at[i] } : {}),
       w: (widthOf(text) + spacing * [...text].length) * size, h: size,
     };
   });
