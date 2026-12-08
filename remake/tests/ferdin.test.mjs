@@ -9,9 +9,10 @@ import * as THREE from 'three';
 import * as ferdin from '../chapters/ferdin.js';
 import { playUnattended } from './chapter-harness.mjs';
 import { createFakeContext } from './fake-audio.mjs';
-import { RIDE, rideTime, PATH, heightAt, viewAt, starAt, moonRideAt, lensOf, rideFrame } from '../chapters/ferdin-ride.js';
+import { RIDE, rideTime, PATH, heightAt, viewAt, starAt, moonRideAt, lensOf, rideFrame, ENDING, endingAt } from '../chapters/ferdin-ride.js';
 import { ORDER, STOPS, stopOf, stopAt, LADDER, VIEW, PARTS, BOWS, STOP_LOOK, climbAt, skyPlaceOf, stopState, MOSI } from '../chapters/ferdin-stops.js';
-import { BARS, sectionAt, secondsAtBar, barAt, FRAMHALD, TONES } from '../chapters/ferdin-score.js';
+import { BARS, sectionAt, secondsAtBar, barAt, FRAMHALD, TONES, BLACK, RIDE_SECONDS, SECONDS } from '../chapters/ferdin-score.js';
+import { SONG as HATID } from '../chapters/hatid-song.js';
 import { LYRICS, placeOf, textAt, wordBoxAt } from '../chapters/ferdin-words.js';
 import { SONG } from '../chapters/ferdin-song.js';
 import { layoutOf, wanted, photosAt, PHOTOS, riseAt } from '../chapters/ferdin-photos.js';
@@ -151,6 +152,13 @@ function bowFrame(c, world, second) {
   out.sky = Object.fromEntries(ORDER.map(f => [f, { level: ride.sky[f].level, breath: ride.sky[f].breath }]));
   out.dance = ride.dance ?? null;
   out.spot = ride.spot ?? null;
+  // (Task 8) the ending: its light and its word as the ride says, and as the page has them; the moth and Egill
+  out.light = ride.light ?? null;
+  out.word = ride.word ?? null;
+  const page = cls => c.ride.element?.findAll?.(e => e.classList.contains(cls))?.[0] ?? null;
+  out.page = { light: page('ferdin-birta')?.style.opacity ?? null, word: page('ferdin-framhald')?.style.opacity ?? null, text: page('ferdin-framhald')?.textContent ?? null };
+  out.moth = c.moth?.at?.toArray?.() ?? null;
+  out.root = world.actors.get('egill').root.position.toArray();
   const stop = stopAt(second).stop.id;
   if (stop === 'mosi' || stop === 'sporin') {
     world.camera.updateMatrixWorld(true);
@@ -1058,4 +1066,122 @@ test('Flugeðla\'s drawing only ever flies: through her whole stop, wide and upr
     const knots = frames.map(f => ({ second: f.second, n: crossingsOf(FIGURES.flugedla, f.drawing.points, f.drawing.star) })).filter(k => k.n > FLIGHT_CROSSINGS);
     assert.deepEqual(knots.map(k => `${k.second.toFixed(2)} s: ${k.n}`).slice(0, 12), [], `${shape}: her drawing knotted in ${knots.length} frames`);
   }
+});
+
+// -----------------------------------------------------------------------------------------------
+// Task 8: the ending (spec §7 "Endirinn"): in the outro the six fade below and the seventh star grows to fill the frame's upper half;
+// on the song's last note everything goes bright white-gold, "Framhald…" comes out of the light and stands four seconds; then, with
+// the song silent, the seventh star's last two tones are heard once and the picture goes to black.
+
+test('untouched, "Framhald…" comes on the song\'s last note, as the beat map says, and stands four seconds', async () => {
+  const [card] = rideLog(await alone(), 'card');
+  assert.equal(card.text, 'Framhald…');
+  assert.ok(Math.abs(card.at - SONG.lastNote) <= FRAME && Math.abs(card.until - (SONG.lastNote + 4)) <= FRAME);
+  assert.equal(rideLog(await alone(), 'card').length, 1);
+});
+
+test('the two tones are the seventh star\'s last two, heard once, when the song is silent; then black', async () => {
+  assert.deepEqual(SONG.seventh.notes, HATID.seventh.notes.slice(-2));
+  const run = await alone();
+  const [tone] = rideLog(run, 'tone');
+  assert.ok(tone.at >= SECONDS && tone.at >= SONG.lastNote + 4 && rideLog(run, 'tone').length === 1);
+  assert.ok(Math.abs(tone.at - TONES.at) <= FRAME);
+  assert.ok(Math.abs(rideLog(run, 'black')[0].at - RIDE_SECONDS) <= FRAME);
+  assert.equal(RIDE.seconds, RIDE_SECONDS);
+  assert.equal(RIDE_SECONDS, TONES.at + SONG.seventh.seconds);
+  // as the sound has it: seventhTwo asked for once in the ride, at the tones' second, at its own pitch (no ±6 % of a sample)
+  const start = run.watched.rides[0].start;
+  const asked = run.soundLog.filter(e => e.name === 'seventhTwo' && e.at > start && e.at < start + RIDE.seconds + 1);
+  assert.equal(asked.length, 1, 'once');
+  assert.ok(Math.abs(asked[0].at - start - TONES.at) <= FRAME + 1e-6, `at ${(asked[0].at - start).toFixed(3)} s`);
+  assert.equal(asked[0].detail?.rate, 1);
+  // the black: it begins BLACK s before the end, after the tones have begun, and the screen is black when the ride is over
+  assert.ok(RIDE_SECONDS - BLACK > TONES.at);
+  assert.equal(run.watched.rides[0].black, 1);
+});
+
+test('the light is full when the word comes, and nothing in it flashes: it rises once and never falls before the black', async () => {
+  for (const [shape, run, aspect] of [['wide', await alone(), 1.6], ['upright', await tall(), 0.625]]) {
+    const frames = run.watched.rides[0].bows;
+    const end = frames.filter(f => f.second >= ENDING.light.from - 2);
+    assert.ok(end.length > 30 * (RIDE_SECONDS - ENDING.light.from) * 0.9, `${shape}: the ending seen (${end.length} frames)`);
+    let before = 0;
+    for (const f of frames) {
+      const want = endingAt(f.second);
+      assert.ok(Math.abs(f.light - want.light) < 1e-6 && Math.abs(f.word - want.word) < 1e-6, `${shape} at ${f.second.toFixed(2)} s: the ending is the song's second's`);
+      assert.ok(f.light >= before - 1e-9, `${shape}: the light falls at ${f.second.toFixed(2)} s`);
+      before = f.light;
+      if (f.second < ENDING.light.from) assert.equal(f.light, 0, `${shape}: no light before its bar (${f.second.toFixed(2)} s)`);
+      if (f.second >= FRAMHALD.at) assert.ok(f.light > 0.999, `${shape}: the light full at ${f.second.toFixed(2)} s`);
+      if (f.word > 0) {
+        assert.ok(f.light > 0.999, `${shape}: the word at ${f.second.toFixed(2)} s with the light at ${f.light}`);
+        assert.ok(f.second >= FRAMHALD.at - 1e-6 && f.second <= FRAMHALD.at + FRAMHALD.seconds + 1e-6);
+        assert.deepEqual(textAt(f.second, aspect).filter(line => line.opacity > 0).map(line => line.id), [], `${shape}: no line of the song with the word`);
+      }
+      // the page shows what the ride says
+      assert.ok(Math.abs(Number(f.page.light) - f.light) < 2e-3 && Math.abs(Number(f.page.word) - f.word) < 2e-3, `${shape} at ${f.second.toFixed(2)} s: the page ${JSON.stringify(f.page)}`);
+    }
+    assert.ok(Math.abs(ENDING.light.to - FRAMHALD.at) < 1e-9 && Math.abs(barAt(ENDING.light.to) - barAt(ENDING.light.from) - 1) < 1e-6, 'up over one bar, full on the last note');
+    const full = frames.filter(f => f.word > 0.999);
+    assert.ok(full.length && full[0].second - FRAMHALD.at < 1.2 && FRAMHALD.at + FRAMHALD.seconds - full.at(-1).second < 1, `${shape}: the word whole from ${full[0]?.second.toFixed(2)} to ${full.at(-1)?.second.toFixed(2)} s`);
+    assert.equal(frames.find(f => f.page.text)?.page.text, 'Framhald…');
+  }
+  // less motion: the same light and word, and the word does not move
+  for (let t = ENDING.light.from - 1; t < RIDE_SECONDS; t += 0.05) {
+    const [a, b] = [endingAt(t), endingAt(t, { reduced: true })];
+    assert.ok(a.light === b.light && a.word === b.word && b.scale === 1, `less motion at ${t.toFixed(2)} s`);
+  }
+});
+
+test('the seventh star grows from 10 degrees at the outro to fill the frame\'s upper half on the last note, smoothly, wide and upright', () => {
+  const way = skyDirection(SKY.seventh.azimuth, SKY.seventh.elevation);
+  assert.ok(Math.abs(starAt(stopOf('endir').from).degrees - 10) < 0.05);
+  for (const aspect of ASPECTS) {
+    let last = null;
+    for (let t = stopOf('endir').from; t <= RIDE_SECONDS; t += FRAME) {
+      const star = starAt(t);
+      const point = way.clone().multiplyScalar(star.distance).add(new THREE.Vector3(0, star.height - heightAt(t), 0));
+      const camera = lensAt(t, aspect, [0, 0, 0]);
+      const radius = star.distance * Math.tan(THREE.MathUtils.degToRad(star.degrees) / 2);
+      const across = THREE.MathUtils.radToDeg(2 * Math.atan(radius / point.distanceTo(camera.position)));
+      if (last) {
+        assert.ok(star.degrees >= last.degrees - 1e-9, `${aspect}: it never shrinks (${t.toFixed(2)} s)`);
+        assert.ok(Math.abs(Math.log(across / last.across)) < 0.012, `${aspect}: ${across.toFixed(2)} degrees from ${last.across.toFixed(2)} in a frame at ${t.toFixed(2)} s`);
+      }
+      last = { degrees: star.degrees, across };
+      if (Math.abs(t - FRAMHALD.at) < FRAME / 2 || t > FRAMHALD.at) {
+        // its picture (the sprite's square) on the screen: from the top down to about the middle, across the middle
+        const up = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion), right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
+        const [top, bottom, left, rightmost, middle] = [up, up.clone().negate(), right.clone().negate(), right, new THREE.Vector3()].map(v => screenOf(point.clone().addScaledVector(v, radius).toArray(), camera));
+        const say = `${aspect} at ${t.toFixed(2)} s: top ${top[1].toFixed(3)}, bottom ${bottom[1].toFixed(3)}, sides ${left[0].toFixed(3)}..${rightmost[0].toFixed(3)}`;
+        assert.ok(top[1] <= 0.04 && bottom[1] >= 0.42 && bottom[1] <= 0.62, say);
+        assert.ok(Math.abs(middle[0] - 0.5) < 0.1 && left[0] < 0.42 && rightmost[0] > 0.58, say);
+      }
+    }
+  }
+});
+
+test('the six fade below as the star grows: never brighter, lower on the screen as they go, gone before the light comes', async () => {
+  for (const [shape, run] of [['wide', await alone()], ['upright', await tall()]]) {
+    const outro = run.watched.rides[0].everySecond.filter(f => f.second >= stopOf('endir').from - 1);
+    const first = outro[0];
+    for (const friend of ORDER) {
+      let before = Infinity;
+      for (const f of outro) {
+        assert.ok(f.sky[friend].level <= before + 1e-9, `${shape}: ${friend} brighter at ${f.second.toFixed(0)} s`);
+        before = f.sky[friend].level;
+        if (f.second >= ENDING.six.to) assert.ok(f.sky[friend].level < 1e-6, `${shape}: ${friend} still seen at ${f.second.toFixed(0)} s`);
+      }
+      const going = outro.filter(f => f.sky[friend].level > 0.02 && f.sky[friend].box).at(-1);
+      const mid = box => (box[1] + box[3]) / 2;
+      assert.ok(mid(going.sky[friend].box) > mid(first.sky[friend].box) + 0.03, `${shape}: ${friend} from ${mid(first.sky[friend].box).toFixed(3)} to ${mid(going.sky[friend].box).toFixed(3)} on the screen: below`);
+    }
+    assert.ok(ENDING.six.to <= ENDING.light.from + 1e-9);
+  }
+});
+
+test('the moth is with him to the light', async () => {
+  const frames = (await bowFrames()).filter(f => f.second >= stopOf('endir').from && f.second <= FRAMHALD.at + 0.5);
+  assert.ok(frames.length > 300);
+  for (const f of frames) assert.ok(f.moth && new THREE.Vector3(...f.moth).distanceTo(new THREE.Vector3(...f.root)) < 2.5, `the moth ${f.moth} from him ${f.root} at ${f.second.toFixed(2)} s`);
 });

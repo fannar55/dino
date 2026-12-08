@@ -65,6 +65,9 @@ export const SAMPLES = {
   // the festival's seventh star's motif (tools/hatid-lag/render.mjs --stef, the pick tools/hatid-song.mjs carries): play it with
   // detail.rate 1, its notes are its own
   seventh: { url: new URL('../../assets/audio/hatid/seventh.mp3', import.meta.url).href, level: 0.7 },
+  // (Ferðin til baka) its last two tones alone (render.mjs --stef's <pick>-two, tools/ferdin-song.mjs --seventh): the ride's last
+  // sound, after the song; play it with detail.rate 1. Until it has decoded the same two tones made here (starPair) stand in.
+  seventhTwo: { url: new URL('../../assets/audio/ferdin/seventh-two.mp3', import.meta.url).href, level: 0.7, instead: 'starPair' },
 };
 const SAMPLE_VARY = 0.06; // a recorded sample plays up to 6 % higher or lower each time (a play's detail.rate sets it instead)
 const DEFAULT_KEY = [523.25, 587.33, 659.25, 783.99, 880]; // C major pentatonic, for a page with no theme.json
@@ -513,6 +516,11 @@ export function createSfx({ context = null, theme = null, output, random = Math.
       bell(hz, { level: 0.075 * level, pan, duration: 1.3 });
       bell(hz * 2, { level: 0.022 * level, pan, delay: 0.04, duration: 0.7 });
       noise({ kind: 'white', type: 'bandpass', frequency: 4200, end: 6500, q: 1.2, duration: 0.5, level: 0.012 * level, attack: 0.05, pan });
+    },
+    // (Ferðin til baka) The seventh star's last two tones made here, where its recording (SAMPLES.seventhTwo) has not decoded: two
+    // glass bells `gap` s apart, C6 then Ab6 (its motif's, outside the songs' key), each ringing long, from either side a little.
+    starPair({ notes = [1046.5, 1661.22], gap = 0.55, level = 1 } = {}) {
+      notes.forEach((hz, i) => bell(hz, { delay: 0.05 + i * gap, level: 0.08 * level, duration: 2.4, pan: i % 2 ? 0.35 : -0.35 }));
     },
     // A party blower (the festival's moon: its "Tút!"): a stand-in made here until a recording is picked (chunk 8, with the owner's
     // word): a papery unrolling, then a reedy buzz that swells up a little and stops, a rasp of air in it.

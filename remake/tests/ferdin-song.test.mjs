@@ -106,3 +106,19 @@ test('the chorus line is sung nine times, three a chorus, each within 0.35 s of 
   assert.deepEqual(SONG.line.sung, sung.map(line => line.at));
   assert.deepEqual(SONG.line.ends, sung.map(line => line.end));
 });
+
+// (Task 8) The seventh star's two last tones (tools/hatid-lag/render.mjs --stef writes them, tools/ferdin-song.mjs --seventh carries
+// them here): the ride's very last sound, after the song has gone silent.
+test('SONG.seventh is the festival\'s seventh star\'s last two tones: its file there, its length the recipe\'s, and the ride ends on it', async () => {
+  const { SONG: HATID } = await import('../chapters/hatid-song.js');
+  const { TONES, RIDE_SECONDS, FRAMHALD } = await import('../chapters/ferdin-score.js');
+  assert.deepEqual(Object.keys(SONG.seventh), ['src', 'notes', 'seconds']);
+  assert.equal(SONG.seventh.src, 'seventh-two.mp3');
+  assert.deepEqual(SONG.seventh.notes, HATID.seventh.notes.slice(-2));
+  assert.deepEqual(SONG.seventh.notes, [1046.5, 1661.22]);
+  const file = path.join(ROOT, 'remake/assets/audio/ferdin', SONG.seventh.src);
+  assert.ok(fs.existsSync(file) && fs.statSync(file).size > 20e3 && fs.statSync(file).size < 200e3, 'its file, small');
+  assert.ok(SONG.seventh.seconds > 3 && SONG.seventh.seconds < 6, `${SONG.seventh.seconds} s`);
+  assert.ok(TONES.at >= SECONDS && TONES.at >= FRAMHALD.at + FRAMHALD.seconds, 'after the song and the word');
+  assert.equal(RIDE_SECONDS, TONES.at + SONG.seventh.seconds);
+});

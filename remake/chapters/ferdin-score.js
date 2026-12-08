@@ -11,8 +11,9 @@
 //   pulseAt(seconds)               1 on a beat, falling to the next; 0 outside the bars
 //   sectionOf(id)                  a section of the song ({ id, from, to, bar }: first and last sung second, its bar line)
 //   sectionAt(seconds)             { id, u } with u 0..1 from a section's first sung second to the next one's; null outside the song
-//   FRAMHALD, TONES, BLACK         "Framhald…" from the last note for 4 s; the seventh star's tones after both; 1.5 s of black
-//   RIDE_SECONDS                   the whole ride: to the end of the tones
+//   FRAMHALD, TONES, BLACK         "Framhald…" from the last note for 4 s; the seventh star's tones after both; the picture goes to
+//                                  black over the ride's last 1.5 s
+//   RIDE_SECONDS                   the whole ride: to the end of the tones (TONES.at + SONG.seventh.seconds)
 import { SONG } from './ferdin-song.js';
 
 export const SECONDS = SONG.seconds;
@@ -68,6 +69,5 @@ export function sectionAt(seconds) {
 export const FRAMHALD = { at: SONG.lastNote, seconds: 4 };
 export const TONES = { at: Math.max(SECONDS, FRAMHALD.at + FRAMHALD.seconds) };
 export const BLACK = 1.5;
-// Provisional: replaced in Task 8 by SONG.seventh.seconds (the seventh star's two last tones).
-export const TONES_SECONDS = 3;
-export const RIDE_SECONDS = TONES.at + TONES_SECONDS;
+/** The ride ends as the seventh star's two last tones (SONG.seventh, assets/audio/ferdin/seventh-two.mp3) have rung out. */
+export const RIDE_SECONDS = TONES.at + SONG.seventh.seconds;

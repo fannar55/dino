@@ -705,3 +705,28 @@ test('every sound in Stjörnuhátíðin PARTY_SOUNDS plays cleanly on a live aud
     }
   });
 });
+
+// (Task 8) Ferðin til baka's last sound: the seventh star's two last tones (assets/audio/ferdin/seventh-two.mp3, tools/hatid-lag/
+// render.mjs --stef), heard once as the ride ends; until its file has decoded, the two tones made here stand in.
+test('the sample seventhTwo has its file and a made sound instead until it has decoded: the same two tones', async () => {
+  const sample = SAMPLES.seventhTwo;
+  assert.ok(sample, 'seventhTwo is a sample');
+  const urls = urlsOf(sample);
+  assert.equal(urls.length, 1);
+  assert.ok(urls[0].endsWith('/assets/audio/ferdin/seventh-two.mp3'));
+  assert.ok(fs.existsSync(fileURLToPath(urls[0])), 'its file is there');
+  assert.equal(typeof sample.instead, 'string');
+  assert.ok(!Object.hasOwn(SAMPLES, sample.instead), `${sample.instead} is a made sound, not a recording`);
+  const { fetch } = fakeFetch();
+  await withFetch(fetch, async () => {
+    const context = createFakeContext({ state: 'running' });
+    const sfx = createSfx({ context, theme: THEME, random: seeded(3), recorded: true });
+    const before = context.started.length;
+    assert.equal(sfx.play('seventhTwo', { rate: 1 }), true, 'asked for before its file has come');
+    const made = context.started.slice(before);
+    assert.ok(made.length > 0, 'its made sound is heard');
+    const pitches = made.filter(node => node.kind === 'oscillator').flatMap(pitchesOf);
+    for (const hz of [1046.5, 1661.22]) assert.ok(pitches.some(p => Math.abs(p - hz) < 0.01), `the tone ${hz} Hz`);
+    assert.ok(pitches.every(p => [1046.5, 1661.22].some(hz => Math.abs(p / hz - Math.round(p / hz)) < 1e-6)), 'only those two (and their octaves)');
+  });
+});

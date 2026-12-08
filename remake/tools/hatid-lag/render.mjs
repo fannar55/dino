@@ -23,6 +23,7 @@ import { measureRhythm, measureKey, keyNotes } from '../theme-tempo.mjs';
 import { SECTIONS, END_BEAT, BAR, H_RUNS, SOLO_FROM_BAR, SOLO_TO_BAR, SOLO_BARS, part, isIn, entriesOf, solosOf, callsOf, eventsOf, roarsOf, gainsOf, PATTERN } from './lib/plan.mjs';
 import { STEMS, noteName } from './measure.mjs';
 import { polishHatidMix } from './lib/mix-polish.mjs';
+import { STEF_PICK } from '../hatid-song.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(here, '../../..');
@@ -52,11 +53,17 @@ function stefTone(left, right, from, hz, { partials, ring, shimmer = 0 }, pan) {
     right[from + i] += v * gr;
   }
 }
+// (Ferðin til baka, add-only) also `<pick>-two.mp3`: the owner's pick's last two notes alone, the same recipe (their timing from the
+// first, their sides as they had them), the ride back's very last sound (tools/ferdin-song.mjs --seventh carries it into the game).
+const stefTwo = () => {
+  const stef = STEF[STEF_PICK];
+  return [`${STEF_PICK}-two`, { ...stef, notes: stef.notes.slice(-2), note: `${stef.note} (its last two notes alone)` }];
+};
 function renderStef() {
   const OUT = path.join(ROOT, 'qa/remake/hatid/lag/stef');
   fs.mkdirSync(OUT, { recursive: true });
   const about = {};
-  for (const [name, stef] of Object.entries(STEF)) {
+  for (const [name, stef] of [...Object.entries(STEF), stefTwo()]) {
     const seconds = round(stef.gap * (stef.notes.length - 1) + stef.ring + 1.2, 2);
     const n = Math.round(seconds * SR);
     const left = new Float32Array(n), right = new Float32Array(n);

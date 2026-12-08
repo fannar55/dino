@@ -512,5 +512,10 @@ export const SONG = {
     "to": 189.04
   },
   "liftHead": 88.7,
-  "lastNote": 203.807
+  "lastNote": 203.807,
+  "seventh": {
+    "src": "seventh-two.mp3",
+    "notes": [1046.5, 1661.22],
+    "seconds": 4.15
+  }
 };

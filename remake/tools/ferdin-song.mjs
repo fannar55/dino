@@ -17,6 +17,8 @@
 //                                                    is read from it; prints every place the recogniser heard something else
 //   node remake/tools/ferdin-song.mjs --click        qa/remake/ferdin/lag/click.mp3: the song with a click on every beat, a bell on
 //                                                    every bar line (to hear whether the bell is on beat 1)
+//   node remake/tools/ferdin-song.mjs --seventh      assets/audio/ferdin/seventh-two.mp3 and `seventh` from the festival's motif pick's last
+//                                                    two tones (qa/remake/hatid/lag/stef/, rendered by tools/hatid-lag/render.mjs --stef)
 //   node remake/tools/ferdin-song.mjs                writes chapters/ferdin-song.js from song.json
 //   node remake/tools/ferdin-song.mjs --check        writes nothing: says whether module and file agree
 // (The lyric on the screen is judged in the ride itself: the owner's page for it is made by hand under qa/remake/ferdin/.)
@@ -42,7 +44,7 @@ const REACH = 0.07; // s: how far a bar line may sit from where the last two bar
 const SHOWN_LINES = [57.0, 64.1, 74.7, 113.4, 119.8, 130.0, 164.2, 170.5, 180.6]; // the spec's starts of "Egill fer í gegnum skóginn"
 const LINE_WORDS = ['fer', 'í', 'gegnum', 'skóginn'];
 
-const ORDER = ['about', 'name', 'src', 'md5', 'seconds', 'bpm', 'beatsPerBar', 'keyName', 'loudness', 'level', 'bars', 'sections', 'line', 'lyrics', 'held', 'liftHead', 'lastNote'];
+const ORDER = ['about', 'name', 'src', 'md5', 'seconds', 'bpm', 'beatsPerBar', 'keyName', 'loudness', 'level', 'bars', 'sections', 'line', 'lyrics', 'held', 'liftHead', 'lastNote', 'seventh'];
 const ordered = song => Object.fromEntries([...ORDER.filter(key => key in song), ...Object.keys(song).filter(key => !ORDER.includes(key))].map(key => [key, song[key]]));
 const r3 = x => Math.round(x * 1000) / 1000;
 const r2 = x => Math.round(x * 100) / 100;
@@ -434,9 +436,29 @@ function click() {
   console.log(`wrote ${path.relative(ROOT, path.join(LAG, 'click.mp3'))}`);
 }
 
+// ---------------------------------------------------------------------------------------------
+// --seventh (Task 8): the seventh star's last two tones, the ride's very last sound. tools/hatid-lag/render.mjs --stef renders them by
+// code on this machine (qa/remake/hatid/lag/stef/<pick>-two.mp3, the festival's pick STEF_PICK, its notes and length in stef.json);
+// this copies the file to assets/audio/ferdin/seventh-two.mp3 and writes `seventh` { src, notes, seconds } into song.json and the
+// module, every other field as it was.
+const STEF_DIR = path.join(ROOT, 'qa/remake/hatid/lag/stef');
+export const SEVENTH_FILE = 'seventh-two.mp3';
+async function seventh() {
+  const { STEF_PICK } = await import('./hatid-song.mjs');
+  const about = JSON.parse(fs.readFileSync(path.join(STEF_DIR, 'stef.json'), 'utf8'))[`${STEF_PICK}-two`];
+  if (!about) throw new Error(`no ${STEF_PICK}-two in stef.json: run node remake/tools/hatid-lag/render.mjs --stef first`);
+  const song = JSON.parse(fs.readFileSync(JSON_FILE, 'utf8'));
+  fs.copyFileSync(path.join(STEF_DIR, about.src), path.join(DIR, SEVENTH_FILE));
+  song.seventh = { src: SEVENTH_FILE, notes: about.notes, seconds: about.seconds };
+  fs.writeFileSync(JSON_FILE, jsonOf(song));
+  fs.writeFileSync(MODULE, moduleOf(fs.readFileSync(JSON_FILE, 'utf8')));
+  console.log(`${SEVENTH_FILE} (motif ${STEF_PICK}'s last two: ${about.notes.join(' ')} Hz, ${about.seconds} s, md5 ${md5(path.join(DIR, SEVENTH_FILE))}); wrote song.json and ${path.relative(ROOT, MODULE)}`);
+}
+
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
   if (args.includes('--seed')) seed();
+  else if (args.includes('--seventh')) await seventh();
   else if (args.includes('--measure')) {
     const at = args.indexOf('--phase');
     const phase = at >= 0 ? Number(args[at + 1]) : null;
