@@ -26,6 +26,7 @@ import { BARS, barAt, FRAMHALD, TONES, BLACK, RIDE_SECONDS } from './ferdin-scor
 import { SONG } from './ferdin-song.js';
 import { ORDER, stopOf, stopAt, VIEW, STOP_LOOK, createStops } from './ferdin-stops.js';
 import { textAt, createText } from './ferdin-words.js';
+import { createBows } from './ferdin-bows.js';
 import { photosAt, layoutOf, wanted, createPhotos } from './ferdin-photos.js';
 import { SEVENTH } from './hatid-seventh.js';
 import { SKY, BEARING, partyPlace } from './hatid-route.js';
@@ -243,13 +244,15 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
     waiting.then(() => loading.delete(waiting));
   }
   const PHOTO_BASE = 'assets/ferdin/';
+  // the bows (ferdin-bows.js): the stop's friend's move, her drawing alive and lit, Flugeðla's lap, Egill's wave and turn
+  const bows = createBows(c, hand, { viewAt: (seconds, a) => viewAt(seconds, a, mosi), aspect: () => laid ?? shape() });
   function lay() {
     laid = shape();
     const layout = layoutOf(laid);
     stops?.dispose();
     photos?.dispose();
     text?.dispose();
-    stops = createStops(c, hand, { doc: doc ?? NO_PAGE, aspect: laid, reduced, layout, look: askedLook(), tint: createTint });
+    stops = createStops(c, hand, { doc: doc ?? NO_PAGE, aspect: laid, reduced, layout, look: askedLook(), tint: createTint, shift: bows.shift });
     if (!root) return;
     root.classList.toggle('upprett', laid < 1);
     photos = createPhotos(doc, { base: PHOTO_BASE, aspect: laid, reduced, load });
@@ -282,10 +285,11 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
     const height = heightAt(seconds);
     place.set(base.x, base.y + height, base.z);
     seat.set(place.x, place.y + bobAt(seconds, { reduced }), place.z);
-    holder.heading = headingAt(seconds);
     view = viewAt(seconds, laid, mosi);
-    // the sky: the ladder and the name, the seventh star, the moon
+    // the sky: the ladder and the name, the seventh star, the moon; the stop's friend's bow, and Egill turned to her as he waves
     stops.update(seconds);
+    bows.update(seconds, stops.places());
+    holder.heading = headingAt(seconds) + bows.heading(seconds, headingAt(seconds), stops.places());
     const far = starAt(seconds);
     from.set(base.x, base.y + far.height, base.z);
     star.ride({ from, distance: far.distance, degrees: far.degrees, level: 1, time: seconds });
@@ -330,13 +334,15 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
     element: root,
     get photos() { return photos; },
     get second() { return second; },
+    bows,
     frame,
     state: () => ({
-      second, stop: now.stop, text: now.text, photos: now.photos, star: now.star, moon: now.moon, view,
+      second, stop: now.stop, text: now.text, photos: now.photos, star: now.star, moon: now.moon, view, bow: bows.state(),
       sky: Object.fromEntries(ORDER.map(friend => [friend, { ...stops.places()[friend] }])),
     }),
     dispose() {
       for (const url of [...tickets.keys()]) settle(url);
+      bows.dispose();
       stops.dispose();
       photos?.dispose();
       text?.dispose();
@@ -435,5 +441,21 @@ export function rideFrame(c) {
     camera: { position: world.camera.position.toArray(), target: rig?.target.toArray() ?? null, fov: rig?.fov ?? null },
     sky: Object.fromEntries(ORDER.map(friend => [friend, { azimuth: state.sky[friend].azimuth, elevation: state.sky[friend].elevation, level: state.sky[friend].level }])),
     text: state.text, photos: state.photos,
+    // (Task 6) each friend's Head, Neck and Tail1 in the world, and the light beyond her drawing's stars
+    bones: Object.fromEntries(ORDER.map(friend => [friend, bonesOf(world.actors.get(friend), ['Head', 'Neck', 'Tail1'])])),
+    shine: Object.fromEntries(ORDER.map(friend => [friend, shineOf(c.figures ?? null, friend)])),
   };
+}
+/** Bones of an actor by name, each its world place: { name: [x, y, z] }. */
+function bonesOf(actor, names) {
+  const out = {};
+  actor?.model.traverse(o => { if (o.isBone && names.includes(o.name) && !out[o.name]) out[o.name] = o.getWorldPosition(new THREE.Vector3()).toArray(); });
+  return out;
+}
+/** A drawing's light beyond its stars as plain numbers (null where it has none). */
+function shineOf(figures, friend) {
+  try {
+    const { points, glints } = figures.shineOf(friend);
+    return { points: points ? Array.from(points, v => Math.round(v * 1e6) / 1e6) : null, glints: glints.map(g => JSON.stringify(g)) };
+  } catch { return null; }
 }

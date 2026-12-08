@@ -21,8 +21,10 @@
 //   skyPlaceOf(friend, seconds, aspect = 1.6)  { azimuth, elevation, span, level }: her constellation (her own star) on the sky and
 //                    its light; the screen's shape tells only where the six stand together
 //   PARTS            a friend's stop in bars (negative: from its end): alive, name, wave, leave
-//   stopState(seconds)  { stop, friend, alive, name, bow, wave }: pure (bow is 0 in grey)
-//   createStops(c, hand, { doc, aspect, reduced, layout, look })  { element, update(seconds), state(), dispose() }
+//   BOWS             { friend: { bars: [from, to] } }: her bow, in bars from her stop's bar line (ferdin-bows.js does it)
+//   stopState(seconds)  { stop, friend, alive, name, bow, wave }: pure (bow 0 to 1 through BOWS[friend].bars, 1 after it)
+//   fromView(x, y)   a place in the view's own flat picture (degrees right and up of VIEW's middle) on the sky
+//   createStops(c, hand, { doc, aspect, reduced, layout, look, shift })  { element, update(seconds), state(), dispose() }
 import { BARS, barAt, secondsAtBar, pulseAt, sectionOf, RIDE_SECONDS } from './ferdin-score.js';
 import { SONG } from './ferdin-song.js';
 import { FRIENDS, STAR_SVG } from '../engine/scene/journal-data.js';
@@ -86,7 +88,7 @@ export const ALL = {
   upright: { span: 13, right: 37, left: -24, rows: [-6, 11, 28] },
 };
 /** A place in the view's own flat picture (degrees right and up of VIEW's middle) on the sky: { azimuth, elevation }. */
-function fromView(x, y) {
+export function fromView(x, y) {
   const a = VIEW.azimuth * rad, e = VIEW.elevation * rad;
   const tx = Math.tan(x * rad), ty = Math.tan(y * rad);
   // the view's middle, its right (east) and its up (north), as engine/constellations.js lays a drawing about its own star
@@ -105,6 +107,20 @@ function allOf(friend, aspect) {
   return { azimuth: VIEW.azimuth + (k % 2 === 0 ? ALL.upright.right : ALL.upright.left) / Math.cos(elevation * rad), elevation, span: ALL.upright.span };
 }
 export const PARTS = { alive: [0, 1], name: [1, -1], wave: [-3, -2], leave: [-1, 0] };
+/**
+ * Each friend's bow (spec §3, 4), bars from her stop's bar line, ending before Egill waves (PARTS.wave): Grameðla roars and nods,
+ * Slóeðla blows her horn, Flugeðla flies once round Egill (the long chorus: the lap is six bars of it), Þórseðla's head goes all
+ * the way down and comes up on "lyftir haus" (so it begins half a bar into her stop: her lowerHead takes 4.5 s to the ground),
+ * Uggeðla waves her sail and catches a fish, Kambeðla lights her plates one row a beat and holds them lit through Egill's wave.
+ */
+export const BOWS = {
+  gramedla: { bars: [1, 5] },
+  sloedla: { bars: [1, 5] },
+  flugedla: { bars: [3.5, 11] },
+  thorsedla: { bars: [0.5, 6] },
+  uggedla: { bars: [1, 5] },
+  kambedla: { bars: [1.5, 11] },
+};
 // A drawing that is not the stop's own; how far up or down the ladder one is still seen (rungs: whole inside `far - fade`, gone at
 // `far`: the neighbours a rung off are seen, and one a rung and a half off, as two are all through the tracks, is gone rather than
 // left half out of the frame); how long the name takes to come and go (s)
@@ -168,7 +184,7 @@ export function skyPlaceOf(friend, seconds, aspect = 16 / 10) {
   };
 }
 
-/** The stop a second is in and how far its parts have come: pure. `bow` is the stops' own task's (0 in grey). */
+/** The stop a second is in and how far its parts have come: pure. `bow`: 0 to 1 through her BOWS bars (and 1 after them). */
 export function stopState(seconds) {
   const { stop, bar, bars } = stopAt(seconds);
   if (stop.kind !== 'friend') return { stop: stop.id, friend: null, alive: 0, name: 0, bow: 0, wave: 0 };
@@ -176,7 +192,9 @@ export function stopState(seconds) {
   const nameTo = secondsAtBar(barAt(stop.to) + PARTS.name[1]);
   const name = Math.min(smooth((seconds - nameFrom) / NAME_FADE), smooth((nameTo - seconds) / NAME_FADE));
   const wave = bar >= bars + PARTS.wave[0] && bar < bars + PARTS.wave[1] ? 1 : 0;
-  return { stop: stop.id, friend: stop.friend, alive: aliveOf(stop.friend, seconds), name, bow: 0, wave };
+  const [from, to] = BOWS[stop.friend].bars;
+  const bow = clamp((bar - from) / (to - from), 0, 1);
+  return { stop: stop.id, friend: stop.friend, alive: aliveOf(stop.friend, seconds), name, bow, wave };
 }
 
 /**
@@ -185,9 +203,10 @@ export function stopState(seconds) {
  * (div.ferdin-nafn in `layout.name`, her hue, the journal's star beside it). Mosi's stop and the tracks show no name. `home`
  * ({ placeOf(friend), span }) is where dispose() puts the drawings back; `look` 'model' stands her model in her drawing while it
  * is alive, tinted her hue with `tint` (chapter 6's createTint) and side on to the lens: a stand-in for the stops' own task, seen
- * only when asked for. Nothing bows in grey, and no friend makes a sound.
+ * only when asked for. `shift(friend, seconds, place)`, if given, may move a drawing off its ladder place (Flugeðla's lap: the bows,
+ * ferdin-bows.js), the star with it. No friend makes a sound.
  */
-export function createStops(c, hand, { doc, aspect = 16 / 10, reduced = false, layout = null, look = STOP_LOOK, home = null, tint = null } = {}) {
+export function createStops(c, hand, { doc, aspect = 16 / 10, reduced = false, layout = null, look = STOP_LOOK, home = null, tint = null, shift = null } = {}) {
   const figures = hand?.constellations ?? null;
   const skyStars = c?.skyStars ?? null;
   const sprites = skyStars?.stars ?? {};
@@ -248,7 +267,7 @@ export function createStops(c, hand, { doc, aspect = 16 / 10, reduced = false, l
       state = stopState(seconds);
       const beat = reduced ? 0 : pulseAt(seconds);
       const held = seconds >= SONG.held.from && seconds < SONG.held.to ? 1 : 0; // the last "skóginn": all six at their brightest
-      for (const friend of ORDER) places[friend] = skyPlaceOf(friend, seconds, aspect);
+      for (const friend of ORDER) places[friend] = shift ? shift(friend, seconds, skyPlaceOf(friend, seconds, aspect)) : skyPlaceOf(friend, seconds, aspect);
       if (skyStars) {
         skyStars.gather(placeOf, { seconds: 0, span: LADDER.span });
         skyStars.update(c.world.camera, c.s.time);

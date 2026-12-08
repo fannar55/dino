@@ -471,7 +471,7 @@ export function joltAt(beat, { reduced = false } = {}) {
 // ---------------------------------------------------------------------------------------------
 // Her pose in her solo (a taker's: hatid-dance.js take), over the groove; the dance's own groove size at each end so she comes and
 // goes without a jump.
-function soloPose(who, beat, out, o) {
+export function soloPose(who, beat, out, o = {}) {
   const slot = SOLO[who];
   const b = beat - slot.startBeat;
   const t = trickOf(who, b / slot.beats, {}, o);

@@ -496,7 +496,7 @@ function guard(bones) {
 }
 
 /** One friend's rig: her bones by name, her guard, her body's middle in her root (what a spin turns round). */
-function rigOf(who, actor) {
+export function rigOf(who, actor) {
   const byName = new Map();
   actor.model.traverse(o => { if (o.isBone && !byName.has(o.name)) byName.set(o.name, o); });
   const body = BODY[who];
@@ -519,7 +519,7 @@ function rigOf(who, actor) {
 }
 
 /** Lay `pose` on her (in her overlay): model lift and spin, the dip with her feet kept, the turns, the feet lifted. */
-function lay(rig, pose) {
+export function lay(rig, pose) {
   const { actor, body, byName } = rig;
   const { model, root } = actor;
   rig.guard.begin();

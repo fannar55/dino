@@ -33,8 +33,10 @@ export const STAR_BONE = 'Head';
 export { FIGURES };
 const STAR_SLOT = 16; // stars a constellation may have (her own and 7 to 13 more)
 const LINE_SLOT = 320; // lines a constellation may have (the outline's 80 to 200 and the inner lines')
+const GLINT_SLOT = 24; // (add-only, Ferðin til baka's bows: shine) loose points of light a constellation may have
 const SIZE = [1.05, 0.72, 0.5]; // degrees across at span 16 (her own, the middle, the small), growing with the square root of the span
 const LIGHT = { star: [1, 0.9, 0.75], line: 0.8 };
+const SHINE = { white: 0.6 }; // (add-only, shine) how far toward white a shining line or a loose point goes
 const LINE_WIDTH = 1.8; // CSS pixels (the controller's first value)
 const LINE_GLOW = { saturation: 0.85, lightness: 0.62 }; // the lines are her hue, brighter and fuller (her own colours are deep for the night)
 const STAR_TINT = 0.55; // the stars are her line colour more than half way to white
@@ -173,6 +175,8 @@ function headChain(bones) {
  *                whatever she does under it, so it never folds (Flugeðla standing under her flying drawing). Nothing shows until set().
  *   follow(key, { live, carry, rise, turn })  a `still` drawing blended toward her bones now (live 0 to 1), carried by her model's
  *                hop and turn (carry), lifted (rise, degrees) or twirled in the sky's plane (turn, degrees): the festival's dance (add-only)
+ *   shine(key, { points, glints }), shineOf(key)  (add-only, Ferðin til baka's bows) lines brightened where their ends shine, and
+ *                loose points of light drawn as her stars are
  *   place(key, { azimuth, elevation, span })  hers moved whole to another place and size on the sky (her star there as traced)
  *   set(key, { drawn = 1, level = 1, breath = 0, look = null })  drawn 0 to 1: the outline grows both ways round from the point
  *                nearest her star, then the inner lines, a star coming out as its line reaches it, her tips' stars last (her own
@@ -234,7 +238,16 @@ export function createConstellations(world, { capacity = 6, lineWidth = LINE_WID
   };
   lines.name = 'ConstellationLines';
   lines.renderOrder = -2.9;
-  for (const o of [stars, lines]) { o.frustumCulled = false; o.visible = false; group.add(o); }
+  // (add-only, shine) loose points of light, drawn as her stars are: a bow's light (a fish, a horn's notes, a roar)
+  const glintGeometry = new THREE.BufferGeometry();
+  glintGeometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(capacity * GLINT_SLOT * 3), 3));
+  glintGeometry.setAttribute('aColor', new THREE.BufferAttribute(new Float32Array(capacity * GLINT_SLOT * 4), 4));
+  glintGeometry.setAttribute('aSize', new THREE.BufferAttribute(new Float32Array(capacity * GLINT_SLOT), 1));
+  const glints = new THREE.Points(glintGeometry, material('constellation-glints-far', pointsVertex, pointsFragment, { uHeight: height }));
+  glints.name = 'ConstellationGlints';
+  glints.renderOrder = -2.75;
+  glints.onBeforeRender = measure;
+  for (const o of [stars, lines, glints]) { o.frustumCulled = false; o.visible = false; group.add(o); }
 
   const all = new Map(); // key -> her constellation
   const slots = Array(capacity).fill(null);
@@ -287,6 +300,7 @@ export function createConstellations(world, { capacity = 6, lineWidth = LINE_WID
       light: new Float32Array(figure.stars.length + 1),
       frozen: null,
       follow: { live: 0, carry: false, rise: 0, turn: 0 },
+      shine: { points: null, glints: [] }, // (add-only) see shine()
     };
     c.north = new THREE.Vector3().crossVectors(c.east, c.home).normalize();
     if (still) c.frozen = tracedPoints(c);
@@ -475,9 +489,11 @@ export function createConstellations(world, { capacity = 6, lineWidth = LINE_WID
   function clearSlot(slot) {
     const sc = stars.geometry.getAttribute('aColor');
     const lc = lines.geometry.getAttribute('aColor');
+    const gc = glints.geometry.getAttribute('aColor');
     for (let i = 0; i < STAR_SLOT; i++) sc.setW(slot * STAR_SLOT + i, 0);
     for (let i = 0; i < 4 * LINE_SLOT; i++) lc.setW(4 * slot * LINE_SLOT + i, 0);
-    sc.needsUpdate = lc.needsUpdate = true;
+    for (let i = 0; i < GLINT_SLOT; i++) gc.setW(slot * GLINT_SLOT + i, 0);
+    sc.needsUpdate = lc.needsUpdate = gc.needsUpdate = true;
   }
 
   const starPoint = (c, k) => (k === 0 ? c.count : c.figure.stars[k - 1][0]);
@@ -503,6 +519,7 @@ export function createConstellations(world, { capacity = 6, lineWidth = LINE_WID
     }
     const alpha = LIGHT.line * c.state.level;
     const lBase = 4 * c.slot * LINE_SLOT;
+    const lit = c.shine.points; // (add-only, shine) a line whose two ends shine is brighter, toward white
     for (let i = 0; i < LINE_SLOT; i++) {
       const k = lBase + 4 * i;
       if (i < c.segments.length && c.shown[i] > 0) {
@@ -511,15 +528,35 @@ export function createConstellations(world, { capacity = 6, lineWidth = LINE_WID
         const b = c.dirs[s.far];
         v.copy(a);
         if (c.shown[i] < 1) v.lerp(b, c.shown[i]).normalize(); else v.copy(b); // grown from the near end
+        const glow = lit ? clamp(Math.min(lit[s.near] ?? 0, lit[s.far] ?? 0), 0, 1) : 0;
+        const r = c.colour.r + (1 - c.colour.r) * SHINE.white * glow, g = c.colour.g + (1 - c.colour.g) * SHINE.white * glow, bl = c.colour.b + (1 - c.colour.b) * SHINE.white * glow;
+        const al = alpha + (Math.max(alpha, c.state.level) - alpha) * glow;
         for (let j = 0; j < 4; j++) {
           const [here, there] = j < 2 ? [a, v] : [v, a];
           lp.setXYZ(k + j, here.x * DISTANCE, here.y * DISTANCE, here.z * DISTANCE);
           lo.setXYZ(k + j, there.x * DISTANCE, there.y * DISTANCE, there.z * DISTANCE);
-          lc.setXYZW(k + j, c.colour.r, c.colour.g, c.colour.b, alpha);
+          lc.setXYZW(k + j, r, g, bl, al);
         }
       } else if (lc.getW(k) !== 0) for (let j = 0; j < 4; j++) lc.setW(k + j, 0);
     }
+    // (add-only, shine) her loose points of light
+    const gp = glints.geometry.getAttribute('position');
+    const gc = glints.geometry.getAttribute('aColor');
+    const gs = glints.geometry.getAttribute('aSize');
+    const gBase = c.slot * GLINT_SLOT;
+    const list = c.shine.glints;
+    for (let k = 0; k < GLINT_SLOT; k++) {
+      const one = list[k];
+      const light = one ? clamp(Number(one.light) || 0, 0, 1) * c.state.level : 0;
+      if (!(light > 0)) { if (gc.getW(gBase + k) !== 0) gc.setW(gBase + k, 0); continue; }
+      const d = Number.isInteger(one.point) ? c.dirs[one.point < 0 ? c.count : one.point] : skyDirection(one.sky.azimuth, one.sky.elevation, w);
+      gp.setXYZ(gBase + k, d.x * DISTANCE, d.y * DISTANCE, d.z * DISTANCE);
+      const white = SHINE.white * clamp(one.white ?? 1, 0, 1);
+      gc.setXYZW(gBase + k, c.starColour.r + (1 - c.starColour.r) * white, c.starColour.g + (1 - c.starColour.g) * white, c.starColour.b + (1 - c.starColour.b) * white, light);
+      gs.setX(gBase + k, Math.tan(rad((one.size ?? SIZE[1]) * c.sizeScale)));
+    }
     sp.needsUpdate = sc.needsUpdate = ss.needsUpdate = lp.needsUpdate = lo.needsUpdate = lc.needsUpdate = true;
+    gp.needsUpdate = gc.needsUpdate = gs.needsUpdate = true;
   }
 
   function refresh(c) {
@@ -528,7 +565,7 @@ export function createConstellations(world, { capacity = 6, lineWidth = LINE_WID
     write(c);
     let any = false;
     for (const o of all.values()) any ||= o.state.level > 0;
-    stars.visible = lines.visible = any;
+    stars.visible = lines.visible = glints.visible = any;
   }
 
   const get = key => {
@@ -571,6 +608,22 @@ export function createConstellations(world, { capacity = 6, lineWidth = LINE_WID
     follow(key, { live = 0, carry = false, rise = 0, turn = 0 } = {}) {
       const c = get(key);
       c.follow = { live: clamp(Number(live) || 0, 0, 1), carry: Boolean(carry), rise: Number(rise) || 0, turn: Number(turn) || 0 };
+    },
+    /**
+     * (add-only, Ferðin til baka's bows) Her light beyond her stars: `points` a light 0 to 1 for each point of her drawing (or null):
+     * a line whose two ends shine is drawn brighter and SHINE.white of the way toward white, as much as the dimmer end shines; `glints`
+     * up to GLINT_SLOT loose points of light, each { point (an index in her drawing, -1 her own star) or sky { azimuth, elevation },
+     * light 0 to 1, size (degrees across at span 16), white (0 to 1 of SHINE.white) }, drawn as her stars are. shine(key) clears it.
+     */
+    shine(key, { points = null, glints: list = null } = {}) {
+      const c = get(key);
+      c.shine = { points: points ?? null, glints: (list ?? []).slice(0, GLINT_SLOT) };
+      refresh(c);
+    },
+    /** (add-only) Her light beyond her stars as shine() last set it. */
+    shineOf(key) {
+      const c = get(key);
+      return { points: c.shine.points, glints: c.shine.glints.slice() };
     },
     starOf(key) {
       const c = get(key);
@@ -620,7 +673,7 @@ export function createConstellations(world, { capacity = 6, lineWidth = LINE_WID
     },
     dispose() {
       world.scene.remove(group);
-      for (const o of [stars, lines]) { o.geometry.dispose(); o.material.dispose(); }
+      for (const o of [stars, lines, glints]) { o.geometry.dispose(); o.material.dispose(); }
       all.clear();
     },
   };
