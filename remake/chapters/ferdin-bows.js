@@ -72,9 +72,10 @@ const ROAR = { at: 1, open: [0.85, 2.3], wave: 0.42, life: 0.8, reach: 7 };
 const NODS = { at: 3.25 };
 const CALL = { at: 1.25, seconds: 5 };
 const LAP_BARS = [4, 10];
-const THOR = { down: 0.5, low: 88.0, lift: SONG.liftHead, pace: 1.45, rest: 1 };
+const THOR = { down: 0.5, low: 88.0, lift: SONG.liftHead, pace: 1.9, rest: 1 }; // pace: her liftUp at 6 s (her head above its idle height) by 91.88, as "lyftir haus" ends
 const UGG = { up: [1, 3], catch: [3, 5], from: 4.4, to: 12 };
 const FISH_NEAR = 0.2;
+const FISH_DOWN = 0.8;
 const KAMB = { rows: 8, at: 2, up: [1.75, 4.75] };
 const CLIP = { roar: 3.6, lowerHead: 4.5, liftUp: 8, fly: 1.4, call: 5 };
 const SOLO_UGG = PARTY.song.solos.find(s => s.who === 'uggedla');
@@ -167,6 +168,10 @@ export function bowOf(friend, u, out = {}) {
           if (!fish.shown || fish.k < 3) continue;
           const local = inHerFrame(fish.at);
           const near = local.map((v, i) => SNAP_LOCAL[i] + (v - SNAP_LOCAL[i]) * FISH_NEAR);
+          // her drawing is seen from her side, so a fish's way across her (her z) would not show: laid down the picture instead, the
+          // leap seen coming up from under her snout
+          near[1] -= near[2] * FISH_DOWN;
+          near[2] = 0;
           r.fish.push({ k: fish.k, at: near, caught: Boolean(fish.caught), b });
         }
       }
@@ -317,12 +322,19 @@ export function createBows(c, hand, { viewAt, aspect = () => 1.6 } = {}) {
   function clipsAt(seconds, list) {
     const { actor, actions } = taken;
     const action = name => {
-      if (!actions.has(name)) { const clip = actor.clips.get(name); actions.set(name, clip ? actor.mixer.clipAction(clip) : null); }
+      if (!actions.has(name)) {
+        // her own clip without its scale tracks (Slóeðla's call breathes by scaling her Spine and Chest): no bone is scaled in the ride
+        const clip = actor.clips.get(name);
+        const bare = clip && clip.tracks.some(t => t.name.endsWith('.scale'))
+          ? new THREE.AnimationClip(`${clip.name} (no scale)`, clip.duration, clip.tracks.filter(t => !t.name.endsWith('.scale')))
+          : clip;
+        actions.set(name, bare ? actor.mixer.clipAction(bare) : null);
+      }
       return actions.get(name);
     };
     const put = (a, time, weight) => {
       if (!a) return;
-      if (!a.isRunning()) { a.reset(); a.play(); }
+      if (!a.isScheduled()) { a.reset(); a.play(); }
       a.enabled = true;
       a.setEffectiveTimeScale(0);
       a.setEffectiveWeight(weight);
@@ -333,6 +345,8 @@ export function createBows(c, hand, { viewAt, aspect = () => 1.6 } = {}) {
     const idle = action('idle');
     put(idle, fract(seconds / idle.getClip().duration) * idle.getClip().duration, Math.max(0, 1 - own));
     for (const cl of list) put(action(cl.name), cl.time, cl.weight);
+    // a clip of her bow not playing at this second has no say (Þórseðla's lowerHead once her liftUp has begun)
+    for (const [name, a] of actions) if (a && name !== 'idle' && !list.some(cl => cl.name === name) && a.isScheduled()) a.stop();
   }
 
   /** Flugeðla's lap: her drawing round Egill (the view's flat picture), from her ladder place and back, turned once round as she goes. */
@@ -448,12 +462,12 @@ export function createBows(c, hand, { viewAt, aspect = () => 1.6 } = {}) {
           const action = egill.mixer.clipAction(clip);
           const w = e.wave.name === name ? e.wave.weight : 0;
           if (w > 0) {
-            if (!action.isRunning()) { action.reset(); action.play(); }
+            if (!action.isScheduled()) { action.reset(); action.play(); }
             action.enabled = true;
             action.setEffectiveTimeScale(0);
             action.setEffectiveWeight(w);
             action.time = e.wave.time;
-          } else if (action.isRunning()) action.stop();
+          } else if (action.isScheduled()) action.stop();
         }
         if (lifted) lifted.setEffectiveWeight(1 - e.wave.weight);
       }

@@ -456,6 +456,6 @@ function bonesOf(actor, names) {
 function shineOf(figures, friend) {
   try {
     const { points, glints } = figures.shineOf(friend);
-    return { points: points ? Array.from(points, v => Math.round(v * 1e6) / 1e6) : null, glints: glints.map(g => JSON.stringify(g)) };
+    return { points: points ? Array.from(points, v => Math.round(v * 1e6) / 1e6) : null, glints: glints.map(g => JSON.stringify(g, (k, v) => (typeof v === 'number' ? Math.round(v * 1e5) / 1e5 : v))) };
   } catch { return null; }
 }

@@ -134,7 +134,7 @@ function bowFrame(c, world, second) {
     out.screen = { head: [(head.x + 1) / 2, (1 - head.y) / 2], star: at(out.drawing.star), middle: at(out.drawing.middle) };
   }
   const egill = world.actors.get('egill');
-  const weight = name => { const action = egill.mixer.existingAction(egill.clips.get(name)); return action && action.isRunning() ? action.getEffectiveWeight() : 0; };
+  const weight = name => { const action = egill.mixer.existingAction(egill.clips.get(name)); return action && action.isScheduled() ? action.getEffectiveWeight() : 0; };
   // his heading from his root's turn (actor.heading reads the turn as Euler angles, which fold past 90 degrees)
   const ahead = new THREE.Vector3(1, 0, 0).applyQuaternion(egill.root.getWorldQuaternion(new THREE.Quaternion()));
   out.egill = { heading: deg(Math.atan2(ahead.z, ahead.x)), wave: weight('wave'), waveLeft: weight('waveLeft') };
@@ -613,7 +613,7 @@ test('each of the six bows in her own stop, after her name has come and before E
 test('Þórseðla\'s head is at its lowest as "lyftir haus" begins and at its full height when it ends, and her drawing\'s head with it', async () => {
   const head = async t => { const f = await frameAt(t); return f.heads.thorsedla[1] - f.roots.thorsedla[1]; };
   assert.ok((await head(88.6)) < (await head(86.0)) - 3 && (await head(88.6)) <= (await head(88.0)) + 0.05, `down by 88.70 (${(await head(86.0)).toFixed(2)}, ${(await head(88.0)).toFixed(2)}, ${(await head(88.6)).toFixed(2)})`);
-  assert.ok((await head(91.88)) > (await head(88.6)) + 5 && (await head(91.88)) >= (await head(90.5)), `up by 91.88 (${(await head(90.5)).toFixed(2)}, ${(await head(91.88)).toFixed(2)})`);
+  assert.ok((await head(91.88)) >= 0.95 * (await head(86.0)) &&(await head(91.88)) >= (await head(90.5)), `up by 91.88 (${(await head(90.5)).toFixed(2)}, ${(await head(91.88)).toFixed(2)})`);
   // as drawn: her own star (her eye) comes down the sky by more than a quarter of her drawing's span, and back up
   const star = async t => (await frameAt(t)).drawing.star.elevation;
   assert.ok((await star(86.0)) - (await star(88.6)) > 5, `her drawing's head down (${(await star(86.0)).toFixed(1)} to ${(await star(88.6)).toFixed(1)})`);
