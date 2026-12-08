@@ -11,20 +11,18 @@
 //                     a word by under half a percent)
 //   LOOKS             a word's fixed look: the class it wears (colour, glow and shadow never change while the song plays)
 //   CHORUS            the chorus line's one place and look
-//   PLACES            { [lyric id]: { words, line, wide, upright, shelves } }
+//   PLACES            { [lyric id]: { words, line, wide, upright } }
 //
-// A place (`wide`, `upright`; `shelves` is the upright screen's other set, see below): { rows, size, cx | left | right, cy | top |
-// bottom, align, tilt, nudge, words, out }. `rows` how many words stand in each row; `size` the letters' size in units; the block's
+// A place (`wide`, `upright`): { rows, size, cx | left | right, cy | top | bottom, align, tilt, nudge, words, out }. `rows` how many words stand in each row; `size` the letters' size in units; the block's
 // middle (`cx`, `cy`) or an edge of it; `align` of the rows in the block ('centre' unless said); `tilt` in degrees; `nudge`
 // { word: [dx, dy] } moves a word in em; `words` adds to the line's own word effects for this screen; `out` [from, to] seconds, the
 // line's fade when the usual one does not suit.
 // A word (`words` { index: {...} }): `fx` its effect (ferdin-words.js EFFECTS), `size` its letters against the line's, `look`,
 // `spacing` extra room between its letters in em, and what its effect asks (`dur`, `from`, `rise`, `foot`, `drop`).
 //
-// `shelves`: on the upright screen the only room clear of Egill's place (ferdin-photos.js layoutOf(aspect).egill), the photographs
-// and the name is the band under his place, so there a line stands alone and the one before has gone when it starts. The other set
-// stands a second shelf of words in the sky under his boots, inside his place but clear of him: a proposal for the owner, seen with
-// ?ferdin=hillur, never shipped as the default.
+// Upright, a friend's stop leaves two places for a line under Egill (his place, ferdin-photos.js layoutOf(aspect).egill, ends at
+// his boots): the shelf in the sky right under them (y 111 to 132 of the 160) and the band at the bottom (y 134 to 157). The lines
+// take them in turn, so two stand at once and each stands its full time.
 
 export const UNITS = { wide: [160, 100], upright: [100, 160] };
 export const MIN_SIZE = 9;
@@ -74,8 +72,7 @@ export const PLACES = {
   },
   'verse1a-3': { // Ég held á korti, þú á steini
     wide: { rows: [2, 2, 3], size: 9, cx: 30.5, cy: 80, tilt: -2.5 },
-    upright: { rows: [4, 3], size: 9, cx: 50, cy: 145.4, tilt: 1 },
-    shelves: { rows: [4, 3], size: 9, cx: 50, cy: 119.6, tilt: 1 },
+    upright: { rows: [4, 3], size: 9, cx: 50, cy: 121.4, tilt: 1 },
   },
   'verse1a-4': { // og hjartað slær svo vandræðalega
     words: { 1: { fx: 'heart', look: 'hjarta', size: 1.2 } },
@@ -91,18 +88,17 @@ export const PLACES = {
   'verse1b-2': { // eins og eitthvað stórt sé að vakna
     words: { 3: { fx: 'grow', size: 1.2, dur: 0.7 }, 6: { fx: 'wake' } },
     wide: { rows: [2, 1, 1, 3], size: 9, cx: 130, cy: 77.4, tilt: 1.5 },
-    upright: { rows: [3, 4], size: 9, cx: 50, cy: 145.4 },
+    upright: { rows: [3, 4], size: 9, cx: 50, cy: 121.4 },
   },
   'verse1b-3': { // Við hlæjum hátt, en öll erum við
     words: { 0: { fx: 'hop' }, 1: { fx: 'hop' }, 2: { fx: 'hop' } },
     wide: { rows: [2, 3, 2], size: 9, cx: 30.5, cy: 80, tilt: -2 },
     upright: { rows: [3, 4], size: 9, cx: 50, cy: 146, tilt: 1 },
-    shelves: { rows: [3, 4], size: 9, cx: 50, cy: 119.6, tilt: 1 },
   },
   'verse1b-4': { // með augun víð af forvitni
     words: { 2: { fx: 'widen', spacing: 0.2, size: 1.1 } },
     wide: { rows: [2, 2, 1], size: 9, cx: 130, cy: 79, tilt: 2 },
-    upright: { rows: [3, 2], size: 9, cx: 50, cy: 145.4, tilt: -1 },
+    upright: { rows: [3, 2], size: 9, cx: 50, cy: 121.4, tilt: -1, out: [41.8, 42.3] }, // (gone before the lens leaves for the tracks)
   },
   // ---- pre-chorus 1: the giant tracks ----
   'pre1-1': { // Sérðu spor í moldinni?
@@ -135,8 +131,7 @@ export const PLACES = {
   'chorus1-4': { // og enginn snýr við núna
     words: { 2: { fx: 'spin', size: 1.15 } },
     wide: { rows: [5], size: 9, cx: 80, cy: 91.4 },
-    upright: { rows: [2, 3], size: 9, cx: 50, cy: 145.4 },
-    shelves: { rows: [2, 3], size: 9, cx: 50, cy: 119.6, tilt: -1 },
+    upright: { rows: [2, 3], size: 9, cx: 50, cy: 121.4, tilt: -1 },
   },
   'chorus1-5': { // Við hlaupum áfram, höldum fast
     words: { 1: { fx: 'rush', from: -7 }, 2: { fx: 'rush', from: -7 }, 4: { fx: 'squeeze', spacing: -0.03 } },
@@ -146,13 +141,11 @@ export const PLACES = {
   'chorus1-6': { // þegar jörðin titrar undir
     words: { 2: { fx: 'tremble', size: 1.12 } },
     wide: { rows: [2, 2], size: 9, cx: 130.4, cy: 72.4, tilt: 1.5 },
-    upright: { rows: [2, 2], size: 9, cx: 50, cy: 145.4 },
-    shelves: { rows: [2, 2], size: 9, cx: 50, cy: 119.6, tilt: 1 },
+    upright: { rows: [2, 2], size: 9, cx: 50, cy: 121.4, tilt: 1 },
   },
   'chorus1-8': { // í gegnum skóginn fullan af risaeðlum
     words: { 5: { fx: 'land', look: 'graenn', size: 1.2 } },
     wide: { rows: [2, 1, 3], size: 9, right: 155, bottom: 97.2, align: 'right' },
-    upright: { rows: [3, 3], size: 9, cx: 50, cy: 145.4, words: { 5: { size: 1.1, drop: 0.9 } } },
-    shelves: { rows: [3, 3], size: 9, cx: 50, cy: 119.6, words: { 5: { size: 1.1, drop: 0.9 } } },
+    upright: { rows: [3, 3], size: 9, cx: 50, cy: 121.4, words: { 5: { size: 1.1, drop: 0.9 } } },
   },
 };

@@ -182,8 +182,6 @@ export function moonRideAt(seconds) {
 const CARD = { text: 'Framhald…', fade: 0.6 }; // grey: a plain card for the ending (its own task draws the real one)
 const NO_PAGE = { createElement: () => ({ style: {}, setAttribute() {}, append() {}, remove() {} }) }; // a world with no page: nothing is drawn on it
 const askedLook = () => (/[?&]ferdin=model\b/.test(globalThis.location?.search ?? '') ? 'model' : STOP_LOOK);
-// (a proposal, seen only when asked for: the upright screen's second shelf of words, ferdin-lyrics.js `shelves`)
-const askedShelves = () => /[?&]ferdin=hillur\b/.test(globalThis.location?.search ?? '');
 
 /**
  * The ride on the screen and in the world, set whole by frame(seconds): Egill on his way (the festival's float holds him: his seat
@@ -226,7 +224,7 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
   // the page: one overlay under the black
   const root = doc?.createElement('div') ?? null;
   let laid = null, stops = null, photos = null, text = null, card = null;
-  const words = { reduced, shelves: askedShelves() };
+  const words = { reduced };
   const loading = (world.loading ??= new Set());
   const tickets = new Map(); // a photograph's file -> its load's ticket in world.loading (a seek waits for it: main.js)
   const settle = url => { tickets.get(url)?.(); tickets.delete(url); };

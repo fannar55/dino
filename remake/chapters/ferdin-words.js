@@ -11,16 +11,16 @@
 //   LYRICS               every sung line: { id, section, words, at, end, chorus: 0 | n (which of the nine singings), placed }
 //   TEXT                 the numbers of a line's life and setting (gap between words, row pitch, fades)
 //   EFFECTS              a word's effect by name: (seconds since it is sung, the word, the line) -> its state
-//   placeOf(id, aspect, { shelves })
+//   placeOf(id, aspect)
 //                        how a line is laid on a screen of that shape, or null if it has no place: { id, size (units), cx, cy
 //                        (fractions of the frame), tilt, box, from, out: [from, to], words: [{ text, at, size, spacing, look, fx,
 //                        x, y, w, h (em of the line, from its middle), box }] }; a box is [x0, y0, x1, y1] in fractions of the frame
-//   textAt(seconds, aspect, { reduced, shelves })
+//   textAt(seconds, aspect, { reduced })
 //                        the lines on the screen now: [{ id, opacity, dx, dy (em), skew, words: [{ o, x, y (em of the word), sx,
 //                        sy, r, k (degrees), glow, busy, letters? }] }]; a word not yet sung has o 0; a word that is not `busy`
 //                        stands whole: o 1, scale 1, no turn (a word that has risen stays busy: it never comes back down)
 //   wordBoxAt(place, state, i)   a word's box in the frame as that state draws it (its place moved and scaled; turns not counted)
-//   createText(doc, { aspect, reduced, shelves })
+//   createText(doc, { aspect, reduced })
 //                        { element: div.ferdin-texti, update(seconds), dispose() }: every placed line laid once, then set only
 //                        through opacity and transform
 import { SONG } from './ferdin-song.js';
@@ -52,7 +52,7 @@ const backOut = (x, s = 1.7) => { const q = c01(x) - 1; return 1 + (s + 1) * q *
 const bump = x => (x <= 0 || x >= 1 ? 0 : Math.sin(Math.PI * x));
 const noise = (i, seed) => { const v = Math.sin(i * 12.9898 + seed * 78.233) * 43758.5453; return (v - Math.floor(v)) * 2 - 1; };
 const r4 = x => Math.round(x * 10000) / 10000 + 0; // (+ 0: never a minus zero)
-const keyOf = (aspect, shelves) => (aspect >= 1 ? 'wide' : shelves ? 'shelves' : 'upright');
+const keyOf = aspect => (aspect >= 1 ? 'wide' : 'upright');
 
 // ---------------------------------------------------------------------------------------------
 // Effects. Each is (u: seconds since the word is sung, >= 0; word; env { seconds, line }) -> what differs from a word standing whole
@@ -198,7 +198,7 @@ const LINE_EFFECTS = {
 // Laying a line: its rows measured with the typeface's own widths, round the block's middle, in em of the line's size; then onto
 // the screen in units, turned by its tilt.
 function layOut(line, spec, key) {
-  const [width, height] = UNITS[key === 'wide' ? 'wide' : 'upright'];
+  const [width, height] = UNITS[key];
   const own = i => ({ ...(line.spec.words?.[i] ?? {}), ...(spec.words?.[i] ?? {}) });
   if (spec.rows.reduce((sum, n) => sum + n, 0) !== line.words.length) throw new Error(`ferdin-lyrics: ${line.id} (${key}) sets ${spec.rows} words in rows, the line has ${line.words.length}`);
   const words = line.words.map((text, i) => {
@@ -264,7 +264,7 @@ function setOf(key) {
   if (SETS[key]) return SETS[key];
   const placed = LYRICS.map(line => {
     if (!line.spec) return null;
-    const spec = (key === 'shelves' ? line.spec.shelves ?? line.spec.upright : line.spec[key]) ?? null;
+    const spec = line.spec[key] ?? null;
     return spec ? layOut(line, spec, key) : null;
   });
   placed.forEach((place, i) => {
@@ -294,8 +294,8 @@ function setOf(key) {
   return SETS[key];
 }
 
-export function placeOf(id, aspect = 1.6, { shelves = false } = {}) {
-  return setOf(keyOf(aspect, shelves)).byId.get(id) ?? null;
+export function placeOf(id, aspect = 1.6) {
+  return setOf(keyOf(aspect)).byId.get(id) ?? null;
 }
 
 const WHOLE = { o: 1, x: 0, y: 0, sx: 1, sy: 1, r: 0, k: 0, glow: 0, busy: false };
@@ -314,10 +314,10 @@ function wordAt(word, seconds, place, reduced) {
   return state;
 }
 
-export function textAt(seconds, aspect = 1.6, { reduced = false, shelves = false } = {}) {
+export function textAt(seconds, aspect = 1.6, { reduced = false } = {}) {
   const t = Number(seconds);
   const shown = [];
-  for (const place of setOf(keyOf(aspect, shelves)).lines) {
+  for (const place of setOf(keyOf(aspect)).lines) {
     if (!(t >= place.from) || t >= place.out[1]) continue;
     const motion = !reduced && place.motion ? LINE_EFFECTS[place.motion.fx](t, place, place.motion) : null;
     shown.push({
@@ -344,8 +344,8 @@ export function wordBoxAt(place, state, i) {
 const num = x => String(Math.round(x * 1000) / 1000);
 const wordTransform = w => `translate(${num(w.x)}em, ${num(w.y)}em) rotate(${num(w.r)}deg) skewX(${num(w.k)}deg) scale(${num(w.sx)}, ${num(w.sy)})`;
 
-export function createText(doc, { aspect = 16 / 10, reduced = false, shelves = false } = {}) {
-  const set = setOf(keyOf(aspect, shelves));
+export function createText(doc, { aspect = 16 / 10, reduced = false } = {}) {
+  const set = setOf(keyOf(aspect));
   const element = doc.createElement('div');
   element.className = aspect >= 1 ? 'ferdin-texti' : 'ferdin-texti upprett';
   element.setAttribute('aria-hidden', 'true');
@@ -404,7 +404,7 @@ export function createText(doc, { aspect = 16 / 10, reduced = false, shelves = f
   return {
     element,
     update(seconds) {
-      const now = new Map(textAt(seconds, aspect, { reduced, shelves }).map(state => [state.id, state]));
+      const now = new Map(textAt(seconds, aspect, { reduced }).map(state => [state.id, state]));
       for (const entry of drawn) {
         const state = now.get(entry.place.id);
         if (!state) { hide(entry); continue; }

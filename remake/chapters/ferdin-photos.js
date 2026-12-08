@@ -62,10 +62,12 @@ const WIDE = {
   photo: [[0.03, 0.22, 0.30, 0.36], [0.67, 0.22, 0.30, 0.36], [0.05, 0.30, 0.30, 0.36]],
   centre: [0.32, 0.19, 0.36, 0.432], egill: [0.38, 0.48, 0.24, 0.30],
 };
+// Upright, Egill's place ends at his boots: at a friend's stop his body (raised hands to soles, whatever his bob) is drawn between
+// 0.453 and 0.661 of the frame's height, so 0.42 to 0.69 holds him with a margin, and the sky under it is free for the song's words.
 const UPRIGHT = {
   line: [0.04, 0.86, 0.92, 0.09], name: [0.10, 0.04, 0.80, 0.09],
   photo: [[0.03, 0.15, 0.44, 0.206], [0.53, 0.15, 0.44, 0.206], [0.05, 0.19, 0.44, 0.206]],
-  centre: [0.06, 0.15, 0.88, 0.4125], egill: [0.27, 0.42, 0.46, 0.40],
+  centre: [0.06, 0.15, 0.88, 0.4125], egill: [0.27, 0.42, 0.46, 0.27],
 };
 export function layoutOf(aspect) {
   const map = aspect >= 1 ? WIDE : UPRIGHT;

@@ -12,7 +12,7 @@ import { LINE, LYRICS, placeOf, textAt, wordBoxAt, createText } from '../chapter
 import { UNITS, MIN_SIZE, SAMPLE, PLACES } from '../chapters/ferdin-lyrics.js';
 import { layoutOf, photosAt, PHOTOS } from '../chapters/ferdin-photos.js';
 import { stopAt, stopState } from '../chapters/ferdin-stops.js';
-import { heightAt, bobAt, viewAt, lensOf } from '../chapters/ferdin-ride.js';
+import { heightAt, bobAt, viewAt, lensOf, PATH } from '../chapters/ferdin-ride.js';
 import { FakeDocument } from './fake-dom.mjs';
 
 const FRAME = 1 / 30;
@@ -101,16 +101,16 @@ test('"Egill fer í gegnum skóginn" is sung nine times within 0.35 s of the spe
   }
 });
 
-test('no letter is smaller than the friends\' names (9 units of the screen\'s short side), on either screen or shelf', () => {
+test('no letter is smaller than the friends\' names (9 units of the screen\'s short side), on either screen', () => {
   assert.equal(MIN_SIZE, 9);
   assert.deepEqual(UNITS, { wide: [160, 100], upright: [100, 160] });
   const css = fs.readFileSync(new URL('../style.css', import.meta.url), 'utf8');
   assert.match(css, /\.ferdin-nafn\s*\{[^}]*font-size:\s*min\(9vmin, 96px\)/, 'the names\' size');
   assert.match(css, /\.ferdin-texti\s*\{[^}]*--u:\s*min\(1vh, 0\.625vw\)/, 'a unit on the wide screen');
   assert.match(css, /\.ferdin-texti\.upprett\s*\{[^}]*--u:\s*min\(1vw, 0\.625vh\)/, 'a unit on the upright screen');
-  for (const [aspect, shelves] of [[1.6, false], [0.625, false], [0.625, true]]) {
+  for (const aspect of ASPECTS) {
     for (const line of LYRICS.filter(one => one.placed)) {
-      const place = placeOf(line.id, aspect, { shelves });
+      const place = placeOf(line.id, aspect);
       for (const word of place.words) assert.ok(place.size * word.size >= MIN_SIZE - 1e-9, `${line.id} "${word.text}" is ${place.size * word.size} at ${aspect}`);
     }
   }
@@ -182,9 +182,9 @@ test('the effects follow the words\' meaning: the heart beats on the song\'s bea
   }
 });
 
-/** The box round Egill's whole body in the frame (boots to raised hands, bob and all), as ferdin.test.mjs measures it. */
+/** The box round Egill's whole body in the frame (boots to raised hands, at his bob then or at a given one), as ferdin.test.mjs measures it. */
 const BODY = { low: -0.05, top: 1.15, side: 0.3 };
-function egillBox(t, aspect) {
+function egillBox(t, aspect, bob = bobAt(t)) {
   const view = viewAt(t, aspect);
   const place = [0, heightAt(t), 0];
   const camera = new THREE.PerspectiveCamera(lensOf(view.fov, aspect), aspect, 0.1, 2000);
@@ -192,7 +192,7 @@ function egillBox(t, aspect) {
   camera.lookAt(...view.target.map((v, i) => v + place[i]));
   camera.updateMatrixWorld();
   const box = [1, 1, 0, 0];
-  const y0 = heightAt(t) + bobAt(t);
+  const y0 = heightAt(t) + bob;
   for (const dx of [-BODY.side, BODY.side]) for (const dz of [-BODY.side, BODY.side]) for (const dy of [BODY.low, BODY.top]) {
     const p = new THREE.Vector3(dx, y0 + dy, dz).project(camera);
     const x = (p.x + 1) / 2, y = (1 - p.y) / 2;
@@ -235,7 +235,44 @@ test('wide and upright, every 1/30 s of the whole song: at most two lines, each 
   }
 });
 
-test('a line comes with its first word and has gone before the line after the next one starts; on the wide screen it stands whole to be read', () => {
+test('upright, the shelf under Egill\'s boots: his place ends at his boots and holds him whole through a friend\'s stop, and no word of the sample comes within his head-to-boots box, wherever his bob has him', () => {
+  const aspect = 0.625;
+  const place = rect(layoutOf(aspect).egill);
+  assert.ok(place[3] >= 0.68 && place[3] <= 0.70, `his place ends at ${place[3]}`);
+  const whole = (t, margin = 0) => {
+    const boxes = [-PATH.bob, PATH.bob].map(bob => egillBox(t, aspect, bob));
+    return [Math.min(...boxes.map(b => b[0])) - margin, Math.min(...boxes.map(b => b[1])) - margin, Math.max(...boxes.map(b => b[2])) + margin, Math.max(...boxes.map(b => b[3])) + margin];
+  };
+  // through every friend's stop of the song (but the second in which the lens comes or leaves) his whole body is in his place,
+  // with a hundredth of the frame to spare
+  let held = 0;
+  for (let t = 0; t < SECONDS; t += FRAME) {
+    const { stop } = stopAt(t);
+    if (stop.kind !== 'friend' || t < stop.from + 1 || t > stop.to - 1) continue;
+    const body = whole(t, 0.01);
+    assert.ok(body[0] >= place[0] && body[1] >= place[1] && body[2] <= place[2] && body[3] <= place[3], `his body ${f3(body)} in his place ${f3(place)} at ${t.toFixed(2)} s`);
+    held++;
+  }
+  assert.ok(held > 2500, `${held} frames of friends' stops`);
+  // the sample: no word within his box (and a hundredth round it) at any height of his bob; the shelf is used, and lies under his place
+  const shelf = new Set();
+  for (let t = SAMPLE.from - 1; t < SAMPLE.to + 2; t += FRAME) {
+    const body = whole(t, 0.01);
+    for (const state of textAt(t, aspect)) {
+      const spot = placeOf(state.id, aspect);
+      state.words.forEach((w, i) => {
+        if (!(w.o * state.opacity > 0.03)) return;
+        const box = wordBoxAt(spot, state, i);
+        assert.ok(!meets(box, body), `${state.id} "${spot.words[i].text}" within Egill's box at ${t.toFixed(2)} s: ${f3(box)} on ${f3(body)}`);
+      });
+      const [, top, , bottom] = spot.box;
+      if (stopAt(t).stop.kind === 'friend' && top >= place[3] && bottom < 0.83) shelf.add(state.id);
+    }
+  }
+  assert.ok(shelf.size >= 5, `${shelf.size} lines of the sample stand on the shelf: ${[...shelf]}`);
+});
+
+test('a line comes with its first word and has gone before the line after the next one starts; on both screens it stands whole to be read', () => {
   for (const aspect of ASPECTS) {
     LYRICS.forEach((line, i) => {
       const place = placeOf(line.id, aspect);
@@ -248,8 +285,13 @@ test('a line comes with its first word and has gone before the line after the ne
       assert.deepEqual(textAt(place.out[1], aspect).filter(one => one.id === line.id), []);
     });
   }
-  // wide: every line of the sample stands whole for half a second or more after its last word has come
-  for (const line of sample) assert.ok(placeOf(line.id, 1.6).out[0] - line.at.at(-1) >= 0.5, `${line.id}: ${(placeOf(line.id, 1.6).out[0] - line.at.at(-1)).toFixed(2)} s`);
+  // every line of the sample stands whole for half a second or more after its last word has come, wide and upright
+  for (const aspect of ASPECTS) {
+    for (const line of sample) {
+      const whole = placeOf(line.id, aspect).out[0] - line.at.at(-1);
+      assert.ok(whole >= 0.5, `${line.id} at ${aspect}: ${whole.toFixed(2)} s`);
+    }
+  }
 });
 
 test('the same second gives the same picture, in any order and after a seek; from frame to frame only opacity and transform change', () => {
