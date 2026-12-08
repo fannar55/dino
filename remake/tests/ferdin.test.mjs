@@ -222,6 +222,7 @@ test('the names come one at a time, each in its own stop; every placed line of t
   assert.deepEqual(rideLog(run, 'name').map(e => e.text), ['Grameðla', 'Slóeðla', 'Flugeðla', 'Þórseðla', 'Uggeðla', 'Kambeðla']);
   rideLog(run, 'name').forEach((e, i) => { const stop = stopOf(ORDER[i]); assert.ok(e.at > stop.from && e.at < stop.to, `${e.text} in her own stop`); });
   const placed = LYRICS.filter(line => line.placed);
+  assert.equal(placed.length, 56, 'every line of the song');
   assert.deepEqual(rideLog(run, 'lyric').map(e => e.id), placed.map(line => line.id));
   rideLog(run, 'lyric').forEach((e, i) => assert.ok(e.at >= placed[i].at[0] - 1e-6 && e.at < placed[i].at[0] + 2 * FRAME, `${e.id} at ${e.at.toFixed(2)} s, sung at ${placed[i].at[0]}`));
   assert.equal(rideLog(run, 'lyric').filter(e => LYRICS.find(line => line.id === e.id).chorus).length, 9, 'the chorus line nine times');
