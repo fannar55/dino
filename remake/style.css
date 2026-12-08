@@ -359,6 +359,10 @@ body:has(#book.child-open) .caption { display: none; }
    line, never wrapping; set only through opacity and transform (a lit word's colour is the .lit class: paint, not layout). Its
    place on the ride's screen is Task 5's: these are first values. */
 .ferdin { position: fixed; inset: 0; pointer-events: none; }
+/* While the ride runs (chapters/ferdin-ride.js puts the class on the page and the level there, bookAt of its own second): the
+   book's button with its star row is off the screen and takes no tap; it lay over words of the song after the festival (the
+   owner's word of 2026-12-08). Only opacity, set by the ride each frame: nothing here times it. */
+body.ferdin-i-gangi .journal-button { opacity: var(--ferdin-bok, 0); pointer-events: none; }
 .ferdin-lina {
   white-space: nowrap; font-family: "Nunito", ui-rounded, "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif;
   font-size: min(6.2vw, 11vh); font-weight: 900; line-height: 1.1; text-align: center; color: #fff7e6; opacity: 0;

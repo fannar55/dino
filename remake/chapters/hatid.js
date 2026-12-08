@@ -1099,6 +1099,9 @@ function* seventh(s, c) {
   c.lifted = { at: from.toArray(), time: s.time };
   s.journal.seen('hatid'); // as his feet leave the ground: from now on the festival has been seen, even if the child leaves in the ride
   sound(s, c, 'float');
+  // (ferðin, fix round 1) the wind of the top stays below: it fades out over his lift, so the ride's only sounds are its song and
+  // the two tones, after the festival as on the tile (whose `lifted` never starts it)
+  sound(s, c, 'mountainWind', { level: 0, seconds: SEVENTH.seconds.lift });
   c.moth.follow('egill', s.time);
   c.log({ type: 'moth', act: 'follow' });
   const up = floatTo(egill, light, { duration: SEVENTH.seconds.lift, sit: false });

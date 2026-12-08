@@ -14,6 +14,7 @@ import { UNITS, MIN_SIZE, SAMPLE, PLACES } from '../chapters/ferdin-lyrics.js';
 import { layoutOf, photosAt, PHOTOS } from '../chapters/ferdin-photos.js';
 import { stopAt, stopState } from '../chapters/ferdin-stops.js';
 import { heightAt, bobAt, viewAt, lensOf, PATH, mosiBoxAt } from '../chapters/ferdin-ride.js';
+import * as rideModule from '../chapters/ferdin-ride.js';
 import { FakeDocument } from './fake-dom.mjs';
 
 const FRAME = 1 / 30;
@@ -318,7 +319,11 @@ function egillBox(t, aspect, bob = bobAt(t)) {
   return box;
 }
 
-test('wide and upright, every 1/30 s of the whole song: at most two lines, each word whole in the frame and never over Egill, his place, a photograph in its place, the name or the other line', () => {
+test('wide and upright, every 1/30 s of the whole song: at most two lines, each word whole in the frame and never over Egill, his place, a photograph in its place, the name or the other line, nor on the screen with the book\'s row', () => {
+  // (fix round 1, the owner's "Já, fela hann": the book's button with its star row lay over "förum samt", "fjarri" and, upright,
+  // seven more after the festival) the row is off the screen whenever a word is on it: its level, the ride's own (bookAt), is 0
+  const { bookAt } = rideModule;
+  assert.equal(typeof bookAt, 'function', 'ferdin-ride.js gives bookAt, the level of the book\'s row at a second of the ride');
   for (const aspect of ASPECTS) {
     const layout = layoutOf(aspect);
     const photoRect = id => { const photo = PHOTOS.find(one => one.id === id); return rect(photo.big ? layout.centre : layout.photo[photo.n - 1]); };
@@ -345,6 +350,7 @@ test('wide and upright, every 1/30 s of the whole song: at most two lines, each 
         return state.words.map((w, i) => (w.o * state.opacity > 0.03 ? { text: `${state.id} "${place.words[i].text}"`, box: wordBoxAt(place, state, i), settled: (!w.busy || ['rise', 'swell'].includes(place.words[i].fx)) && !gliding } : null)).filter(Boolean);
       });
       for (const { text, box, settled } of boxes.flat()) {
+        assert.equal(bookAt(t), 0, `${text} on the screen with the book's row ${at}`);
         // (a word in its effect may come from past the edge; standing, or rising or swelling on its held note, it is whole in the frame
         // with a margin)
         if (settled) assert.ok(box[0] >= 0.01 && box[1] >= 0.008 && box[2] <= 0.99 && box[3] <= 0.992, `${text} out of the frame ${at}: ${f3(box)}`);

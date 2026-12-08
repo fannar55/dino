@@ -5,12 +5,14 @@
 // screen, the stops' data and the photographs have their own tests (ferdin-song, ferdin-words, ferdin-stops, ferdin-photos).
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import * as THREE from 'three';
 import * as ferdin from '../chapters/ferdin.js';
 import * as hatid from '../chapters/hatid.js';
 import { playUnattended } from './chapter-harness.mjs';
 import { createFakeContext, FakeMediaElement } from './fake-audio.mjs';
 import { RIDE, rideTime, PATH, heightAt, viewAt, starAt, moonRideAt, lensOf, rideFrame, ENDING, endingAt } from '../chapters/ferdin-ride.js';
+import * as rideModule from '../chapters/ferdin-ride.js';
 import { ORDER, STOPS, stopOf, stopAt, LADDER, VIEW, PARTS, BOWS, STOP_LOOK, climbAt, skyPlaceOf, stopState, MOSI, BELOW } from '../chapters/ferdin-stops.js';
 import { BARS, sectionAt, secondsAtBar, barAt, FRAMHALD, TONES, BLACK, RIDE_SECONDS, SECONDS } from '../chapters/ferdin-score.js';
 import { SONG as HATID } from '../chapters/hatid-song.js';
@@ -30,6 +32,10 @@ const EARNED = ['k1_kambedla', 'k2_uggedla', 'k2_thorsedla', 'k4_flugedla', 'k5_
 const ASPECTS = [1.6, 0.625];
 const BODY = { low: -0.05, top: 1.15, side: 0.3 }; // Egill in the lifted pose round his root, metres: his boots' soles, his raised hands, his elbows (measured on the stills)
 const module = { chapter: ferdin.chapter };
+// (fix round 1, the owner's "Já, fela hann") the book's button and its star row while the ride runs: the page's class and level
+const { BOOK, bookAt } = rideModule;
+const ROW = { on: 'ferdin-i-gangi', level: '--ferdin-bok' };
+const rowOf = page => ({ on: page.body.classList.contains(ROW.on), level: page.body.style.getPropertyValue(ROW.level) });
 // (Task 9) the files a run asks the network for (a sample's fetch, engine/audio/sfx.js preloadSamples), each with the scene's second
 // of the run whose frame asked for it (runs that are played one at a time; node has no fetch of files, so each fails, unheard)
 let fetchOwner = null;
@@ -46,7 +52,7 @@ globalThis.fetch = (url, ...rest) => {
  * save as it began, the song and the ride's second while the game is held, the lyric's words seen on the page against the song after it.
  */
 function playIt({ aspect = 1.6, reduced = false, child = null, pauses = [], limit = RIDE.seconds + 4, seeking = false, again = 0, sky = false, bows = false, chapterModule = module, savedWith = save => EARNED.forEach(id => save.addStar(id)), warm = false, loadDelay = 0 } = {}) {
-  const seen = { saved: null, rides: [], held: [], after: null, words: [], targets: 0, cards: 0, first: null, joinBlack: 0, sync: [], songAsked: null, loadingAtStart: null, saveAtRide: null };
+  const seen = { saved: null, rides: [], held: [], after: null, words: [], targets: 0, cards: 0, first: null, joinBlack: 0, sync: [], songAsked: null, loadingAtStart: null, saveAtRide: null, row: { before: null, ride: [], after: null } };
   let ride = null;
   let save = null;
   // (Task 9) what the renderer was handed to build before the ride, what was drawn before it, and what the ride draws first
@@ -99,6 +105,7 @@ function playIt({ aspect = 1.6, reduced = false, child = null, pauses = [], limi
       fetchOwner = { seen, time: c.s.time };
       seen.loadingAtStart ??= { size: world.loading?.size ?? 0, at: c.s.time };
       if (c.rideStart == null) seen.beforeRide = { camera: world.camera.position.toArray(), at: c.s.time };
+      if (c.rideStart == null) seen.row.before = rowOf(world.page);
       // (Task 9) the festival into the ride: the black from his lift to the ride's own fade-in after the hand
       if (c.lifted && (c.rideStart == null || c.s.time <= c.rideStart + RIDE.fadeIn) && seen.rides.length === 0) seen.joinBlack = Math.max(seen.joinBlack, frame.ui.fadeLevel);
       if (w) {
@@ -126,6 +133,9 @@ function playIt({ aspect = 1.6, reduced = false, child = null, pauses = [], limi
         seen.rides.push(ride);
         if (seen.rides.length === 1) seen.saveAtRide = JSON.stringify(save.get());
       }
+      // (fix round 1) the book's row on the page, each frame of the first ride and on the first frame after it
+      if (seen.rides.length === 1 && c.ride) seen.row.ride.push({ second, ...rowOf(world.page) });
+      else if (seen.rides.length === 1 && !seen.row.after) seen.row.after = { ...rowOf(world.page), opened: frame.book.opened.length };
       // (Task 9) the song against the ride's clock as it starts
       if (seen.rides.length === 1 && c.ride && second <= 12) {
         const element = world.sound.elements.filter(e => /risaedlu-skogur/.test(e.src)).at(-1) ?? null;
@@ -1382,4 +1392,94 @@ test('the ride\'s first frame builds no shader, nor any later second of it, afte
     if (what === 'after the festival') assert.ok(run.warm.rideWarm.at < 0.05, `${what}: warmed behind the festival's start button, not at ${run.warm.rideWarm.at.toFixed(2)} s`);
     else assert.ok(run.warm.rideWarm.at < run.watched.rides[0].start, `${what}: warmed behind the black`);
   }
+});
+
+// Fix round 1 (2026-12-08) -----------------------------------------------------------------------
+// The owner's "Já, fela hann": while the ride plays, the book's button with its star row is not on the screen (it lay over words of
+// the song after the festival). The ride puts a class on the page while it runs and sets the row's level from its own second
+// (bookAt: out over BOOK.out s, under the lift's light), style.css fades the button by it and takes its taps away; both go with the
+// ride. And the controller's ruling: the festival's wind fades out over the lift, so the ride sounds as the tile's does.
+
+const rowLevels = run => run.watched.row.ride.map(f => ({ second: f.second, on: f.on, level: Number(f.level), set: f.level !== '' }));
+
+test('the row\'s level is the ride\'s second\'s alone: whole at the hand, gone in about half a second with no step, and gone to the ride\'s last second', () => {
+  assert.equal(typeof bookAt, 'function', 'ferdin-ride.js gives bookAt');
+  assert.ok(BOOK.out >= 0.4 && BOOK.out <= 0.6, `out over ${BOOK.out} s`);
+  assert.equal(bookAt(0), 1);
+  assert.equal(bookAt(-1), 1);
+  let last = 1;
+  for (let k = 0; k * FRAME <= RIDE.seconds + 1; k++) {
+    const level = bookAt(k * FRAME);
+    assert.ok(level >= 0 && level <= last, `never back up at ${(k * FRAME).toFixed(2)} s`);
+    assert.ok(last - level <= 0.12, `a step of ${(last - level).toFixed(3)} at ${(k * FRAME).toFixed(2)} s`);
+    if (k * FRAME >= BOOK.out) assert.equal(level, 0, `gone at ${(k * FRAME).toFixed(2)} s`);
+    last = level;
+  }
+  assert.ok(BOOK.out < LYRICS.filter(line => line.placed)[0].at[0] && BOOK.out < RIDE.fadeIn + 0.2, 'gone long before the first word, as the ride\'s own overlay comes in');
+});
+
+test('style.css: while the page carries the ride\'s class the book\'s button is drawn at the ride\'s level and takes no tap; nothing else of the rule moves or times it', () => {
+  const css = fs.readFileSync(new URL('../style.css', import.meta.url), 'utf8');
+  const rules = [...css.matchAll(/([^{}]*\bferdin-i-gangi\b[^{}]*)\{([^}]*)\}/g)].map(m => ({ selector: m[1].replace(/\/\*[\s\S]*?\*\//g, '').trim(), body: m[2] }));
+  assert.equal(rules.length, 1, 'one rule');
+  assert.equal(rules[0].selector, `body.${ROW.on} .journal-button`);
+  const set = Object.fromEntries(rules[0].body.split(';').map(part => part.split(':').map(x => x.trim())).filter(pair => pair.length === 2));
+  assert.deepEqual(set, { opacity: `var(${ROW.level}, 0)`, 'pointer-events': 'none' });
+  // not through main.js
+  assert.equal(fs.readFileSync(new URL('../main.js', import.meta.url), 'utf8').includes(ROW.on), false);
+});
+
+test('after the festival the book\'s button and its star row are off the screen through the whole ride, untappable, and back when it is over and the book opens', async () => {
+  const run = await festival();
+  assert.equal(run.task.failed, false, String(run.task.error?.stack ?? run.task.error));
+  const { row } = run.watched;
+  // the festival before the hand is as it was: no class, no level (the row through the party and the seventh star)
+  assert.deepEqual(row.before, { on: false, level: '' }, 'up to the hand');
+  const frames = rowLevels(run);
+  assert.ok(frames.length >= Math.floor(RIDE.seconds * 30) - 2, `${frames.length} frames of the ride watched`);
+  assert.deepEqual(frames.filter(f => !f.on || !f.set).slice(0, 3), [], 'the page carries the ride\'s class and level on every frame of it');
+  assert.deepEqual(frames.filter(f => Math.abs(f.level - bookAt(f.second)) > 1e-3).slice(0, 3), [], 'the level is bookAt of the ride\'s second');
+  assert.ok(frames[0].second < 2 * FRAME && frames[0].level > 0.95, `whole at the hand (${frames[0].level} at ${frames[0].second.toFixed(3)} s): no pop`);
+  assert.deepEqual(frames.filter(f => f.second >= BOOK.out && f.level !== 0).slice(0, 3), [], 'gone from BOOK.out s to the ride\'s last frame');
+  assert.ok(frames.at(-1).second > RIDE.seconds - 2 * FRAME && frames.at(-1).level === 0, 'to the last frame, under the black');
+  // back: the class and the level are off the page on the first frame after the ride, as the book opens, and at the festival's end
+  assert.deepEqual({ on: row.after.on, level: row.after.level }, { on: false, level: '' }, 'back when the ride is over');
+  assert.ok(row.after.opened >= 1, 'as the book opens by itself');
+  assert.deepEqual(rowOf(run.world.page), { on: false, level: '' }, 'and at the end (the only way on from the black screen)');
+});
+
+test('the row is hidden the same way on the tile, with less motion, with the book open for 30 s, and a ?t= seek lands with it hidden', async () => {
+  for (const [what, run] of [['the tile', await alone()], ['less motion', await calm()], ['held', await held([{ at: 66, seconds: 30 }])]]) {
+    const frames = rowLevels(run);
+    assert.ok(frames.length > 6000, `${what}: ${frames.length} frames`);
+    assert.deepEqual(frames.filter(f => !f.on || Math.abs(f.level - bookAt(f.second)) > 1e-3).slice(0, 3), [], what);
+    assert.deepEqual({ on: run.watched.row.after.on, level: run.watched.row.after.level }, { on: false, level: '' }, `${what}: back when the ride is over`);
+  }
+  for (const second of [0.25, 21, 140, 210]) {
+    const sought = await seekTo(rideTime(second));
+    const at = rowOf(sought.world.page);
+    assert.equal(at.on, true, `sought to ${second} s`);
+    assert.ok(Math.abs(Number(at.level) - bookAt(second)) <= 0.11 && (second < BOOK.out || at.level === '0'), `sought to ${second} s: ${at.level}`);
+  }
+});
+
+test('after the festival the ride sounds as the tile\'s does: the wind of the top fades out over the lift, and from the hand on nothing is asked for but the two tones', async () => {
+  const run = await festival();
+  const start = run.watched.rides[0].start;
+  const wind = run.soundLog.filter(e => e.name === 'mountainWind');
+  // nothing before the lift changes: the one wind from the arrival
+  assert.deepEqual(wind[0]?.detail, { level: 0.35 });
+  assert.ok(wind[0].at < 1, 'from the arrival');
+  assert.equal(wind.length, 2, `${wind.length} asks of the wind`);
+  const lift = run.soundLog.filter(e => e.name === 'float' && e.at < start).at(-1);
+  const [, away] = wind;
+  assert.equal(away.detail.level, 0, 'asked away');
+  assert.ok(Math.abs(away.at - lift.at) < 1e-6, `as his feet leave the ground (${away.at.toFixed(2)} s, the lift at ${lift.at.toFixed(2)} s)`);
+  assert.equal(away.detail.seconds, SEVENTH.seconds.lift, 'over the lift');
+  assert.ok(away.at + away.detail.seconds <= start - 1, `gone ${(start - away.at - away.detail.seconds).toFixed(2)} s before the ride`);
+  // from the hand on: the song (its own element, not a sound effect) and seventhTwo, once
+  const after = run.soundLog.filter(e => e.at >= start - 1e-6);
+  assert.deepEqual(after.map(e => e.name), ['seventhTwo']);
+  assert.ok(Math.abs(after[0].at - start - TONES.at) <= FRAME + 1e-6);
+  assert.deepEqual(run.soundLog.filter(e => e.at > away.at && e.at < start).map(e => e.name).filter(name => name === 'mountainWind' || name === 'forest'), [], 'nor is any bed asked back before it');
 });

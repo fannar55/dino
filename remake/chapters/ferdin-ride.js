@@ -26,6 +26,7 @@
 //                    upper half by the last note, on each shape of screen)
 //   ENDING, endingAt(s, { reduced })  the ending's seconds; its white-gold light, "Framhald…" and the word's size at a second
 //   moonRideAt(s)    { azimuth, elevation, shown }: the moon's place in its pose while it tips its hat, and when it is put away
+//   BOOK, bookAt(s)  the level of the book's button and its star row on the page while the ride runs: gone after BOOK.out s
 //   createRide(c, hand, { doc, aspect, reduced, log })  { element, photos, frame(seconds), state(), dispose() }: state().shine is
 //                    the sky's light (0 to 1: the drawings' light and swell and the northern lights; 1 only through the held note);
 //                    state().light and .word the ending's (endingAt)
@@ -63,6 +64,16 @@ const rad = Math.PI / 180;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const smooth = x => { const k = clamp(x, 0, 1); return k * k * (3 - 2 * k); };
 const mix = (a, b, k) => a + (b - a) * k;
+
+/**
+ * (Fix round 1, the owner's "Já, fela hann") The book's button with its star row while the ride runs: whole as the festival hands
+ * over, gone BOOK.out s later, under the lift's light (it lay over words of the song), and gone to the ride's last second. A pure
+ * function of the ride's second, only opacity. createRide puts the class BOOK.page on the page's body while the ride runs and this
+ * level in BOOK.level there; style.css draws the button by it and takes its taps away. Both are off the page with the ride
+ * (dispose), so the button is back as the book opens. (The tile has no such row: main.js hides the button for a book show.)
+ */
+export const BOOK = { out: 0.5, page: 'ferdin-i-gangi', level: '--ferdin-bok' };
+export const bookAt = seconds => 1 - smooth(seconds / BOOK.out);
 /** The unit vector toward `azimuth`, `elevation` (degrees), as engine/night-sky.js skyDirection: [x, y, z]. */
 const way = (azimuth, elevation) => [Math.cos(elevation * rad) * Math.cos(azimuth * rad), Math.sin(elevation * rad), Math.cos(elevation * rad) * Math.sin(azimuth * rad)];
 
@@ -415,6 +426,17 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
     if (fade?.parentNode) fade.parentNode.insertBefore(root, fade);
     else doc.body.append(root);
   }
+  // (fix round 1) the book's button and its star row: the page knows the ride runs, and the row's level is the ride's (bookAt)
+  const page = root ? doc.body ?? null : null;
+  let rowShown = '';
+  function row(seconds) {
+    const level = String(Math.round(bookAt(seconds) * 1000) / 1000);
+    if (!page || level === rowShown) return;
+    rowShown = level;
+    page.style?.setProperty?.(BOOK.level, level);
+  }
+  row(0); // (before the class: the button is never drawn with the class and no level)
+  page?.classList?.add(BOOK.page);
   lay();
 
   // what has come, for the log
@@ -474,6 +496,7 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
       const size = reduced ? 'none' : `scale(${Math.round(ending.scale * 1000) / 1000})`;
       if (size !== grown) { grown = size; card.style.transform = size; }
     }
+    row(seconds);
     // the log
     const { stop } = stopAt(seconds);
     if (stop.id !== seen.stop) { seen.stop = stop.id; log('stop', { id: stop.id }); }
@@ -498,7 +521,7 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
       second, stop: now.stop, text: now.text, photos: now.photos, star: now.star, moon: now.moon, view, bow: bows.state(),
       sky: Object.fromEntries(ORDER.map(friend => [friend, { ...stops.places()[friend] }])),
       aurora, shine: skyShineOf(stops.places(), aurora), dance: bows.state().dance, spot: bows.state().spot,
-      light: ending.light, core: ending.core, word: ending.word,
+      light: ending.light, core: ending.core, word: ending.word, book: bookAt(second),
     }),
     dispose() {
       for (const url of [...tickets.keys()]) settle(url);
@@ -507,6 +530,8 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
       photos?.dispose();
       text?.dispose();
       root?.remove?.();
+      page?.classList?.remove(BOOK.page);
+      page?.style?.removeProperty?.(BOOK.level);
       star.ride(null);
       night?.aurora?.(0, 0);
       if (moon) {
