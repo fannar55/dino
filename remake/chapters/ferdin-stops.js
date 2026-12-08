@@ -20,6 +20,7 @@
 //                    between 1 and 2 through the tracks, 6 from Mosi's stop on (all six below)
 //   skyPlaceOf(friend, seconds, aspect = 1.6)  { azimuth, elevation, span, level }: her constellation (her own star) on the sky and
 //                    its light; the screen's shape tells only where the six stand together
+//   BELOW, belowAt(s)  (Task 8) the six fade below in the outro: { bars, drop, from, to }, and 0 to 1 how far they have gone
 //   PARTS            a friend's stop in bars (negative: from its end): alive, name, wave, leave
 //   BOWS             { friend: { bars: [from, to] } }: her bow, in bars from her stop's bar line (ferdin-bows.js does it)
 //   stopState(seconds)  { stop, friend, alive, name, bow, wave }: pure (bow 0 to 1 through BOWS[friend].bars, 1 after it); in Mosi's
@@ -174,6 +175,15 @@ const ENDIR = stopOf('endir');
 /** All six together: 0 to 1 over the two bars before the last stop; `sunk`: 0 to 1 over the outro's first two bars (they dim below). */
 const togetherAt = seconds => smooth((seconds - twoBefore(ALLIR.from)) / (ALLIR.from - twoBefore(ALLIR.from)));
 const sunkAt = seconds => smooth((seconds - ENDIR.from) / (secondsAtBar(barAt(ENDIR.from) + 2) - ENDIR.from));
+/**
+ * (Task 8) The six fade below as the seventh star grows: from the outro's bar `bars[0]` to its bar `bars[1]` each drawing goes down
+ * the sky `drop` degrees and out (its light from the dim of `sunk` to nothing). `from` and `to` are those bars' seconds.
+ */
+export const BELOW = (() => {
+  const bars = [1, 6];
+  return { bars, drop: 14, from: secondsAtBar(barAt(ENDIR.from) + bars[0]), to: secondsAtBar(barAt(ENDIR.from) + bars[1]) };
+})();
+export const belowAt = seconds => smooth((seconds - BELOW.from) / (BELOW.to - BELOW.from));
 
 export function skyPlaceOf(friend, seconds, aspect = 16 / 10) {
   const k = ORDER.indexOf(friend);
@@ -188,7 +198,9 @@ export function skyPlaceOf(friend, seconds, aspect = 16 / 10) {
   };
   const together = togetherAt(seconds);
   if (together <= 0) return ladder;
-  const all = { ...allOf(friend, aspect), level: mix(1, DIM, sunkAt(seconds)) };
+  const below = belowAt(seconds);
+  const at = allOf(friend, aspect);
+  const all = { ...at, elevation: at.elevation - BELOW.drop * below, level: mix(1, DIM, sunkAt(seconds)) * (1 - below) };
   return {
     azimuth: mix(ladder.azimuth, all.azimuth, together), elevation: mix(ladder.elevation, all.elevation, together),
     span: mix(ladder.span, all.span, together), level: mix(ladder.level, all.level, together),

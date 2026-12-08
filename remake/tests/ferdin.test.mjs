@@ -10,7 +10,7 @@ import * as ferdin from '../chapters/ferdin.js';
 import { playUnattended } from './chapter-harness.mjs';
 import { createFakeContext } from './fake-audio.mjs';
 import { RIDE, rideTime, PATH, heightAt, viewAt, starAt, moonRideAt, lensOf, rideFrame, ENDING, endingAt } from '../chapters/ferdin-ride.js';
-import { ORDER, STOPS, stopOf, stopAt, LADDER, VIEW, PARTS, BOWS, STOP_LOOK, climbAt, skyPlaceOf, stopState, MOSI } from '../chapters/ferdin-stops.js';
+import { ORDER, STOPS, stopOf, stopAt, LADDER, VIEW, PARTS, BOWS, STOP_LOOK, climbAt, skyPlaceOf, stopState, MOSI, BELOW } from '../chapters/ferdin-stops.js';
 import { BARS, sectionAt, secondsAtBar, barAt, FRAMHALD, TONES, BLACK, RIDE_SECONDS, SECONDS } from '../chapters/ferdin-score.js';
 import { SONG as HATID } from '../chapters/hatid-song.js';
 import { LYRICS, placeOf, textAt, wordBoxAt } from '../chapters/ferdin-words.js';
@@ -248,6 +248,8 @@ function skyBoxes(c, camera) {
   return boxes;
 }
 const EDGE = 0.02; // a drawing is whole in the frame when its box keeps this far (of the frame) from every edge
+/** (Task 8) A drawing fading below is seen while its light is this or more (the dim of the others in a stop is 0.35). */
+const SEEN = 0.15;
 const wholeIn = box => Boolean(box) && box[0] >= EDGE && box[1] >= EDGE && box[2] <= 1 - EDGE && box[3] <= 1 - EDGE;
 
 const once = new Map();
@@ -472,8 +474,13 @@ test('every constellation that should be seen is whole in the frame, wide and up
       const mid = everySecond[Math.round((stop.from + stop.to) / 2)];
       assert.ok(mid.sky[friend].level > 0.99 && wholeIn(mid.sky[friend].box), `${say(mid, friend)}: lit and whole at the middle of her stop`);
     }
-    const six = everySecond.filter(f => f.second >= together);
-    assert.ok(six.length >= 40 && six.at(-1).second > RIDE.seconds - 1.5, `${shape}: the last stop and the end seen`);
+    // (Task 8) from BELOW.from they fade below (down the sky and out): whole in the frame while they can still be seen (SEEN)
+    assert.ok(everySecond.at(-1).second > RIDE.seconds - 1.5, `${shape}: the end seen`);
+    for (const f of everySecond.filter(g => g.second >= BELOW.from)) for (const friend of ORDER) {
+      if (f.sky[friend].level >= SEEN) assert.ok(wholeIn(f.sky[friend].box), `${say(f, friend)} is cut at its light ${f.sky[friend].level.toFixed(2)} as it fades below`);
+    }
+    const six = everySecond.filter(f => f.second >= together && f.second < BELOW.from);
+    assert.ok(six.length >= 30, `${shape}: the last stop and the outro's first bar seen`);
     for (const f of six) {
       for (const friend of ORDER) {
         assert.ok(f.sky[friend].level >= 0.35 - 1e-6, `${say(f, friend)}: its light ${f.sky[friend].level.toFixed(2)}`);
@@ -534,12 +541,12 @@ test('it starts on the festival\'s last shot with no cut: at second 0 the lens i
   }
 });
 
-test('the seventh star is 3 degrees or less across when it first comes into frame and 10 by the outro, and never changes by more than 5 % a second in frame', async () => {
+test('the seventh star is 3 degrees or less across when it first comes into frame and 10 by the outro, and never changes by more than 5 % a second in frame before the outro (where it grows to fill the frame: Task 8\'s test)', async () => {
   const way = skyDirection(SKY.seventh.azimuth, SKY.seventh.elevation);
   for (const aspect of ASPECTS) {
     let first = null, before = null, seenFor = 0;
     for (let t = 0; t <= RIDE.seconds; t += FRAME) {
-      const star = starAt(t);
+      const star = starAt(t, aspect);
       // from the ground under him: `height` up, then `distance` along the seventh's way; Egill's place is heightAt up
       const point = way.clone().multiplyScalar(star.distance).add(new THREE.Vector3(0, star.height - heightAt(t), 0));
       const camera = lensAt(t, aspect, [0, 0, 0]);
@@ -550,7 +557,7 @@ test('the seventh star is 3 degrees or less across when it first comes into fram
       if (shown) {
         seenFor += FRAME;
         first ??= { t, across };
-        if (before) assert.ok(Math.abs(Math.log(across / before)) <= 0.05 * FRAME + 1e-9, `${aspect}: ${across.toFixed(2)} degrees from ${before.toFixed(2)} at ${t.toFixed(2)} s`);
+        if (before && t < stopOf('endir').from) assert.ok(Math.abs(Math.log(across / before)) <= 0.05 * FRAME + 1e-9, `${aspect}: ${across.toFixed(2)} degrees from ${before.toFixed(2)} at ${t.toFixed(2)} s`);
         before = across;
       } else before = null;
       if (Math.abs(t - stopOf('endir').from) < FRAME / 2) {
@@ -1139,7 +1146,7 @@ test('the seventh star grows from 10 degrees at the outro to fill the frame\'s u
   for (const aspect of ASPECTS) {
     let last = null;
     for (let t = stopOf('endir').from; t <= RIDE_SECONDS; t += FRAME) {
-      const star = starAt(t);
+      const star = starAt(t, aspect);
       const point = way.clone().multiplyScalar(star.distance).add(new THREE.Vector3(0, star.height - heightAt(t), 0));
       const camera = lensAt(t, aspect, [0, 0, 0]);
       const radius = star.distance * Math.tan(THREE.MathUtils.degToRad(star.degrees) / 2);

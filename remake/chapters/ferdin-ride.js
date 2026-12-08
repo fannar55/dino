@@ -5,8 +5,8 @@
 //
 // In grey (this file's first build): his rise, the lens, the sky's ladder (ferdin-stops.js), the names, the photographs
 // (ferdin-photos.js) and the song's words on the screen (ferdin-words.js, ferdin-lyrics.js: the first verse, pre-chorus and
-// chorus so far) are whole; the stops' own life (bows, models coming alive, Egill's answers), Mosi's stop and the ending come
-// in their own tasks. A plain "Framhald…" card stands in for the ending.
+// chorus so far) are whole; the stops' own life (bows, models coming alive, Egill's answers), Mosi's stop and the ending came
+// in their own tasks (the ending, Task 8: ENDING below).
 //
 //   RIDE             { seconds, lead, fadeIn }: the ride's length; the tile's seconds before the song starts; its fade from black
 //   rideTime(s)      the tile's second of the ride's (the song's) second `s`: for ?chapter=ferdin&t=
@@ -21,17 +21,21 @@
 //   AURORA_RIDE, auroraRideAt(s)  the northern lights with all six: up over the last stop's first two bars, fullest through the
 //                    held note, gone over the outro's first two bars
 //   lensOf(fov, aspect)  the lens the director draws that fov with on a screen of that shape (its effectiveFov)
-//   starAt(s)        { degrees, distance, height }: the seventh star, `distance` m along SKY.seventh's way from the point `height`
-//                    m over the ground under him, `degrees` across from there
+//   starAt(s, aspect)  { degrees, distance, height }: the seventh star, `distance` m along SKY.seventh's way from the point
+//                    `height` m over the ground under him, `degrees` across from there (in the outro it grows to fill the frame's
+//                    upper half by the last note, on each shape of screen)
+//   ENDING, endingAt(s, { reduced })  the ending's seconds; its white-gold light, "Framhald…" and the word's size at a second
 //   moonRideAt(s)    { azimuth, elevation, shown }: the moon's place in its pose while it tips its hat, and when it is put away
 //   createRide(c, hand, { doc, aspect, reduced, log })  { element, photos, frame(seconds), state(), dispose() }: state().shine is
-//                    the sky's light (0 to 1: the drawings' light and swell and the northern lights; 1 only through the held note)
-//   ride(s, c, hand) the scene: the song made, held and started, the frames, the log (c.rideLog), the black at the end
+//                    the sky's light (0 to 1: the drawings' light and swell and the northern lights; 1 only through the held note);
+//                    state().light and .word the ending's (endingAt)
+//   ride(s, c, hand) the scene: the song made, held and started, the frames, the log (c.rideLog), the seventh star's two tones
+//                    (sample seventhTwo) as the log hears 'tone', the black at the end
 //   rideFrame(c)     what a frame of it is (the tests compare a seek with playback)
 import * as THREE from 'three';
 import { BARS, barAt, secondsAtBar, FRAMHALD, TONES, BLACK, RIDE_SECONDS } from './ferdin-score.js';
 import { SONG } from './ferdin-song.js';
-import { ORDER, stopOf, stopAt, VIEW, STOP_LOOK, createStops } from './ferdin-stops.js';
+import { ORDER, stopOf, stopAt, VIEW, STOP_LOOK, BELOW, createStops } from './ferdin-stops.js';
 import { textAt, createText } from './ferdin-words.js';
 import { createBows } from './ferdin-bows.js';
 import { photosAt, layoutOf, wanted, createPhotos } from './ferdin-photos.js';
@@ -41,6 +45,7 @@ import { createTint } from './kafli6-gramedla.js';
 import { SKY_DISTANCE } from '../engine/night-sky.js';
 import { MOON_ACTS } from '../engine/moon-face.js';
 import { createSong } from '../engine/audio/song.js';
+import { preloadSamples } from '../engine/audio/sfx.js';
 import { floatTo } from '../engine/riding.js';
 
 const SONG_BASE = new URL('../assets/audio/ferdin/', import.meta.url).href;
@@ -106,6 +111,7 @@ export const VIEWS = { // (exported for the tools that search a view)
     mosi: { mosi: true, haz: -30, hel: -85, dist: 42, fov: 13, aim: [0.5, 0.83] },
     allir: { az: VIEW.azimuth, el: VIEW.elevation, far: 20, haz: VIEW.azimuth, hel: 16.5, dist: 6.4, fov: 64 },
     endir: { az: VIEW.azimuth, el: 40, far: 20, haz: VIEW.azimuth, hel: 23.3, dist: 4.1, fov: 64 },
+    star: { az: VIEW.azimuth, el: 40, far: 20, haz: VIEW.azimuth, hel: 23.3, dist: 4.1, fov: 64 },
   },
   upright: {
     friend: { az: VIEW.azimuth, el: VIEW.elevation, far: 20, haz: VIEW.azimuth, hel: 26.8, dist: 3.0, fov: 58 },
@@ -113,14 +119,16 @@ export const VIEWS = { // (exported for the tools that search a view)
     mosi: { mosi: true, haz: 90, hel: -85, dist: 28, fov: 7, aim: [0.45, 0.75] },
     allir: { az: VIEW.azimuth, el: VIEW.elevation, far: 20, haz: VIEW.azimuth, hel: 2.9, dist: 4.2, fov: 64 },
     endir: { az: VIEW.azimuth, el: 46, far: 20, haz: VIEW.azimuth, hel: 19, dist: 3.4, fov: 58 },
+    star: { az: VIEW.azimuth, el: 24, far: 20, haz: VIEW.azimuth, hel: 19, dist: 3.4, fov: 58 },
   },
 };
 // The intro: the lens comes round him over its first six bars and tilts up a little quicker (the moon and the star are met looking
 // up); then each later view over so many bars, begun so many bars before its stop's bar line (the tracks' and back again as
 // the next stop begins).
 const TURN = { around: BARS[6], up: 6.5 };
-const MOVES = [['sporin', 1, 2, true], ['mosi', 1, 3.5], ['allir', 2, 3], ['endir', 0.5, 3]].map(([id, before, bars, back = false]) => ({
-  id, from: barAt(stopOf(id).from) - before, bars, back: back ? barAt(stopOf(id).to) - before : null,
+// (Task 8) and in the outro, from its bar 1.5 over six bars, to the star's own view (`star`, begun from the outro's bar line)
+const MOVES = [['sporin', 1, 2, true], ['mosi', 1, 3.5], ['allir', 2, 3], ['endir', 0.5, 3], ['star', -1.5, 6, false, 'endir']].map(([id, before, bars, back = false, at = id]) => ({
+  id, from: barAt(stopOf(at).from) - before, bars, back: back ? barAt(stopOf(at).to) - before : null,
 }));
 const KEYS = ['az', 'el', 'far', 'haz', 'hel', 'dist', 'fov'];
 const TILTED = ['el', 'hel'];
@@ -215,13 +223,18 @@ const headingAt = seconds => BEARING.stage + 180 * smooth(seconds / TURN.around)
 // The seventh star. The festival leaves it LOOK.close (10) degrees across LOOK.distance (46) m from the ground under him. While the
 // lens looks down in the intro it goes out to the sky's distance, 2 degrees across from where he is, and from the first stop it
 // grows evenly to 10 by the outro's first bar: he is on his way to it.
-const STAR = { from: { degrees: 10, distance: 46 }, far: 2, close: 10, away: 2.5 };
-export function starAt(seconds) {
+// (Task 8) Through the outro it grows on from 10 until, on the song's last note (FRAMHALD.at), it fills the frame's upper half:
+// `full` degrees across on each shape of screen (the upright lens is taller), eased in and out on a log scale (so it seems to come
+// evenly nearer), and stays so to the end.
+const STAR = { from: { degrees: 10, distance: 46 }, far: 2, close: 10, away: 2.5, full: { wide: 31, upright: 57 } };
+export function starAt(seconds, aspect = 1.6) {
   const t = Math.max(0, seconds);
   const k = smooth(t / STAR.away);
   const grown = clamp((t - FIRST) / (OUTRO - FIRST), 0, 1);
+  const full = aspect >= 1 ? STAR.full.wide : STAR.full.upright;
+  const near = smooth((t - OUTRO) / (FRAMHALD.at - OUTRO));
   return {
-    degrees: k < 1 ? mix(STAR.from.degrees, STAR.far, k) : mix(STAR.far, STAR.close, grown),
+    degrees: k < 1 ? mix(STAR.from.degrees, STAR.far, k) : near > 0 ? STAR.close * (full / STAR.close) ** near : mix(STAR.far, STAR.close, grown),
     distance: STAR.from.distance * (SKY_DISTANCE / STAR.from.distance) ** k,
     height: heightAt(t) * k,
   };
@@ -267,7 +280,26 @@ function skyShineOf(places, aurora) {
 }
 
 // ---------------------------------------------------------------------------------------------
-const CARD = { text: 'Framhald…', fade: 0.6 }; // grey: a plain card for the ending (its own task draws the real one)
+// (Task 8) The ending (spec §7 "Endirinn"). The six fade below (ferdin-stops.js BELOW) and the star grows (starAt) through the outro;
+// over the bar before the song's last note a white-gold light (div.ferdin-birta) comes up over the whole picture, full on the note,
+// as Egill reaches the star; "Framhald…" (div.ferdin-framhald) comes out of it on the note, a little small at first, and stands to
+// FRAMHALD's end; at TONES.at, the song silent, the seventh star's two last tones (SONG.seventh: the sample seventhTwo) are heard
+// once, and the picture goes to black over the ride's last BLACK s (ride()). The light rises once and never falls before the black.
+//   ENDING           { six: { from, to }, light: { from, to }, word: { from, until, in, out, grow } }: seconds of the song
+//   endingAt(s, { reduced })  { light, word, scale }: the light's and the word's opacity (0 to 1) and the word's size (1 with less motion)
+export const ENDING = {
+  six: { from: BELOW.from, to: BELOW.to },
+  light: { from: secondsAtBar(barAt(FRAMHALD.at) - 1), to: FRAMHALD.at },
+  word: { from: FRAMHALD.at, until: FRAMHALD.at + FRAMHALD.seconds, in: 0.9, out: 0.6, grow: 0.9 },
+};
+export function endingAt(seconds, { reduced = false } = {}) {
+  const { light, word } = ENDING;
+  const lit = seconds >= light.to ? 1 : smooth((seconds - light.from) / (light.to - light.from));
+  const coming = smooth((seconds - word.from) / word.in);
+  const shown = Math.min(coming, smooth((word.until - seconds) / word.out));
+  return { light: lit, word: shown, scale: reduced ? 1 : mix(word.grow, 1, coming) };
+}
+const CARD = { text: 'Framhald…' };
 const NO_PAGE = { createElement: () => ({ style: {}, setAttribute() {}, append() {}, remove() {} }) }; // a world with no page: nothing is drawn on it
 const askedLook = () => (/[?&]ferdin=model\b/.test(globalThis.location?.search ?? '') ? 'model' : STOP_LOOK);
 
@@ -275,7 +307,7 @@ const askedLook = () => (/[?&]ferdin=model\b/.test(globalThis.location?.search ?
  * The ride on the screen and in the world, set whole by frame(seconds): Egill on his way (the festival's float holds him: his seat
  * and his heading are the ride's), the lens (driven: the director draws it after the scene's frame), the sky's ladder and the name
  * (createStops), the seventh star, the moon, and the page's overlay (div.ferdin under the black: the photographs, the name, the
- * song's words, the grey card). `log(type, extra)` hears each thing as it comes. A screen that changes shape is laid out again.
+ * song's words, the ending's light and "Framhald…"). `log(type, extra)` hears each thing as it comes. A screen that changes shape is laid out again.
  * dispose() puts back every place, level and pose it changed and takes its overlay off the page.
  */
 export function createRide(c, hand, { doc = null, aspect = null, reduced = false, log = () => {} } = {}) {
@@ -317,7 +349,7 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
 
   // the page: one overlay under the black
   const root = doc?.createElement('div') ?? null;
-  let laid = null, stops = null, photos = null, text = null, card = null;
+  let laid = null, stops = null, photos = null, text = null, card = null, light = null;
   const words = { reduced };
   const loading = (world.loading ??= new Set());
   const tickets = new Map(); // a photograph's file -> its load's ticket in world.loading (a seek waits for it: main.js)
@@ -351,6 +383,7 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
     photos = createPhotos(doc, { base: PHOTO_BASE, aspect: laid, reduced, load });
     text = createText(doc, { aspect: laid, ...words });
     root.append(photos.element, stops.element, stops.mosiName, text.element);
+    if (light) root.append(light); // (Task 8) over the picture and the page's words, under "Framhald…"
     if (card) root.append(card);
   }
   if (root) {
@@ -360,6 +393,9 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
     card.className = 'ferdin-framhald';
     card.textContent = CARD.text;
     card.style.opacity = '0';
+    light = doc.createElement('div');
+    light.className = 'ferdin-birta';
+    light.style.opacity = '0';
     const fade = doc.getElementById?.('fade') ?? null;
     if (fade?.parentNode) fade.parentNode.insertBefore(root, fade);
     else doc.body.append(root);
@@ -368,7 +404,8 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
 
   // what has come, for the log
   const seen = { stop: null, name: null, photos: new Set(), lyrics: new Set(), card: false, tone: false };
-  let cardShown = '';
+  let cardShown = '', lightShown = '', grown = '';
+  let ending = endingAt(0, { reduced });
   const now = { stop: null, text: [], photos: [], star: null, moon: null };
 
   function frame(seconds) {
@@ -385,7 +422,7 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
     holder.heading = headingAt(seconds) + bows.heading(seconds, headingAt(seconds), stops.places());
     aurora = auroraRideAt(seconds);
     night?.aurora?.(aurora, seconds);
-    const far = starAt(seconds);
+    const far = starAt(seconds, laid);
     from.set(base.x, base.y + far.height, base.z);
     star.ride({ from, distance: far.distance, degrees: far.degrees, level: 1, time: seconds });
     now.star = far;
@@ -406,10 +443,17 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
       const have = photos.loaded(), lost = photos.missing();
       for (const id of wanted(seconds)) if (!have.includes(id) && !lost.includes(id)) ticket(`${PHOTO_BASE}${id}.webp`);
     }
+    // the ending: the light and "Framhald…" (opacity, and the word's size, only)
+    ending = endingAt(seconds, { reduced });
+    if (light) {
+      const level = String(Math.round(ending.light * 1000) / 1000);
+      if (level !== lightShown) { lightShown = level; light.style.opacity = level; }
+    }
     if (card) {
-      const until = FRAMHALD.at + FRAMHALD.seconds;
-      const level = String(Math.round(Math.min(smooth((seconds - FRAMHALD.at) / CARD.fade), smooth((until - seconds) / CARD.fade)) * 1000) / 1000);
+      const level = String(Math.round(ending.word * 1000) / 1000);
       if (level !== cardShown) { cardShown = level; card.style.opacity = level; }
+      const size = reduced ? 'none' : `scale(${Math.round(ending.scale * 1000) / 1000})`;
+      if (size !== grown) { grown = size; card.style.transform = size; }
     }
     // the log
     const { stop } = stopAt(seconds);
@@ -419,7 +463,7 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
     for (const p of up) if (!seen.photos.has(p.id)) { seen.photos.add(p.id); log('photo', { id: p.id }); }
     for (const line of sung) if (!seen.lyrics.has(line.id)) { seen.lyrics.add(line.id); log('lyric', { id: line.id }); }
     if (!seen.card && seconds >= FRAMHALD.at) { seen.card = true; log('card', { text: CARD.text, until: FRAMHALD.at + FRAMHALD.seconds }); }
-    if (!seen.tone && seconds >= TONES.at) { seen.tone = true; log('tone', {}); } // grey: nothing sounds (the star's tones are the ending's)
+    if (!seen.tone && seconds >= TONES.at) { seen.tone = true; log('tone', { sample: 'seventhTwo' }); } // ride() plays it as this is heard
     now.stop = stop.id;
     now.text = sung;
     now.photos = up;
@@ -435,6 +479,7 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
       second, stop: now.stop, text: now.text, photos: now.photos, star: now.star, moon: now.moon, view, bow: bows.state(),
       sky: Object.fromEntries(ORDER.map(friend => [friend, { ...stops.places()[friend] }])),
       aurora, shine: skyShineOf(stops.places(), aurora), dance: bows.state().dance, spot: bows.state().spot,
+      light: ending.light, word: ending.word,
     }),
     dispose() {
       for (const url of [...tickets.keys()]) settle(url);
@@ -495,10 +540,16 @@ export function* ride(s, c, hand) {
   c.rideLog = [];
   c.rideSong = song;
   song.play(0);
+  // (Task 8) the ride's one other sound, the seventh star's two last tones: fetched now, long before they are heard, and played at
+  // their own pitch once as the ride hears them (the 'tone' of its log), the song silent by then
+  preloadSamples(world.sound?.context ?? null, ['seventhTwo']);
   const second = () => s.time - c.rideStart;
   const made = createRide(c, hand, {
     doc, reduced: Boolean(world.reduced ?? c.reduced),
-    log: (type, extra) => c.rideLog.push({ type, at: second(), ...extra }),
+    log: (type, extra) => {
+      c.rideLog.push({ type, at: second(), ...extra });
+      if (type === 'tone') s.sfx('seventhTwo', { rate: 1 });
+    },
   });
   c.ride = made;
   let running = true;
