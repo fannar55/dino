@@ -13,8 +13,7 @@ import { LINE, LYRICS, placeOf, textAt, wordBoxAt, createText } from '../chapter
 import { UNITS, MIN_SIZE, SAMPLE, PLACES } from '../chapters/ferdin-lyrics.js';
 import { layoutOf, photosAt, PHOTOS } from '../chapters/ferdin-photos.js';
 import { stopAt, stopState } from '../chapters/ferdin-stops.js';
-import { heightAt, bobAt, viewAt, lensOf, PATH, mosiBoxAt } from '../chapters/ferdin-ride.js';
-import * as rideModule from '../chapters/ferdin-ride.js';
+import { heightAt, bobAt, viewAt, lensOf, PATH, mosiBoxAt, bookAt } from '../chapters/ferdin-ride.js';
 import { FakeDocument } from './fake-dom.mjs';
 
 const FRAME = 1 / 30;
@@ -322,7 +321,6 @@ function egillBox(t, aspect, bob = bobAt(t)) {
 test('wide and upright, every 1/30 s of the whole song: at most two lines, each word whole in the frame and never over Egill, his place, a photograph in its place, the name or the other line, nor on the screen with the book\'s row', () => {
   // (fix round 1, the owner's "Já, fela hann": the book's button with its star row lay over "förum samt", "fjarri" and, upright,
   // seven more after the festival) the row is off the screen whenever a word is on it: its level, the ride's own (bookAt), is 0
-  const { bookAt } = rideModule;
   assert.equal(typeof bookAt, 'function', 'ferdin-ride.js gives bookAt, the level of the book\'s row at a second of the ride');
   for (const aspect of ASPECTS) {
     const layout = layoutOf(aspect);

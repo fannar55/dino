@@ -11,8 +11,7 @@ import * as ferdin from '../chapters/ferdin.js';
 import * as hatid from '../chapters/hatid.js';
 import { playUnattended } from './chapter-harness.mjs';
 import { createFakeContext, FakeMediaElement } from './fake-audio.mjs';
-import { RIDE, rideTime, PATH, heightAt, viewAt, starAt, moonRideAt, lensOf, rideFrame, ENDING, endingAt } from '../chapters/ferdin-ride.js';
-import * as rideModule from '../chapters/ferdin-ride.js';
+import { RIDE, rideTime, PATH, heightAt, viewAt, starAt, moonRideAt, lensOf, rideFrame, ENDING, endingAt, BOOK, bookAt } from '../chapters/ferdin-ride.js';
 import { ORDER, STOPS, stopOf, stopAt, LADDER, VIEW, PARTS, BOWS, STOP_LOOK, climbAt, skyPlaceOf, stopState, MOSI, BELOW } from '../chapters/ferdin-stops.js';
 import { BARS, sectionAt, secondsAtBar, barAt, FRAMHALD, TONES, BLACK, RIDE_SECONDS, SECONDS } from '../chapters/ferdin-score.js';
 import { SONG as HATID } from '../chapters/hatid-song.js';
@@ -33,7 +32,6 @@ const ASPECTS = [1.6, 0.625];
 const BODY = { low: -0.05, top: 1.15, side: 0.3 }; // Egill in the lifted pose round his root, metres: his boots' soles, his raised hands, his elbows (measured on the stills)
 const module = { chapter: ferdin.chapter };
 // (fix round 1, the owner's "Já, fela hann") the book's button and its star row while the ride runs: the page's class and level
-const { BOOK, bookAt } = rideModule;
 const ROW = { on: 'ferdin-i-gangi', level: '--ferdin-bok' };
 const rowOf = page => ({ on: page.body.classList.contains(ROW.on), level: page.body.style.getPropertyValue(ROW.level) });
 // (Task 9) the files a run asks the network for (a sample's fetch, engine/audio/sfx.js preloadSamples), each with the scene's second
