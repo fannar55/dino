@@ -3,8 +3,9 @@ import { ICONS } from './icons.js';
 import { isUnlocked, bookState, FIND_ME } from './cards.js';
 
 // The Myndbönd page: thirteen educational videos — nine on the left page (three rows of three, in story order from start through
-// the Star Festival) and four fossil videos on the right page (two by two) — plus under the right page's four videos two shows of
-// the game's own with no glasses (BOOK_SHOWS: "Djamm skógarins" after chapter 5 and "Stjörnuhátíðin" after the festival), and on
+// the Star Festival) and four fossil videos on the right page (two by two) — plus under the right page's four videos three shows of
+// the game's own with no glasses (BOOK_SHOWS: "Djamm skógarins" after chapter 5, "Stjörnuhátíðin" and "Ferðin til baka" after the
+// festival), and on
 // the right page's last column "3D myndbönd" (BOOK_3D: shows for red/cyan glasses, in story order).
 // Only "Heimur risaeðlanna" and "Fiðrildadansinn" (3D) are open from the start (without a "Nýtt!" badge) so the child can try both
 // a video and 3D glasses immediately without spoiling later chapters; every other video, 3D show and game show unlocks progressively
@@ -217,7 +218,7 @@ export const BOOK_3D = [
 /**
  * Shows of the game's own, with no glasses: played alone in the show player's frame.
  * "Djamm skógarins" (chapter 5's music show) unlocks with Slóeðla's star (`k5_sloedla`), and "Stjörnuhátíðin" (the festival's party)
- * unlocks once the festival has been seen (`seen: 'hatid'`).
+ * and "Ferðin til baka" (the ride back, the story's credits) unlock once the festival has been seen (`seen: 'hatid'`).
  */
 export const BOOK_SHOWS = [
   {
@@ -239,6 +240,17 @@ export const BOOK_SHOWS = [
     hue: '#3d4f9a',
     unlock: { seen: 'hatid' },
     label: 'Stjörnuhátíðin, veislan úr leiknum',
+  },
+  {
+    // the ride back after the festival (chapters/ferdin.js): the festival from Egill's lift, the owner's song to its end
+    id: 'ferdin',
+    name: 'Ferðin til baka',
+    title: 'Ferðin til baka',
+    chapter: 'ferdin',
+    poster: videoUrl('ferdin-thumb.webp'),
+    hue: '#2a3a7a',
+    unlock: { seen: 'hatid' },
+    label: 'Ferðin til baka, lokalagið úr leiknum',
   },
 ];
 

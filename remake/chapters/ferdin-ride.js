@@ -42,7 +42,10 @@ import { photosAt, layoutOf, wanted, createPhotos } from './ferdin-photos.js';
 import { SEVENTH } from './hatid-seventh.js';
 import { SKY, BEARING, partyPlace } from './hatid-route.js';
 import { createTint } from './kafli6-gramedla.js';
-import { SKY_DISTANCE } from '../engine/night-sky.js';
+import { SKY_DISTANCE, createNightSky } from '../engine/night-sky.js';
+import { createConstellations } from '../engine/constellations.js';
+import { createRings } from '../engine/show/rings.js';
+import { createLightPoints } from '../engine/show/lights.js';
 import { MOON_ACTS } from '../engine/moon-face.js';
 import { createSong } from '../engine/audio/song.js';
 import { preloadSamples } from '../engine/audio/sfx.js';
@@ -538,25 +541,91 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
  * 'stop' { id }, 'name' { text }, 'photo' { id }, 'lyric' { id } as each sung line's first word comes, 'card' { text, until },
  * 'tone', 'black'). It ends at RIDE.seconds with the screen black.
  */
-export function* ride(s, c, hand) {
+/**
+ * (Task 9) What the ride draws that the festival never has, built before it with nothing drawn: a throwaway set of the six's
+ * drawings (their glints: a bow's loose lights, first lit at the first stop), of the night sky (its northern lights, first up with
+ * all six) and of the fireflies' spot at Mosi's stop (a ring and its lights), out of any scene, handed to three's
+ * renderer.compileAsync (which links them off the frame, as warmParty's are) and let go once it has stopped waiting on them. The
+ * festival calls it behind its start button (chapter.later), the tile behind its black. c.rideWarm { at, done, settled }.
+ */
+export function warmRide(c) {
   const { world } = c;
-  c.log?.({ type: 'ride', lifted: hand?.lifted ?? null });
-  const doc = world.page ?? globalThis.document ?? null;
+  const renderer = world.renderer;
+  if (c.rideWarm || !renderer?.compileAsync || !world.scene || !world.camera) return c.rideWarm ?? null;
+  const group = new THREE.Group();
+  group.name = 'Ferðin: the ride warmed';
+  const into = { scene: group };
+  const made = [];
+  for (const make of [
+    () => createConstellations(into, { capacity: 1 }),
+    () => createNightSky(into, { count: 8 }),
+    () => createRings(into, { capacity: 1, name: 'Ferðin warm spot' }),
+    () => createLightPoints(into, { capacity: 1, name: 'Ferðin warm fireflies' }),
+  ]) {
+    try { made.push(make()); } catch { /* one that cannot be made here is made as the ride draws it */ }
+  }
+  const free = () => { for (const part of made) { try { part.dispose?.(); } catch { /* gone */ } } group.clear(); };
+  const warm = { at: c.s?.time ?? 0, done: false };
+  warm.settled = renderer.compileAsync(group, world.camera, world.scene).then(() => { warm.done = true; free(); }, () => { warm.done = true; free(); });
+  c.rideWarm = warm;
+  return warm;
+}
+
+/** (Task 9) Seconds the page waits at most for the song's file before the tile plays (world.loading): a slow network starts it late, not never. */
+const SONG_WAIT = 10;
+
+/**
+ * (Task 9) The ride's sound made ready before it is wanted: the owner's song made (its <audio> element asks for its file at once,
+ * preload 'auto') and held with the game's sound, and the seventh star's two last tones (SAMPLES.seventhTwo) fetched. The festival
+ * calls it as its scene 4 begins, a minute before the ride; the tile behind its black, where the page waits for the song's file
+ * (world.loading, as main.js does before the tile plays; at most SONG_WAIT s). Silent until ride() plays it. Once per ride:
+ * ride() takes what is made (c.ridePrepared) or makes it then.
+ */
+export function prepareRide(s, c) {
+  const { world } = c;
+  if (c.ridePrepared) return c.ridePrepared;
   const clock = world.clock ?? { get time() { return s.time; } };
+  const make = world.sound?.createElement ?? null;
+  let element = null;
   const song = createSong({
     context: world.sound?.context ?? null, output: world.sound?.output ?? null, clock, src: SONG.src, base: SONG_BASE,
-    ...(world.sound?.createElement ? { createElement: world.sound.createElement } : {}),
+    ...(make ? { createElement: () => (element = make()) } : {}),
   });
   // held with the game's sound (a book open, a hidden tab): its playhead and the ride's second stand still and go on together
   const release = world.sound?.hold?.(song) ?? null;
   song.setLevel(SONG.level, 0);
+  preloadSamples(world.sound?.context ?? null, ['seventhTwo']);
+  // the page waits for enough of the file to begin (canplay), or for its failure, or SONG_WAIT s
+  if (element) {
+    const loading = (world.loading ??= new Set());
+    const waiting = new Promise(resolve => {
+      if (element.readyState >= 3) { resolve(); return; }
+      const done = () => resolve();
+      element.addEventListener?.('canplay', done, { once: true });
+      element.addEventListener?.('error', done, { once: true });
+      setTimeout(done, SONG_WAIT * 1000);
+    });
+    loading.add(waiting);
+    waiting.then(() => loading.delete(waiting));
+  }
+  c.ridePrepared = { song, release, element };
+  return c.ridePrepared;
+}
+
+export function* ride(s, c, hand) {
+  const { world } = c;
+  c.log?.({ type: 'ride', lifted: hand?.lifted ?? null });
+  const doc = world.page ?? globalThis.document ?? null;
+  const { song, release } = prepareRide(s, c);
+  c.ridePrepared = null; // a song plays once: the next ride ("Aftur") makes its own
   c.rideStart = s.time;
   c.rideLog = [];
   c.rideSong = song;
-  song.play(0);
-  // (Task 8) the ride's one other sound, the seventh star's two last tones: fetched now, long before they are heard, and played at
-  // their own pitch once as the ride hears them (the 'tone' of its log), the song silent by then
-  preloadSamples(world.sound?.context ?? null, ['seventhTwo']);
+  // (Task 9) not while a capture seeks (?t=): its element would play on, unheard but busy, under the frozen playhead and be pulled
+  // back to it again and again until the tap that lets the game go on (a stutter on a page that may sound before a touch); it starts
+  // on the first frame that plays, on the ride's second there
+  let begun = !s.seeking;
+  if (begun) song.play(0);
   const second = () => s.time - c.rideStart;
   const made = createRide(c, hand, {
     doc, reduced: Boolean(world.reduced ?? c.reduced),
@@ -570,6 +639,7 @@ export function* ride(s, c, hand) {
   made.frame(0);
   s.after(0, function* rideFrames() {
     while (running && !c.ended) {
+      if (!begun && !s.seeking) { begun = true; song.play(second()); }
       if (!release) song.update(); // nothing holds it (no page): its frame is the scene's
       made.frame(second());
       yield;

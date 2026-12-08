@@ -33,7 +33,7 @@ import { HEAD_SEAT } from './kafli6-seat.js';
 import { beckon, unbeckon, BECKON } from './kafli6-glitter.js';
 import { lineQueue } from './kafli4-flight-play.js';
 import { ride as rideBack } from './hatid-ride.js';
-import { RIDE } from './ferdin-ride.js';
+import { RIDE, prepareRide, warmRide } from './ferdin-ride.js';
 import { createSeventh, createMoth, hornOf as mosiHornOf, SEVENTH } from './hatid-seventh.js';
 import { demoAsked, startDemoChild } from './hatid-demo.js';
 import { FRIENDS } from '../engine/scene/journal-data.js';
@@ -1041,6 +1041,7 @@ const REST_BEAT = beatAt(SONG_LENGTH);
 
 function* seventh(s, c) {
   mark(c, 'seventh');
+  prepareRide(s, c); // (ferðin Task 9) the ride's song asks for its file now, a minute before it plays, and its two tones are fetched
   const { stands } = c;
   unaim(s, c);
   const four = sceneFour(s, c);
@@ -1665,7 +1666,8 @@ export const chapter = {
       if (!c.sail && c.uggedla?.raw) c.sail = addSailGlow(c.uggedla.raw);
       if (c.kambedla?.raw && c.world.renderer?.compileAsync) c.world.renderer.compileAsync(c.kambedla.raw.root, c.world.camera, c.world.scene).catch(() => {});
       if (c.uggedla?.raw && c.world.renderer?.compileAsync) c.world.renderer.compileAsync(c.uggedla.raw.root, c.world.camera, c.world.scene).catch(() => {});
-      c.warmLater = () => warmParty(c)?.settled;
+      // (ferðin Task 9) and what the ride back draws that the festival has not (warmRide), handed in with them
+      c.warmLater = () => Promise.all([warmParty(c)?.settled, warmRide(c)?.settled]);
       yield s.camera.cut('top_empty', { check: false });
       yield s.ready(); // the start button; immediate in captures
       c.warmLater(); // a tap before the button's wait made them: at the tap, under the black (else it is the one already made)
@@ -1808,6 +1810,10 @@ export const lifted = {
       let first = true;
       for (;;) {
         mark(c, 'seventh');
+        // (ferðin Task 9) behind the black: the ride's song asks for its file (the page waits for it before the tile plays) and its
+        // two tones are fetched, and what the ride draws that asLifted has not is handed to compileAsync
+        prepareRide(s, c);
+        warmRide(c);
         const hand = yield* asLifted(s, c);
         c.log({ type: 'hand', at: s.time });
         c.handState = liftedState(c);

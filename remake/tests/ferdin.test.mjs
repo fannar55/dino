@@ -113,7 +113,7 @@ function playIt({ aspect = 1.6, reduced = false, child = null, pauses = [], limi
       const second = c.s.time - c.rideStart;
       if (ride && ride.start === c.rideStart && !c.ride && ride.black == null) {
         ride.black = frame.ui.fadeLevel; // the ride just over
-        ride.after = { overlay: world.page.body.findAll(e => [...e.classList].some(name => name.startsWith('ferdin'))).length, opened: frame.book.opened.length, save: JSON.stringify(save.get()) };
+        ride.after = { overlay: world.page.body.findAll(e => String(e.className ?? '').split(' ').some(name => name.startsWith('ferdin'))).length, opened: frame.book.opened.length, save: JSON.stringify(save.get()) };
       }
       if (!ride || ride.start !== c.rideStart) {
         ride = { start: c.rideStart, log: c.rideLog, frames: {}, everySecond: [], scales: null };
@@ -1330,7 +1330,7 @@ test('the festival runs into the ride with no black and no cut, and ends in the 
   assert.deepEqual(run.book.opened.at(-1)?.[0], 'dinosaurs', 'the book opens on its dinosaurs');
   assert.ok(ride.after.opened >= 1 && run.book.opened.length === ride.after.opened, 'once the ride is over, and last');
   assert.equal(ride.after.overlay, 0, 'nothing of the ride\'s overlay on the page behind the book');
-  assert.equal(run.world.page.body.findAll(e => [...e.classList].some(name => name.startsWith('ferdin'))).length, 0, 'nor at the end');
+  assert.equal(run.world.page.body.findAll(e => String(e.className ?? '').split(' ').some(name => name.startsWith('ferdin'))).length, 0, 'nor at the end');
 });
 
 test('the song is ready when the ride starts: its first seconds are heard on the ride\'s clock, after the festival (its file slow to come) and on the tile; the two tones are fetched before', async () => {

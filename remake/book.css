@@ -590,6 +590,14 @@
 /* Two shows of the game's own ("Djamm skógarins" and "Stjörnuhátíðin", videos.js BOOK_SHOWS): side by side in the third row, one
    under each of the two video columns. */
 .video-tiles.with-3d.with-show:has(> .video-tile-show ~ .video-tile-show) > .video-tile-show { grid-column: auto; }
+/* Three ("Ferðin til baka" the third): all three in the third row under the two video columns (the third column is the 3D
+   column's), each two thirds of a video's width, one at either side and one in the middle, with half a gap between them. */
+.video-tiles.with-3d.with-show:has(> .video-tile-show ~ .video-tile-show ~ .video-tile-show) > .video-tile-show {
+  grid-column: 1 / span 2; grid-row: 3; justify-self: center;
+  --tile-w: calc(min((100cqw - 2 * var(--pad-x) - var(--gap) * 2.4) / 3, (100cqh - var(--pad-top) - var(--pad-bottom) - var(--gap) * 2) / 3.36) * 2 / 3);
+}
+.video-tiles.with-3d.with-show > .video-tile-show:not(.video-tile-show ~ .video-tile-show):has(~ .video-tile-show ~ .video-tile-show) { justify-self: start; }
+.video-tiles.with-3d.with-show > .video-tile-show ~ .video-tile-show ~ .video-tile-show { justify-self: end; }
 .video-tiles.with-3d.with-show > .video-3d-column { grid-row: 1 / span 3; }
 .video-3d-head {
   margin: 0; font: inherit; font-weight: 800; color: var(--book-ink); text-align: center; white-space: nowrap;
