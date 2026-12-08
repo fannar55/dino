@@ -79,8 +79,8 @@ export const PLACES = {
   },
   'verse1a-4': { // og hjartað slær svo vandræðalega
     words: { 1: { fx: 'heart', look: 'hjarta', size: 1.2 } },
-    wide: { rows: [2, 2, 1], size: 9, right: 153, cy: 80, align: 'right' },
-    upright: { rows: [3, 2], size: 9, cx: 50, cy: 145.4 },
+    wide: { rows: [2, 2, 1], size: 9, right: 153, cy: 80, align: 'right', nudge: { 0: [-0.2, 0] } },
+    upright: { rows: [3, 2], size: 9, cx: 50, cy: 145.4, nudge: { 0: [-0.3, 0], 2: [0.3, 0] } },
   },
   // ---- verse 1, second half: Slóeðla's stop ----
   'verse1b-1': { // Milli trjánna heyrist glamur
@@ -124,7 +124,7 @@ export const PLACES = {
   'pre1-4': { // því leiðin kallar hærra
     words: { 3: { fx: 'rise', size: 1.15 } },
     wide: { rows: [4], size: 9, right: 156.5, cy: 92.4, align: 'right', words: { 3: { rise: 4.6 } }, out: [56.98, 57.6] },
-    upright: { rows: [2, 2], size: 9, right: 97, cy: 141, align: 'right', words: { 3: { rise: 3.6 } }, out: [56.7, 57.0] },
+    upright: { rows: [2, 2], size: 9, right: 97, cy: 141, align: 'right', nudge: { 0: [-3.7, 0], 1: [-3.7, 0] }, words: { 3: { rise: 3.6 } }, out: [56.7, 57.0] },
   },
   // ---- chorus 1: Flugeðla's stop (the chorus line itself is CHORUS) ----
   'chorus1-2': { // í gegnum skóginn fullan af risaeðlum

@@ -18,7 +18,7 @@
 //   textAt(seconds, aspect, { reduced, shelves })
 //                        the lines on the screen now: [{ id, opacity, dx, dy (em), skew, words: [{ o, x, y (em of the word), sx,
 //                        sy, r, k (degrees), glow, busy, letters? }] }]; a word not yet sung has o 0; a word that is not `busy`
-//                        stands whole: o 1, scale 1, no turn
+//                        stands whole: o 1, scale 1, no turn (a word that has risen stays busy: it never comes back down)
 //   wordBoxAt(place, state, i)   a word's box in the frame as that state draws it (its place moved and scaled; turns not counted)
 //   createText(doc, { aspect, reduced, shelves })
 //                        { element: div.ferdin-texti, update(seconds), dispose() }: every placed line laid once, then set only
@@ -51,7 +51,7 @@ const easeOut = x => 1 - (1 - c01(x)) ** 3;
 const backOut = (x, s = 1.7) => { const q = c01(x) - 1; return 1 + (s + 1) * q * q * q + s * q * q; };
 const bump = x => (x <= 0 || x >= 1 ? 0 : Math.sin(Math.PI * x));
 const noise = (i, seed) => { const v = Math.sin(i * 12.9898 + seed * 78.233) * 43758.5453; return (v - Math.floor(v)) * 2 - 1; };
-const r4 = x => Math.round(x * 10000) / 10000;
+const r4 = x => Math.round(x * 10000) / 10000 + 0; // (+ 0: never a minus zero)
 const keyOf = (aspect, shelves) => (aspect >= 1 ? 'wide' : shelves ? 'shelves' : 'upright');
 
 // ---------------------------------------------------------------------------------------------
@@ -142,7 +142,7 @@ export const EFFECTS = {
     const enter = pop(u);
     const held = Math.max(0.5, line.end - word.at);
     const up = (word.rise ?? 1.5) * (0.14 * easeOut(u / 0.45) + 0.86 * c01(u / held));
-    return { ...enter, y: (enter.y ?? 0) - up, glow: 0.55 * c01(u / 0.3) * (1 - smooth((u - held) / 0.6)) };
+    return { ...enter, y: (enter.y ?? 0) - up, glow: 0.55 * c01(u / 0.3) * (1 - smooth((u - held) / 0.6)), busy: true }; // (it never comes back down)
   },
   /** "risaeðlum": it falls (`drop` em) and lands with weight: squashed flat, a small bounce, a flash. */
   land(u, word) {
@@ -397,6 +397,7 @@ export function createText(doc, { aspect = 16 / 10, reduced = false, shelves = f
     for (const word of entry.words) {
       if (word.shown !== '') { word.shown = ''; word.element.style.opacity = '0'; }
       if (word.glow && word.glowing !== '0') { word.glowing = '0'; word.glow.style.opacity = '0'; }
+      for (const letter of word.letters ?? []) if (letter.shown !== '') { letter.shown = ''; letter.element.style.opacity = '0'; }
     }
   }
 

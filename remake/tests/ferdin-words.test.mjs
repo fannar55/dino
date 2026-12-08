@@ -1,0 +1,310 @@
+// Ferðin til baka's lyric on the screen (chapters/ferdin-words.js laid from chapters/ferdin-lyrics.js, spec §5): all the words of
+// the owner's song, each line in its own place over the picture, each word at the second it is sung, some with an effect that
+// shows what they mean. The sample is verse 1, pre-chorus 1 and chorus 1; the chorus line has its one place all nine times.
+// Lean: what the child reads, where it stands, and that the text is a pure function of the song's second.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import * as THREE from 'three';
+import { SONG } from '../chapters/ferdin-song.js';
+import { SECONDS, barAt, secondsAtBar } from '../chapters/ferdin-score.js';
+import { LINE, LYRICS, placeOf, textAt, wordBoxAt, createText } from '../chapters/ferdin-words.js';
+import { UNITS, MIN_SIZE, SAMPLE, PLACES } from '../chapters/ferdin-lyrics.js';
+import { layoutOf, photosAt, PHOTOS } from '../chapters/ferdin-photos.js';
+import { stopAt, stopState } from '../chapters/ferdin-stops.js';
+import { heightAt, bobAt, viewAt, lensOf } from '../chapters/ferdin-ride.js';
+import { FakeDocument } from './fake-dom.mjs';
+
+const FRAME = 1 / 30;
+const ASPECTS = [1.6, 0.625]; // 1280x800 and 800x1280
+const STARTS = [57.0, 64.1, 74.7, 113.4, 119.8, 130.0, 164.2, 170.5, 180.6]; // spec §6
+const sample = LYRICS.filter(line => line.at[0] >= SAMPLE.from && line.end <= SAMPLE.to);
+const chorus = LYRICS.filter(line => line.chorus);
+const sayOf = line => line.words.join(' ');
+const rect = ([x, y, w, h]) => [x, y, x + w, y + h];
+const meets = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+const f3 = box => box.map(v => v.toFixed(3)).join(' ');
+
+// The fake page's text is its words' text, as the browser's textContent is.
+const fakeDoc = () => {
+  const doc = new FakeDocument();
+  const make = doc.createElement.bind(doc);
+  doc.createElement = tag => {
+    const element = make(tag);
+    let own = '';
+    Object.defineProperty(element, 'textContent', {
+      get: () => own + element.children.map(child => child.textContent).join(''),
+      set: value => { own = String(value ?? ''); },
+    });
+    return element;
+  };
+  return doc;
+};
+const linesOf = text => text.element.children.filter(child => child.classList.contains('ferdin-ljod'));
+const stylesOf = element => Object.fromEntries(Object.entries(element.style).filter(([, value]) => typeof value !== 'function'));
+/** Every style of the text's page, element by element: what a still of it would show. */
+const pictureOf = text => text.element.findAll(() => true).map(stylesOf);
+
+test('the screen says Egill, og and Einn skuggarisi: the sung spellings are nowhere in the game or on the page', () => {
+  assert.deepEqual(LINE, ['Egill', 'fer', 'í', 'gegnum', 'skóginn']);
+  assert.equal(sayOf(LYRICS.find(line => line.id === 'verse1a-1')), 'Egill fer inn í skóg');
+  assert.equal(sayOf(LYRICS.find(line => line.id === 'verse1a-4')), 'og hjartað slær svo vandræðalega');
+  assert.equal(sayOf(LYRICS.find(line => line.id === 'verse2-3')), 'Einn skuggarisi lyftir haus');
+  const sung = /ey-yitl|(^|[\s"'>])où([\s"'<,.]|$)|skugga-risa/i;
+  for (const file of ['chapters/ferdin-song.js', 'chapters/ferdin-words.js', 'chapters/ferdin-lyrics.js', 'chapters/ferdin-ride.js', 'assets/audio/ferdin/song.json']) {
+    assert.ok(!sung.test(fs.readFileSync(new URL(`../${file}`, import.meta.url), 'utf8')), file);
+  }
+  for (const aspect of ASPECTS) {
+    const text = createText(fakeDoc(), { aspect });
+    const page = linesOf(text).map(line => line.children.map(word => word.textContent).join(' '));
+    assert.ok(!page.some(line => sung.test(line)), 'the page');
+    // each placed line reads on the page as the song has it, each word once (the glow's layer carries no text of its own)
+    assert.deepEqual(page, LYRICS.filter(line => line.placed).map(sayOf));
+    text.dispose();
+  }
+});
+
+test('the sample has its place on both screens: every line of verse 1, pre-chorus 1 and chorus 1, the chorus line all nine times, and nothing else yet', () => {
+  assert.deepEqual([...new Set(sample.map(line => line.section))], ['verse1a', 'verse1b', 'pre1', 'chorus1']);
+  assert.equal(sample.length, 20);
+  for (const aspect of ASPECTS) {
+    for (const line of sample) assert.ok(placeOf(line.id, aspect), `${line.id} at ${aspect}`);
+    for (const line of LYRICS) assert.equal(Boolean(placeOf(line.id, aspect)), sample.includes(line) || line.chorus > 0, `${line.id} at ${aspect}`);
+  }
+  for (const id of Object.keys(PLACES)) assert.ok(sample.some(line => line.id === id), `${id} is a line of the sample`);
+});
+
+test('"Egill fer í gegnum skóginn" is sung nine times within 0.35 s of the spec\'s seconds: one place, gold, the biggest letters, kindled the same way each time', () => {
+  assert.equal(chorus.length, 9);
+  chorus.forEach((line, n) => {
+    assert.equal(line.chorus, n + 1);
+    assert.deepEqual(line.words, LINE);
+    assert.ok(Math.abs(line.at[0] - STARTS[n]) <= 0.35, `singing ${n + 1} at ${line.at[0]}`);
+  });
+  for (const aspect of ASPECTS) {
+    const places = chorus.map(line => placeOf(line.id, aspect));
+    const laid = place => ({ size: place.size, cx: place.cx, cy: place.cy, tilt: place.tilt, box: place.box, rows: place.rows, words: place.words.map(w => [w.text, w.x, w.y, w.w, w.size, w.fx, w.look]) });
+    for (const place of places) assert.deepEqual(laid(place), laid(places[0]), `${place.id} at ${aspect}`);
+    assert.ok(places[0].words.every(word => word.look === 'gull' && word.fx === 'kindle'));
+    // the biggest: no other word of any line stands as big
+    for (const line of sample.filter(one => !one.chorus)) {
+      for (const word of placeOf(line.id, aspect).words) assert.ok(placeOf(line.id, aspect).size * word.size < places[0].size, `${line.id} "${word.text}" at ${aspect}`);
+    }
+    // each word kindles on its own second every time: unseen before, the same at the same moment after, whole and at rest soon
+    chorus.forEach((line, n) => line.at.forEach((at, i) => {
+      const wordAt = (t, id = line.id) => textAt(t, aspect).find(one => one.id === id)?.words[i];
+      if (i > 0) assert.equal(wordAt(at - 0.02).o, 0, `singing ${n + 1}, "${LINE[i]}" before its second`);
+      for (const d of [0.04, 0.2, 0.4]) assert.deepEqual(wordAt(at + d), textAt(chorus[0].at[i] + d, aspect).find(one => one.id === chorus[0].id).words[i], `singing ${n + 1}, "${LINE[i]}" ${d} s in`);
+      assert.ok(wordAt(at + 0.04).glow > 0.2 && wordAt(at + 0.04).busy, 'it kindles');
+      assert.deepEqual({ ...wordAt(at + 0.5), glow: 0 }, { o: 1, x: 0, y: 0, sx: 1, sy: 1, r: 0, k: 0, glow: 0, busy: false });
+    }));
+  }
+});
+
+test('no letter is smaller than the friends\' names (9 units of the screen\'s short side), on either screen or shelf', () => {
+  assert.equal(MIN_SIZE, 9);
+  assert.deepEqual(UNITS, { wide: [160, 100], upright: [100, 160] });
+  const css = fs.readFileSync(new URL('../style.css', import.meta.url), 'utf8');
+  assert.match(css, /\.ferdin-nafn\s*\{[^}]*font-size:\s*min\(9vmin, 96px\)/, 'the names\' size');
+  assert.match(css, /\.ferdin-texti\s*\{[^}]*--u:\s*min\(1vh, 0\.625vw\)/, 'a unit on the wide screen');
+  assert.match(css, /\.ferdin-texti\.upprett\s*\{[^}]*--u:\s*min\(1vw, 0\.625vh\)/, 'a unit on the upright screen');
+  for (const [aspect, shelves] of [[1.6, false], [0.625, false], [0.625, true]]) {
+    for (const line of LYRICS.filter(one => one.placed)) {
+      const place = placeOf(line.id, aspect, { shelves });
+      for (const word of place.words) assert.ok(place.size * word.size >= MIN_SIZE - 1e-9, `${line.id} "${word.text}" is ${place.size * word.size} at ${aspect}`);
+    }
+  }
+});
+
+test('a word is not seen before it is sung, comes on its second, and stands whole whenever it is not in its effect', () => {
+  for (const aspect of ASPECTS) {
+    for (let t = SAMPLE.from - 1; t < SAMPLE.to + 2; t += FRAME) {
+      for (const state of textAt(t, aspect)) {
+        const place = placeOf(state.id, aspect);
+        state.words.forEach((w, i) => {
+          const word = place.words[i];
+          if (t < word.at) {
+            assert.equal(w.o, 0, `${state.id} "${word.text}" at ${t.toFixed(2)} s`);
+            if (w.letters) assert.ok(w.letters.every(l => l.o === 0));
+          } else if (!w.busy) {
+            assert.deepEqual({ ...w, glow: 0, letters: undefined }, { o: 1, x: 0, y: 0, sx: 1, sy: 1, r: 0, k: 0, glow: 0, busy: false, letters: undefined }, `${state.id} "${word.text}" at ${t.toFixed(2)} s`);
+            if (w.letters) assert.ok(w.letters.every(l => l.o === 1 && l.x === 0 && l.y === 0 && l.r === 0));
+          }
+          // seen within a tenth of a second of its note, and at rest in a second and a half (a heart goes on beating, a held note rising)
+          if (t >= word.at + 0.1 && t < place.out[0]) assert.ok(w.letters ? w.letters[0].o === 1 : w.o > 0.2, `${state.id} "${word.text}" is seen at ${t.toFixed(2)} s`);
+          if (t >= word.at + 1.5 && !['heart', 'rise'].includes(word.fx)) assert.equal(w.busy, false, `${state.id} "${word.text}" at rest at ${t.toFixed(2)} s`);
+        });
+      }
+    }
+  }
+});
+
+test('the effects follow the words\' meaning: the heart beats on the song\'s beat, sand sifts letter by letter, and each of the table\'s words has its own', () => {
+  const TABLE = { // spec §5: line, word, effect, look
+    'verse1a-2': [4, 'sandi', 'sift', 'sandur'], 'verse1a-4': [1, 'hjartað', 'heart', 'hjarta'], 'verse1b-1': [3, 'glamur', 'shake', null],
+    'verse1b-2': [3, 'stórt', 'grow', null], 'verse1b-3': [1, 'hlæjum', 'hop', null], 'verse1b-4': [2, 'víð', 'widen', null],
+    'pre1-1': [1, 'spor', 'stamp', null], 'pre1-2': [0, 'Stærri', 'grow', null], 'pre1-3': [1, 'stöðvumst,', 'still', null],
+    'pre1-4': [3, 'hærra', 'rise', null], 'chorus1-2': [5, 'risaeðlum', 'land', 'graenn'], 'chorus1-4': [2, 'snýr', 'spin', null],
+    'chorus1-5': [1, 'hlaupum', 'rush', null], 'chorus1-6': [2, 'titrar', 'tremble', null], 'chorus1-8': [5, 'risaeðlum', 'land', 'graenn'],
+  };
+  for (const aspect of ASPECTS) {
+    for (const [id, [i, text, fx, look]] of Object.entries(TABLE)) {
+      const word = placeOf(id, aspect).words[i];
+      assert.deepEqual([word.text, word.fx, word.look], [text, fx, look], `${id} at ${aspect}`);
+    }
+    const wordAt = (id, i, t) => textAt(t, aspect).find(line => line.id === id).words[i];
+    // "hjartað": red, and it beats lub-dub every second beat of the song while the line stands, bigger on the beat than between
+    const heart = placeOf('verse1a-4', aspect), word = heart.words[1];
+    let beats = 0;
+    for (let n = 1; secondsAtBar((word.beat + 2 * n) / 4) + 0.25 < heart.out[0]; n++) {
+      const lub = secondsAtBar((word.beat + 2 * n + 0.2) / 4), rest = secondsAtBar((word.beat + 2 * n + 1.5) / 4);
+      assert.ok(wordAt('verse1a-4', 1, lub).sx > 1.15 && wordAt('verse1a-4', 1, lub).glow > 0.8, `beat ${n} at ${aspect}`);
+      if (rest < heart.out[0]) assert.deepEqual([wordAt('verse1a-4', 1, rest).sx, wordAt('verse1a-4', 1, rest).glow], [1, 0], `the rest after beat ${n}`);
+      beats++;
+    }
+    assert.ok(beats >= 3, `${beats} heartbeats at ${aspect}`);
+    assert.ok(Math.abs(barAt(word.at) * 4 - word.beat) < 0.5, 'the first on the beat the word is sung on');
+    // "sandi": its letters come one after another, from above
+    const sand = placeOf('verse1a-2', aspect).words[4];
+    const early = wordAt('verse1a-2', 4, sand.at + 0.1).letters;
+    assert.equal(early.length, 5);
+    assert.ok(early[0].o === 1 && early[0].y < -0.3 && early[4].o === 0, 'the first letter falls while the last has not come');
+    // "stórt" grows from small, "hærra" ends higher than it starts and stays up, "risaeðlum" comes down from above and is pressed flat
+    assert.ok(wordAt('verse1b-2', 3, placeOf('verse1b-2', aspect).words[3].at + 0.05).sx < 0.6);
+    const high = placeOf('pre1-4', aspect);
+    assert.ok(wordAt('pre1-4', 3, high.end).y < -2.5 && wordAt('pre1-4', 3, high.words[3].at + 0.5).y > wordAt('pre1-4', 3, high.end).y + 1);
+    const lands = placeOf('chorus1-2', aspect).words[5].at;
+    assert.ok(wordAt('chorus1-2', 5, lands + 0.03).y < -0.5 && wordAt('chorus1-2', 5, lands + 0.22).sy < 0.8);
+    // "Við stöðvumst": the whole line glides and has stopped dead when the word is sung
+    const stops = placeOf('pre1-3', aspect);
+    const line = t => textAt(t, aspect).find(one => one.id === 'pre1-3');
+    assert.ok(Math.abs(line(stops.at[0] + 0.02).dx) > 2 && line(stops.at[1] + 0.25).dx === 0 && line(stops.at[2]).dx === 0);
+  }
+});
+
+/** The box round Egill's whole body in the frame (boots to raised hands, bob and all), as ferdin.test.mjs measures it. */
+const BODY = { low: -0.05, top: 1.15, side: 0.3 };
+function egillBox(t, aspect) {
+  const view = viewAt(t, aspect);
+  const place = [0, heightAt(t), 0];
+  const camera = new THREE.PerspectiveCamera(lensOf(view.fov, aspect), aspect, 0.1, 2000);
+  camera.position.set(...view.position.map((v, i) => v + place[i]));
+  camera.lookAt(...view.target.map((v, i) => v + place[i]));
+  camera.updateMatrixWorld();
+  const box = [1, 1, 0, 0];
+  const y0 = heightAt(t) + bobAt(t);
+  for (const dx of [-BODY.side, BODY.side]) for (const dz of [-BODY.side, BODY.side]) for (const dy of [BODY.low, BODY.top]) {
+    const p = new THREE.Vector3(dx, y0 + dy, dz).project(camera);
+    const x = (p.x + 1) / 2, y = (1 - p.y) / 2;
+    box[0] = Math.min(box[0], x); box[1] = Math.min(box[1], y); box[2] = Math.max(box[2], x); box[3] = Math.max(box[3], y);
+  }
+  return box;
+}
+
+test('wide and upright, every 1/30 s of the whole song: at most two lines, each word whole in the frame and never over Egill, his place, a photograph in its place, the name or the other line', () => {
+  for (const aspect of ASPECTS) {
+    const layout = layoutOf(aspect);
+    const photoRect = id => { const photo = PHOTOS.find(one => one.id === id); return rect(photo.big ? layout.centre : layout.photo[photo.n - 1]); };
+    const seen = new Set();
+    for (let t = 0; t < SECONDS; t += FRAME) {
+      const shown = textAt(t, aspect);
+      const at = `at ${t.toFixed(2)} s, ${aspect}`;
+      assert.ok(shown.length <= 2, `${shown.length} lines ${at}`);
+      if (!shown.length) continue;
+      const body = egillBox(t, aspect);
+      const friend = stopAt(t).stop.kind === 'friend';
+      const named = stopState(t).name > 0.02;
+      const standing = photosAt(t).filter(photo => photo.u === 1).map(photo => photoRect(photo.id));
+      const boxes = shown.map(state => {
+        const place = placeOf(state.id, aspect);
+        seen.add(state.id);
+        const gliding = state.dx !== 0 || state.dy !== 0;
+        return state.words.map((w, i) => (w.o * state.opacity > 0.03 ? { text: `${state.id} "${place.words[i].text}"`, box: wordBoxAt(place, state, i), settled: (!w.busy || place.words[i].fx === 'rise') && !gliding } : null)).filter(Boolean);
+      });
+      for (const { text, box, settled } of boxes.flat()) {
+        // (a word in its effect may come from past the edge; standing, or rising on its held note, it is whole in the frame with a margin)
+        if (settled) assert.ok(box[0] >= 0.01 && box[1] >= 0.008 && box[2] <= 0.99 && box[3] <= 0.992, `${text} out of the frame ${at}: ${f3(box)}`);
+        assert.ok(!meets(box, body), `${text} over Egill ${at}: ${f3(box)} on ${f3(body)}`);
+        if (friend) assert.ok(!meets(box, rect(layout.egill)), `${text} over Egill's place ${at}: ${f3(box)}`);
+        if (named) assert.ok(!meets(box, rect(layout.name)), `${text} over the name ${at}: ${f3(box)}`);
+        for (const photo of standing) assert.ok(!meets(box, photo), `${text} over a photograph ${at}: ${f3(box)} on ${f3(photo)}`);
+      }
+      if (boxes.length === 2) for (const a of boxes[0]) for (const b of boxes[1]) assert.ok(!meets(a.box, b.box), `${a.text} and ${b.text} lie over each other ${at}`);
+    }
+    assert.equal(seen.size, LYRICS.filter(line => line.placed).length, `every placed line is seen at ${aspect}`);
+  }
+});
+
+test('a line comes with its first word and has gone before the line after the next one starts; on the wide screen it stands whole to be read', () => {
+  for (const aspect of ASPECTS) {
+    LYRICS.forEach((line, i) => {
+      const place = placeOf(line.id, aspect);
+      if (!place) return;
+      assert.equal(place.from, line.at[0]);
+      assert.deepEqual(textAt(place.from - 0.01, aspect).filter(one => one.id === line.id), []);
+      assert.ok(place.out[0] < place.out[1] && place.out[1] <= (LYRICS[i + 2]?.at[0] ?? Infinity), `${line.id} at ${aspect}`);
+      assert.ok(place.out[0] >= line.at.at(-1) + 0.1, `${line.id} at ${aspect}: its last word is seen before it fades`);
+      assert.equal(textAt(place.out[0], aspect).find(one => one.id === line.id).opacity, 1);
+      assert.deepEqual(textAt(place.out[1], aspect).filter(one => one.id === line.id), []);
+    });
+  }
+  // wide: every line of the sample stands whole for half a second or more after its last word has come
+  for (const line of sample) assert.ok(placeOf(line.id, 1.6).out[0] - line.at.at(-1) >= 0.5, `${line.id}: ${(placeOf(line.id, 1.6).out[0] - line.at.at(-1)).toFixed(2)} s`);
+});
+
+test('the same second gives the same picture, in any order and after a seek; from frame to frame only opacity and transform change', () => {
+  for (const aspect of ASPECTS) {
+    const seconds = [24.3, 62.3, 17, 80.9, 43.8, 62.3, 24.3, 0, 205];
+    const first = seconds.map(t => JSON.stringify(textAt(t, aspect)));
+    assert.deepEqual([...seconds].reverse().map(t => JSON.stringify(textAt(t, aspect))).reverse(), first);
+    assert.equal(first[1], first[5]);
+    // the page: laid once
+    const text = createText(fakeDoc(), { aspect });
+    assert.ok(text.element.classList.contains('ferdin-texti') && text.element.classList.contains('upprett') === aspect < 1);
+    const laid = pictureOf(text);
+    for (let t = SAMPLE.from - 1; t < SAMPLE.to + 2; t += 0.1) text.update(t);
+    const played = pictureOf(text);
+    assert.equal(played.length, laid.length, 'no element made or dropped while it plays');
+    played.forEach((style, n) => {
+      for (const key of new Set([...Object.keys(style), ...Object.keys(laid[n])])) {
+        if (!['opacity', 'transform'].includes(key)) assert.equal(style[key], laid[n][key], `element ${n}: ${key}`);
+      }
+    });
+    // a seek back gives the picture a fresh page has at that second
+    for (const t of [24.3, 62.3, 70.4, 10, 100]) {
+      const fresh = createText(fakeDoc(), { aspect });
+      fresh.update(t);
+      text.update(190);
+      text.update(t);
+      const [mine, theirs] = [pictureOf(text), pictureOf(fresh)];
+      mine.forEach((style, n) => {
+        // (a hidden line's words keep their last transform: nothing of it is seen)
+        if (Number(style.opacity ?? 1) === 0 && Number(theirs[n].opacity ?? 1) === 0) return;
+        assert.deepEqual(style, theirs[n], `element ${n} at ${t} s`);
+      });
+      const seenLines = lines => lines.filter(line => Number(line.style.opacity) > 0).map(line => line.getAttribute('data-line'));
+      assert.deepEqual(seenLines(linesOf(text)), textAt(t, aspect).filter(line => line.opacity > 0.0005).map(line => line.id), `the lines seen at ${t} s`);
+      fresh.dispose();
+    }
+    text.dispose();
+  }
+});
+
+test('less motion: each word fades in at its second, in its place; nothing moves, beats or glows', () => {
+  for (const aspect of ASPECTS) {
+    for (let t = SAMPLE.from; t < SAMPLE.to; t += 0.07) {
+      for (const state of textAt(t, aspect, { reduced: true })) {
+        const place = placeOf(state.id, aspect);
+        assert.deepEqual([state.dx, state.dy, state.skew], [0, 0, 0]);
+        state.words.forEach((w, i) => {
+          assert.deepEqual([w.x, w.y, w.sx, w.sy, w.r, w.k, w.glow], [0, 0, 1, 1, 0, 0, 0], `${state.id} at ${t.toFixed(2)} s`);
+          if (w.letters) assert.ok(w.letters.every(l => l.x === 0 && l.y === 0 && l.r === 0));
+          const o = w.letters ? w.letters[0].o : w.o;
+          if (t < place.words[i].at) assert.equal(o, 0, `${state.id} "${place.words[i].text}" at ${t.toFixed(2)} s`);
+          if (t >= place.words[i].at + 0.01) assert.ok(o > 0, `${state.id} "${place.words[i].text}" at ${t.toFixed(2)} s`);
+          if (t >= place.words[i].at + 0.2) assert.equal(o, 1);
+        });
+      }
+    }
+  }
+});
