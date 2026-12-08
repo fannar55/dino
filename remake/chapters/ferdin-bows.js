@@ -231,9 +231,9 @@ export function egillAt(seconds) {
 // up at Egill over the first bar and down over the last half, the fireflies' spot on him, Egill's wave down from the sixth bar (the
 // hand on Mosi's side of him on the screen); the spot: a disc of the fireflies' light on the ground round him and SPOT.count
 // fireflies circling over him. The tracks: Egill looks down at his own feet from the second photograph's rise to the stop's last
-// bar. All six: a hop of DANCE.skyHop degrees (the festival's sky hop) on every second beat and a twirl a bar, from the last stop's
-// second bar until a bar before the held note, eased in and out over a bar. Kambeðla: on the wide screen her drawing a little lower
-// through her stop (KAMB_DROP degrees as she is alive), so her raised plates keep clear of her name.
+// bar. All six: a hop of DANCE_HOP degrees on every second beat and a twirl a bar long on every second bar (the next one down her
+// column on the bars between), from the last stop's second bar until a bar before the held note, eased in and out over a bar.
+// Kambeðla: on the wide screen her drawing a little lower through her stop (KAMB_DROP degrees as she is alive), so her raised plates keep clear of her name.
 export const MOSI_STOP = { up: [2, -1], look: [1, -0.5], spot: [0.5, -0.5], wave: 6, hand: 'wave' };
 const SPOT = { count: 28, radius: 4.6, height: 3.6, size: 0.55, disc: 5.2, discLevel: 0.5, colour: [1, 0.851, 0.541] }; // FIREFLIES.colour
 const MOSI_MIDDLE = new THREE.Vector3(0.18, 2.35, 0); // m: his body's middle over his root (his model's box at his gather stand, measured)
@@ -363,6 +363,7 @@ export function createBows(c, hand, { viewAt, aspect = () => 1.6 } = {}) {
   let looking = null; // (Task 7) Egill's look down: the spec he looks at, or null
   const feet = out => out.set(1, 0, 0).applyQuaternion(egill.root.quaternion).setY(0).normalize().multiplyScalar(0.6).add(egill.root.position).setY(egill.root.position.y - 0.8); // (Task 7) a point at his feet, a little ahead of him: where he looks at the tracks
   const MOSI_HEAD = { actor: 'mosi', part: 'head' };
+  const MOSI_LOOK = { weight: 0.8, maxPitch: 40 }; // (down to Mosi: he looks down and to his side, so a little less, his head over his body)
   let now = { friend: null, bow: 0, live: 0, lives: Object.fromEntries(ORDER.map(f => [f, 0])), egill: egillAt(0) };
   const scratch = {};
 
@@ -373,7 +374,7 @@ export function createBows(c, hand, { viewAt, aspect = () => 1.6 } = {}) {
       const star = figures.starOf(friend);
       const span = place?.span ?? 20;
       const flat = figures.drawingOf(friend).map(p => flatFrom(star, p).map(v => (v * 20) / span));
-      parts[friend] = partsOf(friend, flat);
+      parts[friend] = { ...partsOf(friend, flat), flat };
     } catch { parts[friend] = null; }
     return parts[friend];
   }
@@ -507,20 +508,32 @@ export function createBows(c, hand, { viewAt, aspect = () => 1.6 } = {}) {
     const want = downAt(seconds) > 0 ? (stopAt(seconds).stop.kind === 'mosi' ? MOSI_HEAD : feet) : null;
     if (want === looking) return;
     looking = want;
-    if (want) egill.lookAt(want, { weight: 1, maxPitch: 50 });
+    if (want) egill.lookAt(want, want === MOSI_HEAD ? MOSI_LOOK : { weight: 1, maxPitch: 50 });
     else egill.lookAt(null);
   }
   /** (Task 7) A drawing with all six: twirled about its own middle (her star laid off it, as Flugeðla's lap), and Kambeðla's drop. */
+  const homes = {}; // (each dancer's rest middle, the view's flat picture's up: whose side of the six she is on)
   function dancePlace(friend, seconds, place) {
-    const { turn } = danceAt(friend, seconds);
-    if (!turn) return place;
     const k = parts[friend];
     if (!k) return place;
     const scale = (place.span ?? 20) / 20;
     const [mx, my] = k.middle.map(v => v * scale);
-    const a = turn * rad, cs = Math.cos(a), sn = Math.sin(a);
     const [sx, sy] = toView(place);
-    return { ...place, ...fromView(sx + mx - (mx * cs - my * sn), sy + my - (mx * sn + my * cs)) };
+    homes[friend] = sy + my;
+    const { turn } = danceAt(friend, seconds);
+    if (!turn) return place;
+    const a = turn * rad, cs = Math.cos(a), sn = Math.sin(a);
+    // turned, a long drawing reaches higher than at rest: the top one of each column slides down by what it grows past its rest
+    // top (and a fifth of a degree more at her widest), so she stays whole under the frame's top as she hops
+    const column = ORDER.filter((f, i) => i % 2 === ORDER.indexOf(friend) % 2 && homes[f] !== undefined);
+    const top = column.every(f => homes[f] <= homes[friend]);
+    let restUp = -Infinity, up = -Infinity;
+    for (const [px, py] of k.flat ?? []) {
+      const x = px * scale - mx, y = py * scale - my;
+      restUp = Math.max(restUp, y); up = Math.max(up, x * sn + y * cs);
+    }
+    const slide = k.flat && top ? -(Math.max(0, up - restUp) + 0.2 * Math.abs(sn)) : 0;
+    return { ...place, ...fromView(sx + mx - (mx * cs - my * sn), sy + my - (mx * sn + my * cs) + slide) };
   }
 
   /** Flugeðla's lap: her drawing round Egill (the view's flat picture), from her ladder place and back, turned once round as she goes. */
