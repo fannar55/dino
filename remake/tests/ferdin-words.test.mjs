@@ -333,7 +333,10 @@ test('wide and upright, every 1/30 s of the whole song: at most two lines, each 
       const mosiStop = stopState(t).stop === 'mosi';
       const named = !mosiStop && stopState(t).name > 0.02;
       const mosiNamed = mosiStop && stopState(t).name > 0.02;
-      const mosiBox = mosiStop ? mosiBoxAt(t, aspect) : null;
+      // Mosi himself while the lens holds on him (his box as it was a fifth of a second before); as it swings down to him and away
+      // he slides through the frame under the words, as Egill's own place does
+      const mosiHeld = (a, b) => a && b && a.every((v, i) => Math.abs(v - b[i]) < 0.005);
+      const mosiBox = mosiStop && mosiHeld(mosiBoxAt(t, aspect), mosiBoxAt(t - 0.2, aspect)) ? mosiBoxAt(t, aspect) : null;
       const standing = photosAt(t).filter(photo => photo.u === 1).map(photo => photoRect(photo.id));
       const boxes = shown.map(state => {
         const place = placeOf(state.id, aspect);

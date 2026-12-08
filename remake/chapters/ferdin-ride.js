@@ -103,14 +103,14 @@ export const VIEWS = { // (exported for the tools that search a view)
   wide: {
     friend: { az: VIEW.azimuth, el: VIEW.elevation, far: 20, haz: VIEW.azimuth, hel: 26.2, dist: 4.0, fov: 58 },
     sporin: { az: VIEW.azimuth, el: VIEW.elevation, far: 20, haz: VIEW.azimuth, hel: 17, dist: 6.5, fov: 58 },
-    mosi: { mosi: true, haz: 90, hel: -85, dist: 34, fov: 11, aim: [0.5, 0.82] },
+    mosi: { mosi: true, haz: -30, hel: -85, dist: 42, fov: 13, aim: [0.5, 0.83] },
     allir: { az: VIEW.azimuth, el: VIEW.elevation, far: 20, haz: VIEW.azimuth, hel: 16.5, dist: 6.4, fov: 64 },
     endir: { az: VIEW.azimuth, el: 40, far: 20, haz: VIEW.azimuth, hel: 23.3, dist: 4.1, fov: 64 },
   },
   upright: {
     friend: { az: VIEW.azimuth, el: VIEW.elevation, far: 20, haz: VIEW.azimuth, hel: 26.8, dist: 3.0, fov: 58 },
     sporin: { az: VIEW.azimuth, el: VIEW.elevation, far: 20, haz: VIEW.azimuth, hel: 5.6, dist: 4.0, fov: 58 },
-    mosi: { mosi: true, haz: 90, hel: -85, dist: 34, fov: 8, aim: [0.4, 0.75] },
+    mosi: { mosi: true, haz: 90, hel: -85, dist: 28, fov: 7, aim: [0.45, 0.75] },
     allir: { az: VIEW.azimuth, el: VIEW.elevation, far: 20, haz: VIEW.azimuth, hel: 2.9, dist: 4.2, fov: 64 },
     endir: { az: VIEW.azimuth, el: 46, far: 20, haz: VIEW.azimuth, hel: 19, dist: 3.4, fov: 58 },
   },
@@ -119,7 +119,7 @@ export const VIEWS = { // (exported for the tools that search a view)
 // up); then each later view over so many bars, begun so many bars before its stop's bar line (the tracks' and back again as
 // the next stop begins).
 const TURN = { around: BARS[6], up: 6.5 };
-const MOVES = [['sporin', 1, 2, true], ['mosi', 1, 3], ['allir', 2, 3], ['endir', 0.5, 3]].map(([id, before, bars, back = false]) => ({
+const MOVES = [['sporin', 1, 2, true], ['mosi', 1, 3.5], ['allir', 2, 3], ['endir', 0.5, 3]].map(([id, before, bars, back = false]) => ({
   id, from: barAt(stopOf(id).from) - before, bars, back: back ? barAt(stopOf(id).to) - before : null,
 }));
 const KEYS = ['az', 'el', 'far', 'haz', 'hel', 'dist', 'fov'];

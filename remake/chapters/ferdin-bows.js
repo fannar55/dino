@@ -239,6 +239,7 @@ const SPOT = { count: 28, radius: 4.6, height: 3.6, size: 0.55, disc: 5.2, discL
 const MOSI_MIDDLE = new THREE.Vector3(0.18, 2.35, 0); // m: his body's middle over his root (his model's box at his gather stand, measured)
 const KAMB_DROP = 3;
 const DANCE_BARS = { from: 1, before: 1 };
+const DANCE_HOP = 1.1; // degrees: a little under the festival's DANCE.skyHop, so the top row hops whole inside the wide frame
 const atStop = (id, bar) => (bar < 0 ? secondsAtBar(barAt(stopOf(id).to) + bar) : secondsAtBar(barAt(stopOf(id).from) + bar));
 const SPORIN_DOWN = [riseAt(PHOTOS.find(p => p.id === 'sporin-2')), atStop('sporin', -1)];
 
@@ -274,10 +275,13 @@ export function danceAt(friend, seconds) {
   if (!(w > 0)) return { rise: 0, turn: 0 };
   const beats = (barAt(seconds) - barAt(ALLIR_FROM)) * 4;
   const u = 2 * fract(beats / 2); // 0 to 2 over each pair of beats: up and down over the first, still on the second
-  const rise = u < 1 ? DANCE.skyHop * 4 * u * (1 - u) * w : 0;
+  const rise = u < 1 ? DANCE_HOP * 4 * u * (1 - u) * w : 0;
   const f = fract(beats / 4); // a bar
-  const side = ORDER.indexOf(friend) % 2 === 0 ? -1 : 1; // the right column turns one way, the left the other
-  const turn = side * 360 * (f - Math.sin(2 * Math.PI * f) / (2 * Math.PI)) * w;
+  const index = ORDER.indexOf(friend);
+  const side = index % 2 === 0 ? -1 : 1; // the right column turns one way, the left the other
+  // a twirl every second bar, the next one down her column on the bars between: two neighbours never swing round at once
+  const mine = (Math.floor(beats / 4) + Math.floor(index / 2)) % 2 === 0;
+  const turn = mine ? side * 360 * (f - Math.sin(2 * Math.PI * f) / (2 * Math.PI)) * w : 0;
   return { rise, turn };
 }
 
