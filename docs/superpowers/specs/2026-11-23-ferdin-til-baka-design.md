@@ -366,3 +366,28 @@ er að stilla er sýnt og spurt; mælt er og prófað í heild einu sinni, í lo
 - **Ljósmyndirnar:** valdar af örkum í búti 2.
 - **Brellurnar:** listinn í 5. kafla er tillaga. Eigandinn dæmir stílinn af sýnishorninu í búti 3b.
 - **Orðin sem greindust öðruvísi en textinn:** eigandinn segir hvað er sungið þegar hann hlustar á textann með laginu.
+
+## 13. Ákveðið í smíðinni (7. til 9. desember 2026)
+
+Eigandinn tók þessar ákvarðanir á meðan ferðin var smíðuð. Þær ganga framar eldri texta hér að ofan þar sem á milli ber, og
+loka öllu sem stóð opið í 12. kafla.
+
+- **Rétturinn að laginu:** staðfestur („Já, Suno-áskriftin leyfir birtingu“). Lagið er í repoinu.
+- **Aðeins teikningarnar:** líkan vinar sést aldrei utan fjallstoppsins; ljóslínurnar hneigja sig („Bara línurnar“).
+- **Hljóð vinanna:** heyrast ekki („Ekkert, eins og núna“). Í ferðinni heyrist aðeins lagið og tónarnir tveir; fjallavindur
+  hátíðarinnar deyr út þegar Egill lyftist.
+- **Síðasta hljóðið:** tveir síðustu tónar stefs sjöundu stjörnunnar, eftir að lagið er þagnað. Endirinn er samþykktur
+  („Já, góður“).
+- **Nafn Mosa:** birtist í stoppinu hans, í hans græna lit og án stjörnu („Já, nafnið birtist“). Mosi gerir „Hendur upp!“, því
+  hann á enga veifu.
+- **Flugeðla:** flýgur allt stoppið sitt. Kyrrstaðan með samanbrotna vængi var tekin út (teikningin fór „í klessu“).
+- **Síðasta stoppið:** vinirnir sex hoppa og snúa sér til hálfs á sínum stað í stað þess að snúast heilan hring, svo allir
+  haldist heilir í mynd („Já, gott“).
+- **Textinn:** texti eigandans er réttur eins og hann lét hann af hendi; málgreinir er aðeins notaður til að tímasetja orðin.
+  Stíllinn og allur textinn eru samþykktir („Já, réttur stíll“, „Já, góður“).
+- **Lagið byrjar** þegar ferðin tekur við, eftir að Egill er kominn upp. Samskeytin eru samþykkt („Já, góð“).
+- **Bókarhnappurinn með stjörnuröðinni** hverfur á meðan ferðin spilar eftir hátíðina og kemur aftur þegar bókin opnast í
+  lokin („Já, fela hann“). Á meðan er engin leið inn í bókina. Þetta gengur framar 8. kafla.
+- **Reiturinn í bókinni:** þrír litlir reitir í röð, Djamm skógarins, Stjörnuhátíðin og Ferðin til baka („Já, góður“).
+- **Lengdin:** ferðin er 212 sekúndur, lagið og tónarnir tveir.
+- **Ljósmyndirnar og myndirnar af sporunum:** valdar af örkum í búti 2.
