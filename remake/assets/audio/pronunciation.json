@@ -348,7 +348,8 @@
         "flugeðlur",
         "flugeðlurnar",
         "flugeðlu",
-        "flugeðlan"
+        "flugeðlan",
+        "flugeðlunni"
       ],
       "recipes": {
         "hratt": {
@@ -366,7 +367,8 @@
             "flugeðlur": "\"/ˈflʏːɣˌɛðlʏr/\"",
             "flugeðlurnar": "\"/ˈflʏːɣˌɛðlʏrtnar/\"",
             "flugeðlu": "\"/ˈflʏːɣˌɛðlʏ/\"",
-            "flugeðlan": "\"/ˈflʏːɣˌɛðlan/\""
+            "flugeðlan": "\"/ˈflʏːɣˌɛðlan/\"",
+            "flugeðlunni": "\"/ˈflʏːɣˌɛðlʏnɪ/\""
           },
           "seed": 42,
           "note": "Vann einu sinni hjá þér (eitt_tut_reverse: /ˈflʏːɣˌɛðlan/, fræ 42). „Flugeðla“ /ˈflʏːɣˌɛðla/ er sama regla, óheyrð í kafla 2."
@@ -388,7 +390,8 @@
             "flugeðlur": "flug-eðlur",
             "flugeðlurnar": "flug-eðlurnar",
             "flugeðlu": "flug-eðlu",
-            "flugeðlan": "flug-eðlan"
+            "flugeðlan": "flug-eðlan",
+            "flugeðlunni": "flug-eðlunni"
           },
           "note": "Bandstrik milli orðhlutanna, „flug-eðlur“. Hjá sögumanninum heyrði talgreining fyrstu töku línu 62 í heimsmyndbandinu („Yfir lóninu fljúga flugeðlur“) sem „flug eðlur“ eða „flugæðlur“, fræ 1 sem „flugæðlur“ og fræ 7 sem „flugeldur“, en þessa sem „flugeðlur“ í öll þrjú skiptin; lína 62 sendir þetta sjálf, með samhengi bókarinnar (óheyrt, 2026-11-09)."
         }

@@ -18,7 +18,8 @@ export const REASONS = Object.freeze([
   'only-wild', // the wild is the only card that fits
   'attack', // a +2 or +4 while the next player (Kambeðla, at a table of two) has 2 cards or fewer
   'keep-attack', // a plain card while the child holds a +2 that is better kept
-  'skip', // a skip or a reverse, which lets the child play again
+  'skip', // a skip when two play, which lets the child play again (the tail swing's card)
+  'reverse', // a reverse when two play, which does the same, with words of its own: its card is the Flugeðla's, not the tail swing
   'most-colour', // the colour to pick after a wild (the colour picker's, adviseColour)
   'change-colour', // a card that switches to the colour the child holds most of
   'draw', // nothing fits
@@ -36,7 +37,7 @@ function reasonFor(game, who, move, attackable) {
   const card = hand.find(held => held.id === move.cardId);
   const rest = hand.filter(held => held !== card);
   const attack = attackable && game.hands[nextAfter(game, who)].length <= ATTACK_AT;
-  if (game.hands.length === 2 && (card.kind === 'skip' || card.kind === 'reverse')) return 'skip';
+  if (game.hands.length === 2 && (card.kind === 'skip' || card.kind === 'reverse')) return card.kind; // each names its own card
   if (attack && (card.kind === 'draw2' || card.kind === 'wild4')) return 'attack';
   if (isWild(card)) { // a sharp player plays a wild only when nothing else fits (or to attack)
     return attackable || playable(game, who).every(isWild) ? 'only-wild' : 'change-colour';

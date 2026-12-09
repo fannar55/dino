@@ -103,6 +103,7 @@ const WHY = {
   attack: 'Kambeðlan á næstum ekkert eftir! Láttu hana draga spil.',
   'keep-attack': 'Geymdu plús tvo þangað til kambeðlan á fá spil.',
   skip: 'Með halasveiflunni færðu aftur að gera!',
+  reverse: 'Með flugeðlunni færðu aftur að gera!',
   'most-colour': 'Veldu þennan lit. Þú átt flest spil í honum.',
   'change-colour': 'Skiptu yfir í litinn sem þú átt mest af.',
   draw: 'Ekkert spil passar núna. Dragðu eitt úr bunkanum.',

@@ -321,7 +321,7 @@ test('where the player about to move is not Kambeðla, Mosi gives the same move 
 });
 
 test('Mosi says why: every piece of his advice is legal and carries one of his reasons, which fits the move', () => {
-  assert.deepEqual([...REASONS].sort(), ['attack', 'change-colour', 'colour', 'draw', 'eitt', 'keep-attack', 'keep-wild', 'most-colour', 'number', 'only-wild', 'play-drawn', 'skip']);
+  assert.deepEqual([...REASONS].sort(), ['attack', 'change-colour', 'colour', 'draw', 'eitt', 'keep-attack', 'keep-wild', 'most-colour', 'number', 'only-wild', 'play-drawn', 'reverse', 'skip']);
   const given = new Set();
   for (let seed = 0; seed < 150; seed++) {
     const random = seededRandom(`mosi-${seed}`);
@@ -336,7 +336,7 @@ test('Mosi says why: every piece of his advice is legal and carries one of his r
         const card = game.hands[0].find(held => held.id === advice.cardId);
         const fits = { draw: advice.type === 'draw', eitt: advice.type === 'eitt', 'play-drawn': game.drew,
           colour: card?.colour === game.colour, number: card && !isWild(card) && card.colour !== game.colour,
-          skip: card?.kind === 'skip' || card?.kind === 'reverse', 'only-wild': playable(game, 0).every(isWild),
+          skip: card?.kind === 'skip', reverse: card?.kind === 'reverse', 'only-wild': playable(game, 0).every(isWild),
           attack: game.hands[1].length <= 2 && (card?.kind === 'draw2' || card?.kind === 'wild4'),
           'keep-wild': game.hands[0].some(held => held !== card && isWild(held)),
           'keep-attack': game.hands[0].some(held => held !== card && held.kind === 'draw2'), 'change-colour': card?.colour !== game.colour };

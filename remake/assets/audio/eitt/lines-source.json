@@ -19,6 +19,7 @@
  { "id": "eitt_why_attack", "speaker": "mosi", "text": "Kambeðlan á næstum ekkert eftir! Láttu hana draga spil." },
  { "id": "eitt_why_keep_attack", "speaker": "mosi", "text": "Geymdu plús tvo þangað til kambeðlan á fá spil." },
  { "id": "eitt_why_skip", "speaker": "mosi", "text": "Með halasveiflunni færðu aftur að gera!" },
+ { "id": "eitt_why_reverse", "speaker": "mosi", "text": "Með flugeðlunni færðu aftur að gera!" },
  { "id": "eitt_why_most_colour", "speaker": "mosi", "text": "Veldu þennan lit. Þú átt flest spil í honum.", "kept": "the owner's pick on the A/B page of 2026-10-23: the earlier (Eleven v3) take, kept over the v4 lexicon take" },
  { "id": "eitt_why_change_colour", "speaker": "mosi", "text": "Skiptu yfir í litinn sem þú átt mest af." },
  { "id": "eitt_why_draw", "speaker": "mosi", "text": "Ekkert spil passar núna. Dragðu eitt úr bunkanum." },
