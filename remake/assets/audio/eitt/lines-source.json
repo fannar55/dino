@@ -19,7 +19,7 @@
  { "id": "eitt_why_attack", "speaker": "mosi", "text": "Kambeðlan á næstum ekkert eftir! Láttu hana draga spil." },
  { "id": "eitt_why_keep_attack", "speaker": "mosi", "text": "Geymdu plús tvo þangað til kambeðlan á fá spil." },
  { "id": "eitt_why_skip", "speaker": "mosi", "text": "Með halasveiflunni færðu aftur að gera!" },
- { "id": "eitt_why_reverse", "speaker": "mosi", "text": "Með flugeðlunni færðu aftur að gera!" },
+ {"id":"eitt_why_reverse","speaker":"mosi","text":"Með flugeðlunni færðu aftur að gera!","say":"Með \"/ˈflʏːɣˌɛðlʏnɪ/\" færðu aftur að gera!","context":"Flugeðlan flýgur hátt yfir skóginum og veifar vængjunum. Með flugeðlunni færðu aftur að gera!","seed":7,"fixes":"flugedla","note":"The word sent as IPA, the book's context then the line itself, seed 7: the owner's pick by ear of five takes on 2026-12-09 (B), after his no to the plain Ný 3 take (\"hljómar rangt ... flugeðlunni\")."},
  { "id": "eitt_why_most_colour", "speaker": "mosi", "text": "Veldu þennan lit. Þú átt flest spil í honum.", "kept": "the owner's pick on the A/B page of 2026-10-23: the earlier (Eleven v3) take, kept over the v4 lexicon take" },
  { "id": "eitt_why_change_colour", "speaker": "mosi", "text": "Skiptu yfir í litinn sem þú átt mest af." },
  { "id": "eitt_why_draw", "speaker": "mosi", "text": "Ekkert spil passar núna. Dragðu eitt úr bunkanum." },
