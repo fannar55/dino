@@ -334,7 +334,8 @@ function finish(result) {
   $('end-words').textContent = result.stars >= 4 ? 'Slóeðla syngur með þér á hátíðinni!' : 'Viltu spila aftur?';
   // a look at the end (?lokaskjar=) is no record
   // the band's stars are Egill's record too, under his song and level (spec §9)
-  const rose = options.endNow === null && best.record(options.song, options.level, { stars: result.stars, points: result.points });
+  // a round the stray taps took every star from is no record either (chart.js mashed): the end says no "Nýtt met!" of it
+  const rose = options.endNow === null && !result.mashed && best.record(options.song, options.level, { stars: result.stars, points: result.points });
   if (options.endNow === null && !options.self && result.stars >= 1) awardSticker('sloedla');
   if (options.together) band.endRound(result); // each phone: the band's stars and her own line
   view.showEnd(result, rose);

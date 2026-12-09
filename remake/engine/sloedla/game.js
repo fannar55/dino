@@ -25,7 +25,7 @@
 // frames come late; tap(lane, time) is judged at the song time given (the page passes its event's time).
 
 import { danceGrid, beatAt } from '../beat.js';
-import { LEVELS, POINTS, RECENTRE, STAR_SHARES, createJudge, createScore, count, fullHouse, laneOf, perfectGame, pointsOf, shareOf, starsFor, tierOf } from './chart.js';
+import { LEVELS, POINTS, RECENTRE, STAR_SHARES, createJudge, createScore, count, fullHouse, laneOf, mashed, perfectGame, pointsOf, shareOf, starsFor, tierOf } from './chart.js';
 import { BROKE_AT, cueOf } from './crowd.js';
 import { GRADES, drawWord, gradeOf, milestoneOf, pointsText } from './text.js';
 import { laneRules, linesOf } from './lineup.js';
@@ -1789,7 +1789,8 @@ export function createSongGame({ canvas, cast, conductor, fall, clock, windows =
       outlined(g, `Þú spilaðir ${score.hits} af ${total} ${total % 10 === 1 && total % 100 !== 11 ? 'tóni' : 'tónum'}`, w / 2, below + line[2], portrait ? 21 : 26, '#e7e0ff');
       outlined(g, `Lengsta röð: ${score.best}`, w / 2, below + line[3], portrait ? 19 : 23, '#fff6c8');
       g.globalAlpha = 1;
-      if (isNewBest({ stars: endStars, points: pointsOf(score) }, bestBefore) && t >= endPlan.countTo + 0.3) {
+      // (a round the stray taps took every star from is no record: chart.js mashed)
+      if (!mashed(score) && isNewBest({ stars: endStars, points: pointsOf(score) }, bestBefore) && t >= endPlan.countTo + 0.3) {
         const ny = below + line[4];
         drawWord(g, 'Nýtt met!', w / 2, ny, portrait ? 30 : 38, { style: 'rainbow', time, age: t - endPlan.countTo - 0.3, wave: 0.08, fit: w * 0.8 });
         if (random() < 0.3) sparks.push({ x: w / 2 + (random() - 0.5) * 90, y: ny + (random() - 0.5) * 30, vx: 0, vy: -30, life: 0, max: 0.5, size: 9, gravity: 0 });
@@ -1878,7 +1879,7 @@ export function createSongGame({ canvas, cast, conductor, fall, clock, windows =
     const final = { ...score, total: endAt !== null ? score.total : notes.length };
     return {
       stars: starsFor(final), share: shareOf(final), hits: final.hits, total: final.total, misses: final.misses, strays: final.strays, best: final.best, great: final.great,
-      points: pointsOf(final), base: final.points, perfect: perfectGame(final), full: fullHouse(final),
+      points: pointsOf(final), base: final.points, perfect: perfectGame(final), full: fullHouse(final), mashed: mashed(final),
       players: current ? linesOf(current, laneScores) : [],
     };
   }

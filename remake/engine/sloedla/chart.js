@@ -14,7 +14,8 @@
 // owner, 2026-10-31: show in points what was done, a perfect tap gives more, but not too hard). Fullt hús is every note played;
 // fullkominn leikur, above it, every note at least "Frábært!" and no stray. A run of hits (the streak) makes the glitter and the
 // audience grow (tierOf), a miss lets it go back to nothing, quietly. Tapping everywhere all the time is not a way round it: a tap
-// with no note near (a stray) breaks the run too, and past a fair few, strays cost the stars half a perfect note each.
+// with no note near (a stray) breaks the run too, and past a fair few, strays cost the stars half a perfect note each; a round
+// they leave with no star at all is no full house and no record (mashed).
 
 // The window a tap plays a note in. A six-year-old's taps scatter about 180 ms either way of the beat (Bonacina 2019: SD about
 // 180 ms at ages 5 to 8, clapping at 0.9 Hz) and young children tap late more often than early, so ±0.2 s caught only about three
@@ -154,10 +155,19 @@ export function count(score, result) {
 }
 
 /**
- * Fullt hús: every note of the round played, as the end screen counts them ("95 af 95"). A stray tap breaks the run but does
- * not take it away (the owner, 2026-10-31: the screen said 95 of 95 and the DJ "Næstum fullt hús!").
+ * A round the stray taps took every star from: it has none, and the notes it played would have earned some. Tapping every
+ * button all the time plays every note, so such a round is no full house and no record (the playtest of 2026-12-09: "Fullt
+ * hús!" and "Nýtt met!" stood under five dark stars); its word is that of any round with no stars. The stars and the number
+ * shown are as they were.
  */
-export const fullHouse = ({ hits, total }) => total > 0 && hits >= total;
+export const mashed = score => starsFor(score) === 0 && starsFor({ ...score, strays: 0 }) > 0;
+
+/**
+ * Fullt hús: every note of the round played, as the end screen counts them ("95 af 95"). A stray tap breaks the run but does
+ * not take it away (the owner, 2026-10-31: the screen said 95 of 95 and the DJ "Næstum fullt hús!"); stray taps that leave
+ * the round with no star at all do (mashed).
+ */
+export const fullHouse = score => score.total > 0 && score.hits >= score.total && !mashed(score);
 
 /** Fullkominn leikur: every note played, each at least "Frábært!", and no stray that counted. Always five stars. */
 export const perfectGame = ({ hits, total, belowGreat = 0, strays = 0 }) => total > 0 && hits >= total && belowGreat === 0 && strays === 0;
