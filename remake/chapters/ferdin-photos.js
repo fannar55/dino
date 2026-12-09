@@ -94,6 +94,12 @@ export function createPhotos(doc, { base = 'assets/ferdin/', aspect = 16 / 10, r
   const element = doc.createElement('div');
   element.className = 'ferdin-myndir';
   element.setAttribute('aria-hidden', 'true');
+  // One layer of its own (style.css places it, so this z-index makes it a stacking context), under the names and the song's words
+  // that come after it on the ride's page. A frame's own z-index (frameOf) orders a stop's three among themselves; left to the
+  // page it was weighed against the words, which have none, and a photograph on its way in or out lay over every line it passed
+  // (the playtest of 2026-12-09: "því leiðin kallar" under the sinking tracks at 56 s, "risaeðlum" under Kambeðla's at 136 s).
+  // Rising from below and sinking away below, every photograph crosses a line's place: now it passes behind the words.
+  element.style.zIndex = '0';
   const map = layoutOf(aspect);
   const frames = new Map(); // id -> { frame, photo, drop, shown } for each decoded, wanted photograph
   const asked = new Set(); // ids whose load is under way
