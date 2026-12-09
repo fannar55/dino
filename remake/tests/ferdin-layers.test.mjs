@@ -104,8 +104,8 @@ test('wide and upright, every 1/30 s: a seen word meets a photograph only while 
             const what = `${state.id} "${place.words[i].text}" x ${frame.id}`;
             if (frame.u === 1) {
               // in its place: clear of the word's letters. A word's box is its em box's bound and the letters stand inside it, so a
-              // box may reach INSIDE hundredths of the frame's height under a turned frame's corner (measured: "gegnum" of chorus 2's
-              // last line 1 px under Kambeðla's second, a word in its effect up to 5 px), no further
+              // box may reach INSIDE (half a hundredth of the frame's height) under a turned frame's corner and no further (measured
+              // at 1280x800 and 800x1280: "gegnum" of chorus 2's last line 1 px under Kambeðla's second, a word in its effect 5 px)
               const inner = [box[0] + INSIDE / aspect, box[1] + INSIDE, box[2] - INSIDE / aspect, box[3] - INSIDE];
               if (quadMeets(frame.corners, inner, aspect)) { standing++; assert.fail(`${what}: the word is over a photograph in its place at ${t.toFixed(2)} s, ${aspect}: ${f3(box)}`); }
               continue;
