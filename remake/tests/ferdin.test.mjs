@@ -1468,9 +1468,13 @@ test('after the festival the ride sounds as the tile\'s does: the wind of the to
   // nothing before the lift changes: the one wind from the arrival
   assert.deepEqual(wind[0]?.detail, { level: 0.35 });
   assert.ok(wind[0].at < 1, 'from the arrival');
-  assert.equal(wind.length, 2, `${wind.length} asks of the wind`);
+  assert.equal(wind.length, 3, `${wind.length} asks of the wind`);
   const lift = run.soundLog.filter(e => e.name === 'float' && e.at < start).at(-1);
-  const [, away] = wind;
+  const [, here, away] = wind;
+  // asked twice in the lift's frame: first to the level it has, at once, so that the fade starts here (sfx.js ramps a looped
+  // sample from the time of its last ask, the arrival's: one ask alone cuts the wind at once, measured on the first recording)
+  assert.deepEqual(here.detail, { level: wind[0].detail.level, seconds: 0 }, 'first to the level it has');
+  assert.ok(Math.abs(here.at - lift.at) < 1e-6 && run.soundLog.indexOf(away) === run.soundLog.indexOf(here) + 1, 'in the lift\'s frame, the fade straight after it');
   assert.equal(away.detail.level, 0, 'asked away');
   assert.ok(Math.abs(away.at - lift.at) < 1e-6, `as his feet leave the ground (${away.at.toFixed(2)} s, the lift at ${lift.at.toFixed(2)} s)`);
   assert.equal(away.detail.seconds, SEVENTH.seconds.lift, 'over the lift');

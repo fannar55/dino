@@ -90,6 +90,7 @@ const OPEN = { before: 1.4, between: 0.4 }; // scene 1: the empty top before Egi
 // the cut to the sun's face after the wave begins; "Góða nótt, sól!" this many degrees before the sun's drop is whole (its top goes
 // under); the wind alone after it has gone
 const SUN = { faces: 0.4, goodnight: 2, wind: 4 };
+const WIND = 0.35; // the wind of the top (sfx.js mountainWind), of its own level, from the arrival to the lift
 const DUSK = { evening: 5, dark: 7, theme: 8 }; // the light to LOOKS.evening, on to DARK; the theme to nothing (spec: the one silent moment)
 // scene 2: the dark before Mosi whispers (the night sky's dark eased in over it); the first star's light eased in; after the six have
 // landed on the sky, before Mosi asks; after the sixth tone, before his wish; the hundreds come out over `many` s
@@ -173,7 +174,7 @@ function seatEgill(c) {
 function* arrival(s, c) {
   mark(c, 'arrival');
   const { world, stands } = c;
-  sound(s, c, 'mountainWind', { level: 0.35 });
+  sound(s, c, 'mountainWind', { level: WIND });
   cut(s, c, 'top_empty');
   yield s.wait(OPEN.before);
   yield* say(s, c, 'egill', 'h_egill_where');
@@ -1100,7 +1101,11 @@ function* seventh(s, c) {
   s.journal.seen('hatid'); // as his feet leave the ground: from now on the festival has been seen, even if the child leaves in the ride
   sound(s, c, 'float');
   // (ferðin, fix round 1) the wind of the top stays below: it fades out over his lift, so the ride's only sounds are its song and
-  // the two tones, after the festival as on the tile (whose `lifted` never starts it)
+  // the two tones, after the festival as on the tile (whose `lifted` never starts it). Asked twice: sfx.js ramps a looped sample
+  // from the time of its last ask, which was the arrival's, nine minutes ago, so one ask to 0 steps it nearly all the way down at once (measured
+  // on a recording: 39 dB down three seconds into the lift, where a 9 s fade is 4 dB down); the first ask, to the level it has, puts
+  // that time here, and the second is then a fade over the whole lift
+  sound(s, c, 'mountainWind', { level: WIND, seconds: 0 });
   sound(s, c, 'mountainWind', { level: 0, seconds: SEVENTH.seconds.lift });
   c.moth.follow('egill', s.time);
   c.log({ type: 'moth', act: 'follow' });
