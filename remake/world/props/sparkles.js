@@ -98,7 +98,11 @@ void main() {
   gl_FragColor = vec4( mix( colour, uCore, clamp( exp( -r2 * 14.0 ) + 0.5 * rays, 0.0, 1.0 ) ), a );
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
-  #ifdef ADDITIVE_FOG
+  // Additive glints are only dimmed by the fog before them, by the game's mist's measure (FOG_FALLOFF, engine/fog.js) or by
+  // three's own (vFogDepth). The pond's murk (MURK_LEVEL, chapters/tjorn3d/murk.js: the table show) is neither: it stands on
+  // the mist's vFogWorld and declares no vFogDepth, so under it the glints take the murk's own chunk, as the other materials do
+  // (it changes nothing over the surface, where the show's drops fly).
+  #if defined( ADDITIVE_FOG ) && ! defined( MURK_LEVEL )
     #ifdef USE_FOG
       #ifdef FOG_FALLOFF
         vec3 fogRay = vFogWorld - cameraPosition;
