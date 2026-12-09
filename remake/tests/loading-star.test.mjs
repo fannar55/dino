@@ -1,8 +1,9 @@
 // The small gold loading star (#loading, style.css .loading): when it breathes and when it must not.
 //   - from the page's first paint, through the whole load (index.html un-hides it itself: main.js runs only once every module it
 //     imports has come), but never in a review picture (shot=, t=), and gone as a scene that starts with no button begins;
-//   - under a black the scene holds while it waits for something, but not under the black a chapter's script leaves as it ends
-//     (the festival's ride back ends in black and the book opens over it): nothing more comes, so that black is no wait.
+//   - under a black the scene holds while it waits for something, but not under the black the story's end leaves (the festival's
+//     ride back ends in black and the book opens over it; the chapter says so, world.storyOver): nothing more comes, so that black
+//     is no wait.
 // main.js is the page itself and cannot be imported here: these tests run its own lines, cut out of the file, over fakes.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -32,14 +33,14 @@ function starRig() {
     star,
     stage: { started: true },
     ui: { fadeLevel: 0 },
-    scriptTask: { done: false, failed: false, cancelled: false },
+    world: {},
     endCard: null,
     /** Run what the page has set to happen later (the star's hiding, once it has faded). */
     later() { for (const run of timers.splice(0)) run(); },
   };
   const document = { getElementById: id => (id === 'loading' ? star : null), querySelector: () => rig.endCard };
-  const make = new Function('stage', 'ui', 'document', 'scriptTask', 'setTimeout', `${main.slice(from, to)}\nreturn starInTheBlack;`);
-  rig.frame = make(rig.stage, rig.ui, document, rig.scriptTask, run => { timers.push(run); return timers.length; });
+  const make = new Function('stage', 'ui', 'document', 'world', 'setTimeout', `${main.slice(from, to)}\nreturn starInTheBlack;`);
+  rig.frame = make(rig.stage, rig.ui, document, rig.world, run => { timers.push(run); return timers.length; });
   return rig;
 }
 
@@ -59,30 +60,28 @@ test('a black the scene holds while it waits shows the star after a second, and 
   assert.equal(rig.star.hidden, true);
 });
 
-test('the black a chapter\'s script leaves as it ends is no wait: no star behind the book after the festival\'s ride back', () => {
-  // as the festival ends (chapters/hatid.js): the ride leaves the screen black, the book opens, a second later the script is over
+test('the black the story\'s end leaves is no wait: no star behind the book after the festival\'s ride back', () => {
+  // as the festival ends (chapters/hatid.js): the ride leaves the screen black and the chapter says the story is over, in that frame
   const rig = starRig();
   rig.frame(0);
   rig.ui.fadeLevel = 1;
-  rig.frame(100);
-  rig.frame(900);
-  rig.scriptTask.done = true;
-  for (let ms = 1000; ms <= 30000; ms += 100) {
+  rig.world.storyOver = true;
+  for (let ms = 100; ms <= 30000; ms += 100) {
     rig.frame(ms);
     assert.equal(rig.star.showing, false, `no star ${ms} ms into the black after the end`);
   }
   assert.equal(rig.star.hidden, true, 'never shown');
 });
 
-test('a star that came just before the script ended (a long frame held the game\'s clock) goes as it ends, and stays away', () => {
+test('a star already showing as the story ends is let go, and stays away on the black that stays', () => {
   const rig = starRig();
   rig.ui.fadeLevel = 1;
   rig.frame(0);
   rig.frame(1200);
-  assert.equal(rig.star.showing, true, 'the script still runs: a wait');
-  rig.scriptTask.done = true;
+  assert.equal(rig.star.showing, true, 'the story still runs: a wait');
+  rig.world.storyOver = true;
   rig.frame(1300);
-  assert.equal(rig.star.showing, false, 'the script is over: let go');
+  assert.equal(rig.star.showing, false, 'the story is over: let go');
   rig.later();
   assert.equal(rig.star.hidden, true, 'and put away once it has faded');
   for (let ms = 1400; ms <= 30000; ms += 100) rig.frame(ms);
@@ -96,6 +95,20 @@ test('a 3D show\'s end card still stands on a black with no star', () => {
   rig.ui.fadeLevel = 1;
   for (let ms = 0; ms <= 5000; ms += 100) rig.frame(ms);
   assert.equal(rig.star.hidden, true);
+});
+
+test('the festival says its story is over as the ride back leaves the screen black, before the book opens; nothing else says so', () => {
+  const hatid = read('chapters/hatid.js');
+  // in the festival's own script, in the frame the ride returns (the screen has just gone black): before the book opens and the
+  // second the script still waits, in which the star would otherwise come
+  assert.match(hatid, /c\.hand = hand;\n  yield\* rideBack\(s, c, hand\);\n(?:  \/\/[^\n]*\n)*  c\.world\.storyOver = true;\n(?:  \/\/[^\n]*\n)*  mark\(c, 'end'\);\n  s\.journal\.open\('dinosaurs'\);/);
+  // only there: the ride alone (the book's tile) ends on its end card, and "Aftur" sets it again behind a black that is a wait
+  const chapters = fs.readdirSync(new URL('../chapters/', import.meta.url)).filter(name => name.endsWith('.js'));
+  const says = chapters.flatMap(name => (read(`chapters/${name}`).match(/storyOver\s*=/g) ?? []).map(() => name));
+  assert.deepEqual(says, ['hatid.js']);
+  // and the page reads it nowhere but for the star
+  const code = read('main.js').split('\n').filter(line => !line.trim().startsWith('//')).join('\n');
+  assert.equal((code.match(/storyOver/g) ?? []).length, 1);
 });
 
 // ---- from the first paint of the page -----------------------------------------------------------------------------------------

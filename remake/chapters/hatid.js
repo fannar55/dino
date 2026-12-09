@@ -1131,6 +1131,9 @@ function* seventh(s, c) {
   c.handState = liftedState(c);
   c.hand = hand;
   yield* rideBack(s, c, hand);
+  // The story is told. The ride left the screen black, and black it stays behind the book: said to the page in this same frame,
+  // so its small loading star does not breathe on a black that waits for nothing (main.js starInTheBlack).
+  c.world.storyOver = true;
   mark(c, 'end');
   s.journal.open('dinosaurs');
   yield s.wait(1);

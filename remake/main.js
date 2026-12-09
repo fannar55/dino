@@ -1049,9 +1049,10 @@ const star = document.getElementById('loading');
 let blackSince = null;
 let starShows = 0; // each show of the star: a fade-out hides it only if it has not shown again meanwhile
 function starInTheBlack(now) {
-  // (a 3D show's end card stands on black, and that black is no wait: no star under "Aftur" and "Hætta"; nor is the black a
-  // chapter's script leaves as it ends, the festival's after the ride back, where the book opens over it: nothing more comes)
-  if (stage.started && ui.fadeLevel >= 0.999 && !scriptTask?.done && !document.querySelector('.dans-end')) {
+  // (a 3D show's end card stands on black, and that black is no wait: no star under "Aftur" and "Hætta"; nor is the black the
+  // story's end leaves, which the chapter says, world.storyOver: the festival's after the ride back, where the book opens over
+  // it and nothing more comes)
+  if (stage.started && ui.fadeLevel >= 0.999 && !world.storyOver && !document.querySelector('.dans-end')) {
     blackSince ??= now;
     if (now - blackSince >= STAR_AFTER && (star.hidden || star.classList.contains('done'))) {
       starShows++;
