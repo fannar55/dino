@@ -29,6 +29,7 @@
 <div id="tray" class="tray" hidden></div>
 <div id="fade" class="fade"></div>
 <div id="loading" class="loading" aria-hidden="true" hidden></div>
+<script>/* the star breathes from the page's first paint, through the whole load (main.js runs only once all it imports has come, and puts it away); never in a review picture (shot=, t=) */ { const p = new URLSearchParams(location.search); if (!p.get('shot') && p.get('t') === null) document.getElementById('loading').hidden = false; }</script>
 <button id="start" class="start" type="button" hidden>Byrja</button>
 <p id="forrit-lina" class="forrit-lina" aria-live="polite" hidden></p>
 <div id="forrit-uppsetning" class="forrit-uppsetning" hidden>

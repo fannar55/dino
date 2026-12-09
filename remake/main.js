@@ -127,6 +127,8 @@ window.__villa = villa;
 let chapter;
 try {
   ({ chapter } = await import(`./chapters/${chapterId}.js`));
+  // a file in chapters/ that is only a part of a chapter (hatid-song, kafli2-trail) imports fine and has none: as an unknown id
+  if (!chapter) throw new Error('the file exports no chapter');
 } catch (error) {
   const fallback = defaultChapter(save);
   console.warn(`[chapter] "${chapterId}" could not be loaded; falling back to "${fallback}":`, error?.message ?? error);
@@ -869,6 +871,12 @@ function handOver() {
   document.getElementById('book').after(button);
 }
 
+// The small gold star (style.css: .loading) has breathed in the middle of the black since the page's first paint (index.html shows
+// it itself, unless the address asks for a review picture: shot=, t=). Only the start screen keeps it from here, until Byrja shows;
+// a review picture never has it, and a scene with no start button begins now.
+const loading = document.getElementById('loading');
+if (shotName || !chapter.script || seekTo !== null || params.get('play') === '1') loading.hidden = true;
+
 if (shotName || !chapter.script) {
   // Review mode: hold a static shot. With t, jump the animation there and freeze. The book is as silent as the rest.
   bookAudio.muted = true;
@@ -939,8 +947,8 @@ if (shotName || !chapter.script) {
     // once (getReady) the screen stays black and the button hidden.
     ui.setFade(1);
     startReady = false;
-    // Meanwhile a small gold star breathes in the middle of the black (style.css: .loading); it fades out as the black lifts.
-    const loading = document.getElementById('loading');
+    // Meanwhile the small gold star goes on breathing in the middle of the black (style.css: .loading; showing since the page's
+    // first paint, index.html); it fades out as the black lifts.
     loading.hidden = false;
     const button = document.getElementById('start');
     // A chapter may have a start of its own (chapter.startButton(document) resolves to { element, button }, laid on the page hidden,
@@ -1041,7 +1049,9 @@ const star = document.getElementById('loading');
 let blackSince = null;
 let starShows = 0; // each show of the star: a fade-out hides it only if it has not shown again meanwhile
 function starInTheBlack(now) {
-  if (stage.started && ui.fadeLevel >= 0.999 && !document.querySelector('.dans-end')) { // (a 3D show's end card stands on black, and that black is no wait: no star under "Aftur" and "Hætta")
+  // (a 3D show's end card stands on black, and that black is no wait: no star under "Aftur" and "Hætta"; nor is the black a
+  // chapter's script leaves as it ends, the festival's after the ride back, where the book opens over it: nothing more comes)
+  if (stage.started && ui.fadeLevel >= 0.999 && !scriptTask?.done && !document.querySelector('.dans-end')) {
     blackSince ??= now;
     if (now - blackSince >= STAR_AFTER && (star.hidden || star.classList.contains('done'))) {
       starShows++;
