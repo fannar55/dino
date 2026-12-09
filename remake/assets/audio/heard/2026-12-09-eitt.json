@@ -1,0 +1,15 @@
+{
+  "set": "eitt",
+  "date": "2026-12-09",
+  "source": "jano-eitt.json",
+  "verdicts": {
+    "eitt/eitt_why_reverse": {
+      "verdict": "nei",
+      "key": "a00c7cca763dabd06d254a95bc5d407339c81aafcc212d5622c94e35b3aebe0a",
+      "mp3": "4995a7da0bf3ab121c1e2bef91d9098847f73fa33e8d30fcf8aa79251e910c3e",
+      "speaker": "mosi",
+      "text": "Með flugeðlunni færðu aftur að gera!",
+      "note": "hljómar rangt, er rétt annarsaðar í leik, \"flugeðlunni\""
+    }
+  }
+}
