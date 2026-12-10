@@ -1573,10 +1573,10 @@ function halsRig(fill, stored = null) {
   rig.tap(tile);
   return { ...rig, tile, prewarmed };
 }
-const halsGame = () => applyTurn(createGame({ playerCount: 2, vsComputer: true, mode: 'adventure' }), 3);
+const halsGame = () => applyTurn(createGame({ players: 2 }), 3).state;
 const SETUP = { players: 1, mode: 'adventure' };
 /** A save from before the mark, with a game under way in it and no star. */
-const OLD_SAVE = () => ({ stars: [], findings: [], seen: ['hals'], hals: { found: ['tooth'], game: { state: halsGame(), setup: SETUP } } });
+const OLD_SAVE = () => ({ stars: [], findings: [], seen: ['hals'], hals: { found: ['tooth'], game: halsGame() } });
 
 /** Open, as the tile shows it: no wiggle, a tap plays the game, and the Leikir page builds its board. */
 function assertHalsOpen({ save, tile, played, sounds, prewarmed }) {
@@ -1598,13 +1598,12 @@ test('Háls og hali in a fresh save is shut: it wiggles and its board is not bui
   assert.deepEqual(prewarmed, [], 'the Leikir page builds no board');
   book.refresh();
   assert.ok(tile.classList.contains('unfound'), 'still shut');
-  // nor does an older save's game that the game would not go on with: one of the old board of 80 (version 1), or one without
-  // its setup
-  const old = halsRig(() => {}, { stars: [], hals: { found: [], game: { state: { ...halsGame(), version: 1 }, setup: SETUP } } });
+  // nor does an older save's game that the game would not go on with: one of the old board of 80, or one without a valid layout
+  const old = halsRig(() => {}, { stars: [], hals: { found: [], game: { ...halsGame(), goal: 80 } } });
   assert.equal(halsOpen(old.save), false, 'a game of the old board does not open it');
   assert.deepEqual(old.sounds, ['wiggle']);
   const bare = halsRig(() => {}, { stars: [], hals: { found: [], game: { state: halsGame() } } });
-  assert.equal(halsOpen(bare.save), false, 'nor a game without its setup');
+  assert.equal(halsOpen(bare.save), false, 'nor a wrapped game without its setup');
 });
 
 test('Háls og hali stays open once a game of it is won, and on the next visit', () => {

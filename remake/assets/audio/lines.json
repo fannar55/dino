@@ -6628,5 +6628,570 @@
   "src": "assets/audio/eitt/eitt_why_reverse.mp3",
   "duration": 3.371,
   "mouth": "dffe93003efddc9fecbcddcdc50000beab9d60cb00008fbdc64ffea9640000000000"
+ },
+ "hals2_mosi_roll6_a": {
+  "src": "assets/audio/hals/hals2_mosi_roll6_a.mp3",
+  "duration": 3.61,
+  "mouth": "6a9efdeffdb50000000cd50800de730000000050beeddd544066cfd000000000000000000"
+ },
+ "hals2_mosi_roll6_b": {
+  "src": "assets/audio/hals/hals2_mosi_roll6_b.mp3",
+  "duration": 3.371,
+  "mouth": "000fb0a00030eceec8000000000007fffe900ceedcffeedadfd00cd9600000000000"
+ },
+ "hals2_egill_roll6": {
+  "src": "assets/audio/hals/hals2_egill_roll6.mp3",
+  "duration": 2.57,
+  "mouth": "07fe0000bb50000000009f65e900000dff900000000000000000"
+ },
+ "hals2_mosi_roll1_a": {
+  "src": "assets/audio/hals/hals2_mosi_roll1_a.mp3",
+  "duration": 3.61,
+  "mouth": "6fe3000cddcc0bfd407cddc9000000004fe0009ea0300005ddee9006fccca760000000000"
+ },
+ "hals2_mosi_roll1_b": {
+  "src": "assets/audio/hals/hals2_mosi_roll1_b.mp3",
+  "duration": 3.85,
+  "mouth": "0400fb0000408beca7000000000005bffebbcdc7bca00005ee7400fffedb5ba96740000000000"
+ },
+ "hals2_mosi_neck_short": {
+  "src": "assets/audio/hals/hals2_mosi_neck_short.mp3",
+  "duration": 3.53,
+  "mouth": "bff60089dfed600de960000000000be90dfea87969bdf730ff000eb9600000000000000"
+ },
+ "hals2_mosi_neck_giant": {
+  "src": "assets/audio/hals/hals2_mosi_neck_giant.mp3",
+  "duration": 5.21,
+  "mouth": "7aefddfd900000003fd9503efaafdc9abdcb502dc809b74000000000008ea0009eeccddddbde0dd037ffc03df7aa9700000000000"
+ },
+ "hals2_egill_neck": {
+  "src": "assets/audio/hals/hals2_egill_neck.mp3",
+  "duration": 3.45,
+  "mouth": "06ffacc300bfa000ab86050000000008df4000006bb30000009c80000000000000000"
+ },
+ "hals2_thor_neck_giant": {
+  "src": "assets/audio/hals/hals2_thor_neck_giant.mp3",
+  "duration": 4.01,
+  "mouth": "03cd30defd60d99300000000000cff900ffeeced0007adcb9bfdbfc600c3006dc9300000000000000"
+ },
+ "hals2_mosi_tail_short": {
+  "src": "assets/audio/hals/hals2_mosi_tail_short.mp3",
+  "duration": 3.53,
+  "mouth": "9ffc0740000000aecde04fedccfdaadfabda800000000acbdfeedeefdeca60000000000"
+ },
+ "hals2_mosi_tail_giant": {
+  "src": "assets/audio/hals/hals2_mosi_tail_giant.mp3",
+  "duration": 5.13,
+  "mouth": "03feff44ffedba4000000000cdbcba800eb0aeecbedb9dfc3dfd0dedccbb9cfccccc95000000006a9addcdedabaa40000000000"
+ },
+ "hals2_egill_tail": {
+  "src": "assets/audio/hals/hals2_egill_tail.mp3",
+  "duration": 3.85,
+  "mouth": "4008bffffdbdcbb84000000009800b0000000770000006c9466653dfcb9555000000000000000"
+ },
+ "hals2_thor_tail_giant": {
+  "src": "assets/audio/hals/hals2_thor_tail_giant.mp3",
+  "duration": 3.69,
+  "mouth": "00bfe430ddd700000000499bccdeeffeffedcacfdec6fe9aeeffefc0036400000000000000"
+ },
+ "hals2_mosi_comfort_a": {
+  "src": "assets/audio/hals/hals2_mosi_comfort_a.mp3",
+  "duration": 3.05,
+  "mouth": "aca40af90effffc7000000000000bfeededcdff8ed6ba3c90000000000000"
+ },
+ "hals2_mosi_comfort_b": {
+  "src": "assets/audio/hals/hals2_mosi_comfort_b.mp3",
+  "duration": 3.85,
+  "mouth": "00ff3efb0000000089efcba000edc8400000000000005eedb9edd7feecca000a8400000000000"
+ },
+ "hals2_mosi_race_tie": {
+  "src": "assets/audio/hals/hals2_mosi_race_tie.mp3",
+  "duration": 3.21,
+  "mouth": "0000bfdbcffc6b730000000009decbcdeb000bcccbbbee27cdb60000000000000"
+ },
+ "hals2_mosi_race_lead": {
+  "src": "assets/audio/hals/hals2_mosi_race_lead.mp3",
+  "duration": 3.45,
+  "mouth": "5dfedfd03ffba60000000000007bfcddef968eeeeeefb00bedcdd8049700000000000"
+ },
+ "hals2_mosi_race_close": {
+  "src": "assets/audio/hals/hals2_mosi_race_close.mp3",
+  "duration": 2.97,
+  "mouth": "0fffb00aea6000cd87708cbdeec9308e00dde60ea05dfd00000000000000"
+ },
+ "hals2_thor_close": {
+  "src": "assets/audio/hals/hals2_thor_close.mp3",
+  "duration": 2.73,
+  "mouth": "affe94000000efa040efffdcedffc00005ad2000a94400000000000"
+ },
+ "hals2_mosi_fireflies_b": {
+  "src": "assets/audio/hals/hals2_mosi_fireflies_b.mp3",
+  "duration": 3.77,
+  "mouth": "025dedccdeeeea560bfffe7ca40000000000000ed503eb300effe3bcdeec00ac830000000000"
+ },
+ "hals2_mosi_mud_b": {
+  "src": "assets/audio/hals/hals2_mosi_mud_b.mp3",
+  "duration": 4.25,
+  "mouth": "0ffd0000000000deed9ceeeea0254f94400cb8000000000000040ced8737cee80ae5dfe87a80000000000"
+ },
+ "hals2_mosi_fossil_b": {
+  "src": "assets/audio/hals/hals2_mosi_fossil_b.mp3",
+  "duration": 3.53,
+  "mouth": "00bedfda0cffb40eff804b750000000000000aecbabd72fedfb0bed805c960000000000"
+ },
+ "hals2_mosi_bounce_b": {
+  "src": "assets/audio/hals/hals2_mosi_bounce_b.mp3",
+  "duration": 4.09,
+  "mouth": "2efeacb79500000000004effcfe7bccfc700000000006eb40708f8005ee9be8bfe84bb600000000000"
+ },
+ "hals2_kambedla_turn": {
+  "src": "assets/audio/hals/hals2_kambedla_turn.mp3",
+  "duration": 4.33,
+  "mouth": "5ceffcab8005caa99bbdffda5000000000000009cc8590fcbbba9883007794000cd80057300000000000000"
+ },
+ "hals2_kambedla_yay": {
+  "src": "assets/audio/hals/hals2_kambedla_yay.mp3",
+  "duration": 4.01,
+  "mouth": "0bfe0007dbb874000000040eeea0e5fddeeedd99b9afcac004cbc9000bdeffffe8387200000000000"
+ },
+ "hals2_kambedla_won": {
+  "src": "assets/audio/hals/hals2_kambedla_won.mp3",
+  "duration": 3.29,
+  "mouth": "7efda95fddfdb653000000005ac3000cab008c5009bbcccabba600000000000000"
+ },
+ "hals2_sloedla_turn": {
+  "src": "assets/audio/hals/hals2_sloedla_turn.mp3",
+  "duration": 3.29,
+  "mouth": "04dffe99c9bfe6000000000000040ba9703b000ba7ed4745400540000000000000"
+ },
+ "hals2_sloedla_won": {
+  "src": "assets/audio/hals/hals2_sloedla_won.mp3",
+  "duration": 4.49,
+  "mouth": "669ea99acb74000000aeffffbb980da80206c000004950000000000000cc00ba940049aaac7406000000000000"
+ },
+ "halsd_mosi_valley_intro": {
+  "src": "assets/audio/hals/halsd_mosi_valley_intro.mp3",
+  "duration": 4.651,
+  "mouth": "8bfdb0bcfedde80ce03ee5eec870000000000055ff87beddc04eb040cf94000be70ed04000dda4bca6600000000000"
+ },
+ "halsd_mosi_globlom_a": {
+  "src": "assets/audio/hals/halsd_mosi_globlom_a.mp3",
+  "duration": 5.05,
+  "mouth": "006efedacb6000008fefdd704edc840000000000acc00bebabd49c0384ca000000405bcb8827cbde85afe9089700000000000"
+ },
+ "halsd_mosi_globlom_b": {
+  "src": "assets/audio/hals/halsd_mosi_globlom_b.mp3",
+  "duration": 4.73,
+  "mouth": "589ceecddc80000000ad5006deeecc50affeedcbbddcdeeb00cc049c9874000000000ef30acdffb0bc7000000000000"
+ },
+ "halsd_egill_globlom": {
+  "src": "assets/audio/hals/halsd_egill_globlom.mp3",
+  "duration": 3.53,
+  "mouth": "04acefefffb0004640000000000000000048deb0000000bc00000032000000000000000"
+ },
+ "halsd_mosi_froskur_a": {
+  "src": "assets/audio/hals/halsd_mosi_froskur_a.mp3",
+  "duration": 4.41,
+  "mouth": "53ff70500030ffc7004000000000006dd6670bbcdb00da000cfdd80adab60007d400cfa9fd403000000000000"
+ },
+ "halsd_mosi_froskur_b": {
+  "src": "assets/audio/hals/halsd_mosi_froskur_b.mp3",
+  "duration": 4.09,
+  "mouth": "05ff8000000000000bc0affca99bbca00be70ce900009ea7754eecec00db000ed009b8000000000000"
+ },
+ "halsd_egill_froskur": {
+  "src": "assets/audio/hals/halsd_egill_froskur.mp3",
+  "duration": 2.97,
+  "mouth": "03fff8400009c7000640000000000000ae3007ba400efa00000000000000"
+ },
+ "halsd_mosi_gullegg_a": {
+  "src": "assets/audio/hals/halsd_mosi_gullegg_a.mp3",
+  "duration": 4.25,
+  "mouth": "0889ebabddca50000008ec007cff7bb0002c8000000000bfc00fffe809dfc0ada69700000000000000000"
+ },
+ "halsd_mosi_gullegg_b": {
+  "src": "assets/audio/hals/halsd_mosi_gullegg_b.mp3",
+  "duration": 3.77,
+  "mouth": "7fd050bee4ac00009ebdfd66dfed8eddcb5000000000008ee300fddfee0000b9530000000000"
+ },
+ "halsd_egill_gullegg": {
+  "src": "assets/audio/hals/halsd_egill_gullegg.mp3",
+  "duration": 4.01,
+  "mouth": "00ef00046000000000df00009fd4f50000600000000000ac8f56af400fabd00000050000000000000"
+ },
+ "halsd_mosi_fidrildi_a": {
+  "src": "assets/audio/hals/halsd_mosi_fidrildi_a.mp3",
+  "duration": 5.13,
+  "mouth": "00bfeaedfc4cd75bea54763000000008efeda0ce4eceedd93000ddabdebcc04ca7000cdcffa0ddd83fdcededa88000000000000"
+ },
+ "halsd_mosi_fidrildi_b": {
+  "src": "assets/audio/hals/halsd_mosi_fidrildi_b.mp3",
+  "duration": 4.09,
+  "mouth": "006efdeaea00ff5ecfd79d9000000000000cfdbbfcada07ffef66ddfedddbbeebaec50000000000000"
+ },
+ "halsd_egill_fidrildi": {
+  "src": "assets/audio/hals/halsd_egill_fidrildi.mp3",
+  "duration": 3.69,
+  "mouth": "0006ffb54fefd5007a0000000008d00009cdffa8fbc0086bc7500bca700056000000000000"
+ },
+ "halsd_mosi_shield_save_a": {
+  "src": "assets/audio/hals/halsd_mosi_shield_save_a.mp3",
+  "duration": 4.33,
+  "mouth": "776ceedfffd90000000000fe9d8e93ee60ed8acdfd004cdb9900ceced4ad69ed777dbbbeedb840000000000"
+ },
+ "halsd_mosi_shield_save_b": {
+  "src": "assets/audio/hals/halsd_mosi_shield_save_b.mp3",
+  "duration": 5.13,
+  "mouth": "027ffda90076000000000bfbd8da3cde08dddeda00fedb0698300009ddffbbceddffc006dca606ed00eeeeb9430000000000000"
+ },
+ "halsd_egill_shield_save": {
+  "src": "assets/audio/hals/halsd_egill_shield_save.mp3",
+  "duration": 3.61,
+  "mouth": "05dfc3000089b470004300000000be8679ff668b90000fc40000a89bcb000000000000000"
+ },
+ "halsd_mosi_shard_1": {
+  "src": "assets/audio/hals/halsd_mosi_shard_1.mp3",
+  "duration": 3.53,
+  "mouth": "03ed5400ea700efc70ef7afc0fc00cefb03d6000000000050cfffbf630bb40000000000"
+ },
+ "halsd_mosi_shard_2": {
+  "src": "assets/audio/hals/halsd_mosi_shard_2.mp3",
+  "duration": 3.45,
+  "mouth": "efeeff50300dfa4afc6cc737400000000000eef500bf8200000ee000b900000000000"
+ },
+ "halsd_mosi_shard_3": {
+  "src": "assets/audio/hals/halsd_mosi_shard_3.mp3",
+  "duration": 5.45,
+  "mouth": "698ddefffeb60000000fe050005edddcc7803dcb60aeb9ee6ef805edb609b82000000008ee000000efb6cff80306ddddc900000000000"
+ },
+ "halsd_kambedla_hello": {
+  "src": "assets/audio/hals/halsd_kambedla_hello.mp3",
+  "duration": 4.49,
+  "mouth": "03feeffb73000000000009eedcfa00ef504bb000008b00006a05c5044c800300a00cd08b087475440000000000"
+ },
+ "halsd_kambedla_neck": {
+  "src": "assets/audio/hals/halsd_kambedla_neck.mp3",
+  "duration": 3.69,
+  "mouth": "06ed0000ac95300000000de6005555afff000cfdacdd7006ffd400aa744300000000000000"
+ },
+ "halsd_kambedla_tail": {
+  "src": "assets/audio/hals/halsd_kambedla_tail.mp3",
+  "duration": 5.37,
+  "mouth": "6fd600000000000008850a300000fe00000577000000000003567accabecc898600006adfffbb7f97bbffe907a604550000000000000"
+ },
+ "halsd_egill_roll6_b": {
+  "src": "assets/audio/hals/halsd_egill_roll6_b.mp3",
+  "duration": 3.13,
+  "mouth": "002ff3000000000000006b0000ccff9003a740d60007fd00345000000000000"
+ },
+ "halsd_egill_roll1": {
+  "src": "assets/audio/hals/halsd_egill_roll1.mp3",
+  "duration": 3.05,
+  "mouth": "00ff0000000000000cdcaca5334400bd400009bda00fe9000000000000000"
+ },
+ "halsd_mosi_roll1_c": {
+  "src": "assets/audio/hals/halsd_mosi_roll1_c.mp3",
+  "duration": 3.371,
+  "mouth": "cf9400ddffcded800000000007ec3000000bdeeea0bffd42cf700de9600000000000"
+ },
+ "halsd_kambedla_neck_b": {
+  "src": "assets/audio/hals/halsd_kambedla_neck_b.mp3",
+  "duration": 3.85,
+  "mouth": "09f9000efe00effccc60000000dd8507ba77500000000000dd007ffeeff49e700000000000000"
+ },
+ "halsd_kambedla_neck_c": {
+  "src": "assets/audio/hals/halsd_kambedla_neck_c.mp3",
+  "duration": 3.05,
+  "mouth": "0000addecfffe0040ad876aa7545b800500b50b900b800030000000000000"
+ },
+ "halsd_sloedla_neck_a": {
+  "src": "assets/audio/hals/halsd_sloedla_neck_a.mp3",
+  "duration": 3.85,
+  "mouth": "9aff00000dd940000000ff70074fec4000860000000aa0ea000efd8000d600300000000000000"
+ },
+ "halsd_sloedla_neck_b": {
+  "src": "assets/audio/hals/halsd_sloedla_neck_b.mp3",
+  "duration": 4.01,
+  "mouth": "05aff8b99bfcc6ffc877cfbbc66740000000000034ce840004000000aea4009a86750000000000000"
+ },
+ "halsd_sloedla_neck_c": {
+  "src": "assets/audio/hals/halsd_sloedla_neck_c.mp3",
+  "duration": 2.17,
+  "mouth": "0005fffdf6ecd0000ffd90dbeecd2604800000000000"
+ },
+ "halsd_thor_neck_c": {
+  "src": "assets/audio/hals/halsd_thor_neck_c.mp3",
+  "duration": 3.371,
+  "mouth": "05ffc0effe0dee404500000000009efdcded0000cefe60ea466adb42200000000000"
+ },
+ "halsd_kambedla_tail_b": {
+  "src": "assets/audio/hals/halsd_kambedla_tail_b.mp3",
+  "duration": 4.651,
+  "mouth": "0048effacfda75000000006acefeb6d9758998400000000940c80000679a9300580000000aeeb90000000000000000"
+ },
+ "halsd_kambedla_tail_c": {
+  "src": "assets/audio/hals/halsd_kambedla_tail_c.mp3",
+  "duration": 3.93,
+  "mouth": "034fd0e500000000005efdec0fafdceedeb4408d50000da00debefedd0ada0aa965000000000000"
+ },
+ "halsd_sloedla_tail_a": {
+  "src": "assets/audio/hals/halsd_sloedla_tail_a.mp3",
+  "duration": 3.69,
+  "mouth": "0358fffeeffc83000000049bdb99a3c83006b7c977670000eb00097500bb60000000000000"
+ },
+ "halsd_sloedla_tail_b": {
+  "src": "assets/audio/hals/halsd_sloedla_tail_b.mp3",
+  "duration": 3.371,
+  "mouth": "0000fd0c90000000000df0ea0ad600007c00000fdecdaeebfd037500000000000000"
+ },
+ "halsd_sloedla_tail_c": {
+  "src": "assets/audio/hals/halsd_sloedla_tail_c.mp3",
+  "duration": 3.371,
+  "mouth": "00cc000ffeb7300000000005bfdb40030ce837cf96ebab2000996000000000000000"
+ },
+ "halsd_thor_tail_c": {
+  "src": "assets/audio/hals/halsd_thor_tail_c.mp3",
+  "duration": 5.05,
+  "mouth": "0b83005eba5020000000000068bbbccddddc69aacbaa87aa99405b9cab96000300000000000468cffffedca74000000000000"
+ },
+ "halsd_egill_comfort": {
+  "src": "assets/audio/hals/halsd_egill_comfort.mp3",
+  "duration": 4.01,
+  "mouth": "000e9b500443000003ffed69600007fef8300000000000000cbb08a600f6000065500000000000000"
+ },
+ "halsd_egill_globlom_b": {
+  "src": "assets/audio/hals/halsd_egill_globlom_b.mp3",
+  "duration": 3.05,
+  "mouth": "059fffe007a4005500000ab679a0099000fef907d00260000000000000000"
+ },
+ "halsd_egill_froskur_b": {
+  "src": "assets/audio/hals/halsd_egill_froskur_b.mp3",
+  "duration": 2.81,
+  "mouth": "006ff00000005ea0000000000003fd5000499ef700004000000000000"
+ },
+ "halsd_mosi_gullegg_c": {
+  "src": "assets/audio/hals/halsd_mosi_gullegg_c.mp3",
+  "duration": 4.41,
+  "mouth": "8efeeefb00dfed9500000000000000df8049efacd002beca03dfd8ddfa4eb0afecffc08ef7000000000000000"
+ },
+ "halsd_egill_fidrildi_b": {
+  "src": "assets/audio/hals/halsd_egill_fidrildi_b.mp3",
+  "duration": 3.29,
+  "mouth": "069deec906fc99090003ff38cb000df90006eda0000ce89ab90006000000000000"
+ },
+ "halsd_mosi_shield_save_c": {
+  "src": "assets/audio/hals/halsd_mosi_shield_save_c.mp3",
+  "duration": 4.41,
+  "mouth": "00dfffe00ec94000000000000008fdcbee90cdec0dfb09df85d7000bc65503eedfb00defefed6600000000000"
+ },
+ "halsd_egill_shard_1": {
+  "src": "assets/audio/hals/halsd_egill_shard_1.mp3",
+  "duration": 3.61,
+  "mouth": "000ff00006a0000000000fa008ff600000dd00000d60007ec706c806a3000000000000000"
+ },
+ "halsd_mosi_shard_1_b": {
+  "src": "assets/audio/hals/halsd_mosi_shard_1_b.mp3",
+  "duration": 4.651,
+  "mouth": "003beccdbdfa8ee0e60bfdeec008ea820000000000000ec8300d9500ff900ff7cfe6bdec072ffeec70000000000000"
+ },
+ "halsd_egill_shard_2": {
+  "src": "assets/audio/hals/halsd_egill_shard_2.mp3",
+  "duration": 4.49,
+  "mouth": "0ef9667cd70000bf60780065000000000000057bebb0cf000999008007994afc00000bd4000000000000000000"
+ },
+ "halsd_mosi_shard_2_b": {
+  "src": "assets/audio/hals/halsd_mosi_shard_2_b.mp3",
+  "duration": 3.93,
+  "mouth": "3ddced703fecb8000000000000afd0000006fea40efb8cdd904cf00defa0ee00efda80000000000"
+ },
+ "halsd_egill_shard_3": {
+  "src": "assets/audio/hals/halsd_egill_shard_3.mp3",
+  "duration": 3.69,
+  "mouth": "000ff00000bd00000000009a008d4009a3000fb00300000fed9009c04a7003000000000000"
+ },
+ "halsd_mosi_shard_3_b": {
+  "src": "assets/audio/hals/halsd_mosi_shard_3_b.mp3",
+  "duration": 4.01,
+  "mouth": "ceeefcbfc36ab83000000000000000ffedb633bffb0ae44000bfd9bedec33fb067ec8000000000000"
+ },
+ "halsd_egill_fossil": {
+  "src": "assets/audio/hals/halsd_egill_fossil.mp3",
+  "duration": 3.45,
+  "mouth": "000afffd4ddb9a50040000000009c06b0000009df84500eeba6740042000000000000"
+ },
+ "halsd_mosi_fossil_c": {
+  "src": "assets/audio/hals/halsd_mosi_fossil_c.mp3",
+  "duration": 4.01,
+  "mouth": "00ccdcdddef79fa504bea85789fc95450000000000000ed83deeeda00f700ffdc9087500000000000"
+ },
+ "halsd_kambedla_fossil": {
+  "src": "assets/audio/hals/halsd_kambedla_fossil.mp3",
+  "duration": 4.09,
+  "mouth": "0000edef60a70000000004c94ffd5049abddf9000000cdda00dda9c90bac409a007ca7300000000000"
+ },
+ "halsd_sloedla_fossil": {
+  "src": "assets/audio/hals/halsd_sloedla_fossil.mp3",
+  "duration": 3.69,
+  "mouth": "00000ceb0000eb64000000000000000de79feefff90000008ef9900fc67603000000000000"
+ },
+ "halsd_egill_race_tie": {
+  "src": "assets/audio/hals/halsd_egill_race_tie.mp3",
+  "duration": 3.69,
+  "mouth": "038ffc5000000000000007edb90000cfdca945db54e6000ab6090000dfcc80000000000000"
+ },
+ "halsd_mosi_race_tie_b": {
+  "src": "assets/audio/hals/halsd_mosi_race_tie_b.mp3",
+  "duration": 3.77,
+  "mouth": "020feddc034058bf75004dea0000000000000bfeccaafd20009ffffeabba8000000000000000"
+ },
+ "halsd_egill_race_lead": {
+  "src": "assets/audio/hals/halsd_egill_race_lead.mp3",
+  "duration": 2.65,
+  "mouth": "00bf40008c000000000008dbbca40009eff780000000000000000"
+ },
+ "halsd_mosi_race_lead_b": {
+  "src": "assets/audio/hals/halsd_mosi_race_lead_b.mp3",
+  "duration": 4.09,
+  "mouth": "00ceffc07fe4207bedddbca5008fdc950000000000009efdbbddcbcee388f704dfc563000000000000"
+ },
+ "halsd_egill_race_close": {
+  "src": "assets/audio/hals/halsd_egill_race_close.mp3",
+  "duration": 4.09,
+  "mouth": "03fc0005fc0000ff030004e906845500000000009ba8565d90000094b80036fb000007400000000000"
+ },
+ "halsd_mosi_roll_b": {
+  "src": "assets/audio/hals/halsd_mosi_roll_b.mp3",
+  "duration": 4.25,
+  "mouth": "77e9000fbda000deddfe6bffaaedb70200000000000033fb00040ab70ccda0eeddded6000000000000000"
+ },
+ "halsd_mosi_roll_c": {
+  "src": "assets/audio/hals/halsd_mosi_roll_c.mp3",
+  "duration": 3.29,
+  "mouth": "0cfee80aefdeeec00aedea530000000000ae7000bffa35defffc69850000000000"
+ },
+ "halsd_kambedla_turn_b": {
+  "src": "assets/audio/hals/halsd_kambedla_turn_b.mp3",
+  "duration": 4.09,
+  "mouth": "008ffccb306dccbeefffbe9200000000000007ccabaf607b4003bcdcb0868900a83000000000000000"
+ },
+ "halsd_kambedla_turn_c": {
+  "src": "assets/audio/hals/halsd_kambedla_turn_c.mp3",
+  "duration": 4.01,
+  "mouth": "5eff8056af50000b96630000000000057bcfffd0a00789980334bed7893007b960000000000000000"
+ },
+ "halsd_kambedla_turn_d": {
+  "src": "assets/audio/hals/halsd_kambedla_turn_d.mp3",
+  "duration": 3.53,
+  "mouth": "5c8000deff900da0037600000000000000cfde7007600000000cffb9054000000000000"
+ },
+ "halsd_kambedla_hello_b": {
+  "src": "assets/audio/hals/halsd_kambedla_hello_b.mp3",
+  "duration": 3.61,
+  "mouth": "0ddffffd0007abbcbaa00863886400000000000000cd8cddfd5007e800000000000000000"
+ },
+ "halsd_kambedla_hello_c": {
+  "src": "assets/audio/hals/halsd_kambedla_hello_c.mp3",
+  "duration": 4.33,
+  "mouth": "00cfeefffea9cba730000000000000acc90000ba60adca9003b5000000bb009986009400000000000000000"
+ },
+ "halsd_kambedla_yay_b": {
+  "src": "assets/audio/hals/halsd_kambedla_yay_b.mp3",
+  "duration": 3.371,
+  "mouth": "0006befe008700000000000000beff9008fcd00cc6dd40000b900330000000000000"
+ },
+ "halsd_kambedla_yay_c": {
+  "src": "assets/audio/hals/halsd_kambedla_yay_c.mp3",
+  "duration": 3.21,
+  "mouth": "3adffe7b0000300000000000000db80d8b4008f70044039c60000000000000000"
+ },
+ "halsd_kambedla_yay_d": {
+  "src": "assets/audio/hals/halsd_kambedla_yay_d.mp3",
+  "duration": 3.53,
+  "mouth": "4acceff600bebb7000000000000000cdddbadffc36d6270ec9edc0049b7430000000000"
+ },
+ "halsd_sloedla_turn_b": {
+  "src": "assets/audio/hals/halsd_sloedla_turn_b.mp3",
+  "duration": 3.05,
+  "mouth": "009eeceeb9deecbec4aeddedeffec30000000000005fffe60600000000000"
+ },
+ "halsd_sloedla_turn_c": {
+  "src": "assets/audio/hals/halsd_sloedla_turn_c.mp3",
+  "duration": 3.371,
+  "mouth": "6fffc3058a0005cbc5006fed9303000000000000000009afaef95004000000000000"
+ },
+ "halsd_sloedla_yay_a": {
+  "src": "assets/audio/hals/halsd_sloedla_yay_a.mp3",
+  "duration": 3.29,
+  "mouth": "496ff00000cd30000000000009b9ff359eee60d60400ba00000050000000000000"
+ },
+ "halsd_sloedla_yay_b": {
+  "src": "assets/audio/hals/halsd_sloedla_yay_b.mp3",
+  "duration": 3.21,
+  "mouth": "0009beff70046000000000000000ffffd34008adda8bb77a80044000000000000"
+ },
+ "halsd_sloedla_yay_c": {
+  "src": "assets/audio/hals/halsd_sloedla_yay_c.mp3",
+  "duration": 3.29,
+  "mouth": "0dcb9befd000c96230034dc300000000000000bf50affea009e587000000000000"
+ },
+ "halsd_thor_turn_b": {
+  "src": "assets/audio/hals/halsd_thor_turn_b.mp3",
+  "duration": 2.49,
+  "mouth": "00cdeff903fedeeeddddeea434008407b80003000000000000"
+ },
+ "halsd_thor_turn_c": {
+  "src": "assets/audio/hals/halsd_thor_turn_c.mp3",
+  "duration": 3.05,
+  "mouth": "0004fefffec00eb000003dceee9cfedceedc7dddcccb84000000000000000"
+ },
+ "halsd_egill_won": {
+  "src": "assets/audio/hals/halsd_egill_won.mp3",
+  "duration": 4.33,
+  "mouth": "000ff0000077000000002d9656ffeca875000fd00000ca00500000000005fd0000be7344675000000000000"
+ },
+ "halsd_mosi_won_b": {
+  "src": "assets/audio/hals/halsd_mosi_won_b.mp3",
+  "duration": 4.651,
+  "mouth": "5bbcded602fedc347bee940000000000007fe064cfd8acfaed300be0007eeddeefdcfd0dd03efb5000000000000000"
+ },
+ "halsd_kambedla_won_b": {
+  "src": "assets/audio/hals/halsd_kambedla_won_b.mp3",
+  "duration": 4.73,
+  "mouth": "00bf80000998500000009cffffb9aa87a00a900000b9058740000000000000abcba0900009306985000000000000000"
+ },
+ "halsd_kambedla_won_c": {
+  "src": "assets/audio/hals/halsd_kambedla_won_c.mp3",
+  "duration": 4.49,
+  "mouth": "0000888ffdaabbc3630048bbcf99ee905cadbca00eb00ec7da8a76430000000bffcca64fbbafc8850000000000"
+ },
+ "halsd_sloedla_won_b": {
+  "src": "assets/audio/hals/halsd_sloedla_won_b.mp3",
+  "duration": 3.29,
+  "mouth": "7aff00009b8300000006acfeb03df00000d90000bd0ec000af6696500000000000"
+ },
+ "halsd_sloedla_won_c": {
+  "src": "assets/audio/hals/halsd_sloedla_won_c.mp3",
+  "duration": 3.93,
+  "mouth": "0000ccefff000cda9effa06844000000000005dd502cde503fc000ee7005c800058300000000000"
+ },
+ "halsd_thor_won_b": {
+  "src": "assets/audio/hals/halsd_thor_won_b.mp3",
+  "duration": 4.651,
+  "mouth": "07ffeeeeedffebcea8ee300367f860000d940000000000a90dbed000009dffe00dd302d2004a900050000000000000"
+ },
+ "halsd_thor_won_c": {
+  "src": "assets/audio/hals/halsd_thor_won_c.mp3",
+  "duration": 4.25,
+  "mouth": "0efa00009fd95eec000006dfece94000000000000bd8300fefbdfeb00ceb300ac74c9a763000000000000"
+ },
+ "halsd_mosi_help_b": {
+  "src": "assets/audio/hals/halsd_mosi_help_b.mp3",
+  "duration": 4.01,
+  "mouth": "9f90008dee8048eeeffd7bccd7003eed5060eeb87bec8ff707cd907f060508fd8adb9500000000000"
+ },
+ "halsd_mosi_help_c": {
+  "src": "assets/audio/hals/halsd_mosi_help_c.mp3",
+  "duration": 4.81,
+  "mouth": "05feb30de0be7323c80004fef75edfe900000000004dea89cfecced90bcb750bececacfcddefc2aba3053000000000000"
  }
 }

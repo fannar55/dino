@@ -1,53 +1,9 @@
-/* "Háls og hali" (Þórseðla's snakes and ladders): the game's look over its 3D board, in "Eitt!"'s style (eitt.css), so the two games
-   of the book are one family. engine/hals/game.js renders into these classes:
+/* "Háls og hali — Fjalladalurinn" — Book-styled kid UI over the 100-square 3D terraced cliffside valley.
+   Matches the journal & "Eitt!" palette (warm paper, washi tape, Nunito rounded typography, >= 88px touch targets),
+   big tactile 3D cube die, unobtrusive top bar that never clips Tier 9,
+   and full desktop / tablet / mobile portrait & landscape responsiveness. */
 
-     .hals                       the root over the book: the font, every touch (touch-action: none); a size container; .overview
-                                 while the whole board is in view (the players' bar a little smaller). While it is
-                                 open the page's canvas (#view, .hals-view) lies first in it, under everything else; .calm is on it
-                                 while the game is calm (prefers-reduced-motion, or a lab's ?calm=1)
-     .hals-veil                  the clearing, soft, until the board is in (.ready fades it out); .waiting: "Byrjum!" was pressed and
-                                 the board is still coming, and Mosi trots on the spot over three bouncing dots (.hals-loading)
-     .hals-hud                   the controls over the board, laid out on its edges:
-       .hals-players             the players' portraits along the top: each .hals-player (--c, its colour) with its .hals-portrait,
-                                 .hals-square (the square it stands on) and .hals-name; .active is raised and glows; .absent (a
-                                 guest of "Fjölspil" whose phone is away) is dim, with "…" after the name
-       .hals-tools               "Allt borðið" (.hals-view), a pill on the top left; aria-pressed when on
-       .hals-close               back to the book: the round close, on the top right (and on a card's corner, .hals-card-close)
-       .hals-mosi                "Spyrja Mosa", his face with a "?", bottom left; .hals-advice is Mosi popping up over it with his
-                                 words in a bubble (its p; .long for a longer line); .hals-skip ("Sleppa") ends his intro
-       .hals-dock                the die alone, bottom right, the one thing to tap to roll (.hals-die: its .hals-die-ring in the
-                                 player's colour, the .hals-die-hop that hops now and then, holding a .hals-cube of six .hals-face with
-                                 pips as i.tl .tr .ml .mr .bl .br .c, and the player's small portrait .hals-die-who); --c is the
-                                 player's colour; .live while the child may roll (it glows, pulses and hops), dimmed and still
-                                 otherwise; .computer while Þórseðla plays, .rolling while it tumbles; .call on the die after a while
-                                 with nothing done; .remote on a guest's turn ("Fjölspil": her picture big on the pad, the die
-                                 small at its side, waiting for her phone and not for a tap); .hals-puff, a puff of dust on its
-                                 pad as it lands
-       .hals-book, .hals-flying  a new find: the sticker (.hals-sticker.hals-flying) flies from the card to a little book that pops
-                                 up beside Mosi
-       .hals-card                an event card in the "Eitt!" card's look, on the right: a kind (.neck, .tail, .firefly, .mud, .fossil)
-                                 names its colour; .hals-card-face holds a picture (.hals-card-pic) or a fossil (.hals-card-art) and
-                                 a big mark (.hals-card-mark: an arrow, "+2", "−2"); .hals-card-word, .hals-card-sub, and confetti
-                                 (.hals-card-confetti) for a new find
-     .hals-setup                 who plays: .hals-setup-card with .hals-title, .hals-resume ("Halda áfram" .hals-continue and "Nýr
-                                 leikur" .hals-fresh) or .hals-choose: the four .hals-choice (data-players, aria-pressed; each with its
-                                 .hals-choice-pics and .hals-choice-name), then .hals-go: "Byrjum!" (.hals-start) and "Fjölspil"
-                                 (.hals-multi, a plain pill with a phone, there when the page has the host session); no mode to
-                                 choose (every game is the adventure forest)
-     .hals-win                   the end: .hals-win-card with the winner's picture (.hals-win-picture), its words (h2), the fossils found
-                                 this game (.hals-win-finds of .hals-sticker) and "Spilum aftur?" (.hals-again); .hals-confetti
-     .hals-big, .hals-plain      the big green raised pill and the plain cream one
-
-   The rules it keeps, as "Eitt!" and the book do (STYLE.md section 10):
-   - the journal's palette for the paper, the ink and the buttons, and the players' own colours (pieces.js);
-   - every control is at least --hals-target (88 px);
-   - Nunito, few words, big and rounded;
-   - motion is transform and opacity only, and under prefers-reduced-motion every move is a fade and none of the idle life plays.
-   The page that shows this links style.css too, which declares the Nunito face, and book.css, for the touch the book, "Eitt!" and
-   this game share (fx.js: the squash and the sparks). */
-
-.hals {
-  /* The journal's colours (STYLE.md section 10). */
+.hd {
   --paper: #f6efdf;
   --card: #fffaf0;
   --card-deep: #e3d4b5;
@@ -61,143 +17,208 @@
   --gold-deep: #c48a16;
   --green: #6fae4f;
   --green-deep: #4a8434;
-  /* The confetti's and the cards' four bright colours, as "Eitt!"'s. */
-  --red: #e8483b;      --red-light: #ff8063;    --red-deep: #ad3127;
-  --yellow: #f7bd2b;   --yellow-light: #ffe066; --yellow-deep: #c98a12;
-  --green-card: #48ad4a; --green-light: #8fd96a; --green-card-deep: #2b7a32;
-  --blue: #3a8de4;     --blue-light: #7cc0ff;   --blue-deep: #2161a6;
-  --night: #3a2b4e;    --night-light: #5d4370;  --night-deep: #21182e;
-  --mud: #8a6440;      --mud-light: #b38a5c;    --mud-deep: #5e4128;
+  --red: #e8483b;       --red-light: #ff8063;     --red-deep: #ad3127;
+  --yellow: #f7bd2b;    --yellow-light: #ffe066;  --yellow-deep: #c98a12;
+  --green-card: #48ad4a;--green-light: #8fd96a;   --green-card-deep: #2b7a32;
+  --blue: #3a8de4;      --blue-light: #7cc0ff;    --blue-deep: #2161a6;
+  --lilac: #945dd6;     --lilac-light: #cfa8ff;   --lilac-deep: #5c3294;
+  --sky: #34a7d1;       --sky-light: #89e1ff;     --sky-deep: #186a8a;
 
-  --hals-target: 88px;
-  --hals-font: "Nunito", ui-rounded, "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif;
+  --hd-target: 88px;
+  --hd-font: "Nunito", ui-rounded, "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif;
   --tape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 30' preserveAspectRatio='none'%3E%3Cpath d='M4 1L96 0L99 5L95 10L100 15L95 20L99 25L96 30L4 29L1 25L5 20L0 15L5 10L1 5Z'/%3E%3C/svg%3E");
   --frame: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300' preserveAspectRatio='none'%3E%3Cpath d='M7 3C110 1.6 290 4.4 393 2.6C396.4 2.8 397.6 4.6 397.4 8C396 110 398.4 200 397.2 292C396.9 295.8 395 297.3 391 297.2C280 298.6 120 296.2 9 297.6C5.2 297.6 3 295.8 3 292C3.8 190 1.8 100 2.8 8C3 4.6 4.4 3.1 7 3Z' fill='none' stroke='%233b2f25' stroke-opacity='.34' stroke-width='2.4' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
 
-  position: fixed; inset: 0; overflow: hidden; z-index: 20; /* over the paused chapter, its captions and the book */
+  position: fixed; inset: 0; overflow: hidden; z-index: 20;
   container-type: size;
-  font-family: var(--hals-font); font-weight: 800; color: var(--ink);
-  background: linear-gradient(#cfe4ee, #e9efd8 55%, #9fbb62);
+  font-family: var(--hd-font); font-weight: 800; color: var(--ink);
+  background: linear-gradient(#b8ddf0, #e6eed8 52%, #7ea04c);
   touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
 }
-.hals *, .hals *::before, .hals *::after { box-sizing: border-box; }
-.hals[hidden], .hals [hidden] { display: none !important; }
-:where(.hals) button { font: inherit; color: inherit; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.hals button:focus-visible { outline: 4px solid var(--teal); outline-offset: 5px; }
-.hals img { display: block; -webkit-user-drag: none; }
-.hals > canvas.hals-view { z-index: 0; }
-.hals :is(.hals-tool, .hals-skip, .hals-big, .hals-plain, .hals-choice) { isolation: isolate; } /* their pill lies under them */
-/* While the setup or the end is up, its card has the close: the board's controls wait. */
-.hals:has(.hals-setup:not([hidden])) .hals-hud > :is(.hals-close, .hals-tools, .hals-mosi, .hals-players, .hals-dock),
-.hals:has(.hals-win:not([hidden])) .hals-hud > :is(.hals-close, .hals-tools, .hals-mosi, .hals-dock) { visibility: hidden; }
-.hals .red { --c: var(--red); --c-light: var(--red-light); --c-deep: var(--red-deep); }
-.hals .yellow { --c: var(--yellow); --c-light: var(--yellow-light); --c-deep: var(--yellow-deep); }
-.hals .green { --c: var(--green-card); --c-light: var(--green-light); --c-deep: var(--green-card-deep); }
-.hals .blue { --c: var(--blue); --c-light: var(--blue-light); --c-deep: var(--blue-deep); }
+.hd *, .hd *::before, .hd *::after { box-sizing: border-box; }
+.hd[hidden], .hd [hidden] { display: none !important; }
+:where(.hd) button { font: inherit; color: inherit; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.hd button:focus-visible { outline: 4px solid var(--teal); outline-offset: 5px; }
+.hd img { display: block; -webkit-user-drag: none; }
+.hd > canvas.hd-view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; }
+.hd :is(.hd-tool, .hd-skip, .hd-big, .hd-plain, .hd-choice) { isolation: isolate; }
 
-/* ---- The clearing, until the board is in ------------------------------------------------------------------------- */
+.hd:has(.hd-setup:not([hidden])) .hd-hud > :is(.hd-close, .hd-tools, .hd-mosi, .hd-advice, .hd-skip, .hd-players, .hd-dock, .hd-counters),
+.hd:has(.hd-win:not([hidden])) .hd-hud > :is(.hd-close, .hd-tools, .hd-mosi, .hd-advice, .hd-skip, .hd-players, .hd-dock, .hd-counters) { visibility: hidden; }
 
-.hals-veil {
-  position: absolute; inset: 0; z-index: 1; display: grid; place-items: center;
+/* ---- Loading Veil ---- */
+.hd-veil {
+  position: absolute; inset: 0; z-index: 15; display: grid; place-items: center;
   background:
-    radial-gradient(ellipse 22% 30% at 8% 30%, #8fb07c 0 60%, transparent 100%),
-    radial-gradient(ellipse 16% 22% at 22% 22%, #a4c08a 0 55%, transparent 100%),
-    radial-gradient(ellipse 24% 32% at 92% 28%, #84a874 0 60%, transparent 100%),
-    radial-gradient(ellipse 15% 20% at 76% 20%, #b2cc8e 0 55%, transparent 100%),
-    radial-gradient(ellipse 60% 22% at 50% 52%, #c4d27c 0 60%, transparent 100%),
-    linear-gradient(#d7e7ee 0%, #edf0dc 30%, #bccf7e 48%, #8fae52 70%, #6f8f3c 100%);
-  transition: opacity .7s ease-out;
+    radial-gradient(ellipse 30% 34% at 15% 28%, #8cb390 0 58%, transparent 100%),
+    radial-gradient(ellipse 30% 34% at 88% 26%, #7da584 0 58%, transparent 100%),
+    linear-gradient(#c6e2ee 0%, #eaf0da 35%, #a8c77a 66%, #6f9446 100%);
+  transition: opacity .6s ease-out;
 }
-.hals-veil.ready { opacity: 0; pointer-events: none; }
-.hals-loading { /* Mosi trotting on the spot, and three dots bouncing under him, while the board is still coming */
-  position: relative; display: grid; justify-items: center; gap: 10px; opacity: 0; transition: opacity .3s;
-  grid-template-columns: repeat(3, 22px); column-gap: 12px;
+.hd-veil.ready { opacity: 0; pointer-events: none; }
+.hd-loading { display: grid; justify-items: center; gap: 14px; text-align: center; }
+.hd-loading img {
+  width: clamp(150px, 24cqmin, 230px); height: auto;
+  filter: drop-shadow(0 14px 12px rgb(40 24 10 / .28));
+  animation: hd-trot .55s ease-in-out infinite alternate; transform-origin: 50% 90%;
 }
-.hals-loading img {
-  grid-column: 1 / -1; width: clamp(180px, 26cqmin, 260px); height: auto;
-  filter: drop-shadow(0 14px 10px rgb(40 24 10 / .25));
-  animation: hals-trot .55s ease-in-out infinite alternate; transform-origin: 50% 90%;
+.hd-loading-bar {
+  width: min(320px, 70vw); height: 18px; border-radius: 999px; overflow: hidden;
+  background: var(--paper); border: 3px solid var(--ink);
+  box-shadow: 0 5px 0 var(--card-deep), 0 5px 0 3px var(--ink);
 }
-.hals-loading i {
-  width: 22px; height: 22px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 3px var(--ink);
-  animation: hals-dot 1s ease-in-out infinite;
+.hd-loading-fill {
+  height: 100%; width: 12%; border-radius: 999px;
+  background: linear-gradient(90deg, var(--green), var(--gold));
+  transition: width .25s ease-out;
 }
-.hals-loading i:nth-of-type(2) { animation-delay: .15s; } .hals-loading i:nth-of-type(3) { animation-delay: .3s; }
-.hals-veil.waiting .hals-loading { opacity: 1; }
-@keyframes hals-trot { from { transform: translateY(0) rotate(-2deg); } to { transform: translateY(-14px) rotate(2deg); } }
-@keyframes hals-dot { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-16px); } }
+.hd-loading-msg {
+  margin: 0; font-size: clamp(20px, 2.4cqmin, 26px); font-weight: 900;
+  color: var(--card); -webkit-text-stroke: .18em var(--ink); paint-order: stroke fill;
+}
+@keyframes hd-trot { from { transform: translateY(0) rotate(-2deg); } to { transform: translateY(-14px) rotate(2deg); } }
 
-/* ---- The controls round the board ---------------------------------------------------------------------------------- */
+/* ---- HUD Layer ---- */
+.hd-hud { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.hd-hud > button, .hd-hud > .hd-tools, .hd-hud > .hd-dock { pointer-events: auto; }
 
-.hals-hud { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
-.hals-hud > button, .hals-hud > .hals-tools, .hals-hud > .hals-dock { pointer-events: auto; }
-
-/* The players along the top: round pictures (the setup's faces), the active one raised and glowing, each with its square. */
-.hals-players {
-  position: absolute; left: 50%; top: max(12px, env(safe-area-inset-top)); translate: -50% 0;
-  display: flex; align-items: flex-start; gap: clamp(12px, 2cqw, 26px);
+/* Floating 3D-projected step counts ("1!", "2!", ...) & poke tags (below HUD cards & modals!) */
+.hd-floats { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
+.hd-float-step {
+  position: absolute; left: 0; top: 0; translate: -50% -115%;
+  padding: .12em .48em .16em; border-radius: 999px;
+  font-size: clamp(28px, 3.6cqmin, 42px); font-weight: 900; line-height: 1;
+  color: #fff; -webkit-text-stroke: .15em var(--ink); paint-order: stroke fill;
+  background: radial-gradient(circle at 30% 25%, #ffe685, var(--gold));
+  border: 3px solid var(--ink);
+  box-shadow: 0 5px 0 var(--gold-deep), 0 5px 0 3px var(--ink), 0 10px 14px rgb(40 24 10 / .32);
+  animation: hd-float-pop .95s cubic-bezier(.22, 1.4, .4, 1) forwards;
 }
-.hals-player { position: relative; display: grid; justify-items: center; transition: transform .4s cubic-bezier(.3, 1.6, .5, 1), opacity .3s; opacity: .88; }
-.hals-portrait {
-  position: relative; display: block; width: clamp(70px, 8cqmin, 96px); aspect-ratio: 1; border-radius: 50%; overflow: hidden;
+.hd-float-step.bonus {
+  background: radial-gradient(circle at 30% 25%, #9ef590, var(--green));
+  box-shadow: 0 5px 0 var(--green-deep), 0 5px 0 3px var(--ink), 0 10px 14px rgb(40 24 10 / .32);
+}
+.hd-poke-tag {
+  position: absolute; left: 0; top: 0; translate: -50% -125%;
+  padding: .22em .65em .26em; border-radius: 20px; white-space: nowrap;
+  font-size: clamp(20px, 2.4cqmin, 28px); font-weight: 900; line-height: 1.05;
+  color: var(--ink); background: var(--card); border: 3px solid var(--ink);
+  box-shadow: 0 5px 0 var(--card-deep), 0 5px 0 3px var(--ink), 0 10px 14px rgb(40 24 10 / .3);
+  animation: hd-poke-pop 1.15s cubic-bezier(.22, 1.3, .4, 1) forwards;
+}
+@keyframes hd-float-pop {
+  0% { opacity: 0; transform: translateY(16px) scale(.45) rotate(-8deg); }
+  22% { opacity: 1; transform: translateY(-10px) scale(1.16) rotate(3deg); }
+  75% { opacity: 1; transform: translateY(-24px) scale(1.0) rotate(-1deg); }
+  100% { opacity: 0; transform: translateY(-42px) scale(.86); }
+}
+@keyframes hd-poke-pop {
+  0% { opacity: 0; transform: translateY(14px) scale(.6); }
+  20% { opacity: 1; transform: translateY(-8px) scale(1.08) rotate(-2deg); }
+  80% { opacity: 1; transform: translateY(-20px) scale(1) rotate(1deg); }
+  100% { opacity: 0; transform: translateY(-34px) scale(.9); }
+}
+
+/* ---- Top Players Bar (Compact, Real Book Portraits, Never Clips Tier 7) ---- */
+.hd-players {
+  position: absolute; left: 50%; top: max(10px, env(safe-area-inset-top)); translate: -50% 0;
+  display: flex; align-items: flex-start; gap: clamp(12px, 2cqw, 24px);
+  transform-origin: 50% 0; transition: scale .4s ease;
+}
+.hd.overview .hd-players { scale: .80; }
+.hd-player {
+  --c: #79c7a1;
+  position: relative; display: grid; justify-items: center;
+  transition: transform .4s cubic-bezier(.3, 1.6, .5, 1), opacity .3s; opacity: .88;
+}
+.hd-portrait {
+  position: relative; display: block; width: clamp(64px, 7.6cqmin, 86px); aspect-ratio: 1; border-radius: 50%; overflow: hidden;
   background: radial-gradient(circle at 50% 38%, #fffaf0, color-mix(in srgb, var(--c) 45%, #fffaf0) 72%);
-  box-shadow: 0 0 0 5px var(--card), 0 0 0 8px var(--ink), 0 9px 14px 3px rgb(40 24 10 / .32);
+  box-shadow: 0 0 0 4.5px var(--card), 0 0 0 7.5px var(--ink), 0 8px 14px 3px rgb(40 24 10 / .30);
 }
-.hals-portrait img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 55% 45%; } /* as the setup shows it */
-.hals-square {
-  position: relative; z-index: 1; margin-top: -16px; min-width: 2.2em; padding: .02em .45em .08em; text-align: center;
-  font-size: clamp(22px, 2.6cqmin, 28px); font-weight: 900; line-height: 1.05; color: #fff;
+.hd-portrait img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 55% 45%; }
+.hd-shield-badge {
+  position: absolute; right: -8px; top: -6px; z-index: 2;
+  width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center;
+  background: radial-gradient(circle at 32% 28%, #d4f8ff, #4ec4eb);
+  border: 2.5px solid var(--ink); font-size: 16px;
+  box-shadow: 0 3px 0 #1b6d8a, 0 5px 8px rgb(20 40 60 / .32);
+  animation: hd-glow 1.6s ease-in-out infinite;
+}
+.hd-square {
+  position: relative; z-index: 1; margin-top: -14px; min-width: 2.1em; padding: .02em .44em .08em; text-align: center;
+  font-size: clamp(19px, 2.3cqmin, 25px); font-weight: 900; line-height: 1.05; color: #fff;
   -webkit-text-stroke: .14em var(--ink); paint-order: stroke fill;
   background: var(--c); border: 3px solid var(--ink); border-radius: 999px;
   box-shadow: 0 4px 0 color-mix(in srgb, var(--c) 55%, var(--ink));
 }
-.hals-name { margin-top: 2px; font-size: 18px; font-weight: 900; color: var(--card); -webkit-text-stroke: .2em var(--ink); paint-order: stroke fill; opacity: 0; transition: opacity .3s; }
-.hals-player.active { transform: translateY(4px) scale(1.16); opacity: 1; z-index: 1; }
-.hals-player.active .hals-portrait {
-  box-shadow: 0 0 0 5px var(--card), 0 0 0 8px var(--ink), 0 0 0 13px var(--gold), 0 0 30px 14px rgb(255 214 110 / .85);
-  animation: hals-glow 1.8s ease-in-out infinite;
+.hd-name { margin-top: 2px; font-size: 16px; font-weight: 900; color: var(--card); -webkit-text-stroke: .2em var(--ink); paint-order: stroke fill; opacity: 0; transition: opacity .3s; }
+.hd-player.active { transform: translateY(3px) scale(1.14); opacity: 1; z-index: 1; }
+.hd-player.active .hd-portrait {
+  box-shadow: 0 0 0 4.5px var(--card), 0 0 0 7.5px var(--ink), 0 0 0 12px var(--gold), 0 0 26px 12px rgb(255 214 110 / .85);
+  animation: hd-glow 1.8s ease-in-out infinite;
 }
-.hals-player.active .hals-name { opacity: 1; }
-.hals-player.absent { opacity: .45; } /* a guest's phone is away (spec §8): dim, the name shown with "…" */
-.hals-player.absent .hals-portrait img { filter: grayscale(.7); }
-.hals-player.absent .hals-name { opacity: 1; }
-.hals-player.absent .hals-name::after { content: "…"; }
-.hals.overview .hals-players { scale: .82; transform-origin: 50% 0; } /* the whole board in view: the bar keeps to the sky over it */
-.hals-players { transform-origin: 50% 0; transition: scale .4s ease; }
+.hd-player.active .hd-name { opacity: 1; }
+.hd-player.absent { opacity: .45; }
+.hd-player.absent .hd-portrait img { filter: grayscale(.7); }
+.hd-player.absent .hd-name { opacity: 1; }
+.hd-player.absent .hd-name::after { content: "…"; }
 
-/* "Allt borðið": a cream pill on the top left, in a full-size hit area; green when on. */
-.hals-tools { position: absolute; top: max(12px, env(safe-area-inset-top)); left: max(14px, env(safe-area-inset-left)); display: flex; gap: 6px; }
-.hals-tool {
-  position: relative; min-width: var(--hals-target); min-height: var(--hals-target);
-  display: inline-flex; align-items: center; gap: .3em; padding: 0 .85em 0 .65em;
-  font-size: 22px; font-weight: 900;
+/* ---- Top-Right Counters (3 Star Shards + 8 Museum Fossils) ---- */
+.hd-counters {
+  position: absolute; top: max(16px, env(safe-area-inset-top));
+  right: calc(max(14px, env(safe-area-inset-right)) + var(--hd-target) + 14px);
+  display: flex; align-items: center; gap: 10px;
 }
-.hals-tool::before {
-  content: ""; position: absolute; z-index: -1; inset: 16px 0; border-radius: 999px;
+.hd-pill {
+  display: inline-flex; align-items: center; gap: .34em; padding: .24em .68em .28em .48em;
+  border-radius: 999px; background: var(--card); border: 3px solid var(--ink);
+  box-shadow: 0 5px 0 var(--card-deep), 0 5px 0 3px var(--ink), 0 10px 14px rgb(40 24 10 / .24);
+  font-size: clamp(18px, 2.1cqmin, 23px); font-weight: 900;
+}
+.hd-pill svg { width: 1.3em; height: 1.3em; }
+.hd-pill.stars { color: #b87308; }
+.hd-pill.stars .hd-star-pip { font-size: 1.15em; transition: transform .35s cubic-bezier(.3, 1.6, .5, 1), opacity .3s; opacity: .28; }
+.hd-pill.stars .hd-star-pip.on { opacity: 1; color: var(--gold); -webkit-text-stroke: .12em var(--ink); paint-order: stroke fill; transform: scale(1.12); }
+
+/* ---- Top-Left Tools (View Toggle + Audio Toggle) ---- */
+.hd-tools { position: absolute; top: max(10px, env(safe-area-inset-top)); left: max(14px, env(safe-area-inset-left)); display: flex; gap: 8px; }
+.hd-tool {
+  position: relative; min-width: var(--hd-target); min-height: var(--hd-target);
+  display: inline-flex; align-items: center; justify-content: center; gap: .32em; padding: 0 .82em 0 .62em;
+  font-size: 20px; font-weight: 900;
+}
+.hd-tool.icon-only { padding: 0; }
+.hd-tool::before {
+  content: ""; position: absolute; z-index: -1; inset: 14px 0; border-radius: 999px;
   background: var(--card); border: 3px solid var(--ink);
   box-shadow: 0 5px 0 var(--card-deep), 0 5px 0 3px var(--ink), 0 10px 12px 2px rgb(40 24 10 / .25);
 }
-.hals-tool svg { width: 1.5em; height: 1.5em; overflow: visible; }
-.hals-tool[aria-pressed="true"] { color: #fff; }
-.hals-tool[aria-pressed="true"] span { -webkit-text-stroke: .14em var(--ink); paint-order: stroke fill; }
-.hals-tool[aria-pressed="true"]::before { background: radial-gradient(circle at 30% 20%, rgb(255 255 255 / .35), transparent 50%), var(--green); box-shadow: 0 5px 0 var(--green-deep), 0 5px 0 3px var(--ink), 0 10px 12px 2px rgb(40 24 10 / .25); }
-.hals-tool:disabled { opacity: .5; cursor: default; }
+.hd-tool.icon-only::before { inset: 10px; border-radius: 50%; }
+.hd-tool svg { width: 1.42em; height: 1.42em; overflow: visible; }
+.hd-tool[aria-pressed="true"] { color: #fff; }
+.hd-tool[aria-pressed="true"] span { -webkit-text-stroke: .14em var(--ink); paint-order: stroke fill; }
+.hd-tool[aria-pressed="true"]::before {
+  background: radial-gradient(circle at 30% 20%, rgb(255 255 255 / .35), transparent 50%), var(--green);
+  box-shadow: 0 5px 0 var(--green-deep), 0 5px 0 3px var(--ink), 0 10px 12px 2px rgb(40 24 10 / .25);
+}
+.hd-tool.muted::before { background: radial-gradient(circle at 30% 20%, rgb(255 255 255 / .35), transparent 50%), #e8c7b8; }
 
-.hals-close { /* back to the book: the book's round close */
-  position: absolute; top: max(14px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); z-index: 8;
-  width: var(--hals-target); height: var(--hals-target); border-radius: 50%; display: grid; place-items: center;
+.hd-close {
+  position: absolute; top: max(12px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); z-index: 8;
+  width: var(--hd-target); height: var(--hd-target); border-radius: 50%; display: grid; place-items: center;
   border: 3px solid var(--ink);
   background: radial-gradient(circle at 36% 28%, rgb(255 255 255 / .55), transparent 46%), var(--card);
   box-shadow: 0 7px 0 var(--card-deep), 0 7px 0 3px var(--ink), 0 13px 14px 2px rgb(40 24 10 / .34);
 }
-.hals-close svg { width: 44%; height: 44%; }
-.hals-card-close { top: -26px; right: -26px; }
+.hd-close svg { width: 44%; height: 44%; }
+.hd-card-close { top: -26px; right: -26px; }
 
-/* "Spyrja Mosa": his face with a "?" on the bottom left, as in "Eitt!". */
-.hals-mosi {
-  position: absolute; left: max(22px, env(safe-area-inset-left)); bottom: max(24px, env(safe-area-inset-bottom));
-  width: clamp(98px, 10cqmin, 124px); height: clamp(98px, 10cqmin, 124px); border-radius: 50%;
+/* ---- Bottom-Left Mosi Helper & Dynamic Non-Blocking Speech Bubble ---- */
+.hd-mosi {
+  position: absolute; left: max(20px, env(safe-area-inset-left)); bottom: max(22px, env(safe-area-inset-bottom));
+  width: clamp(92px, 10cqmin, 118px); height: clamp(92px, 10cqmin, 118px); border-radius: 50%;
   border: 3px solid var(--ink);
   background:
     radial-gradient(circle at 34% 24%, rgb(255 255 255 / .45), transparent 40%),
@@ -205,400 +226,464 @@
     radial-gradient(circle at 50% 40%, #fffaf0, #e9e3c4);
   box-shadow: 0 7px 0 #5e6340, 0 7px 0 3px var(--ink), 0 14px 16px 2px rgb(40 24 10 / .34);
 }
-.hals-mosi::after {
+.hd-mosi::after {
   content: "?"; position: absolute; right: -12%; top: -10%;
   width: 40%; height: 40%; border-radius: 50%; display: grid; place-items: center;
-  font-size: clamp(26px, 2.6cqmin, 32px); font-weight: 900; color: var(--ink);
+  font-size: clamp(24px, 2.5cqmin, 30px); font-weight: 900; color: var(--ink);
   background: var(--gold); border: 3px solid var(--ink);
   box-shadow: 0 3px 0 var(--gold-deep), 0 3px 0 3px var(--ink);
 }
-.hals-advice { /* Mosi popping up over his button, his words in a bubble */
-  position: absolute; z-index: 6; left: max(8px, env(safe-area-inset-left));
-  bottom: calc(clamp(98px, 10cqmin, 124px) + max(24px, env(safe-area-inset-bottom)) - 14px);
-  width: clamp(220px, 24cqmin, 300px); pointer-events: none;
-  animation: hals-pop .5s cubic-bezier(.3, 1.6, .5, 1) both;
+.hd-advice {
+  position: absolute; z-index: 6; left: max(12px, env(safe-area-inset-left));
+  bottom: calc(clamp(92px, 10cqmin, 118px) + max(22px, env(safe-area-inset-bottom)) + 8px);
+  display: flex; align-items: flex-end; gap: 10px; max-width: min(440px, 64cqw);
+  pointer-events: none;
+  animation: hd-pop .42s cubic-bezier(.3, 1.5, .5, 1) both;
 }
-.hals-advice img { width: 100%; height: auto; filter: drop-shadow(0 10px 10px rgb(40 24 10 / .3)); }
-.hals-advice p {
-  position: absolute; left: 66%; bottom: 72%; margin: 0;
-  width: max-content; max-width: 9em; padding: .42em .7em .48em;
-  font-size: clamp(26px, 2.8cqmin, 34px); font-weight: 900; line-height: 1.1; text-align: center;
+.hd-advice img {
+  width: clamp(72px, 8.5cqmin, 96px); height: clamp(72px, 8.5cqmin, 96px); flex: 0 0 auto;
+  border-radius: 50%; object-fit: cover; object-position: 55% 45%;
+  background: radial-gradient(circle at 50% 38%, #fffaf0, #f3e0ad 75%);
+  box-shadow: 0 0 0 4px var(--card), 0 0 0 7px var(--ink), 0 10px 14px rgb(40 24 10 / .32);
+}
+.hd-advice p {
+  position: relative; margin: 0 0 8px 0; padding: .48em .78em .54em;
+  font-size: clamp(20px, 2.3cqmin, 26px); font-weight: 900; line-height: 1.18;
   color: var(--ink); background: var(--card);
-  border: 3px solid var(--ink); border-radius: 26px;
-  box-shadow: 0 8px 0 -2px var(--card-deep), 0 8px 0 1px var(--ink), 0 14px 18px rgb(40 24 10 / .3);
-  rotate: -3deg;
+  border: 3px solid var(--ink); border-radius: 24px;
+  box-shadow: 0 7px 0 -2px var(--card-deep), 0 7px 0 1px var(--ink), 0 14px 18px rgb(40 24 10 / .28);
 }
-.hals-advice p.long { max-width: 12.5em; font-size: clamp(22px, 2.4cqmin, 28px); }
-.hals-advice p::after {
-  content: ""; position: absolute; left: 14%; bottom: -21px; width: 26px; height: 24px;
-  background: var(--card); border: 3px solid var(--ink); border-top: 0; border-right: 0;
-  transform: skewY(-38deg) rotate(-8deg); border-bottom-left-radius: 6px;
+.hd-advice p.long { font-size: clamp(17px, 2cqmin, 22px); }
+.hd-skip {
+  position: absolute; z-index: 7; left: calc(max(20px, env(safe-area-inset-left)) + clamp(92px, 10cqmin, 118px) + 16px);
+  bottom: max(26px, env(safe-area-inset-bottom));
+  min-width: var(--hd-target); min-height: var(--hd-target); padding: 0 .95em;
+  display: inline-flex; align-items: center; font-size: 22px; font-weight: 900;
 }
-.hals-skip { /* "Sleppa": small and cream, beside Mosi while he gives his intro */
-  position: absolute; z-index: 7; left: calc(max(22px, env(safe-area-inset-left)) + clamp(98px, 10cqmin, 124px) + 16px);
-  bottom: max(28px, env(safe-area-inset-bottom));
-  min-width: var(--hals-target); min-height: var(--hals-target); padding: 0 .9em;
-  display: inline-flex; align-items: center; font-size: 24px; font-weight: 900;
-}
-.hals-skip::before {
-  content: ""; position: absolute; z-index: -1; inset: 20px 0; border-radius: 999px; background: var(--card); border: 3px solid var(--ink);
+.hd-skip::before {
+  content: ""; position: absolute; z-index: -1; inset: 18px 0; border-radius: 999px; background: var(--card); border: 3px solid var(--ink);
   box-shadow: 0 5px 0 var(--card-deep), 0 5px 0 3px var(--ink), 0 10px 12px 2px rgb(40 24 10 / .25);
 }
 
-/* ---- The dock: the die alone, big, on the bottom right ------------------------------------------------------------ */
-
-.hals-dock {
+/* ---- Bottom-Right Giant 3D Cube Die Dock (Replaces 2D Egg!) ---- */
+.hd-dock {
   --c: #79c7a1;
-  position: absolute; right: max(30px, env(safe-area-inset-right)); bottom: max(26px, env(safe-area-inset-bottom));
+  position: absolute; right: max(28px, env(safe-area-inset-right)); bottom: max(22px, env(safe-area-inset-bottom));
   transition: opacity .35s;
 }
-/* Dimmed while a piece moves or the computer plays: the pad and portrait fade, the die greys (still solid, so its back faces never show). */
-.hals-dock:not(.live):not(.rolling) :is(.hals-die-ring, .hals-die-who) { opacity: .5; }
-.hals-dock:not(.live):not(.rolling) .hals-face { filter: saturate(.3) brightness(.84); }
-.hals-dock.computer:not(.rolling) :is(.hals-die-ring, .hals-die-who) { opacity: .65; }
-.hals-die-ring, .hals-die-who { transition: opacity .35s; }
-.hals-die {
-  --die: clamp(100px, 12.6cqmin, 126px);
-  position: relative; width: calc(var(--die) * 1.78); height: calc(var(--die) * 1.78);
+.hd-dock:not(.live):not(.rolling) :is(.hd-die-ring, .hd-die-who) { opacity: .52; }
+.hd-dock:not(.live):not(.rolling) .hd-face { filter: saturate(.35) brightness(.86); }
+.hd-dock.computer:not(.rolling) :is(.hd-die-ring, .hd-die-who) { opacity: .72; }
+.hd-die-ring, .hd-die-who { transition: opacity .35s, transform .45s cubic-bezier(.3, 1.4, .5, 1); }
+
+.hd-extra-ribbon {
+  position: absolute; top: -22px; left: 50%; translate: -50% 0; z-index: 4; white-space: nowrap;
+  padding: .16em .68em .22em; border-radius: 999px;
+  font-size: clamp(18px, 2.2cqmin, 24px); font-weight: 900; color: #fff;
+  -webkit-text-stroke: .14em var(--ink); paint-order: stroke fill;
+  background: linear-gradient(135deg, #ffe266, var(--gold));
+  border: 3px solid var(--ink);
+  box-shadow: 0 5px 0 var(--gold-deep), 0 5px 0 3px var(--ink), 0 10px 16px rgb(40 24 10 / .32);
+  animation: hd-pop .4s cubic-bezier(.3, 1.6, .5, 1) both;
+}
+.hd-tap-hint {
+  position: absolute; top: -24px; left: 50%; translate: -50% 0; z-index: 4; white-space: nowrap; pointer-events: none;
+  padding: .14em .66em .2em; border-radius: 999px;
+  font-size: clamp(17px, 2.1cqmin, 23px); font-weight: 900; color: var(--ink);
+  background: var(--card); border: 3px solid var(--ink);
+  box-shadow: 0 4px 0 var(--card-deep), 0 4px 0 3px var(--ink), 0 8px 14px rgb(40 24 10 / .24);
+  animation: hd-hint-bob 1.5s ease-in-out infinite;
+}
+@keyframes hd-hint-bob {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50% { transform: translateY(-7px) rotate(2deg); }
+}
+.hd-dock.six-glow .hd-die-ring {
+  box-shadow: 0 0 0 7px var(--gold), 0 0 0 10px var(--ink), 0 0 38px 18px rgb(255 216 90 / .92), 0 12px 18px 4px rgb(40 24 10 / .34);
+}
+.hd-dock.six-glow .hd-face {
+  box-shadow: inset 0 0 0 6px rgb(242 182 48 / .65);
+}
+
+.hd-die {
+  --die: clamp(96px, 12cqmin, 120px);
+  position: relative; width: calc(var(--die) * 1.76); height: calc(var(--die) * 1.76);
   display: grid; place-items: center; border-radius: 50%;
 }
-.hals-die-ring { /* a round pad in the colour of whoever plays, the die sitting on it */
+.hd-die-ring {
   position: absolute; inset: 3%; border-radius: 50%;
   background:
-    radial-gradient(circle at 50% 42%, rgb(255 255 255 / .5), transparent 58%),
-    radial-gradient(circle, color-mix(in srgb, var(--c) 30%, var(--card)) 0 52%, color-mix(in srgb, var(--c) 70%, var(--card)) 70%);
-  box-shadow: 0 0 0 7px var(--c), 0 0 0 10px var(--ink), 0 12px 18px 4px rgb(40 24 10 / .32);
+    radial-gradient(circle at 50% 42%, rgb(255 255 255 / .54), transparent 58%),
+    radial-gradient(circle, color-mix(in srgb, var(--c) 32%, var(--card)) 0 52%, color-mix(in srgb, var(--c) 72%, var(--card)) 70%);
+  box-shadow: 0 0 0 7px var(--c), 0 0 0 10px var(--ink), 0 12px 18px 4px rgb(40 24 10 / .34);
 }
-.hals-die-ring::after { /* the glow that pulses out from it while the die waits for a tap */
+.hd-die-ring::after {
   content: ""; position: absolute; inset: -6%; border-radius: 50%; pointer-events: none; opacity: 0;
   box-shadow: 0 0 0 8px color-mix(in srgb, var(--c) 70%, #fff), 0 0 32px 14px color-mix(in srgb, var(--c) 60%, #fff6c8);
 }
-.hals-die-hop { position: relative; display: grid; place-items: center; perspective: calc(var(--die) * 6); translate: -6% -3%; } /* the tilted cube shows its right side: centred by eye */
-.hals-die-hop::before { /* the die's soft shadow on its pad */
+.hd-die-hop {
+  position: relative; display: grid; place-items: center; perspective: calc(var(--die) * 6);
+  translate: -6% -3%; transition: scale .45s cubic-bezier(.3, 1.4, .5, 1), translate .45s cubic-bezier(.3, 1.4, .5, 1);
+}
+.hd-die-hop::before {
   content: ""; position: absolute; left: 6%; right: 6%; bottom: -12%; height: 22%; border-radius: 50%;
   background: radial-gradient(closest-side, rgb(40 24 10 / .34), transparent);
 }
-.hals-cube { position: relative; width: var(--die); height: var(--die); transform-style: preserve-3d; }
-.hals-die-who { /* whoever plays, small, on the pad's top left */
-  position: absolute; left: -16%; top: 2%; width: 38%; aspect-ratio: 1; border-radius: 50%; object-fit: cover; object-position: 55% 45%;
+.hd-cube { position: relative; width: var(--die); height: var(--die); transform-style: preserve-3d; }
+.hd-die-who {
+  position: absolute; left: -14%; top: 2%; width: 38%; aspect-ratio: 1; border-radius: 50%;
+  object-fit: cover; object-position: 55% 45%;
   background: radial-gradient(circle at 50% 38%, #fffaf0, color-mix(in srgb, var(--c) 45%, #fffaf0) 72%);
   box-shadow: 0 0 0 4px var(--card), 0 0 0 7px var(--ink), 0 6px 10px 2px rgb(40 24 10 / .3);
 }
-.hals-face {
+.hd-face {
   position: absolute; inset: 0; border-radius: 20%; backface-visibility: hidden; -webkit-backface-visibility: hidden;
   background: radial-gradient(circle at 32% 26%, #fff, var(--card) 55%, color-mix(in srgb, var(--c) 22%, var(--card)));
   border: 3.5px solid var(--ink);
   box-shadow: inset 0 0 0 5px color-mix(in srgb, var(--c) 30%, transparent);
 }
-.hals-face.f1 { transform: translateZ(calc(var(--die) / 2)); }
-.hals-face.f6 { transform: rotateY(180deg) translateZ(calc(var(--die) / 2)); }
-.hals-face.f3 { transform: rotateY(90deg) translateZ(calc(var(--die) / 2)); }
-.hals-face.f4 { transform: rotateY(-90deg) translateZ(calc(var(--die) / 2)); }
-.hals-face.f2 { transform: rotateX(90deg) translateZ(calc(var(--die) / 2)); }
-.hals-face.f5 { transform: rotateX(-90deg) translateZ(calc(var(--die) / 2)); }
-.hals-face i { position: absolute; width: 20%; height: 20%; border-radius: 50%; background: var(--ink); box-shadow: inset 0 3px 0 rgb(255 255 255 / .25); }
-.hals-face i.tl { left: 17%; top: 17%; } .hals-face i.tr { right: 17%; top: 17%; }
-.hals-face i.ml { left: 17%; top: 40%; } .hals-face i.mr { right: 17%; top: 40%; }
-.hals-face i.bl { left: 17%; bottom: 17%; } .hals-face i.br { right: 17%; bottom: 17%; }
-.hals-face i.c { left: 40%; top: 40%; }
-.hals-face.f1 i.c { left: 34%; top: 34%; width: 32%; height: 32%; background: var(--orange); box-shadow: 0 0 0 3px var(--ink), inset 0 3px 0 rgb(255 255 255 / .3); }
-/* The child's turn: the pad breathes and its glow pulses, and the die hops now and then. */
-.hals-dock.live .hals-die-ring { animation: hals-pad 1.8s ease-in-out infinite; }
-.hals-dock.live .hals-die-ring::after { animation: hals-pulse 1.8s ease-out infinite; }
-.hals-dock.live .hals-die-hop { animation: hals-hop 3.4s cubic-bezier(.3, .7, .4, 1) 1.2s infinite; }
-.hals-dock.live .hals-die-who { animation: hals-glow 1.8s ease-in-out infinite; }
-/* And after a while with nothing done, it calls: a quicker hop and a golden glow. */
-.hals-dock.live .hals-die.call .hals-die-hop { animation: hals-call 1.4s ease-in-out infinite; }
-.hals-dock.live .hals-die.call::after {
+.hd-face.f1 { transform: translateZ(calc(var(--die) / 2)); }
+.hd-face.f6 { transform: rotateY(180deg) translateZ(calc(var(--die) / 2)); }
+.hd-face.f3 { transform: rotateY(90deg) translateZ(calc(var(--die) / 2)); }
+.hd-face.f4 { transform: rotateY(-90deg) translateZ(calc(var(--die) / 2)); }
+.hd-face.f2 { transform: rotateX(90deg) translateZ(calc(var(--die) / 2)); }
+.hd-face.f5 { transform: rotateX(-90deg) translateZ(calc(var(--die) / 2)); }
+.hd-face i { position: absolute; width: 20%; height: 20%; border-radius: 50%; background: var(--ink); box-shadow: inset 0 3px 0 rgb(255 255 255 / .25); }
+.hd-face i.tl { left: 17%; top: 17%; } .hd-face i.tr { right: 17%; top: 17%; }
+.hd-face i.ml { left: 17%; top: 40%; } .hd-face i.mr { right: 17%; top: 40%; }
+.hd-face i.bl { left: 17%; bottom: 17%; } .hd-face i.br { right: 17%; bottom: 17%; }
+.hd-face i.c { left: 40%; top: 40%; }
+.hd-face.f1 i.c { left: 34%; top: 34%; width: 32%; height: 32%; background: var(--orange); box-shadow: 0 0 0 3px var(--ink), inset 0 3px 0 rgb(255 255 255 / .3); }
+
+.hd-dock.live .hd-die-ring { animation: hd-pad 1.8s ease-in-out infinite; }
+.hd-dock.live .hd-die-ring::after { animation: hd-pulse 1.8s ease-out infinite; }
+.hd-dock.live .hd-die-hop { animation: hd-hop 3.4s cubic-bezier(.3, .7, .4, 1) 1.2s infinite; }
+.hd-dock.live .hd-die-who { animation: hd-glow 1.8s ease-in-out infinite; }
+.hd-dock.live .hd-die.call .hd-die-hop { animation: hd-call 1.4s ease-in-out infinite; }
+.hd-dock.live .hd-die.call::after {
   content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 50%; pointer-events: none;
   background: rgb(255 226 140 / .45); box-shadow: 0 0 0 6px var(--gold), 0 0 40px 18px rgb(242 182 48 / .85);
-  animation: hals-glow-soft 1.4s ease-in-out infinite;
+  animation: hd-glow-soft 1.4s ease-in-out infinite;
 }
+.hd-dock.remote .hd-die { pointer-events: none; cursor: default; }
+.hd-dock.remote:not(.rolling) :is(.hd-die-ring, .hd-die-who) { opacity: 1; }
+.hd-dock.remote:not(.rolling) .hd-die-who { z-index: 1; transform: translate(124%, 60%) scale(1.8); }
+.hd-dock.remote:not(.rolling) .hd-die-hop { translate: 52% 48%; scale: .48; }
 
-/* A guest's turn in "Fjölspil": her picture big on the pad and the die small at its side, both bright; the die waits for her
-   phone, so a tap here is not taken (no press, no call). Moved by transform alone, back as soon as it rolls. */
-.hals-die-who { transition: opacity .35s, transform .45s cubic-bezier(.3, 1.4, .5, 1); }
-.hals-die-hop { transition: scale .45s cubic-bezier(.3, 1.4, .5, 1), translate .45s cubic-bezier(.3, 1.4, .5, 1); }
-.hals-dock.remote .hals-die { pointer-events: none; cursor: default; }
-.hals-dock.remote:not(.rolling) :is(.hals-die-ring, .hals-die-who) { opacity: 1; }
-.hals-dock.remote:not(.rolling) .hals-die-who { z-index: 1; transform: translate(124%, 60%) scale(1.8); }
-.hals-dock.remote:not(.rolling) .hals-die-hop { translate: 52% 48%; scale: .48; }
-
-/* A puff of dust on the pad as the die lands: six little clouds blowing out and fading. */
-.hals-puff { position: absolute; left: 50%; bottom: 16%; width: 0; height: 0; pointer-events: none; z-index: 2; }
-.hals-puff i {
+.hd-puff { position: absolute; left: 50%; bottom: 16%; width: 0; height: 0; pointer-events: none; z-index: 2; }
+.hd-puff i {
   position: absolute; left: -14px; top: -14px; width: 28px; height: 28px; border-radius: 50%;
   background: radial-gradient(circle at 40% 35%, rgb(255 250 235 / .95), rgb(214 196 160 / .8) 60%, transparent 72%);
-  animation: hals-puff .7s ease-out both;
+  animation: hd-puff .7s ease-out both;
 }
-.hals-puff i:nth-child(1) { --dx: -64px; --dy: -6px; } .hals-puff i:nth-child(2) { --dx: -38px; --dy: -28px; }
-.hals-puff i:nth-child(3) { --dx: -6px; --dy: -36px; } .hals-puff i:nth-child(4) { --dx: 30px; --dy: -30px; }
-.hals-puff i:nth-child(5) { --dx: 60px; --dy: -8px; } .hals-puff i:nth-child(6) { --dx: 4px; --dy: 6px; }
-@keyframes hals-puff { from { transform: translate(0, 0) scale(.4); opacity: .95; } to { transform: translate(var(--dx), var(--dy)) scale(1.6); opacity: 0; } }
+.hd-puff i:nth-child(1) { --dx: -64px; --dy: -6px; } .hd-puff i:nth-child(2) { --dx: -38px; --dy: -28px; }
+.hd-puff i:nth-child(3) { --dx: -6px; --dy: -36px; } .hd-puff i:nth-child(4) { --dx: 30px; --dy: -30px; }
+.hd-puff i:nth-child(5) { --dx: 60px; --dy: -8px; } .hd-puff i:nth-child(6) { --dx: 4px; --dy: 6px; }
+@keyframes hd-puff { from { transform: translate(0, 0) scale(.4); opacity: .95; } to { transform: translate(var(--dx), var(--dy)) scale(1.6); opacity: 0; } }
 
-/* A new find flying to the book: the sticker, and the little book that pops up beside Mosi to take it. */
-.hals-book {
+/* Book fly-in target beside Mosi */
+.hd-book {
   position: absolute; z-index: 6; pointer-events: none;
-  left: calc(max(22px, env(safe-area-inset-left)) + clamp(98px, 10cqmin, 124px) + 18px); bottom: max(30px, env(safe-area-inset-bottom));
-  width: 92px; height: 92px; display: grid; place-items: center; border-radius: 50%;
-  background: radial-gradient(circle at 50% 40%, #fffaf0, #f3e3bf); box-shadow: 0 0 0 4px var(--card), 0 0 0 7px var(--ink), 0 10px 16px 2px rgb(40 24 10 / .3);
+  left: calc(max(20px, env(safe-area-inset-left)) + clamp(92px, 10cqmin, 118px) + 18px); bottom: max(28px, env(safe-area-inset-bottom));
+  width: 88px; height: 88px; display: grid; place-items: center; border-radius: 50%;
+  background: radial-gradient(circle at 50% 40%, #fffaf0, #f3e3bf);
+  box-shadow: 0 0 0 4px var(--card), 0 0 0 7px var(--ink), 0 10px 16px 2px rgb(40 24 10 / .3);
 }
-.hals-book svg { width: 74%; height: 74%; }
-.hals-sticker.hals-flying { position: absolute; z-index: 7; pointer-events: none; width: 96px; rotate: 0deg; }
+.hd-book svg { width: 74%; height: 74%; }
+.hd-sticker.hd-flying { position: absolute; z-index: 7; pointer-events: none; width: 92px; rotate: 0deg; }
 
-/* ---- An event card: the "Eitt!" card's look, popping up on the right ---------------------------------------------- */
-
-.hals-card {
-  --w: clamp(200px, 21cqmin, 250px);
+/* ---- Event Card Popup (Right Side) ---- */
+.hd-card {
+  --w: clamp(188px, 19.5cqmin, 238px);
   --c: var(--green-card); --c-light: var(--green-light); --c-deep: var(--green-card-deep);
-  position: absolute; z-index: 5; right: max(30px, env(safe-area-inset-right)); top: 21cqh;
+  position: absolute; z-index: 5; right: max(26px, env(safe-area-inset-right)); top: 19cqh;
   width: var(--w); display: grid; justify-items: center; gap: 8px; pointer-events: none;
+  animation: hd-pop .42s cubic-bezier(.3, 1.5, .5, 1) both;
 }
-.hals-card.tail { --c: var(--orange); --c-light: #f5a46e; --c-deep: var(--orange-deep); }
-.hals-card.firefly { --c: var(--night); --c-light: var(--night-light); --c-deep: var(--night-deep); }
-.hals-card.mud { --c: var(--mud); --c-light: var(--mud-light); --c-deep: var(--mud-deep); }
-.hals-card.fossil { --c: var(--yellow); --c-light: var(--yellow-light); --c-deep: var(--yellow-deep); }
-.hals-card-face { /* the card: cream edge, the coloured face lit from the top left, the picture's window inside */
+.hd-card.tail { --c: var(--orange); --c-light: #f5a46e; --c-deep: var(--orange-deep); }
+.hd-card.globlom { --c: var(--lilac); --c-light: var(--lilac-light); --c-deep: var(--lilac-deep); }
+.hd-card.froskur { --c: var(--green-card); --c-light: var(--green-light); --c-deep: var(--green-card-deep); }
+.hd-card.gullegg, .hd-card.shard, .hd-card.fossil { --c: var(--yellow); --c-light: var(--yellow-light); --c-deep: var(--yellow-deep); }
+.hd-card.fidrildi, .hd-card.shield { --c: var(--sky); --c-light: var(--sky-light); --c-deep: var(--sky-deep); }
+
+.hd-card-face {
   position: relative; display: block; width: var(--w); aspect-ratio: 5 / 6; container-type: inline-size;
   border-radius: calc(var(--w) * .12); background: var(--card);
   box-shadow: 0 0 0 3px var(--ink), 0 14px 22px rgb(40 24 10 / .38);
   rotate: 3deg;
 }
-.hals-card-face::before {
+.hd-card-face::before {
   content: ""; position: absolute; inset: 5.5cqw; border-radius: 8cqw;
   background:
     radial-gradient(ellipse 90% 60% at 24% 10%, rgb(255 255 255 / .38), transparent 60%),
     linear-gradient(165deg, var(--c-light), var(--c) 42%, var(--c-deep));
   box-shadow: inset 0 0 0 1.6cqw color-mix(in srgb, var(--c-deep) 40%, transparent);
 }
-.hals-card.firefly .hals-card-face::before { /* a night with fireflies glowing in it */
-  background:
-    radial-gradient(2.6cqw 2.6cqw at 22% 26%, #fff3a0 45%, transparent 100%),
-    radial-gradient(2cqw 2cqw at 76% 20%, #e8ff9a 45%, transparent 100%),
-    radial-gradient(2.4cqw 2.4cqw at 84% 62%, #fff3a0 45%, transparent 100%),
-    radial-gradient(1.8cqw 1.8cqw at 16% 72%, #ffe070 45%, transparent 100%),
-    radial-gradient(circle at 50% 46%, rgb(255 236 150 / .3), transparent 50%),
-    linear-gradient(165deg, var(--c-light), var(--c) 45%, var(--c-deep));
-}
-.hals-card-pic, .hals-card-art {
+.hd-card-pic, .hd-card-art {
   position: absolute; left: 11cqw; right: 11cqw; top: 11cqw; bottom: 11cqw; border-radius: 10cqw;
   background: radial-gradient(115% 95% at 50% 30%, color-mix(in srgb, var(--c) 10%, var(--card)), color-mix(in srgb, var(--c) 34%, var(--card)));
   box-shadow: inset 0 0 0 1cqw color-mix(in srgb, var(--c-deep) 45%, transparent);
   overflow: hidden;
 }
-.hals-card-pic img { position: absolute; left: -2%; bottom: 3%; width: 104%; height: auto; }
-.hals-card.tail .hals-card-pic img { transform: scaleX(-1); }
-.hals-card-art { display: grid; place-items: center; background: radial-gradient(115% 95% at 50% 30%, color-mix(in srgb, var(--hue, var(--c)) 14%, var(--card)), color-mix(in srgb, var(--hue, var(--c)) 40%, var(--card))); }
-.hals-card-art svg { width: 82%; height: 82%; }
-.hals-card-mark { /* the big arrow, or "+2" / "−2", over the bottom of the picture */
+.hd-card-pic img { position: absolute; left: -2%; bottom: 3%; width: 104%; height: auto; }
+.hd-card.tail .hd-card-pic img { transform: scaleX(-1); }
+.hd-card-art { display: grid; place-items: center; font-size: 46cqw; }
+.hd-card-art svg { width: 80%; height: 80%; }
+.hd-card-mark {
   position: absolute; right: 6cqw; bottom: 4cqw; display: grid; place-items: center;
-  font-size: 42cqw; font-weight: 900; line-height: 1; letter-spacing: -.04em;
+  font-size: 38cqw; font-weight: 900; line-height: 1; letter-spacing: -.04em;
   color: #fff; -webkit-text-stroke: .11em var(--ink); paint-order: stroke fill;
   text-shadow: 0 .07em 0 var(--ink);
 }
-.hals-card.firefly .hals-card-mark, .hals-card.mud .hals-card-mark { left: 0; right: 0; bottom: 18cqw; font-size: 50cqw; }
-.hals-card-mark svg { width: 38cqw; height: 38cqw; filter: drop-shadow(0 1cqw 0 rgb(40 24 10 / .3)); }
-.hals-card-word {
-  padding: .18em .6em .26em; border-radius: 22px; white-space: nowrap;
-  font-size: clamp(28px, 3.2cqmin, 36px); font-weight: 900; line-height: 1;
+.hd-card-mark svg { width: 38cqw; height: 38cqw; filter: drop-shadow(0 1cqw 0 rgb(40 24 10 / .3)); }
+.hd-card-word {
+  padding: .18em .62em .26em; border-radius: 22px; white-space: nowrap;
+  font-size: clamp(24px, 2.8cqmin, 32px); font-weight: 900; line-height: 1;
   color: var(--ink); background: var(--card); border: 3px solid var(--ink);
   box-shadow: 0 6px 0 -2px var(--card-deep), 0 6px 0 1px var(--ink), 0 10px 14px rgb(40 24 10 / .3);
   rotate: -2deg;
 }
-.hals-card-sub { font-size: 24px; font-weight: 900; color: var(--gold); -webkit-text-stroke: .2em var(--ink); paint-order: stroke fill; rotate: 2deg; }
-.hals-card-confetti { position: absolute; inset: -40% -60%; z-index: -1; overflow: hidden; }
-.hals-card-confetti i, .hals-confetti i {
-  position: absolute; top: 0; left: var(--x); width: 18px; height: 26px; border-radius: 5px;
-  background: linear-gradient(135deg, var(--c-light), var(--c) 60%); border: 2.5px solid var(--ink);
-  rotate: var(--a, 20deg);
-  animation: hals-fall var(--t, 3.4s) linear var(--d, 0s) infinite;
-}
-.hals-card-confetti i:nth-child(3n), .hals-confetti i:nth-child(3n) { width: 20px; height: 20px; border-radius: 50%; }
+.hd-card-sub { font-size: 21px; font-weight: 900; color: var(--gold); -webkit-text-stroke: .18em var(--ink); paint-order: stroke fill; rotate: 2deg; text-align: center; }
 
-/* ---- Who plays ------------------------------------------------------------------------------------------------------ */
-
-.hals-setup {
+/* ---- Setup Overlay (Warm Book Paper & Tape) ---- */
+.hd-setup {
   position: absolute; inset: 0; z-index: 9; display: grid; place-items: center; padding: 24px;
-  background: radial-gradient(ellipse 70% 70% at 50% 50%, rgb(24 17 11 / .18), rgb(24 17 11 / .45));
+  background: radial-gradient(ellipse 70% 70% at 50% 50%, rgb(24 17 11 / .16), rgb(24 17 11 / .46));
 }
-.hals-setup-card, .hals-win-card {
-  position: relative; display: grid; justify-items: center; gap: clamp(12px, 2.4cqh, 24px);
-  border-radius: 30px; padding: clamp(24px, 4cqh, 40px) clamp(24px, 3.6cqw, 44px) clamp(28px, 4.4cqh, 44px);
+.hd-setup-card, .hd-win-card {
+  position: relative; display: grid; justify-items: center; gap: clamp(12px, 2.2cqh, 22px);
+  border-radius: 30px; padding: clamp(22px, 3.8cqh, 38px) clamp(24px, 3.5cqw, 44px) clamp(26px, 4.2cqh, 42px);
   background: var(--frame) center / calc(100% - 24px) calc(100% - 24px) no-repeat, var(--card);
   box-shadow: 0 30px 60px rgb(14 8 3 / .45), 0 8px 18px rgb(14 8 3 / .3);
 }
-.hals-setup-card { width: min(980px, 94cqw); }
-.hals-setup-card::before, .hals-win-card::before { /* tape on its top corners, as on the book's photos */
+.hd-setup-card { width: min(980px, calc(100cqw - 44px)); }
+.hd-setup-card::before, .hd-win-card::before {
   content: ""; position: absolute; top: -14px; left: 7%; width: min(22%, 120px); height: 34px; rotate: -8deg;
   background: repeating-linear-gradient(90deg, rgb(255 255 255 / .22) 0 3px, transparent 3px 9px), color-mix(in srgb, var(--teal) 55%, transparent);
   -webkit-mask: var(--tape) center / 100% 100% no-repeat; mask: var(--tape) center / 100% 100% no-repeat;
 }
-.hals-title { margin: 0; display: flex; align-items: center; gap: .35em; font-size: clamp(44px, 6.4cqmin, 70px); font-weight: 900; line-height: 1; color: var(--gold); -webkit-text-stroke: .12em var(--ink); paint-order: stroke fill; text-shadow: 0 .07em 0 var(--ink); rotate: -2deg; }
-.hals-title img { width: 1.5em; height: auto; margin: -.3em 0 -.2em; filter: drop-shadow(0 4px 4px rgb(40 24 10 / .3)); }
-.hals-choose { display: grid; justify-items: center; gap: clamp(14px, 2.6cqh, 26px); width: 100%; }
-.hals-who { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(10px, 1.6cqw, 20px); width: 100%; }
-.hals-choice { /* a taped photo of who plays: their pictures and the words */
-  position: relative; min-height: var(--hals-target); display: grid; justify-items: center; align-content: center; gap: 6px;
+.hd-setup-card::after {
+  content: ""; position: absolute; top: -12px; right: 8%; width: min(18%, 100px); height: 30px; rotate: 7deg;
+  background: repeating-linear-gradient(90deg, rgb(255 255 255 / .22) 0 3px, transparent 3px 9px), color-mix(in srgb, var(--gold) 58%, transparent);
+  -webkit-mask: var(--tape) center / 100% 100% no-repeat; mask: var(--tape) center / 100% 100% no-repeat;
+}
+.hd-title {
+  margin: 0; display: flex; align-items: center; gap: .32em;
+  font-size: clamp(38px, 5.8cqmin, 64px); font-weight: 900; line-height: 1;
+  color: var(--gold); -webkit-text-stroke: .12em var(--ink); paint-order: stroke fill;
+  text-shadow: 0 .07em 0 var(--ink); rotate: -1.5deg;
+}
+.hd-title img { width: 1.42em; height: auto; margin: -.25em 0 -.2em; filter: drop-shadow(0 4px 4px rgb(40 24 10 / .3)); }
+.hd-subtitle { margin: -8px 0 0; font-size: clamp(18px, 2.2cqmin, 24px); color: var(--ink-soft); font-weight: 800; text-align: center; text-wrap: balance; }
+.hd-choose { display: grid; justify-items: center; gap: clamp(14px, 2.4cqh, 22px); width: 100%; }
+.hd-who { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(10px, 1.6cqw, 20px); width: 100%; }
+.hd-choice {
+  position: relative; min-height: var(--hd-target); display: grid; justify-items: center; align-content: center; gap: 6px;
   padding: 14px 8px 12px; border-radius: 18px;
   background: var(--paper); border: 3px solid var(--ink);
   box-shadow: 0 6px 0 var(--card-deep), 0 6px 0 3px var(--ink), 0 12px 14px 2px rgb(40 24 10 / .22);
+  transition: transform .18s cubic-bezier(.3, 1.5, .5, 1);
 }
-.hals-choice:nth-child(2) { rotate: 1.2deg; } .hals-choice:nth-child(3) { rotate: -1deg; } .hals-choice:nth-child(4) { rotate: 1.6deg; } .hals-choice:nth-child(1) { rotate: -1.4deg; }
-.hals-choice[aria-pressed="true"] {
+.hd-choice:nth-child(1) { rotate: -1.4deg; } .hd-choice:nth-child(2) { rotate: 1.2deg; }
+.hd-choice:nth-child(3) { rotate: -1deg; } .hd-choice:nth-child(4) { rotate: 1.5deg; }
+.hd-choice[aria-pressed="true"] {
   background: radial-gradient(circle at 30% 18%, rgb(255 255 255 / .55), transparent 50%), #fff3c8;
   box-shadow: 0 6px 0 var(--gold-deep), 0 6px 0 3px var(--ink), 0 0 0 9px var(--gold), 0 0 26px 10px rgb(255 214 110 / .8);
+  transform: translateY(-3px) scale(1.03);
 }
-.hals-choice-pics { display: flex; justify-content: center; height: clamp(70px, 10cqh, 96px); }
-.hals-choice-pics img {
-  width: clamp(62px, 8.6cqh, 84px); height: clamp(62px, 8.6cqh, 84px); margin: 0 -10px; border-radius: 50%; object-fit: cover; object-position: 55% 45%;
-  background: radial-gradient(circle at 50% 38%, #fffaf0, color-mix(in srgb, var(--c) 45%, #fffaf0) 72%);
+.hd-choice-pics { display: flex; justify-content: center; align-items: flex-start; height: clamp(58px, min(9.2cqh, 7.6cqw), 88px); max-width: 100%; }
+.hd-choice-pics img {
+  width: clamp(44px, min(7.8cqh, 5.4cqw), 78px); height: clamp(44px, min(7.8cqh, 5.4cqw), 78px); margin: 0 -11px; border-radius: 50%;
+  object-fit: cover; object-position: 55% 45%;
+  background: radial-gradient(circle at 50% 38%, #fffaf0, color-mix(in srgb, var(--c, #79c7a1) 45%, #fffaf0) 72%);
   box-shadow: 0 0 0 3px var(--card), 0 0 0 5.5px var(--ink);
 }
-.hals-choice-pics img:nth-child(even) { translate: 0 14px; }
-.hals-choice-name { font-size: clamp(22px, 2.6cqmin, 28px); font-weight: 900; line-height: 1.1; text-align: center; }
-.hals-resume { display: grid; justify-items: center; gap: 14px; }
-.hals-go { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 16px 26px; }
-.hals-multi svg { width: 1.5em; height: 1.5em; margin: -.2em -.1em -.2em -.3em; overflow: visible; }
+.hd-choice-pics img:nth-child(even) { translate: 0 10px; }
+.hd-choice-name { font-size: clamp(19px, 2.3cqmin, 25px); font-weight: 900; line-height: 1.1; text-align: center; }
+.hd-resume { display: grid; justify-items: center; gap: 14px; }
+.hd-go { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 16px 24px; }
+.hd-multi svg { width: 1.45em; height: 1.45em; margin: -.2em -.1em -.2em -.3em; overflow: visible; }
 
-/* The big green raised pill ("Byrjum!", "Halda áfram", "Spilum aftur?") and the plain cream one ("Nýr leikur"). */
-.hals-big, .hals-plain {
-  position: relative; min-height: var(--hals-target); min-width: var(--hals-target);
-  display: inline-flex; align-items: center; gap: .45em; padding: 0 1.1em 0 .8em;
-  font-size: clamp(30px, 3.8cqmin, 40px); font-weight: 900; color: #fff;
+.hd-big, .hd-plain {
+  position: relative; min-height: var(--hd-target); min-width: var(--hd-target);
+  display: inline-flex; align-items: center; justify-content: center; gap: .45em; padding: 0 1.1em 0 .85em;
+  font-size: clamp(28px, 3.6cqmin, 38px); font-weight: 900; color: #fff;
   border: 3px solid var(--ink); border-radius: 999px;
   background: radial-gradient(circle at 30% 18%, rgb(255 255 255 / .38), transparent 46%), var(--green);
   box-shadow: 0 7px 0 var(--green-deep), 0 7px 0 3px var(--ink), 0 14px 16px 2px rgb(40 24 10 / .34);
 }
-.hals-big span { -webkit-text-stroke: .12em var(--ink); paint-order: stroke fill; }
-.hals-big svg { width: 1.2em; height: 1.2em; overflow: visible; }
-.hals-plain { font-size: clamp(24px, 2.8cqmin, 30px); color: var(--ink); padding: 0 1em; background: var(--paper); box-shadow: 0 6px 0 var(--card-deep), 0 6px 0 3px var(--ink), 0 10px 12px 2px rgb(40 24 10 / .25); }
-
-/* ---- The end of a game: the winner, the finds and "Spilum aftur?" -------------------------------------------------- */
-
-.hals-win {
-  position: absolute; inset: 0; z-index: 10; display: grid; place-items: end center; padding-bottom: max(4cqh, 22px);
-  background: linear-gradient(transparent 0, transparent 40%, rgb(24 17 11 / .2) 60%, rgb(24 17 11 / .5));
+.hd-big span { -webkit-text-stroke: .12em var(--ink); paint-order: stroke fill; }
+.hd-big svg { width: 1.2em; height: 1.2em; overflow: visible; }
+.hd-plain {
+  font-size: clamp(22px, 2.6cqmin, 28px); color: var(--ink); padding: 0 1em; background: var(--paper);
+  box-shadow: 0 6px 0 var(--card-deep), 0 6px 0 3px var(--ink), 0 10px 12px 2px rgb(40 24 10 / .25);
 }
-.hals-win-card { width: min(560px, 88cqw); padding-top: clamp(64px, 9cqh, 84px); }
-.hals-win-picture {
-  position: absolute; top: calc(clamp(110px, 15cqh, 150px) * -.62); width: clamp(110px, 15cqh, 150px); aspect-ratio: 1; border-radius: 50%; object-fit: cover; object-position: 55% 45%;
+
+/* ---- Victory Overlay ---- */
+.hd-win {
+  position: absolute; inset: 0; z-index: 10; display: grid; place-items: end center; padding-bottom: max(4cqh, 20px);
+  background: linear-gradient(transparent 0, transparent 42%, rgb(24 17 11 / .18) 64%, rgb(24 17 11 / .5));
+}
+.hd-win-card { width: min(580px, 90cqw); padding-top: clamp(64px, 9cqh, 84px); }
+.hd-win-picture {
+  position: absolute; top: calc(clamp(108px, 14.5cqh, 144px) * -.62);
+  width: clamp(108px, 14.5cqh, 144px); aspect-ratio: 1; border-radius: 50%;
+  object-fit: cover; object-position: 55% 45%;
   background: radial-gradient(circle at 50% 38%, #fff6d8, #f2d58a 70%, #e9b955);
   box-shadow: 0 0 0 7px #fff, 0 0 0 10px var(--ink), 0 14px 22px 8px rgb(40 24 10 / .3);
   rotate: -6deg;
 }
-.hals-win h2 {
-  margin: 0; font-size: clamp(50px, 7.4cqmin, 80px); font-weight: 900; line-height: 1;
-  color: var(--gold); -webkit-text-stroke: .12em var(--ink); paint-order: stroke fill; text-shadow: 0 .07em 0 var(--ink);
-  rotate: -3deg; text-align: center;
+.hd-win h2 {
+  margin: 0; font-size: clamp(44px, 6.8cqmin, 72px); font-weight: 900; line-height: 1;
+  color: var(--gold); -webkit-text-stroke: .12em var(--ink); paint-order: stroke fill;
+  text-shadow: 0 .07em 0 var(--ink); rotate: -3deg; text-align: center;
 }
-.hals-win-finds { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
-.hals-sticker { /* a fossil found this game, on a round die-cut sticker */
-  width: clamp(70px, 9cqh, 88px); aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center;
+.hd-win-stars { display: flex; gap: 14px; font-size: clamp(36px, 5cqmin, 50px); }
+.hd-win-stars span { opacity: .24; }
+.hd-win-stars span.earned { opacity: 1; color: var(--gold); -webkit-text-stroke: .09em var(--ink); paint-order: stroke fill; filter: drop-shadow(0 4px 6px rgb(242 182 48 / .5)); }
+.hd-win-finds { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+.hd-sticker {
+  width: clamp(66px, 8.6cqh, 84px); aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center;
   background: radial-gradient(circle at 50% 36%, #fffaf0, color-mix(in srgb, var(--hue, var(--gold)) 40%, #fffaf0) 75%);
   box-shadow: 0 0 0 5px #fff, 0 0 0 7.5px var(--ink), 0 8px 12px 2px rgb(40 24 10 / .25);
 }
-.hals-sticker:nth-child(odd) { rotate: -6deg; } .hals-sticker:nth-child(even) { rotate: 5deg; }
-.hals-sticker svg { width: 78%; height: 78%; }
-.hals-confetti { position: absolute; inset: 0; z-index: 12; pointer-events: none; overflow: hidden; }
+.hd-sticker:nth-child(odd) { rotate: -6deg; } .hd-sticker:nth-child(even) { rotate: 5deg; }
+.hd-sticker svg { width: 78%; height: 78%; }
+.hd-confetti { position: absolute; inset: 0; z-index: 12; pointer-events: none; overflow: hidden; }
+.hd-confetti i {
+  position: absolute; top: 0; left: var(--x); width: 18px; height: 26px; border-radius: 5px;
+  background: linear-gradient(135deg, var(--c-light, var(--yellow-light)), var(--c, var(--gold)) 60%);
+  border: 2.5px solid var(--ink); rotate: var(--a, 20deg);
+  animation: hd-fall var(--t, 3.4s) linear var(--d, 0s) infinite;
+}
+.hd-confetti i:nth-child(3n) { width: 20px; height: 20px; border-radius: 50%; }
 
-/* ---- Calm (a lab's ?calm=1, as reduced motion has it): nothing bobs or glows on and on ----------------------------------- */
+.hd.calm .hd-player.active .hd-portrait, .hd.calm .hd-dock *, .hd.calm .hd-dock *::before, .hd.calm .hd-dock *::after { animation: none !important; }
 
-.hals.calm .hals-player.active .hals-portrait, .hals.calm .hals-dock *, .hals.calm .hals-dock *::before, .hals.calm .hals-dock *::after { animation: none !important; }
-.hals.calm .hals-player { transition-duration: .8s; }
-
-/* ---- The idle life ---------------------------------------------------------------------------------------------- */
-
-@keyframes hals-breathe { 0%, 100% { transform: scale(.85); } 50% { transform: scale(1.06); } }
-@keyframes hals-glow { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
-@keyframes hals-glow-soft { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
-@keyframes hals-call { 0%, 100% { transform: translateY(0) rotate(0deg); } 30% { transform: translateY(-16px) rotate(-6deg); } 60% { transform: translateY(0) rotate(4deg); } }
-@keyframes hals-pad { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.045); } }
-@keyframes hals-pulse { 0% { transform: scale(.94); opacity: .9; } 80%, 100% { transform: scale(1.16); opacity: 0; } }
-@keyframes hals-hop { /* a little hop with a squash, then a long rest */
+@keyframes hd-glow { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
+@keyframes hd-glow-soft { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+@keyframes hd-call { 0%, 100% { transform: translateY(0) rotate(0deg); } 30% { transform: translateY(-16px) rotate(-6deg); } 60% { transform: translateY(0) rotate(4deg); } }
+@keyframes hd-pad { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.045); } }
+@keyframes hd-pulse { 0% { transform: scale(.94); opacity: .9; } 80%, 100% { transform: scale(1.16); opacity: 0; } }
+@keyframes hd-hop {
   0%, 22%, 100% { transform: translateY(0) scale(1); }
   4% { transform: translateY(2px) scale(1.06, .92); }
   10% { transform: translateY(-22px) scale(.97, 1.04) rotate(-4deg); }
   16% { transform: translateY(0) scale(1.05, .94) rotate(1deg); }
   19% { transform: translateY(-5px) scale(1); }
 }
-@keyframes hals-pop { from { opacity: 0; transform: translateY(30px) scale(.7); } to { opacity: 1; transform: none; } }
-@keyframes hals-fall { from { transform: translateY(-6cqh) rotate(0deg); } to { transform: translateY(106cqh) rotate(540deg); } }
+@keyframes hd-pop { from { opacity: 0; transform: translateY(28px) scale(.72); } to { opacity: 1; transform: none; } }
+@keyframes hd-fall { from { transform: translateY(-6cqh) rotate(0deg); } to { transform: translateY(106cqh) rotate(540deg); } }
 
-/* ---- A tablet held upright: the players over the board, the dock and Mosi under it ----------------------------------- */
+/* ---- Mid-Width Desktops / Landscape Tablets (Prevent 4-player HUD collisions) ---- */
+@media (max-width: 1140px) {
+  .hd-tool span { display: none; }
+  .hd-tool { padding: 0; }
+  .hd-tool::before { inset: 10px; border-radius: 50%; }
+}
+@media (max-width: 1020px) {
+  .hd { --hd-target: 70px; }
+  .hd-players { gap: 10px; }
+  .hd-portrait { width: 54px; }
+  .hd-square { font-size: 16px; margin-top: -12px; }
+  .hd-name { font-size: 14px; }
+  .hd-counters { top: max(14px, env(safe-area-inset-top)); right: calc(max(12px, env(safe-area-inset-right)) + var(--hd-target) + 10px); gap: 6px; }
+  .hd-pill { font-size: 16px; padding: .2em .52em .22em .4em; }
+}
 
+/* ---- Portrait Tablets ---- */
 @media (max-aspect-ratio: 1/1) {
-  .hals-players { top: calc(max(12px, env(safe-area-inset-top)) + var(--hals-target) + 4px); }
-  .hals-card { top: 30cqh; right: 50%; translate: 50% 0; }
-  .hals-who { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .hals-tool span { display: none; } /* the icons alone, so the close and the tools share the top */
-  .hals-tool { padding: 0 .5em; }
+  .hd-players { top: calc(max(12px, env(safe-area-inset-top)) + var(--hd-target) + 4px); }
+  .hd-card { top: 28cqh; right: 50%; translate: 50% 0; }
+  .hd-who { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hd-tool span { display: none; }
+  .hd-tool { padding: 0; }
 }
 
-/* ---- Mobile phones: keep HUD buttons, skip pill, Mosi's speech bubble, and setup cards clear of each other ---- */
+/* ---- Mobile Portrait ---- */
 @media (max-width: 600px) {
-  .hals { --hals-target: 54px; }
-  .hals-close { width: 54px; height: 54px; top: max(8px, env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right)); }
-  .hals-card-close { top: -18px; right: -14px; }
-  .hals-tools { top: max(8px, env(safe-area-inset-top)); left: max(8px, env(safe-area-inset-left)); }
-  .hals-tool { min-width: 54px; min-height: 54px; font-size: 16px; }
-  .hals-tool::before { inset: 6px 0; }
-  .hals-players { top: calc(max(8px, env(safe-area-inset-top)) + 62px); gap: 10px; }
-  .hals-portrait { width: 52px; }
-  .hals-square { font-size: 16px; margin-top: -12px; }
-  .hals-name { font-size: 14px; }
-  .hals-mosi { width: 68px; height: 68px; left: 10px; bottom: max(12px, env(safe-area-inset-bottom)); }
-  .hals-mosi::after { font-size: 20px; }
-  .hals-advice { width: 145px; left: 6px; bottom: calc(82px + max(12px, env(safe-area-inset-bottom))); }
-  .hals-advice p { left: 54%; bottom: 68%; font-size: 16px; max-width: 9.5em; }
-  .hals-advice p.long { left: 36%; font-size: 15px; max-width: 11.5em; }
-  .hals-skip { left: 88px; bottom: max(14px, env(safe-area-inset-bottom)); min-width: 54px; min-height: 52px; font-size: 17px; padding: 0 .8em; }
-  .hals-skip::before { inset: 6px 0; }
-  .hals-dock { right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); }
-  .hals-die { --die: 60px; }
-  .hals-setup-card, .hals-win-card { padding: 20px 16px 22px; gap: 10px; }
-  .hals-title { font-size: 32px; }
-  .hals-choice { min-height: 68px; padding: 8px 6px; }
-  .hals-choice-pics { height: 54px; }
-  .hals-choice-pics img { width: 44px; height: 44px; }
-  .hals-choice-pics img:nth-child(even) { translate: 0 8px; }
-  .hals-choice-name { font-size: 16px; }
-  .hals-big, .hals-plain { min-height: 54px; font-size: 20px; }
+  .hd { --hd-target: 54px; }
+  .hd-close { width: 54px; height: 54px; top: max(8px, env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right)); }
+  .hd-card-close { top: -18px; right: -12px; }
+  .hd-counters { top: max(12px, env(safe-area-inset-top)); right: 70px; gap: 6px; }
+  .hd-pill { font-size: 14px; padding: .18em .48em .2em .38em; }
+  .hd-tools { top: max(8px, env(safe-area-inset-top)); left: max(8px, env(safe-area-inset-left)); gap: 6px; }
+  .hd-tool { min-width: 54px; min-height: 54px; font-size: 16px; }
+  .hd-tool::before { inset: 4px; border-radius: 50%; }
+  .hd-tool.icon-only::before { inset: 4px; }
+  .hd-players { top: calc(max(8px, env(safe-area-inset-top)) + 60px); gap: 10px; }
+  .hd-portrait { width: 50px; }
+  .hd-shield-badge { width: 24px; height: 24px; font-size: 13px; }
+  .hd-square { font-size: 15px; margin-top: -11px; }
+  .hd-name { font-size: 13px; }
+  .hd-mosi { width: 66px; height: 66px; left: 10px; bottom: max(12px, env(safe-area-inset-bottom)); }
+  .hd-mosi::after { font-size: 18px; }
+  .hd-book { left: 84px; bottom: max(14px, env(safe-area-inset-bottom)); width: 60px; height: 60px; }
+  .hd-advice { left: 8px; bottom: calc(88px + max(12px, env(safe-area-inset-bottom))); max-width: calc(100vw - 156px); }
+  .hd-advice img { width: 48px; height: 48px; }
+  .hd-advice p { font-size: 14px; padding: .34em .54em .40em; }
+  .hd-skip { left: 86px; bottom: max(14px, env(safe-area-inset-bottom)); min-width: 54px; min-height: 50px; font-size: 16px; padding: 0 .75em; }
+  .hd-skip::before { inset: 6px 0; }
+  .hd-dock { right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); }
+  .hd-die { --die: 62px; }
+  .hd-setup { padding: 16px; }
+  .hd-setup-card { width: min(980px, calc(100cqw - 32px)); }
+  .hd-setup-card, .hd-win-card { padding: 20px 16px 22px; gap: 10px; }
+  .hd-title { font-size: 28px; }
+  .hd-subtitle { font-size: 15px; }
+  .hd-choice { min-height: 68px; padding: 8px 6px; }
+  .hd-choice-pics { height: 50px; }
+  .hd-choice-pics img { width: 42px; height: 42px; margin: 0 -9px; }
+  .hd-choice-pics img:nth-child(even) { translate: 0 8px; }
+  .hd-choice-name { font-size: 15px; }
+  .hd-big, .hd-plain { min-height: 54px; font-size: 20px; }
 }
 
+/* ---- Mobile Landscape ---- */
 @media (max-height: 480px) {
-  .hals { --hals-target: 50px; }
-  .hals-close { width: 50px; height: 50px; top: 8px; right: 8px; }
-  .hals-card-close { top: -14px; right: -14px; }
-  .hals-tools { top: 6px; left: 8px; }
-  .hals-tool { min-width: 50px; min-height: 50px; font-size: 15px; }
-  .hals-tool::before { inset: 6px 0; }
-  .hals-players { top: 8px; gap: 10px; }
-  .hals-portrait { width: 44px; }
-  .hals-square { font-size: 15px; margin-top: -10px; }
-  .hals-name { font-size: 13px; }
-  .hals-mosi { width: 64px; height: 64px; left: 10px; bottom: 10px; }
-  .hals-mosi::after { font-size: 18px; }
-  .hals-advice { width: 130px; left: 8px; bottom: 76px; }
-  .hals-advice p { left: 78%; bottom: 42%; font-size: 15px; max-width: 11em; }
-  .hals-advice p.long { font-size: 14px; max-width: 14em; }
-  .hals-skip { left: 84px; bottom: 12px; min-width: 50px; min-height: 48px; font-size: 16px; padding: 0 .8em; }
-  .hals-skip::before { inset: 6px 0; }
-  .hals-dock { right: 14px; bottom: 10px; }
-  .hals-die { --die: 56px; }
-  .hals-setup-card { max-height: calc(100cqh - 24px); padding: 14px 20px 16px; gap: 8px; }
-  .hals-title { font-size: 28px; }
-  .hals-choice { min-height: 58px; padding: 6px 6px 8px; gap: 6px; }
-  .hals-choice-pics { height: 48px; }
-  .hals-choice-pics img { width: 38px; height: 38px; }
-  .hals-choice-pics img:nth-child(even) { translate: 0 6px; }
-  .hals-choice-name { font-size: 15px; }
-  .hals-big, .hals-plain { min-height: 48px; font-size: 19px; }
+  .hd { --hd-target: 50px; }
+  .hd-close { width: 50px; height: 50px; top: 8px; right: 8px; }
+  .hd-card-close { top: -14px; right: -14px; }
+  .hd-counters { top: 10px; right: 66px; gap: 6px; }
+  .hd-pill { font-size: 14px; padding: .16em .46em; }
+  .hd-tools { top: 6px; left: 8px; gap: 6px; }
+  .hd-tool { min-width: 50px; min-height: 50px; font-size: 15px; }
+  .hd-tool::before { inset: 4px; border-radius: 50%; }
+  .hd-tool.icon-only::before { inset: 4px; }
+  .hd-players { top: 8px; gap: 10px; }
+  .hd-portrait { width: 44px; }
+  .hd-square { font-size: 14px; margin-top: -10px; }
+  .hd-name { font-size: 12px; }
+  .hd-mosi { width: 62px; height: 62px; left: 10px; bottom: 10px; }
+  .hd-mosi::after { font-size: 17px; }
+  .hd-book { left: 80px; bottom: 12px; width: 56px; height: 56px; }
+  .hd-advice { left: 8px; bottom: 76px; max-width: 54vw; }
+  .hd-advice img { width: 44px; height: 44px; }
+  .hd-advice p { font-size: 14px; }
+  .hd-skip { left: 82px; bottom: 12px; min-width: 50px; min-height: 46px; font-size: 16px; padding: 0 .75em; }
+  .hd-skip::before { inset: 6px 0; }
+  .hd-dock { right: 14px; bottom: 10px; }
+  .hd-die { --die: 56px; }
+  .hd-card { --w: 112px; top: 64px; right: 50%; translate: 50% 0; gap: 4px; }
+  .hd-card-word { font-size: 17px; padding: .14em .5em .18em; }
+  .hd-card-sub { font-size: 15px; }
+  .hd-setup-card { max-height: calc(100cqh - 24px); padding: 14px 20px 16px; gap: 8px; }
+  .hd-win { place-items: center; padding-bottom: 0; }
+  .hd-win-card { width: min(460px, 86cqw); padding: 40px 20px 16px; gap: 8px; }
+  .hd-win-picture { width: 72px; top: -38px; box-shadow: 0 0 0 5px #fff, 0 0 0 8px var(--ink), 0 10px 16px rgb(40 24 10 / .3); }
+  .hd-win h2 { font-size: 32px; }
+  .hd-win-stars { font-size: 28px; gap: 10px; }
+  .hd-sticker { width: 48px; }
+  .hd-title { font-size: 26px; }
+  .hd-choice { min-height: 58px; padding: 6px 6px 8px; gap: 6px; }
+  .hd-choice-pics { height: 46px; }
+  .hd-choice-pics img { width: 38px; height: 38px; }
+  .hd-choice-pics img:nth-child(even) { translate: 0 6px; }
+  .hd-choice-name { font-size: 14px; }
+  .hd-big, .hd-plain { min-height: 48px; font-size: 19px; }
 }
-
-/* ---- Less motion, when the tablet asks for it: everything holds still, its look unchanged --------------------- */
 
 @media (prefers-reduced-motion: reduce) {
-  .hals *, .hals *::before, .hals *::after { animation: none !important; transition-duration: .01s !important; }
-  .hals-puff { display: none; }
-  .hals-veil { transition: opacity .3s !important; }
+  .hd *, .hd *::before, .hd *::after { animation: none !important; transition-duration: .01s !important; }
+  .hd-puff { display: none; }
 }

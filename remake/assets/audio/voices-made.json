@@ -4963,6 +4963,174 @@
    "duration": 1.61,
    "model": "eleven_v4"
   },
+  "hals/hals2_egill_neck": {
+   "key": "e5dbd3a01d552805f03c64fd858820f7cc44f05e777e70164e732cb3743494d1",
+   "mp3": "0306aaed328373dd1084f223ffca351385e5c0b130fb57b1c8b0e345188cb42a",
+   "duration": 3.45,
+   "model": "eleven_v4"
+  },
+  "hals/hals2_egill_roll6": {
+   "key": "ad178ce687dbc5879a729e4aa8dfc39c50fbd4296f2119c9e3ce51e7984a978f",
+   "mp3": "b5b5678f440e8fee8c0ac047b95096a6df4407693befcca5c42710618d63d9e8",
+   "duration": 2.57,
+   "model": "eleven_v4"
+  },
+  "hals/hals2_egill_tail": {
+   "key": "c0402f8354086428862b4f350236373e8afc9c2ef5dad1fca793b1a92adfb379",
+   "mp3": "a02df11d26533cf5cc7bc99ca36d79d2b8e058a8c2af7bc3a07bccd3f4d58c99",
+   "duration": 3.85,
+   "model": "eleven_v4"
+  },
+  "hals/hals2_kambedla_turn": {
+   "key": "3349c8983a107286376df404f73c9648206b08f6a35b861cf38f51e4815cc3ab",
+   "mp3": "9ed7e377b2f04600ff4e34a438a4964fc8674fc0901aab8773084329c1578226",
+   "duration": 4.33,
+   "model": "eleven_v4"
+  },
+  "hals/hals2_kambedla_won": {
+   "key": "98edf16791f0057ca97cd4893224cc5412421165c8f464a0130d66fce27f0629",
+   "mp3": "302525de966290832cc2c65b9e5abf0af604ea7aad08cea40d117830e6d4cb50",
+   "duration": 3.29,
+   "model": "eleven_v4"
+  },
+  "hals/hals2_kambedla_yay": {
+   "key": "c6dfde21829449dd3039bf822a4fb3d3b98953c1fe623e97ba9f59cbba4b2f6d",
+   "mp3": "1debb58edcb754422e07fad260aa90253bb0b595d272af86d04595303b893842",
+   "duration": 4.01,
+   "model": "eleven_v4"
+  },
+  "hals/hals2_mosi_bounce_b": {
+   "key": "7f57372b148e340e1559a01e30e0b3bb6a65a84497bbe76f20acdc2d503f8aea",
+   "mp3": "606b23134b9166548a286e576048f54f3f313ad9e26578102c5e042662670ff4",
+   "duration": 4.09,
+   "model": "eleven_v4"
+  },
+  "hals/hals2_mosi_comfort_a": {
+   "key": "a425c79608f8f01c6dce80d75091f5e11248ff5cb607cd04f99745e3b9f5a65c",
+   "mp3": "525a5531ae0faaa352ba8cf20b26c416a3a48b6d93f543c4a42bc4b79a1ac88e",
+   "duration": 3.05,
+   "model": "eleven_v4"
+  },
+  "hals/hals2_mosi_comfort_b": {
+   "key": "abebdc37541d78a28b0f3887b62d99666edc3212b91caa81cc211a1908e273a8",
+   "mp3": "71c466851dc46d228467ebaee2524733db89a73789236e7900736df030e81e82",
+   "duration": 3.85,
+   "model": "eleven_v4"
+  },
+  "hals/hals2_mosi_fireflies_b": {
+   "key": "013204bdc0a70bcb78900fba953435b9bb275e6e8424c7cee2e92a89738fb227",
+   "mp3": "65168ffef80b322e604c9ff790a34f0906af3e1926021d01bce5c3cb81143dcc",
+   "duration": 3.77,
+   "model": "eleven_v4"
+  },
+  "hals/hals2_mosi_fossil_b": {
+   "key": "a8ec51c4bd55f0ce6c7ad880a8496c67854760c299ca74e857dadb630284e96f",
+   "mp3": "5eb8ecd00ca742b8d5ad614f1dc8c1c9ec773eee9916ddedc6c61c2f9633aaf5",
+   "duration": 3.53,
+   "model": "eleven_v4"
+  },
+  "hals/hals2_mosi_mud_b": {
+   "key": "d7544509f903a96a6ec625614f3e86ae3c82bc77850b081bf428b8a8e5ed4d58",
+   "mp3": "58b6c76a517a6898ae12059baca1ed96ac7b101bf46e28c08b70d4b1846fd87e",
+   "duration": 4.25,
+   "model": "eleven_v4"
+  },
+  "hals/hals2_mosi_neck_giant": {
+   "key": "feb3009776816e2fde8f306c2bbf8eb974d6bb999ff7be77ee31fafc81335b1b",
+   "mp3": "974997b6cf440440ef6c66d251b384fa8a620f2989e165cb2437dd6c4dda78f3",
+   "duration": 5.21,
+   "model": "eleven_v4"
+  },
+  "hals/hals2_mosi_neck_short": {
+   "key": "daf4d90f8f971b1c6a3da9ee4e1472d7b97fe81dcc106a5cd856542b39e6e6cf",
+   "mp3": "0137eb033e1dd4983383c6c66d45158f37a44a0d18995cdc13f6f09cf8bf8641",
+   "duration": 3.53,
+   "model": "eleven_v4"
+  },
+  "hals/hals2_mosi_race_close": {
+   "key": "d082d6c569982525f8f6c13904046bcec95769bb1dac9b17b03bd8bff8fd6766",
+   "mp3": "bacb459fb8b317e50b949edd292cf132f9fd5ace2031d8015e86efd7251f46fd",
+   "duration": 2.97,
+   "model": "eleven_v4"
+  },
+  "hals/hals2_mosi_race_lead": {
+   "key": "0a978e60885841046c263b6b566295c8773890859e6d8d9bf492295ef4d0e7e9",
+   "mp3": "1651cfce63c7a151fe9084059a51c46c54cb7b4b2c5f4f5c8248711b60baf5c7",
+   "duration": 3.45,
+   "model": "eleven_v4"
+  },
+  "hals/hals2_mosi_race_tie": {
+   "key": "e26acd1246c2ea6f162b32524d88a5c01b9f557ba21cf2806d16bc1ede45a170",
+   "mp3": "38dfd6050c0cc58bae987abfe08bfa450c8b96aea9b7eba3ab0355dc65b78e7d",
+   "duration": 3.21,
+   "model": "eleven_v4"
+  },
+  "hals/hals2_mosi_roll1_a": {
+   "key": "9bbed4922d15774d95297132b4b57bb364b04ddc3b2654abf458a2390e6e9662",
+   "mp3": "2ea39e344263563900a945798fa6e7af5ede6148b610d13f70013813d979c789",
+   "duration": 3.61,
+   "model": "eleven_v4"
+  },
+  "hals/hals2_mosi_roll1_b": {
+   "key": "b605d5ff89119f4010a1350f60bf39668a4dfac0055868165f7b3d579c05c06f",
+   "mp3": "f26e53371db8b93205c434e906c03b799362743237473f13e1bc61e3a7047ae3",
+   "duration": 3.85,
+   "model": "eleven_v4"
+  },
+  "hals/hals2_mosi_roll6_a": {
+   "key": "36731d43578ca001450c55dffa70e6caddf0bf833388ea1c2c3bf76238446525",
+   "mp3": "cdf62e3ca168bf96ebb603a33f25ee37d1ae725f28e197e00379c2e93386dcdd",
+   "duration": 3.61,
+   "model": "eleven_v4"
+  },
+  "hals/hals2_mosi_roll6_b": {
+   "key": "c03effbeb1fa3c75ae8cdba20e4328a50bf2a32d9dffaeb691f81adba28d3008",
+   "mp3": "1fd160c25d570505ef5030ac2b1113b5236ec1929c0810f44cba8e590778b4dc",
+   "duration": 3.371,
+   "model": "eleven_v4"
+  },
+  "hals/hals2_mosi_tail_giant": {
+   "key": "9fbcc04e61517a973877c6a56e6af1dae182417f0f95d1c10ee27d963759a479",
+   "mp3": "81edf83e7ee2a102d8260a145e0be5fd45dde0c6f2d9b9119729d8048bdf95a4",
+   "duration": 5.13,
+   "model": "eleven_v4"
+  },
+  "hals/hals2_mosi_tail_short": {
+   "key": "54a7e04402918f4dfd61100d4ea754dd19d92046bbae71dc636bc5fa537e453e",
+   "mp3": "8dbbfb076bb6ff84968c2335ae8108635e2ab1acd241efebbce10fa411a0286e",
+   "duration": 3.53,
+   "model": "eleven_v4"
+  },
+  "hals/hals2_sloedla_turn": {
+   "key": "493cd11235b616f491b9cbeb16b2185a37af79d1d27d6b1e596aab9ee67a7107",
+   "mp3": "d570192133905b10f9ab1aee494caaf3df9774c89f26f105dc46c026a02dae25",
+   "duration": 3.29,
+   "model": "eleven_v4"
+  },
+  "hals/hals2_sloedla_won": {
+   "key": "5095c38974a53c452f32dc937f6e9be82822d25dfbb33872cdc223e2b1232663",
+   "mp3": "cf0f2b483ccd073e8ad2fcb2998621cd53d1c77575a2d7a830f2164455851d54",
+   "duration": 4.49,
+   "model": "eleven_v4"
+  },
+  "hals/hals2_thor_close": {
+   "key": "ab879fd345bb99051f6d6c05f5e7f426d70668701b26770baa7ed727fa9ca232",
+   "mp3": "34f6f484d0c9fd2b060d74766539b31a204d4680a3586b0232d5d61e43e25214",
+   "duration": 2.73,
+   "model": "eleven_v4"
+  },
+  "hals/hals2_thor_neck_giant": {
+   "key": "24a95424837194bb436c0a4449f2b3db9e844edf108612b52c1b5b863f747cca",
+   "mp3": "0956beadcb0f98e98c88826881c566633530a01b0a58586f9e2fb5087ecc6adf",
+   "duration": 4.01,
+   "model": "eleven_v4"
+  },
+  "hals/hals2_thor_tail_giant": {
+   "key": "cdea8721c865ea33c709e3bcfe9a4f235798783c438a650b9f362abc2787065a",
+   "mp3": "8173cb535078636a57141b78aab4abdcd9ce0fdfbaf0f8b16ba937d3cf982d07",
+   "duration": 3.69,
+   "model": "eleven_v4"
+  },
   "hals/hals_egill_yay": {
    "key": "847247abcc85321a017ca323d157adec3dc90c5ca99ba06c26614b8dc63ff0bc",
    "mp3": "ee53e0b3c1124f6bec4fe4278493b7bfff1841cda806ca02c4bbe4dd07a054b2",
@@ -5201,6 +5369,516 @@
    "key": "894871d76f85760eb50fa9d0c4326ed0512ee7f5487fa282e9d5d2cc182ab2e7",
    "mp3": "7651eed8719a022679fcd780f6acd861a75fe445a27bc704862b24aa5a3d8599",
    "duration": 3.53,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_egill_comfort": {
+   "key": "69206d1debcde6566915b167b2cc8b15175ae976dfc9782eeff271c6eb42036e",
+   "mp3": "4bc7962bb633ba58c35b5078c75b48d1123939c0a0ada9681c915b311bc0b63c",
+   "duration": 4.01,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_egill_fidrildi": {
+   "key": "c343fa3a587189eee41e5a619cb68380d461ff3c70f7df8f7f38980c16fb6e4e",
+   "mp3": "4b9009082f91fd08557d7a3b6c699e4021ed7b9a3dcdc58610c8323063e879b2",
+   "duration": 3.69,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_egill_fidrildi_b": {
+   "key": "3fe2368c9099c80ff92b280c965bcf33b154420466e9e2223a8166ad718364df",
+   "mp3": "a43c5e9c372bfd86cc70acc4a28de2c46fd872d56d40e9f636941bfe66236b2f",
+   "duration": 3.29,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_egill_fossil": {
+   "key": "ebaf78808663c6325a26ec51e93d0b7360330e7c583c76167ad8e3c1071db33b",
+   "mp3": "ef02f4ee93a7fb4968efe2a9b65bc262afa6f0eb62f3fcad4d7d66a6fa4107e2",
+   "duration": 3.45,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_egill_froskur": {
+   "key": "81cc21d03652bfa5feee578c46cbb36df091e278e8215c4d4137923d177ec57d",
+   "mp3": "cff2171f885eaf91e57dc8dee08c4d1f73099ab59449987dd57d881af5a78900",
+   "duration": 2.97,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_egill_froskur_b": {
+   "key": "eab309252a9b54ff05317fc3f388486c556c99ab6d846a4d83a61754acdfb06d",
+   "mp3": "103c3d7c3001e273b9d010eec4ba33a75bf15191ae636458c35f6c489a122cce",
+   "duration": 2.81,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_egill_globlom": {
+   "key": "9847c1550552c2c201d28ffda6859bb5a07f0ba0b7aedd6cf8d0841ff462366a",
+   "mp3": "4774240ed5859bc59bb452b5009ca8e062d5ec97d99266529a59a913f1bd784e",
+   "duration": 3.53,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_egill_globlom_b": {
+   "key": "1f9bd3766e53a40841705edcee18f0128432ec4fa95d0fdf8f7bf3fe952faa5a",
+   "mp3": "05fa179668d9ff897729d3d2e445d0cfae949d608b1e5815e315d6987f0d9a1a",
+   "duration": 3.05,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_egill_gullegg": {
+   "key": "b2ca65d5a5e6aa286e3cfe1df8bd6bf2a161f295099e73cd4453517d5c1ca9da",
+   "mp3": "ff3056b9d332125b25791279068ee1a4345043eeaf1d5a7d21f49b025c8801c3",
+   "duration": 4.01,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_egill_race_close": {
+   "key": "5ca2a12e3b8b66270d4251be34c4e76292a55655543a80ef0de7a7510aa5f7b4",
+   "mp3": "5a22287df5c4a37a371694c4a4c5c45f2a7be3326cd4eef5dc32005ff34132a2",
+   "duration": 4.09,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_egill_race_lead": {
+   "key": "f866ed3682cb89b302c2c069f85527ca98aee2e22c517957c0696d86570d8c9b",
+   "mp3": "382bb16b3efd74b3617321b2ba16c7d5f02eff337592ee30fa9931bf8fabe1c0",
+   "duration": 2.65,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_egill_race_tie": {
+   "key": "da8da56a4ccb768192e8f13ec6f8e774940d9b5203266af8f412758e6635f507",
+   "mp3": "2301d6eae139275ddf4fbe66ebc3628cf545b556ca437e6c02ab1451a2fb03aa",
+   "duration": 3.69,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_egill_roll1": {
+   "key": "9c6421b0893073ecbee74c1609da4dfb0a006327cac69b7bc4a3fa831a0170c6",
+   "mp3": "76b35951fae90fccf98796a3f432dd4aa5d478e14a74c4f7e41bd1c21c850506",
+   "duration": 3.05,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_egill_roll6_b": {
+   "key": "fe7d35fbe19bfc1b18991a691b89728bbdd01f498ce680f85bf061fad543faaa",
+   "mp3": "2b2271050b8fbb8f5cc9226bd9882c3eff3db667378de08acc8ec507fce569ae",
+   "duration": 3.13,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_egill_shard_1": {
+   "key": "16d40b46d67d70e270be475315e9518dc30aa927c8c275086c5f248ba54a0091",
+   "mp3": "88a1bf1d9c5498b237b158e9344bddc8f9853225c6276ad020796241e23e4073",
+   "duration": 3.61,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_egill_shard_2": {
+   "key": "8f769160daeec0b3cf587668e13a52ad55cc2ca032c67d4fb571b6e1aaf20301",
+   "mp3": "6b2dd531c69139d82616dab2b0efbe361c3d4e9bd1596c87ecb59f34bc133bbf",
+   "duration": 4.49,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_egill_shard_3": {
+   "key": "d3bbd35975e862fb86ddeea76a05689ceacf31197a5fc899715cd201430c299b",
+   "mp3": "a3c251960aac95710e167c2e04134e62335d9eccae4195943688050dbbc5effb",
+   "duration": 3.69,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_egill_shield_save": {
+   "key": "34d1f402b1d1ac10df583c72035d16a21d2e17c669b107be65eaf1040ce9d53e",
+   "mp3": "5f5c182cbbbe80ad44f9176c4b70adc7f03b3e7ecc8f01ff08cc592280f73feb",
+   "duration": 3.61,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_egill_won": {
+   "key": "f54602c020ce18fd9fcba3320ee964c6ec1cf2369bf7492bd5bde0a89492ba79",
+   "mp3": "0f7504ae574a9292061e4cdf55793632bdfcec8a8db7df338f655aec40b61d1a",
+   "duration": 4.33,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_kambedla_fossil": {
+   "key": "3a9d5cb45e71f95ed3714fb6bea457cc42a428b35474f41eeea7d08441b197b6",
+   "mp3": "3a5c4e60d6b10a42b238aa464f3d88da56d947d7ddc1924fe1b535ef65b29c2f",
+   "duration": 4.09,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_kambedla_hello": {
+   "key": "893ff078a2cf289a5703b26b92a9ce3a7ffcdd0fdfb8f77196271962b6020aaf",
+   "mp3": "56de5745e9b1e6d63d29522a1a573c5958e8b66ddcb51a0684b25f0518e1c9d8",
+   "duration": 4.49,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_kambedla_hello_b": {
+   "key": "686142b54f9f2d271a6a71336242d5ffc43327091b7f3d581f73f443a2cb826e",
+   "mp3": "780eec501d381b8dadf2147d920c63befc1b89c863fa67d59d4eabb752cc1609",
+   "duration": 3.61,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_kambedla_hello_c": {
+   "key": "8779860a41b584ccfe9159d71d6660931ae1c0f6b58c341c0c510858635e5910",
+   "mp3": "3b3eef79033a57ce68dbecc6795ee646b94880ecf0d94eae27f76dc58fcf130b",
+   "duration": 4.33,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_kambedla_neck": {
+   "key": "f5a0ee2590a13483e2e587b0b2908210bf5d7da710cc3795af31982a42941372",
+   "mp3": "c139dc7511198a51c32b3abee677ad9d9eb5d57af8a81dd7aa87b12c16e1c089",
+   "duration": 3.69,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_kambedla_neck_b": {
+   "key": "133baf11be77b7e7a4c16c09fbc7070b97f7f490453da43aab2820c8bdd480ea",
+   "mp3": "e9ac3342ad81715e56af20df6fcef6ba4ec17535393d5739dccc733781b55f1d",
+   "duration": 3.85,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_kambedla_neck_c": {
+   "key": "7caa6f46ecc31554611fead613880b638e751565c98bd21bf92e3933301819a2",
+   "mp3": "448155ca0d0a3c0b8621f787d0422c439e8af08305de14d6284f803bbcd2b10b",
+   "duration": 3.05,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_kambedla_tail": {
+   "key": "6f923c95f9668b35f92d7b0085af3fe8f19067fc7da6426ab46e6821dac3af0c",
+   "mp3": "9acb78b595ded19eaf71127d57ba0f17e9d5569cf904884e0e3f16e2dee01080",
+   "duration": 5.37,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_kambedla_tail_b": {
+   "key": "58c2df57262ef0d5f11e1e1f0b9ea8967bcf33e94a20d34da9af3af7fc482976",
+   "mp3": "282059b175659a996460028c92d8890504379f61750fcf30a016b422ecc10ed2",
+   "duration": 4.651,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_kambedla_tail_c": {
+   "key": "3263a0aebba3fc737a8775af89cae9a426872c399d4ca219f21e26dc4d3bd5b1",
+   "mp3": "08e97f335bad50e450e7773af777a0106ae788b4c04cb71cef03b149bad0d939",
+   "duration": 3.93,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_kambedla_turn_b": {
+   "key": "858019875f549b61b0c68aa11aecca3f9af477f53b41fce931f3606c350c3ed8",
+   "mp3": "1485f5736ef3d78d21ea5e92b5d78880b52ffa950c7b8c4dc6ea3c0ea62e2ed1",
+   "duration": 4.09,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_kambedla_turn_c": {
+   "key": "a4a5d94e24203513d7dea87db57dc9d9e31b6a259259d04342dfe4db4051d91b",
+   "mp3": "a203c2bd90bad172631a2e183c662e9ada598329b0997a330a4db25c674d37ea",
+   "duration": 4.01,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_kambedla_turn_d": {
+   "key": "b92b592956ad2233de5faea5c382622157484dcfeb6d853998550103de82d978",
+   "mp3": "e51d8a6f62f42f79d5cea246c6cf2308d7b4bd53caa835c8218352327eac118b",
+   "duration": 3.53,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_kambedla_won_b": {
+   "key": "46c37b59e7561389256dcf6707d0de73293ff8875945fc989d8db925841b8fc8",
+   "mp3": "551df46de58750e44986017e1f6d1a0ad80441daf104496a2afd0bba9e659822",
+   "duration": 4.73,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_kambedla_won_c": {
+   "key": "1c6f7c9bbe21b131adcf2fd266401b00a6c4cd71d77abfd98f7f53a31efe1cd2",
+   "mp3": "fae36ac11feb2261d1b3ab65facf6689c96ae4a50d7699e7af5ed6768dfe420d",
+   "duration": 4.49,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_kambedla_yay_b": {
+   "key": "32bcc8b90f395c367ab9086d9ba6c84fb40d37da6cb09553ef1bfba12d6f7b9f",
+   "mp3": "856a1ced80d243dcc0aab3facb27c0c8713a94ae53916bf3758d7f382073f34a",
+   "duration": 3.371,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_kambedla_yay_c": {
+   "key": "735893c1e97559345b479242246a03b427621ded131939e46ea96c4f52e79b91",
+   "mp3": "9defdfa0ff4e85f5bc040d02601fd21c2a017a8548a980cde613f363f91aee1a",
+   "duration": 3.21,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_kambedla_yay_d": {
+   "key": "aef47d6ac52e425343848d0704e32b929e0653b4f84f2f08cd78d135938e5f6e",
+   "mp3": "f43d6e0d8d0fad51a059dfeb316c28a61d4e953a252de00816f3d06d5070f15c",
+   "duration": 3.53,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_mosi_fidrildi_a": {
+   "key": "23f27cc3fa51c8eff8c67351ff73c60b1ef9b3666e5f7c5c6e3be93c3025cd0f",
+   "mp3": "373d8a20eff3d07d9cc8defc1b63822eda2d4017030eb78de544ea65d505ec76",
+   "duration": 5.13,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_mosi_fidrildi_b": {
+   "key": "9877a882a2bdce9fb180bc6dd34b31b1363ff9ae5de4f69c12d488c8fa4554c2",
+   "mp3": "33122099e5ca91c079e57053ef336be41f38540172a98a6e42934ff93fd8896f",
+   "duration": 4.09,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_mosi_fossil_c": {
+   "key": "e3215f1e365da80ce1882418d90b0f7f214d851316de659f7e2486f77bdf6d89",
+   "mp3": "8d09d5d9f653209e6cbfe2a94ebedbf9d1038ff2ccbf1df46ac4277bc1f64627",
+   "duration": 4.01,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_mosi_froskur_a": {
+   "key": "2463cfabb45426c7a9808cec1a9dc55174219294df7e52ce0e0aef710b38723f",
+   "mp3": "d374d5796c9f5e575c24d838454f94742e05386c800ff31274e348e0db16bac4",
+   "duration": 4.41,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_mosi_froskur_b": {
+   "key": "43ffc2a4a07d037f809cabe03c5120eda11e105532317a67e81dea7fb77d7d94",
+   "mp3": "4954fb84f5a8a8fb2b4200627568ac51b7c79b2e9da1422ad02fd3fae9a157b5",
+   "duration": 4.09,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_mosi_globlom_a": {
+   "key": "f4868e85619b537050ad274b421da93e3170fa81dd2a9a9c209409cb230b8ec4",
+   "mp3": "7764aca1d43cf43e8b76bebb065aa5b4ebf3c3c4ccc1aaef6bc28f7f04d7853c",
+   "duration": 5.05,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_mosi_globlom_b": {
+   "key": "a35b5b24a929f41c75a1ddfabbde81fae0a0973533b51f929d22bf444275fc1d",
+   "mp3": "9ca5ee82342f87134fd5797721700b495607305e16006f3a5c4b956ddd229e2b",
+   "duration": 4.73,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_mosi_gullegg_a": {
+   "key": "8bcef91b3f01bb06ebf23cb6d504595a15cd7df8f50d16049b17db3c1b958a65",
+   "mp3": "196b20f44e0b5d4896c244782dbf596748ac1b122456f4f09be993aceb464564",
+   "duration": 4.25,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_mosi_gullegg_b": {
+   "key": "e12abfb976c921286891f0eaee08fc39b0974f2ecc99537e4991016e88b4c74d",
+   "mp3": "099f273fee656e3dcdce3feaf77253d9a0807814fd34f3748c2964640a8126da",
+   "duration": 3.77,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_mosi_gullegg_c": {
+   "key": "eb3499b5039d59e81e0f3f6c94f1109b6bf315ca5ddb7f3a364876763dcf329b",
+   "mp3": "0cf108ecea4c1ca28d3f467d98ac7aff1937e0218c3e54a9e3bf1b09c30f0d40",
+   "duration": 4.41,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_mosi_help_b": {
+   "key": "3ba9b46f4d486a36bb6483c128c6ccb4c781d827ba2a4e9e712bde0d4948ebc0",
+   "mp3": "b2eed2e8f8d066f88ceae170b085912fab9915a64cc7aed0e0150ead86d93a4c",
+   "duration": 4.01,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_mosi_help_c": {
+   "key": "54d5ea946bf4e1bb62ea3d7c4bdb001a9e20566319dd86e96fa1644c5cb9c5f1",
+   "mp3": "f796fc73b0687226fef70b940994c126f9607e630e7005c9df23ff915c302fe8",
+   "duration": 4.81,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_mosi_race_lead_b": {
+   "key": "f824d2cc3687f6d3a48a0c152a6fa093245c1b917299d1c13e8fec100532b0b9",
+   "mp3": "34a2842ce23467aa68c1afb6f9d34cf643041f263868937bb68d5d6d3ea1f453",
+   "duration": 4.09,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_mosi_race_tie_b": {
+   "key": "4157bbab2f6aeb33b960aca3ff429d8898fffaff639917253fbc3c4f4b72c206",
+   "mp3": "fba64c6c7c631823349ba9d9e4158520007250b3b811816a881ffd04bdcac783",
+   "duration": 3.77,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_mosi_roll1_c": {
+   "key": "a0389897803b05b9062719b1f92f699e79c84bbe0acdcf7dfc60eb33ac60aa45",
+   "mp3": "3fd75684f9df963aa36d72558d1480a179a2656a54023f1597afe853c9a69ff9",
+   "duration": 3.371,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_mosi_roll_b": {
+   "key": "a352335937c03b0b3ed53c8537b49117cd2fa11a38c46b7b8028edad5c4b8390",
+   "mp3": "84f6e83c1cb433ba3e8d3b8f6a9c4715a543189a354ee0c4b9a0a00435d7bab5",
+   "duration": 4.25,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_mosi_roll_c": {
+   "key": "8fb0d61fbc1855629bdade1003dddb2b71be1297c0790744031a8e73c882929b",
+   "mp3": "1212d511ddedf17266834ecf9377676102e4190adca851824ca6cc5f0ba2e53f",
+   "duration": 3.29,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_mosi_shard_1": {
+   "key": "8edb16619868bdaf311237d9093e6c0b5c186c2292c774fcc977d491e3f1ff74",
+   "mp3": "66451ff2b1d384c28a99bbb9428ec75810bb4bef225b341de4f5804014b0f8a1",
+   "duration": 3.53,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_mosi_shard_1_b": {
+   "key": "92295b9a2906a157e86a3b1aa0eed2b2af1f3a7c74e08373f209db2bd54fb3b6",
+   "mp3": "2ab0659e2db3f2f3ea59da23692a2553bc7ba068f42af92680c2ebd94ba803ea",
+   "duration": 4.651,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_mosi_shard_2": {
+   "key": "a793280b7b9185715c1bdaf4787dd962960d0d856b5d7d05fb5b718d66238b00",
+   "mp3": "f424ec05db0c9bbff562f9dbcfb6265c6c9b0b4c080c9ff7e848dbb43f5a01d3",
+   "duration": 3.45,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_mosi_shard_2_b": {
+   "key": "e4fed5d62384ce08be18ad25121c1663eaba12f031768c0fca7c62a93b4ef48a",
+   "mp3": "914f1b52e01bde8417b9eb85d2d65fa4db7a0d66d589d7504024c2d39fb6149f",
+   "duration": 3.93,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_mosi_shard_3": {
+   "key": "e6e246b5febd2d307b7599f7e975fd43237723427d9da67cd203dc459ead2d31",
+   "mp3": "7c740082ae6f3458d5aff754655b7daa3dd9dc553feac1c4e8959fae4fc5f855",
+   "duration": 5.45,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_mosi_shard_3_b": {
+   "key": "da60dbcefa278f6e613d14e4f62d8540520d6a85d4f3d1c73d18b2c5003b910a",
+   "mp3": "6875903ddf7081268ca1f51fb84d2b21f7051bf6763ccc8633cc3eb79855befc",
+   "duration": 4.01,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_mosi_shield_save_a": {
+   "key": "f5d24ae4866d6b06749609408e5fc005a50e62f9ac3901ec1fb2c040a51380e3",
+   "mp3": "20c1fa67a35ac8ef11747c2e031908e1039c0966795ea6c2dec23fb551de08a0",
+   "duration": 4.33,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_mosi_shield_save_b": {
+   "key": "4637c87ab1602b9eeec45e80de1af196ae7e89d4c9882326035797af1b7bcbf5",
+   "mp3": "e9862d8cca4c1d9932d2be701d7f39a6f1aac2295c75a63ede709d732ef9cd65",
+   "duration": 5.13,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_mosi_shield_save_c": {
+   "key": "dd7a85afba5f444316cd5638b83dd30bdeab358a22d833eb91629914f22fc600",
+   "mp3": "8130f879893b08bed0477a857327fdc0548baeed288ce66643013607eaf19915",
+   "duration": 4.41,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_mosi_valley_intro": {
+   "key": "0ec223f7397bfa18becc0e00fd2aeed968454461e739807ec2db681065944573",
+   "mp3": "d7ab5a46fe08a4a7d11a09539089c4addf80540fe76bae0cfdbbca7a2ba84ae1",
+   "duration": 4.651,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_mosi_won_b": {
+   "key": "4e45990ed978aee451c990a0c95e2387858bf9ef4f5785c0e8170cb9121af1f0",
+   "mp3": "fbfc2690390f209c85bf1a7c695a9aef8c08076681b190b65b1ac66cccd5b504",
+   "duration": 4.651,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_sloedla_fossil": {
+   "key": "cbd41ede5cc01853c3f2ca49025af3506606360c7a66ba647726988a3096e971",
+   "mp3": "5290629cad8009e1fad48d2bd97a405fd5cad1f1f4b1406d9ff4205fb017df74",
+   "duration": 3.69,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_sloedla_neck_a": {
+   "key": "a5fd460578c9c31447e92f030c44433490471e5cff31027231b6fbeae7b86f72",
+   "mp3": "e2fa96cb762266db6c6f169284a456591bab5d93c5812dfd06195e12e4f91032",
+   "duration": 3.85,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_sloedla_neck_b": {
+   "key": "b0e51f068e8b1983eb746448c3e6f09a207b4fb7cb30ff0fcd77442acdeeea02",
+   "mp3": "6bf930efd68e8ffdf83ee5ca87f31d1cb29ae41801d920c408aa77145da4aad7",
+   "duration": 4.01,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_sloedla_neck_c": {
+   "key": "50867985f64201e99b26fc2d24ebd26ade9243dcd0c3931dc7790ab133c364fe",
+   "mp3": "1d65d01d8c1059d63da5ce822f456cefcdc62ae4c40daa955e68572d4424ff4c",
+   "duration": 2.17,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_sloedla_tail_a": {
+   "key": "baa462d84f07ccf88b7366a24e6e7913e22fa17fe64885d5b5623b82780686d5",
+   "mp3": "dad56cbfb1916c229e2063f40bedbed2203b524cfbdb359704513085b14061a7",
+   "duration": 3.69,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_sloedla_tail_b": {
+   "key": "951d9cdb980fa4352e930f001e4c304cb188fabe32f1902ff3af641001a517b6",
+   "mp3": "955e0d9d5ffbe41350e5973891aa7c7f68a42443e292576ccb2544fb852bccd3",
+   "duration": 3.371,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_sloedla_tail_c": {
+   "key": "1a13a780ed03d73ab5be18545ba53ccb580de9d44625ad9bef5959d48cf63fbe",
+   "mp3": "4fbffaf7b5d2c6ce2cc1388070800bcd68024b22c7f12f1915d10e5b7bb14136",
+   "duration": 3.371,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_sloedla_turn_b": {
+   "key": "f8d595333881b33dd289b806b78aa06bd939da594218a55e50f70c92d56f3aa7",
+   "mp3": "43dde97ab0a8f08fe935ad1390264704d9f51e3ddba0075fd90073bca0f44f9e",
+   "duration": 3.05,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_sloedla_turn_c": {
+   "key": "8baf8c540f638a6117a3340a0e5a53dace78d36dd04ad2dfbe68f4776344e43e",
+   "mp3": "8e86a098473058acf4bc587738d6cc280fc7ddda68ec64a022c0d183ec504714",
+   "duration": 3.371,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_sloedla_won_b": {
+   "key": "82f5394c4b8eb80891bc4df560042dcc4e6c526037d514c557ef2d38f1f998ec",
+   "mp3": "380fe9c62c1e7cda93d64440bcda60bf32eec543678a0bca6bdaef9ae573d646",
+   "duration": 3.29,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_sloedla_won_c": {
+   "key": "a153598e5c0e4618652f6a3a87973898ab4e70dd832fa81c6e1955bdd43d78ba",
+   "mp3": "3613a13ba0b5686e6e6934b5d9e6bcf343fe67cd2be13c191a4d98c121b3365a",
+   "duration": 3.93,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_sloedla_yay_a": {
+   "key": "895465b147d9f65e9a07fb18385962f28e16aabbd85b6ecebee5ea8b19b11939",
+   "mp3": "029c4aa497e63f1ee3f08b65f26eadf51c9b9c717b5bb9671c5aafb26498e691",
+   "duration": 3.29,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_sloedla_yay_b": {
+   "key": "9162c8137e19f5e7e2834b086a0bdf9f6901881beb6ef06ae9b68f46928651e1",
+   "mp3": "a7dd933ea0c6a46b7bed3825ba6d8c8e31cf39f2a2ace89eb309f7806ed42fcf",
+   "duration": 3.21,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_sloedla_yay_c": {
+   "key": "fe7fbf8e87ce1a4ca2ae11d4dd2756030c4ce4ad2e4f172dba2fa07f36bd5706",
+   "mp3": "39e19e3a588d74842e974e953bd621979e49f677c9717d0926aea7c28f9f8dd8",
+   "duration": 3.29,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_thor_neck_c": {
+   "key": "114074dbf08cdc406d00feecbd2a43e287aedb5e6d736ef9a59c6e93b624ebfb",
+   "mp3": "475300b991ff06d94beb0527561798752c2c8b2dd5b03e5b0f0e70033f33a5a6",
+   "duration": 3.371,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_thor_tail_c": {
+   "key": "c5a180ff77a1d6c1e194e955fc5a928fddee7c56e25c53e9354faf306b492523",
+   "mp3": "93c5ac09f610c43b55b137d66aaa9c2c760db580e7e2dd0af824b116648aee6d",
+   "duration": 5.05,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_thor_turn_b": {
+   "key": "d8a657278e153c052579c66fae7241b046dc5d4fd428ee5bd115ed134c35d747",
+   "mp3": "c4826480c984550583dd44e8dd2e8a2eab61768bec5a93dfbc4d5f50ab3585fd",
+   "duration": 2.49,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_thor_turn_c": {
+   "key": "b4fdb691f1d66b824c5b7e8678a1999dd756d291b738b5ab361b0f139b0a9c12",
+   "mp3": "a793126077bf8a02b26b7915698a5286e1db91d25f568be746952a6ef38cafee",
+   "duration": 3.05,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_thor_won_b": {
+   "key": "c18103db864377555d4be411ef8542b89b9de659074dbc0f91971d44cf33fd9c",
+   "mp3": "59f4c4361bc67d07ee04e8724c3ed14162c5adc193c96abc1ead5d56ae319b1f",
+   "duration": 4.651,
+   "model": "eleven_v4"
+  },
+  "hals/halsd_thor_won_c": {
+   "key": "8904f5053984482a8acf5c89353e4bab46da2bc26cdc55746aa67ecf60f7ce1a",
+   "mp3": "3252e872cda6e0e9061b58fa4a91baf33ee9e79c4c48d24f0c44b8d4dd949302",
+   "duration": 4.25,
    "model": "eleven_v4"
   },
   "hatid/h_egill_bye": {

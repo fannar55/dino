@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="is">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <link rel="icon" href="data:,">
+  <title>Háls og hali — Fjalladalurinn</title>
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./book.css">
+  <link rel="stylesheet" href="./hals.css">
+</head>
+<body>
+  <div id="hals"></div>
+  <script type="importmap">
+    { "imports": { "three": "../dist/vendor/three.module.js" } }
+  </script>
+  <script type="module">
+    import { createHalsGame } from './engine/hals/game.js';
+
+    const params = new URLSearchParams(location.search);
+    const STORAGE_KEY = 'risaedla_hals_dalur_lab_v1';
+
+    function loadStore() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch { return {}; }
+    }
+    function saveStore(obj) {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(obj)); } catch {}
+    }
+
+    const labSave = {
+      getHals() {
+        const s = loadStore();
+        return { found: Array.isArray(s.found) ? s.found : [] };
+      },
+      addHalsFound(kind) {
+        const s = loadStore();
+        const found = Array.isArray(s.found) ? s.found : [];
+        if (!found.includes(kind)) found.push(kind);
+        saveStore({ ...s, found });
+      },
+      getHalsPlay() {
+        const s = loadStore();
+        return {
+          game: s.game ?? null,
+          intro: s.intro === true,
+          hello: s.hello === true,
+          played: s.played === true,
+        };
+      },
+      setHalsPlay(changes = {}) {
+        const s = loadStore();
+        const next = { ...s };
+        if ('game' in changes) next.game = changes.game ?? null;
+        if ('intro' in changes) next.intro = changes.intro === true;
+        if ('hello' in changes) next.hello = changes.hello === true;
+        if (changes.played === true || next.game) next.played = true;
+        saveStore(next);
+      },
+    };
+
+    const game = createHalsGame(document, {
+      save: labSave,
+      params,
+      mountId: 'hals',
+      onClose() {
+        // In standalone preview, X returns to the player setup screen
+        game.open();
+      },
+    });
+
+    window.__halsDalur = game;
+    game.open({
+      autostart: params.get('autostart') === '1',
+      view: params.get('view') || null,
+    });
+  </script>
+</body>
+</html>

@@ -1,296 +1,536 @@
-// The rules of "Háls og hali", a snakes-and-ladders game for a five-year-old, ported from Codex's version
-// (dino-board-adventure/dist/board-rules.js) with its behaviour kept. It is plain data and pure functions: no DOM,
-// no three.js, no sound, and no hidden randomness in a turn. The world, the dice and the voices do not decide where a
-// player lands; they play out the result that resolveTurn() and applyTurn() return.
-//
-// The board is 100 squares on five tiers of 20, drawn from the side (the owner's choice of 2026-10-19; Codex's had 80 on
-// tiers of 16). Square 0 is the start, before the first square. The ends of the tiers are joined, so every square
-// touches the next one: the first tier runs left to right, the second right to left, and so on up.
-//
-// A Þórseðla's neck is a ladder (she lifts the pawn up to a higher tier) and her tail is a slide (the pawn rides down).
-//
-// The rules, as Codex had them:
-//  - The die is 1 to 6, and only the square a pawn LANDS on starts anything. Walking over a neck, a tail or an
-//    event does nothing, and a six gives no extra roll.
-//  - The far end of a neck or a tail is an ordinary square, so one turn never chains into a second ride.
-//  - The finish must be reached exactly (the owner's rule of 2026-10-19; Codex's let a roll too high win): a roll past
-//    100 hops up onto it and bounces back by what is over, so from p with roll r the pawn lands on 200 - (p + r). The
-//    square it bounces back to plays out as any landing (the fossil on 95 counts; no route starts in 94 to 99).
-//  - In "adventure" mode ("Ævintýraskógur") a few squares carry a small event, never on a route: fireflies carry the
-//    pawn 2 squares on, mud sets it 2 back, and a fossil is a find. Mode "classic" has none of them.
-//
-// Added for the remake: the fossil collection (FOSSIL_KINDS). Every game puts 5 of the 8 kinds on the fossil
-// squares (placeFossils), so it pays to play again, and applyTurn names the kind a landing finds. Keeping what has
-// been found between games is the save's job (engine/save.js, addHalsFound), not the rules'.
+// Pure rules, 100-tile 10-tier Boustrophedon mountain layout, procedural per-game RNG generator
+// (randomizing Þórseðlur necks & tails, 10 special tiles, 3 Star Shards, and 5 Fossils every game!),
+// and 1–4 player / Fjölspil state for "Háls og hali — Fjalladalurinn".
+// Zero DOM, zero Three.js, zero audio — 100% deterministic given `random` and fully unit-testable.
 
-// The entire board is deterministic. Codex's measures (metres in the world), with the tiers 7.5 m apart instead of
-// his 5.5, so a Þórseðla at her natural size stands in full view between two tiers (the owner's look, 2026-10-19).
-// The tiers zigzag in depth: the odd tiers (the second and the fourth) stand in front, the even ones `recess` metres
-// further back. A Þórseðla stands behind an odd tier, so the tier above her is behind her (her neck rises in front of it
-// and her head rests over its square) and the tier below her is behind her too (her tail hangs down onto it).
-export const BOARD = Object.freeze({
-  columns: 20,
-  rows: 5,
-  count: 100,
-  spacing: 2.3,
-  rowHeight: 7.5,
-  recess: 6.2,
+export const TIERS = 10;
+export const COLS = 10;
+export const GOAL = TIERS * COLS; // 100
+export const DIE_SIDES = 6;
+
+export const DINO_CAST = Object.freeze([
+  { id: 'dino-1', name: 'Gulbrá',  tint: '#f4d378' },
+  { id: 'dino-2', name: 'Sólveig', tint: '#f2b878' },
+  { id: 'dino-3', name: 'Mosbrún', tint: '#b5d68a' },
+  { id: 'dino-4', name: 'Kóralla', tint: '#efa593' },
+  { id: 'dino-5', name: 'Birkja',  tint: '#dfd09c' },
+  { id: 'dino-6', name: 'Fjóla',   tint: '#cfaee0' },
+  { id: 'dino-7', name: 'Sóldís',  tint: '#f6c87b' },
+]);
+
+// Exact 8 fossil IDs matching remake/engine/hals/rules.js & book Safnið save storage.
+export const FOSSIL_KINDS = Object.freeze([
+  { id: 'ammonite',  name: 'Ammónít' },
+  { id: 'trilobite', name: 'Þríbroti' },
+  { id: 'tooth',     name: 'Risaeðlutönn' },
+  { id: 'footprint', name: 'Fótspor' },
+  { id: 'leaf',      name: 'Steingert laufblað' },
+  { id: 'amber',     name: 'Raf með flugu' },
+  { id: 'egg',       name: 'Risaeðluegg' },
+  { id: 'skeleton',  name: 'Beinagrind' },
+].map(k => Object.freeze(k)));
+
+const FOSSIL_KIND_IDS = new Set(FOSSIL_KINDS.map(k => k.id));
+
+const SPECIAL_DECK = Object.freeze([
+  { kind: 'globlom',  boost: 2, label: 'Glóblóm' },
+  { kind: 'froskur',  boost: 3, label: 'Froskahopp' },
+  { kind: 'gullegg',  boost: 2, extraRoll: true, label: 'Gullna eggið' },
+  { kind: 'fidrildi', boost: 2, grantShield: true, label: 'Fiðrildaskjöldur' },
+  { kind: 'globlom',  boost: 2, label: 'Glóblóm' },
+  { kind: 'froskur',  boost: 2, label: 'Froskahopp' },
+  { kind: 'gullegg',  boost: 2, extraRoll: true, label: 'Gullna eggið' },
+  { kind: 'fidrildi', boost: 3, grantShield: true, label: 'Fiðrildaskjöldur' },
+  { kind: 'globlom',  boost: 2, label: 'Glóblóm' },
+  { kind: 'froskur',  boost: 3, label: 'Froskahopp' },
+]);
+
+export const DEFAULT_ROSTERS = Object.freeze({
+  1: Object.freeze(['egill', 'kambedla']),
+  2: Object.freeze(['egill', 'kambedla']),
+  3: Object.freeze(['egill', 'kambedla', 'sloedla']),
+  4: Object.freeze(['egill', 'kambedla', 'sloedla', 'gramedla']),
 });
 
-// The Þórseðlas that carry the routes, laid out for 100 squares in the spirit of Codex's: four stand behind the two
-// front tiers, each with a neck up one tier and a tail down one tier; the two long routes, two tiers each, belong to
-// the two big elder giants at the board's ends, Burkni's neck at the right (19 up to 59) and Lyng's tail at the left
-// (82 down to 41). `neck` goes up from a low square to a high one, `tail` slides down; either is null when she has only
-// the other. `facing` is the way she looks along the board (1 is to the right) and `color` is Codex's colour for her.
-// An ordinary neck's last square is right over its first, which lies ahead of her chest, so she bows forward onto it.
-// Balance (2026-10-19, 6000 seeded games of two): median 32 turns in all, 90th percentile 50, against 28 and 43 on
-// Codex's 80 squares (adventure mode: 31 and 49 against 29 and 45). With the exact finish and its bounce (the owner, later
-// that day): median 39 and 60 (adventure 38 and 58), about three and a half bounces a game.
-export const DINOSAURS = Object.freeze([
-  {id: 'fern', color: '#75b87b', facing: -1, neck: {from: 19, to: 59}, tail: null},
-  {id: 'amber', color: '#dca251', facing: -1, neck: {from: 28, to: 53}, tail: {from: 23, to: 18}},
-  {id: 'coral', color: '#d88479', facing: -1, neck: {from: 34, to: 47}, tail: {from: 29, to: 12}},
-  {id: 'sage', color: '#7ba691', facing: 1, neck: {from: 69, to: 92}, tail: {from: 74, to: 46}},
-  {id: 'birch', name: 'Kvisti', color: '#c8ae79', facing: 1, neck: {from: 63, to: 98}, tail: {from: 68, to: 52}},
-  {id: 'plum', name: 'Lyng', color: '#a491ab', facing: 1, neck: null, tail: {from: 82, to: 41}},
-].map(dinosaur => Object.freeze({
-  ...dinosaur,
-  neck: dinosaur.neck ? Object.freeze(dinosaur.neck) : null,
-  tail: dinosaur.tail ? Object.freeze(dinosaur.tail) : null,
-})));
-
-// Every neck and tail as one ride: { id, type: 'neck' | 'tail', from, to, dinosaur }.
-export const SHORTCUTS = Object.freeze(DINOSAURS.flatMap(dinosaur =>
-  ['neck', 'tail'].filter(type => dinosaur[type]).map(type => Object.freeze({
-    id: `${dinosaur.id}-${type}`,
-    type,
-    from: dinosaur[type].from,
-    to: dinosaur[type].to,
-    dinosaur: dinosaur.id,
-  })),
-));
-
-const shortcutsByStart = new Map(SHORTCUTS.map(shortcut => [shortcut.from, shortcut]));
-
-// Adventure is optional and deliberately one event per dice landing. These small encounters never chain into a
-// dinosaur route or another event. `to` is where the pawn ends up (a fossil stays where it is). None lies on a route's
-// square, and none carries the pawn onto one.
-export const SPECIAL_TILES = Object.freeze([
-  ...[8, 38, 56, 77, 90].map(from => ({type: 'firefly', from, to: from + 2, label: 'Ljósflugur'})),
-  ...[15, 44, 86].map(from => ({type: 'mud', from, to: from - 2, label: 'Mjúk leðja'})),
-  ...[5, 26, 50, 75, 95].map(from => ({type: 'fossil', from, to: from, label: 'Steingervingur'})),
-].map(event => Object.freeze(event)));
-const eventsByStart = new Map(SPECIAL_TILES.map(event => [event.from, event]));
-
-// The fossil collection: 8 things a child can find. `id` is the name in code and in the save; `name` is what the
-// narrator says and what the sticker shows.
-export const FOSSIL_KINDS = Object.freeze([
-  {id: 'ammonite', name: 'Ammónít'},
-  {id: 'trilobite', name: 'Þríbroti'},
-  {id: 'tooth', name: 'Risaeðlutönn'},
-  {id: 'footprint', name: 'Fótspor'},
-  {id: 'leaf', name: 'Steingert laufblað'},
-  {id: 'amber', name: 'Raf með flugu'},
-  {id: 'egg', name: 'Risaeðluegg'},
-  {id: 'skeleton', name: 'Beinagrind'},
-].map(kind => Object.freeze(kind)));
-const kindIds = new Set(FOSSIL_KINDS.map(kind => kind.id));
-
-// The squares where a fossil lies, in board order (5, 26, 50, 75 and 95).
-export const FOSSIL_SQUARES = Object.freeze(SPECIAL_TILES.filter(event => event.type === 'fossil').map(event => event.from));
-const isFossilSquare = number => eventsByStart.get(number)?.type === 'fossil';
-
-/**
- * Which kind lies on which fossil square in one game: an object like { 5: 'tooth', 26: 'egg', 50: 'leaf', 75: 'ammonite',
- * 95: 'amber' }, a different kind on each fossil square (five of the eight), picked and ordered by `random` (a function
- * giving numbers in [0, 1), such as Math.random or a seeded one from engine/random.js).
- */
-export function placeFossils(random = Math.random) {
-  if (typeof random !== 'function') throw new TypeError('random must be a function.');
-  const pool = FOSSIL_KINDS.map(kind => kind.id);
-  for (let i = pool.length - 1; i > 0; i--) {
+function shuffle(arr, random) {
+  const out = [...arr];
+  for (let i = out.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));
-    [pool[i], pool[j]] = [pool[j], pool[i]];
+    [out[i], out[j]] = [out[j], out[i]];
   }
-  return Object.fromEntries(FOSSIL_SQUARES.map((square, index) => [square, pool[index]]));
+  return out;
 }
 
-function validateMode(mode) {
-  if (mode !== 'classic' && mode !== 'adventure') throw new RangeError('Unknown game mode.');
-}
-
-function integerInRange(value, min, max, label) {
-  if (!Number.isInteger(value) || value < min || value > max) {
-    throw new RangeError(`${label} must be an integer from ${min} to ${max}.`);
-  }
-}
-
-// Row zero is at the bottom. Odd rows run back towards the left, so every
-// consecutive square touches its neighbour, including the ends of rows.
-export function tileNumber(row, column) {
-  integerInRange(row, 0, BOARD.rows - 1, 'row');
-  integerInRange(column, 0, BOARD.columns - 1, 'column');
-  return row * BOARD.columns + (row % 2 ? BOARD.columns - column : column + 1);
-}
-
-// Where a square sits in the world: x along the board (0 is the middle), y up the tiers, z toward the camera (the even
-// tiers stand BOARD.recess further back). Square 0, the start, waits one step left of the first square.
-export function tilePosition(number) {
-  integerInRange(number, 0, BOARD.count, 'number');
-  if (number === 0) {
-    return {x: -(BOARD.columns + 1) / 2 * BOARD.spacing, y: 0, z: -BOARD.recess};
-  }
-  const row = Math.floor((number - 1) / BOARD.columns);
-  const offset = (number - 1) % BOARD.columns;
-  const column = row % 2 ? BOARD.columns - 1 - offset : offset;
-  return {
-    x: (column - (BOARD.columns - 1) / 2) * BOARD.spacing,
-    y: row * BOARD.rowHeight,
-    z: row % 2 ? 0 : -BOARD.recess,
+/** Deterministic PRNG helper (Mulberry32) so any seed reproduces the exact mountain layout. */
+export function seededRandom(seed) {
+  let s = (seed >>> 0) || 1;
+  return () => {
+    s = (s + 0x6d2b79f5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
 
-/**
- * One throw from square `from` (0 to 100): { from, roll, steps, landed, bounce, shortcut, event, destination, won }.
- *   steps        the squares the pawn walks over, one hop each, ending on `landed`: up to 100 at most, and down again when
- *                the roll goes past it (98 + 5: 99, 100, 99, 98, 97)
- *   bounce       how many squares it bounced back off 100 (0 when the roll did not go past it)
- *   shortcut     the neck or tail on `landed`, or null
- *   event        the adventure event on `landed` (mode "adventure" only, never together with a shortcut), or null
- *   destination  where the pawn ends the turn: the shortcut's or event's far end, else `landed`
- *   won          the pawn ends on 100
- */
-export function resolveTurn(from, roll, {mode = 'classic'} = {}) {
-  integerInRange(from, 0, BOARD.count, 'from');
-  integerInRange(roll, 1, 6, 'roll');
-  validateMode(mode);
-  // Past 100 the pawn hops up onto it and back by the rest: the steps run up to 100 and down again to where it lands.
-  const target = from + roll;
-  const bounce = from < BOARD.count && target > BOARD.count ? target - BOARD.count : 0;
-  const landed = from === BOARD.count ? from : bounce ? BOARD.count - bounce : target;
-  const steps = [
-    ...Array.from({length: Math.min(target, BOARD.count) - from}, (_, index) => from + index + 1),
-    ...Array.from({length: bounce}, (_, index) => BOARD.count - 1 - index),
-  ];
-  // Passing over a neck or tail does nothing. Only the dice landing activates
-  // one ride. Its destination never triggers an additional ride this turn.
-  const shortcut = shortcutsByStart.get(landed) ?? null;
-  const event = mode === 'adventure' && !shortcut ? eventsByStart.get(landed) ?? null : null;
-  const destination = shortcut?.to ?? event?.to ?? landed;
-  return {from, roll, steps, landed, bounce, shortcut, event, destination, won: destination === BOARD.count};
+/** Returns { square, tier, col, dir } for stone `n` (1..100). */
+export function tileCoords(n) {
+  const clamped = Math.max(1, Math.min(GOAL, Math.round(n)));
+  const idx = clamped - 1;
+  const tier = Math.floor(idx / COLS);
+  const step = idx % COLS;
+  const even = tier % 2 === 0;
+  const col = even ? step : COLS - 1 - step;
+  return { square: clamped, tier, col, dir: even ? 1 : -1 };
+}
+
+/** Inverse of tileCoords: square number (1..100) at `(tier, col)`. */
+export function squareAt(tier, col) {
+  const even = tier % 2 === 0;
+  return tier * COLS + (even ? col + 1 : COLS - col);
+}
+
+/** Returns the 9 alternating turn-around stairs between tiers (Right on even tiers, Left on odd tiers). */
+export function turnStairs() {
+  const stairs = [];
+  for (let tier = 0; tier < TIERS - 1; tier++) {
+    const fromSquare = (tier + 1) * COLS;
+    const toSquare = fromSquare + 1;
+    const side = tier % 2 === 0 ? 'right' : 'left';
+    const col = tier % 2 === 0 ? COLS - 1 : 0;
+    stairs.push({ fromTier: tier, toTier: tier + 1, fromSquare, toSquare, side, col });
+  }
+  return stairs;
 }
 
 /**
- * A new game, as plain data that can go straight into JSON:
- *   { version, mode, players: [{ id, position, isComputer, fossils }], currentPlayer, winner, turnCount, lastTurn, fossilKinds }
- * `fossils` are the fossil squares that player has found in this game; `fossilKinds` says which kind lies on each
- * fossil square (placeFossils(random)). The last player is the computer when `vsComputer`; or `computers` says it
- * for each player, one boolean per player (the seats of "Fjölspil", spec §7.2), and `vsComputer` is then not read.
+ * Generates a brand-new, zero-collision 100-square mountain layout:
+ * - 7 alternating Left/Right Þórseðlur across Tiers 0..8 (7 upward necks + 6 downward tails; Tier 0 has no tail).
+ * - 10 Special Effect tiles (1 per tier: Glóblóm, Froskahopp, Gullna eggið, Fiðrildaskjöldur).
+ * - 3 Collectible Star Shards (lower / middle / upper mountain).
+ * - 5 3D Fossil squares (spread across 5 height zones, 5 distinct kinds from the 8 book FOSSIL_KINDS).
+ * Guarantees ZERO overlaps across all jumps, special spans, Star Shards, Fossils, Square 1, and Square 100!
  */
-export function createGame({playerCount = 2, vsComputer = false, computers = null, mode = 'classic', random = Math.random} = {}) {
-  integerInRange(playerCount, 1, 4, 'playerCount');
-  validateMode(mode);
-  if (computers !== null) {
-    if (!Array.isArray(computers) || computers.length !== playerCount || !computers.every(value => typeof value === 'boolean')) {
-      throw new RangeError('computers must have one boolean per player');
-    }
-  } else {
-    if (typeof vsComputer !== 'boolean') throw new TypeError('vsComputer must be a boolean.');
-    if (vsComputer && playerCount < 2) throw new RangeError('A computer game needs at least two players.');
+export function generateBoardLayout(random = Math.random) {
+  if (typeof random !== 'function') throw new TypeError('random must be a function.');
+
+  const reserved = new Set([1, GOAL]);
+
+  // 1. Pick 7 tiers out of 0..8 for our 7 Þórseðlur (always keep Tier 0 & Tier 8, leave 2 scenic tiers open!)
+  const openLow = 2 + Math.floor(random() * 3);  // 2, 3, or 4
+  const openHigh = 5 + Math.floor(random() * 3); // 5, 6, or 7
+  const dinoTiers = [];
+  for (let t = 0; t <= 8; t++) {
+    if (t !== openLow && t !== openHigh) dinoTiers.push(t);
   }
+
+  // Randomly start alternating Left (+1) or Right (-1)
+  let facing = random() < 0.5 ? 1 : -1;
+  const dinos = [];
+  let neckCount = 0;
+  let tailCount = 0;
+
+  for (let idx = 0; idx < dinoTiers.length; idx++) {
+    const tier = dinoTiers[idx];
+    const cast = DINO_CAST[idx % DINO_CAST.length];
+    const bodyCols = facing > 0 ? shuffle([1, 2, 3], random) : shuffle([6, 7, 8], random);
+    const toShifts = shuffle([1, 0, 2], random);
+    const tailShifts = shuffle([-1, 0, -2], random);
+
+    let chosen = null;
+    for (const bodyCol of bodyCols) {
+      const neckFromCol = Math.max(1, Math.min(COLS - 2, bodyCol + facing));
+      const neckFrom = squareAt(tier, neckFromCol);
+      if (reserved.has(neckFrom)) continue;
+
+      for (const shift of toShifts) {
+        const neckToCol = Math.max(1, Math.min(COLS - 2, neckFromCol + facing * shift));
+        const neckTo = squareAt(tier + 1, neckToCol);
+        if (neckTo <= neckFrom || neckTo >= GOAL || reserved.has(neckTo)) continue;
+
+        if (tier === 0) {
+          chosen = {
+            neck: { id: `neck-${neckCount + 1}`, from: neckFrom, to: neckTo },
+            tail: null,
+          };
+          break;
+        }
+
+        const tailFromCol = Math.max(1, Math.min(COLS - 2, bodyCol));
+        const tailFrom = squareAt(tier, tailFromCol);
+        if (tailFrom === neckFrom || reserved.has(tailFrom)) continue;
+
+        for (const tShift of tailShifts) {
+          const tailToCol = Math.max(0, Math.min(COLS - 1, tailFromCol + facing * tShift));
+          const tailTo = squareAt(tier - 1, tailToCol);
+          if (tailTo >= tailFrom || tailTo <= 1 || reserved.has(tailTo)) continue;
+          if (tailTo === neckFrom || tailTo === neckTo) continue;
+          chosen = {
+            neck: { id: `neck-${neckCount + 1}`, from: neckFrom, to: neckTo },
+            tail: { id: `tail-${tailCount + 1}`, from: tailFrom, to: tailTo },
+          };
+          break;
+        }
+        if (chosen) break;
+      }
+      if (chosen) break;
+    }
+
+    // Ultra-safe fallback scan if random shifts were tight
+    if (!chosen) {
+      for (let col = 1; col < COLS - 1 && !chosen; col++) {
+        const nf = squareAt(tier, col);
+        const nt = squareAt(tier + 1, col);
+        if (!reserved.has(nf) && !reserved.has(nt) && nt > nf && nt < GOAL) {
+          chosen = { neck: { id: `neck-${neckCount + 1}`, from: nf, to: nt }, tail: null };
+        }
+      }
+    }
+
+    if (chosen) {
+      neckCount++;
+      reserved.add(chosen.neck.from);
+      reserved.add(chosen.neck.to);
+      if (chosen.tail) {
+        tailCount++;
+        reserved.add(chosen.tail.from);
+        reserved.add(chosen.tail.to);
+      }
+      dinos.push({
+        id: cast.id,
+        name: cast.name,
+        tint: cast.tint,
+        tier,
+        facing,
+        neck: chosen.neck,
+        tail: chosen.tail,
+      });
+    }
+    facing = -facing;
+  }
+
+  // 2. Place 10 randomized Special Effect Tiles (1 per tier, 0..9), each leaping cleanly along its own terrace!
+  const deck = shuffle(SPECIAL_DECK, random);
+  const specialTiles = [];
+  const usedSpecial = new Set();
+
+  for (let tier = 0; tier < TIERS; tier++) {
+    const spec = deck[tier];
+    const tierMin = tier * COLS + 1;
+    const tierMax = Math.min(GOAL - 1, (tier + 1) * COLS);
+    const tierSquares = shuffle(
+      Array.from({ length: tierMax - tierMin + 1 }, (_, i) => tierMin + i),
+      random,
+    );
+    const boostsToTry = spec.boost > 2 ? [spec.boost, 2] : [spec.boost];
+    let placed = false;
+
+    for (const tryBoost of boostsToTry) {
+      for (const from of tierSquares) {
+        const to = from + tryBoost;
+        if (from <= 1 || to > tierMax) continue;
+        let ok = true;
+        for (let s = from; s <= to; s++) {
+          if (reserved.has(s) || usedSpecial.has(s)) { ok = false; break; }
+        }
+        if (!ok) continue;
+        for (let s = from; s <= to; s++) usedSpecial.add(s);
+        specialTiles.push({
+          id: `spec-${specialTiles.length + 1}`,
+          kind: spec.kind,
+          from,
+          to,
+          boost: tryBoost,
+          ...(spec.extraRoll ? { extraRoll: true } : {}),
+          ...(spec.grantShield ? { grantShield: true } : {}),
+          label: spec.label,
+        });
+        placed = true;
+        break;
+      }
+      if (placed) break;
+    }
+
+    // Ultra-safe fallback if a crowded tier is split by 4 dino endpoints: try boost=1 within the tier
+    if (!placed) {
+      for (const from of tierSquares) {
+        const to = from + 1;
+        if (from <= 1 || to > tierMax) continue;
+        if (reserved.has(from) || reserved.has(to) || usedSpecial.has(from) || usedSpecial.has(to)) continue;
+        usedSpecial.add(from);
+        usedSpecial.add(to);
+        specialTiles.push({
+          id: `spec-${specialTiles.length + 1}`,
+          kind: spec.kind,
+          from,
+          to,
+          boost: 1,
+          ...(spec.extraRoll ? { extraRoll: true } : {}),
+          ...(spec.grantShield ? { grantShield: true } : {}),
+          label: spec.label,
+        });
+        break;
+      }
+    }
+  }
+  specialTiles.sort((a, b) => a.from - b.from);
+
+  const blockedForCollectibles = new Set([...reserved, ...usedSpecial]);
+
+  // 3. Place 3 randomized Star Shards across lower, middle, and upper mountain bands
+  const shardBands = [[12, 35], [36, 66], [67, 94]];
+  const starShards = [];
+  for (const [lo, hi] of shardBands) {
+    const candidates = shuffle(
+      Array.from({ length: hi - lo + 1 }, (_, i) => lo + i).filter(sq => !blockedForCollectibles.has(sq)),
+      random,
+    );
+    if (candidates.length) {
+      const sq = candidates[0];
+      starShards.push(sq);
+      blockedForCollectibles.add(sq);
+    }
+  }
+  starShards.sort((a, b) => a - b);
+
+  // 4. Place 5 randomized Fossil Squares across 5 height bands, paired with 5 distinct kinds of the 8 book FOSSIL_KINDS
+  const fossilBands = [[2, 19], [20, 39], [40, 59], [60, 79], [80, 98]];
+  const fossilSquares = [];
+  for (const [lo, hi] of fossilBands) {
+    const candidates = shuffle(
+      Array.from({ length: hi - lo + 1 }, (_, i) => lo + i).filter(sq => !blockedForCollectibles.has(sq)),
+      random,
+    );
+    if (candidates.length) {
+      const sq = candidates[0];
+      fossilSquares.push(sq);
+      blockedForCollectibles.add(sq);
+    }
+  }
+  fossilSquares.sort((a, b) => a - b);
+  const pickedKinds = shuffle(FOSSIL_KINDS.map(k => k.id), random);
+  const fossils = Object.fromEntries(fossilSquares.map((sq, i) => [sq, pickedKinds[i]]));
+
+  return { dinos, specialTiles, starShards, fossilSquares, fossils };
+}
+
+/** Default deterministic preview layout (for `?view=` deterministic lab screenshots & tests). */
+export const DEFAULT_LAYOUT = Object.freeze(generateBoardLayout(seededRandom(20261201)));
+
+export function jumpsOf(layout = DEFAULT_LAYOUT) {
+  const out = [];
+  for (const d of layout.dinos ?? []) {
+    if (d.neck) out.push({ ...d.neck, kind: 'neck', dinoId: d.id, facing: d.facing });
+    if (d.tail) out.push({ ...d.tail, kind: 'tail', dinoId: d.id, facing: d.facing });
+  }
+  return out;
+}
+
+export function jumpAt(square, layout = DEFAULT_LAYOUT) {
+  for (const d of layout.dinos ?? []) {
+    if (d.neck?.from === square) return { ...d.neck, kind: 'neck', dinoId: d.id, facing: d.facing };
+    if (d.tail?.from === square) return { ...d.tail, kind: 'tail', dinoId: d.id, facing: d.facing };
+  }
+  return null;
+}
+
+export function specialAt(square, layout = DEFAULT_LAYOUT) {
+  return (layout.specialTiles ?? []).find(s => s.from === square) ?? null;
+}
+
+export function isFossilSquare(square, layout = DEFAULT_LAYOUT) {
+  return Boolean(layout.fossils && Object.hasOwn(layout.fossils, square));
+}
+
+export function isShardSquare(square, layout = DEFAULT_LAYOUT) {
+  return (layout.starShards ?? []).includes(square);
+}
+
+export function rosterOf(setup) {
+  if (setup?.seats?.length) {
+    const ids = setup.seats.slice(0, 4).map(s => s.avatar);
+    if (ids.length === 1) ids.push('kambedla');
+    return ids;
+  }
+  const n = Math.max(1, Math.min(4, Math.round(Number(setup?.players) || 1)));
+  return [...(DEFAULT_ROSTERS[n] ?? DEFAULT_ROSTERS[1])];
+}
+
+export function computersOf(setup) {
+  if (setup?.seats?.length) {
+    const ai = setup.seats.slice(0, 4).map(s => s.kind === 'ai');
+    if (ai.length === 1) ai.push(true);
+    return ai;
+  }
+  const n = Math.max(1, Math.min(4, Math.round(Number(setup?.players) || 1)));
+  if (n === 1) return [false, true];
+  return Array.from({ length: n }, () => false);
+}
+
+export function isRemoteSeat(seat) {
+  return Boolean(seat) && seat.kind === 'remote' && !seat.covered;
+}
+
+/**
+ * Resolves one dice roll (`roll` 1..6) from `fromSquare` (1..100) using `layout`.
+ * - Landing on or past GOAL (100) finishes cleanly on 100 and wins.
+ * - Butterfly shield (`hasShield`) blocks a tail slide and consumes the shield.
+ * - Star shards are collected whenever walked across or landed on.
+ * - Fossils are collected when landed on (unless already found in this game).
+ */
+export function resolveTurn(fromSquare, roll, {
+  layout = DEFAULT_LAYOUT,
+  hasShield = false,
+  collectedShards = [],
+  foundFossils = [],
+} = {}) {
+  if (!Number.isInteger(roll) || roll < 1 || roll > DIE_SIDES) {
+    throw new RangeError(`roll must be an integer 1..${DIE_SIDES}`);
+  }
+  const start = Math.max(1, Math.min(GOAL, Math.round(fromSquare)));
+  const target = Math.min(GOAL, start + roll);
+  const steps = [];
+  for (let s = start + 1; s <= target; s++) steps.push(s);
+  const landed = steps.length ? steps[steps.length - 1] : start;
+
+  const rawJump = jumpAt(landed, layout);
+  const shieldBlockedTail = rawJump?.kind === 'tail' && hasShield ? rawJump : null;
+  const jump = shieldBlockedTail ? null : rawJump;
+  const special = !rawJump ? specialAt(landed, layout) : null;
+  const finalSquare = jump ? jump.to : special ? special.to : landed;
+
+  const visited = new Set([start, ...steps, finalSquare]);
+  if (special) {
+    for (let s = special.from; s <= special.to; s++) visited.add(s);
+  }
+  const shardsFound = (layout.starShards ?? []).filter(sq => visited.has(sq) && !collectedShards.includes(sq));
+
+  const fossilKind = (!rawJump && !special && layout.fossils?.[landed])
+    ? layout.fossils[landed]
+    : null;
+  const fossilFound = fossilKind && !foundFossils.includes(fossilKind)
+    ? { square: landed, kind: fossilKind }
+    : null;
+
   return {
-    version: GAME_VERSION,
-    mode,
-    players: Array.from({length: playerCount}, (_, id) => ({
-      id,
-      position: 0,
-      isComputer: computers ? computers[id] : vsComputer && id === playerCount - 1,
-      fossils: [],
-    })),
-    currentPlayer: 0,
+    from: start,
+    roll,
+    steps,
+    landed,
+    jump,
+    shieldBlockedTail,
+    special,
+    fossilFound,
+    fossilKind,
+    extraRoll: Boolean(special?.extraRoll) && finalSquare < GOAL,
+    grantShield: Boolean(special?.grantShield),
+    shardsFound,
+    to: finalSquare,
+    won: finalSquare === GOAL,
+  };
+}
+
+/** Creates a fresh 1–4 player 100-square game state with a freshly randomized mountain layout. */
+export function createGame({ players = 2, seats = null, random = Math.random, layout = null } = {}) {
+  const count = seats?.length
+    ? Math.max(2, Math.min(4, seats.length))
+    : Math.max(2, Math.min(4, Math.round(players)));
+  const boardLayout = layout ?? generateBoardLayout(random);
+  return {
+    version: 3,
+    variant: 'dalur',
+    goal: GOAL,
+    players: count,
+    positions: Array.from({ length: count }, () => 1),
+    shields: Array.from({ length: count }, () => false),
+    collectedShards: [],
+    layout: boardLayout,
+    fossils: boardLayout.fossils,
+    foundFossils: [],
+    turn: 0,
+    turnNumber: 0,
     winner: null,
-    turnCount: 0,
-    lastTurn: null,
-    fossilKinds: placeFossils(random),
+    lastRoll: null,
   };
 }
 
-/**
- * The game after the current player throws `roll` (1 to 6); the game that went in is left alone, and a won game comes
- * back as it is. `lastTurn` is resolveTurn()'s result plus:
- *   player     who threw
- *   newFossil  true when the landing found a fossil square this player had not found before in this game
- *   fossil     the kind that lies on the fossil square landed on (an id of FOSSIL_KINDS), or null when it was no
- *              fossil square, or the game has no placement (a game saved before the collection)
- * Whether the kind is new to the child's collection is not the rules' business: the host asks the save.
- */
+/** Pure state transition: applies one roll for the active player and returns `{ state, outcome }`. */
 export function applyTurn(state, roll) {
-  validateGame(state);
-  integerInRange(roll, 1, 6, 'roll');
-  if (state.winner !== null) return state;
-  const player = state.currentPlayer;
-  const turn = resolveTurn(state.players[player].position, roll, {mode: state.mode ?? 'classic'});
-  const alreadyFound = state.players[player].fossils ?? [];
-  const onFossil = turn.event?.type === 'fossil';
-  const newFossil = onFossil && !alreadyFound.includes(turn.landed);
-  const fossil = onFossil ? state.fossilKinds?.[turn.landed] ?? null : null;
+  if (state.winner !== null) throw new Error('Game is already finished.');
+  const player = state.turn;
+  const from = state.positions[player];
+  const layout = state.layout ?? DEFAULT_LAYOUT;
+  const outcome = resolveTurn(from, roll, {
+    layout,
+    hasShield: Boolean(state.shields?.[player]),
+    collectedShards: state.collectedShards ?? [],
+    foundFossils: state.foundFossils ?? [],
+  });
+
+  const positions = [...state.positions];
+  positions[player] = outcome.to;
+
+  const shields = [...(state.shields ?? Array.from({ length: state.players }, () => false))];
+  if (outcome.shieldBlockedTail) shields[player] = false;
+  if (outcome.grantShield) shields[player] = true;
+
+  const collectedShards = outcome.shardsFound.length
+    ? [...(state.collectedShards ?? []), ...outcome.shardsFound]
+    : [...(state.collectedShards ?? [])];
+
+  const foundFossils = outcome.fossilFound
+    ? [...(state.foundFossils ?? []), outcome.fossilFound.kind]
+    : [...(state.foundFossils ?? [])];
+
+  const winner = outcome.won ? player : null;
+  const nextTurn = winner !== null
+    ? player
+    : outcome.extraRoll
+      ? player
+      : (player + 1) % state.players;
+
   return {
-    ...state,
-    players: state.players.map((entry, index) => index === player ? {
-      ...entry, position: turn.destination,
-      fossils: newFossil ? [...alreadyFound, turn.landed] : [...alreadyFound],
-    } : {...entry, fossils: [...(entry.fossils ?? [])]}),
-    currentPlayer: turn.won ? player : (player + 1) % state.players.length,
-    winner: turn.won ? player : null,
-    turnCount: state.turnCount + 1,
-    lastTurn: {...turn, player, newFossil, fossil},
+    state: {
+      ...state,
+      positions,
+      shields,
+      collectedShards,
+      foundFossils,
+      turn: nextTurn,
+      turnNumber: (state.turnNumber ?? 0) + 1,
+      winner,
+      lastRoll: roll,
+    },
+    outcome: { ...outcome, player, nextTurn },
   };
 }
 
-// The shape of a game kept in a save. Version 2 is the board of 100 squares: a game kept from the board of 80 (version 1,
-// or the earlier previews without a version) is refused, so the host offers a new game instead.
-export const GAME_VERSION = 2;
-
-// Safe to call on parsed saved games before rendering or resuming them. Throws a RangeError or a TypeError that says
-// what is wrong, and gives true otherwise.
-export function validateGame(state) {
-  if (!state || !Array.isArray(state.players)) throw new TypeError('A game must contain players.');
-  if (state.version !== GAME_VERSION) throw new RangeError('Unsupported game version.');
-  validateMode(state.mode ?? 'classic');
-  integerInRange(state.players.length, 1, 4, 'player count');
-  for (const [index, player] of state.players.entries()) {
-    if (!player || player.id !== index || typeof player.isComputer !== 'boolean') {
-      throw new TypeError('Each player must have a sequential id and a boolean isComputer.');
-    }
-    integerInRange(player.position, 0, BOARD.count, 'player position');
-    if (player.fossils !== undefined && (!Array.isArray(player.fossils) ||
-      new Set(player.fossils).size !== player.fossils.length ||
-      !player.fossils.every(isFossilSquare))) {
-      throw new RangeError('Fossils must be distinct collectible squares.');
-    }
+/** Validates a restored 100-square RNG save snapshot; safely rejects older 80-square or corrupt saves. */
+export function validateGame(saved) {
+  if (!saved || typeof saved !== 'object' || saved.variant !== 'dalur' || saved.goal !== GOAL) return false;
+  if (!Number.isInteger(saved.players) || saved.players < 2 || saved.players > 4) return false;
+  if (!Array.isArray(saved.positions) || saved.positions.length !== saved.players) return false;
+  if (!saved.positions.every(p => Number.isInteger(p) && p >= 1 && p <= GOAL)) return false;
+  if (!Number.isInteger(saved.turn) || saved.turn < 0 || saved.turn >= saved.players) return false;
+  if (saved.winner !== null && (!Number.isInteger(saved.winner) || saved.winner < 0 || saved.winner >= saved.players)) return false;
+  if (saved.shields && (!Array.isArray(saved.shields) || saved.shields.length !== saved.players)) return false;
+  if (saved.collectedShards && !Array.isArray(saved.collectedShards)) return false;
+  if (saved.foundFossils && !Array.isArray(saved.foundFossils)) return false;
+  if (saved.roster && (!Array.isArray(saved.roster) || saved.roster.length !== saved.players)) return false;
+  if (saved.computers && (!Array.isArray(saved.computers) || saved.computers.length !== saved.players)) return false;
+  const L = saved.layout;
+  if (!L || !Array.isArray(L.dinos) || !L.dinos.length || !Array.isArray(L.specialTiles)) return false;
+  if (!Array.isArray(L.starShards) || !Array.isArray(L.fossilSquares) || !L.fossils) return false;
+  for (const d of L.dinos) {
+    if (!d || typeof d !== 'object') return false;
+    if (!d.neck && !d.tail) return false;
+    if (d.neck && (!Number.isInteger(d.neck.from) || !Number.isInteger(d.neck.to) || d.neck.from < 2 || d.neck.to >= GOAL || d.neck.to <= d.neck.from)) return false;
+    if (d.tail && (!Number.isInteger(d.tail.from) || !Number.isInteger(d.tail.to) || d.tail.from >= GOAL || d.tail.to < 2 || d.tail.to >= d.tail.from)) return false;
   }
-  integerInRange(state.currentPlayer, 0, state.players.length - 1, 'currentPlayer');
-  integerInRange(state.turnCount, 0, Number.MAX_SAFE_INTEGER, 'turnCount');
-  if (state.winner !== null) {
-    integerInRange(state.winner, 0, state.players.length - 1, 'winner');
-    if (state.players[state.winner].position !== BOARD.count || state.currentPlayer !== state.winner) {
-      throw new RangeError('The winning player must be at the finish and own the final turn.');
-    }
+  for (const s of L.specialTiles) {
+    if (!s || typeof s !== 'object' || !Number.isInteger(s.from) || !Number.isInteger(s.to) || s.from < 2 || s.to >= GOAL || s.to <= s.from) return false;
   }
-  if (state.players.some((player, index) => player.position === BOARD.count && index !== state.winner)) {
-    throw new RangeError('Only the winning player can be at the finish.');
-  }
-  // A game saved before the collection has no placement, which is fine.
-  if (state.fossilKinds !== undefined) {
-    const placed = state.fossilKinds;
-    if (!placed || typeof placed !== 'object' || Array.isArray(placed)) {
-      throw new TypeError('fossilKinds must say which kind lies on which fossil square.');
-    }
-    const kinds = Object.values(placed);
-    if (!Object.keys(placed).every(key => isFossilSquare(Number(key))) ||
-      !kinds.every(kind => kindIds.has(kind)) || new Set(kinds).size !== kinds.length) {
-      throw new RangeError('fossilKinds must put distinct known kinds on fossil squares.');
-    }
+  for (const sq of L.fossilSquares) {
+    if (!Number.isInteger(sq) || sq < 2 || sq >= GOAL || !FOSSIL_KIND_IDS.has(L.fossils[sq])) return false;
   }
   return true;
 }

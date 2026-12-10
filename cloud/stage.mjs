@@ -48,8 +48,7 @@ const DEV_LAB_HTML = new Set([
   'eitt-rod-lab.html',
   'fen-sounds-lab.html',
   'fjolspil-lab.html',
-  'hals-game-lab.html',
-  'hals-lab.html',
+  'hals-dalur-lab.html',
   'veiddu-lab.html',
 ]);
 

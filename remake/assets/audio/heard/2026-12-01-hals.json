@@ -1,0 +1,357 @@
+{
+  "set": "hals",
+  "date": "2026-12-01",
+  "source": "jano-hals (1).json",
+  "verdicts": {
+    "hals/hals2_mosi_roll6_a": {
+      "verdict": "ja",
+      "key": "36731d43578ca001450c55dffa70e6caddf0bf833388ea1c2c3bf76238446525",
+      "mp3": "cdf62e3ca168bf96ebb603a33f25ee37d1ae725f28e197e00379c2e93386dcdd",
+      "speaker": "mosi",
+      "text": "Vá, sexa! Hvílíkt kast!"
+    },
+    "hals/hals2_mosi_roll6_b": {
+      "verdict": "ja",
+      "key": "c03effbeb1fa3c75ae8cdba20e4328a50bf2a32d9dffaeb691f81adba28d3008",
+      "mp3": "1fd160c25d570505ef5030ac2b1113b5236ec1929c0810f44cba8e590778b4dc",
+      "speaker": "mosi",
+      "text": "Sex skref! Nú fljúgum við áfram!"
+    },
+    "hals/hals2_egill_roll6": {
+      "verdict": "ja",
+      "key": "ad178ce687dbc5879a729e4aa8dfc39c50fbd4296f2119c9e3ce51e7984a978f",
+      "mp3": "b5b5678f440e8fee8c0ac047b95096a6df4407693befcca5c42710618d63d9e8",
+      "speaker": "egill",
+      "text": "Jibbí! Ég fékk sex!"
+    },
+    "hals/hals2_mosi_roll1_a": {
+      "verdict": "ja",
+      "key": "9bbed4922d15774d95297132b4b57bb364b04ddc3b2654abf458a2390e6e9662",
+      "mp3": "2ea39e344263563900a945798fa6e7af5ede6148b610d13f70013813d979c789",
+      "speaker": "mosi",
+      "text": "Eitt lítið skref, en öll skref telja!"
+    },
+    "hals/hals2_mosi_roll1_b": {
+      "verdict": "ja",
+      "key": "b605d5ff89119f4010a1350f60bf39668a4dfac0055868165f7b3d579c05c06f",
+      "mp3": "f26e53371db8b93205c434e906c03b799362743237473f13e1bc61e3a7047ae3",
+      "speaker": "mosi",
+      "text": "Stutt skref, rólega og örugglega!"
+    },
+    "hals/hals2_mosi_neck_short": {
+      "verdict": "ja",
+      "key": "daf4d90f8f971b1c6a3da9ee4e1472d7b97fe81dcc106a5cd856542b39e6e6cf",
+      "mp3": "0137eb033e1dd4983383c6c66d45158f37a44a0d18995cdc13f6f09cf8bf8641",
+      "speaker": "mosi",
+      "text": "Upp hálsinn! Þetta er svo skemmtilegt!"
+    },
+    "hals/hals2_mosi_neck_giant": {
+      "verdict": "ja",
+      "key": "feb3009776816e2fde8f306c2bbf8eb974d6bb999ff7be77ee31fafc81335b1b",
+      "mp3": "974997b6cf440440ef6c66d251b384fa8a620f2989e165cb2437dd6c4dda78f3",
+      "speaker": "mosi",
+      "text": "Vá, Burkni er risastór! Alla leið upp í trjátoppana!"
+    },
+    "hals/hals2_egill_neck": {
+      "verdict": "ja",
+      "key": "e5dbd3a01d552805f03c64fd858820f7cc44f05e777e70164e732cb3743494d1",
+      "mp3": "0306aaed328373dd1084f223ffca351385e5c0b130fb57b1c8b0e345188cb42a",
+      "speaker": "egill",
+      "text": "Hæ, Þórseðla! Upp, upp, upp!"
+    },
+    "hals/hals2_thor_neck_giant": {
+      "verdict": "ja",
+      "key": "24a95424837194bb436c0a4449f2b3db9e844edf108612b52c1b5b863f747cca",
+      "mp3": "0956beadcb0f98e98c88826881c566633530a01b0a58586f9e2fb5087ecc6adf",
+      "speaker": "thorsedla",
+      "text": "Haltu þér fast, nú förum við alveg upp til skýjanna!"
+    },
+    "hals/hals2_mosi_tail_short": {
+      "verdict": "ja",
+      "key": "54a7e04402918f4dfd61100d4ea754dd19d92046bbae71dc636bc5fa537e453e",
+      "mp3": "8dbbfb076bb6ff84968c2335ae8108635e2ab1acd241efebbce10fa411a0286e",
+      "speaker": "mosi",
+      "text": "Úps, lítil rennibraut! Vúúú!"
+    },
+    "hals/hals2_mosi_tail_giant": {
+      "verdict": "ja",
+      "key": "9fbcc04e61517a973877c6a56e6af1dae182417f0f95d1c10ee27d963759a479",
+      "mp3": "81edf83e7ee2a102d8260a145e0be5fd45dde0c6f2d9b9119729d8048bdf95a4",
+      "speaker": "mosi",
+      "text": "Hí hí! Risastór rennibraut niður halann! Vúúú!"
+    },
+    "hals/hals2_egill_tail": {
+      "verdict": "ja",
+      "key": "c0402f8354086428862b4f350236373e8afc9c2ef5dad1fca793b1a92adfb379",
+      "mp3": "a02df11d26533cf5cc7bc99ca36d79d2b8e058a8c2af7bc3a07bccd3f4d58c99",
+      "speaker": "egill",
+      "text": "Vúúú! Þetta kitlar í maganum!"
+    },
+    "hals/hals2_thor_tail_giant": {
+      "verdict": "ja",
+      "key": "cdea8721c865ea33c709e3bcfe9a4f235798783c438a650b9f362abc2787065a",
+      "mp3": "8173cb535078636a57141b78aab4abdcd9ce0fdfbaf0f8b16ba937d3cf982d07",
+      "speaker": "thorsedla",
+      "text": "Hí hí, halinn minn er eins og rennibraut!"
+    },
+    "hals/hals2_mosi_comfort_a": {
+      "verdict": "ja",
+      "key": "a425c79608f8f01c6dce80d75091f5e11248ff5cb607cd04f99745e3b9f5a65c",
+      "mp3": "525a5531ae0faaa352ba8cf20b26c416a3a48b6d93f543c4a42bc4b79a1ac88e",
+      "speaker": "mosi",
+      "text": "Ekkert mál! Við náum þessu samt!"
+    },
+    "hals/hals2_mosi_comfort_b": {
+      "verdict": "ja",
+      "key": "abebdc37541d78a28b0f3887b62d99666edc3212b91caa81cc211a1908e273a8",
+      "mp3": "71c466851dc46d228467ebaee2524733db89a73789236e7900736df030e81e82",
+      "speaker": "mosi",
+      "text": "Haha, góð ferð! Prófum bara aftur!"
+    },
+    "hals/hals2_mosi_race_tie": {
+      "verdict": "ja",
+      "key": "e26acd1246c2ea6f162b32524d88a5c01b9f557ba21cf2806d16bc1ede45a170",
+      "mp3": "38dfd6050c0cc58bae987abfe08bfa450c8b96aea9b7eba3ab0355dc65b78e7d",
+      "speaker": "mosi",
+      "text": "Spennandi! Við erum hlið við hlið!"
+    },
+    "hals/hals2_mosi_race_lead": {
+      "verdict": "ja",
+      "key": "0a978e60885841046c263b6b566295c8773890859e6d8d9bf492295ef4d0e7e9",
+      "mp3": "1651cfce63c7a151fe9084059a51c46c54cb7b4b2c5f4f5c8248711b60baf5c7",
+      "speaker": "mosi",
+      "text": "Glæsilegt! Við erum komnir í forystu!"
+    },
+    "hals/hals2_mosi_race_close": {
+      "verdict": "ja",
+      "key": "d082d6c569982525f8f6c13904046bcec95769bb1dac9b17b03bd8bff8fd6766",
+      "mp3": "bacb459fb8b317e50b949edd292cf132f9fd5ace2031d8015e86efd7251f46fd",
+      "speaker": "mosi",
+      "text": "Bara örfá skref eftir upp á topp!"
+    },
+    "hals/hals2_thor_close": {
+      "verdict": "ja",
+      "key": "ab879fd345bb99051f6d6c05f5e7f426d70668701b26770baa7ed727fa9ca232",
+      "mp3": "34f6f484d0c9fd2b060d74766539b31a204d4680a3586b0232d5d61e43e25214",
+      "speaker": "thorsedla",
+      "text": "Ó, þú ert svo nálægt toppnum!"
+    },
+    "hals/hals2_mosi_fireflies_b": {
+      "verdict": "ja",
+      "key": "013204bdc0a70bcb78900fba953435b9bb275e6e8424c7cee2e92a89738fb227",
+      "mp3": "65168ffef80b322e604c9ff790a34f0906af3e1926021d01bce5c3cb81143dcc",
+      "speaker": "mosi",
+      "text": "Sjáðu ljósflugurnar! Þær hjálpa okkur áfram!"
+    },
+    "hals/hals2_mosi_mud_b": {
+      "verdict": "ja",
+      "key": "d7544509f903a96a6ec625614f3e86ae3c82bc77850b081bf428b8a8e5ed4d58",
+      "mp3": "58b6c76a517a6898ae12059baca1ed96ac7b101bf46e28c08b70d4b1846fd87e",
+      "speaker": "mosi",
+      "text": "Búbb, leðjan er klístruð! Tvö skref til baka."
+    },
+    "hals/hals2_mosi_fossil_b": {
+      "verdict": "ja",
+      "key": "a8ec51c4bd55f0ce6c7ad880a8496c67854760c299ca74e857dadb630284e96f",
+      "mp3": "5eb8ecd00ca742b8d5ad614f1dc8c1c9ec773eee9916ddedc6c61c2f9633aaf5",
+      "speaker": "mosi",
+      "text": "Frábær fundur! Sjáðu hvað við fundum!"
+    },
+    "hals/hals2_mosi_bounce_b": {
+      "verdict": "ja",
+      "key": "7f57372b148e340e1559a01e30e0b3bb6a65a84497bbe76f20acdc2d503f8aea",
+      "mp3": "606b23134b9166548a286e576048f54f3f313ad9e26578102c5e042662670ff4",
+      "speaker": "mosi",
+      "text": "Boing! Smá of langt, við skoppum til baka!"
+    },
+    "hals/hals2_kambedla_turn": {
+      "verdict": "ja",
+      "key": "3349c8983a107286376df404f73c9648206b08f6a35b861cf38f51e4815cc3ab",
+      "mp3": "9ed7e377b2f04600ff4e34a438a4964fc8674fc0901aab8773084329c1578226",
+      "speaker": "kambedla",
+      "text": "Nú er komið að mér! Plöturnar mínar eru tilbúnar!"
+    },
+    "hals/hals2_kambedla_yay": {
+      "verdict": "ja",
+      "key": "c6dfde21829449dd3039bf822a4fb3d3b98953c1fe623e97ba9f59cbba4b2f6d",
+      "mp3": "1debb58edcb754422e07fad260aa90253bb0b595d272af86d04595303b893842",
+      "speaker": "kambedla",
+      "text": "Jibbí! Plöturnar mínar lýsa af gleði!"
+    },
+    "hals/hals2_kambedla_won": {
+      "verdict": "ja",
+      "key": "98edf16791f0057ca97cd4893224cc5412421165c8f464a0130d66fce27f0629",
+      "mp3": "302525de966290832cc2c65b9e5abf0af604ea7aad08cea40d117830e6d4cb50",
+      "speaker": "kambedla",
+      "text": "Ég vann! Takk fyrir skemmtilegan leik!"
+    },
+    "hals/hals2_sloedla_turn": {
+      "verdict": "ja",
+      "key": "493cd11235b616f491b9cbeb16b2185a37af79d1d27d6b1e596aab9ee67a7107",
+      "mp3": "d570192133905b10f9ab1aee494caaf3df9774c89f26f105dc46c026a02dae25",
+      "speaker": "sloedla",
+      "text": "Komið að mér! Hvað ætli teningurinn segi?"
+    },
+    "hals/hals2_sloedla_won": {
+      "verdict": "ja",
+      "key": "5095c38974a53c452f32dc937f6e9be82822d25dfbb33872cdc223e2b1232663",
+      "mp3": "cf0f2b483ccd073e8ad2fcb2998621cd53d1c77575a2d7a830f2164455851d54",
+      "speaker": "sloedla",
+      "text": "Vá, ég náði á toppinn! Þetta var gaman!"
+    },
+    "hals/halsd_mosi_valley_intro": {
+      "verdict": "ja",
+      "key": "0ec223f7397bfa18becc0e00fd2aeed968454461e739807ec2db681065944573",
+      "mp3": "d7ab5a46fe08a4a7d11a09539089c4addf80540fe76bae0cfdbbca7a2ba84ae1",
+      "speaker": "mosi",
+      "text": "Velkomin í Fjalladalinn! Klifrum upp á topp að gullstjörnunni!"
+    },
+    "hals/halsd_mosi_globlom_a": {
+      "verdict": "ja",
+      "key": "f4868e85619b537050ad274b421da93e3170fa81dd2a9a9c209409cb230b8ec4",
+      "mp3": "7764aca1d43cf43e8b76bebb065aa5b4ebf3c3c4ccc1aaef6bc28f7f04d7853c",
+      "speaker": "mosi",
+      "text": "Sjáðu, glóblóm! Það gefur okkur kraft tvö skref áfram!"
+    },
+    "hals/halsd_mosi_globlom_b": {
+      "verdict": "ja",
+      "key": "a35b5b24a929f41c75a1ddfabbde81fae0a0973533b51f929d22bf444275fc1d",
+      "mp3": "9ca5ee82342f87134fd5797721700b495607305e16006f3a5c4b956ddd229e2b",
+      "speaker": "mosi",
+      "text": "Vá, hvað glóblómið ljómar fallega! Hoppum áfram!"
+    },
+    "hals/halsd_egill_globlom": {
+      "verdict": "ja",
+      "key": "9847c1550552c2c201d28ffda6859bb5a07f0ba0b7aedd6cf8d0841ff462366a",
+      "mp3": "4774240ed5859bc59bb452b5009ca8e062d5ec97d99266529a59a913f1bd784e",
+      "speaker": "egill",
+      "text": "Glóblóm! Svo fallegt!"
+    },
+    "hals/halsd_mosi_froskur_a": {
+      "verdict": "ja",
+      "key": "2463cfabb45426c7a9808cec1a9dc55174219294df7e52ce0e0aef710b38723f",
+      "mp3": "d374d5796c9f5e575c24d838454f94742e05386c800ff31274e348e0db16bac4",
+      "speaker": "mosi",
+      "text": "Kvakk, kvakk! Froskurinn hjálpar okkur að stökkva hátt!"
+    },
+    "hals/halsd_mosi_froskur_b": {
+      "verdict": "ja",
+      "key": "43ffc2a4a07d037f809cabe03c5120eda11e105532317a67e81dea7fb77d7d94",
+      "mp3": "4954fb84f5a8a8fb2b4200627568ac51b7c79b2e9da1422ad02fd3fae9a157b5",
+      "speaker": "mosi",
+      "text": "Hopp! Þetta er risastórt froskahopp upp fjallið!"
+    },
+    "hals/halsd_egill_froskur": {
+      "verdict": "ja",
+      "key": "81cc21d03652bfa5feee578c46cbb36df091e278e8215c4d4137923d177ec57d",
+      "mp3": "cff2171f885eaf91e57dc8dee08c4d1f73099ab59449987dd57d881af5a78900",
+      "speaker": "egill",
+      "text": "Hæ, froskur! Stökkvum saman!"
+    },
+    "hals/halsd_mosi_gullegg_a": {
+      "verdict": "ja",
+      "key": "8bcef91b3f01bb06ebf23cb6d504595a15cd7df8f50d16049b17db3c1b958a65",
+      "mp3": "196b20f44e0b5d4896c244782dbf596748ac1b122456f4f09be993aceb464564",
+      "speaker": "mosi",
+      "text": "Vá, gullna eggið! Við fáum aukakast!"
+    },
+    "hals/halsd_mosi_gullegg_b": {
+      "verdict": "ja",
+      "key": "e12abfb976c921286891f0eaee08fc39b0974f2ecc99537e4991016e88b4c74d",
+      "mp3": "099f273fee656e3dcdce3feaf77253d9a0807814fd34f3748c2964640a8126da",
+      "speaker": "mosi",
+      "text": "Gullna eggið í hreiðrinu! Kastaðu aftur!"
+    },
+    "hals/halsd_egill_gullegg": {
+      "verdict": "ja",
+      "key": "b2ca65d5a5e6aa286e3cfe1df8bd6bf2a161f295099e73cd4453517d5c1ca9da",
+      "mp3": "ff3056b9d332125b25791279068ee1a4345043eeaf1d5a7d21f49b025c8801c3",
+      "speaker": "egill",
+      "text": "Jibbí, gullna eggið! Ég má kasta aftur!"
+    },
+    "hals/halsd_mosi_fidrildi_a": {
+      "verdict": "ja",
+      "key": "23f27cc3fa51c8eff8c67351ff73c60b1ef9b3666e5f7c5c6e3be93c3025cd0f",
+      "mp3": "373d8a20eff3d07d9cc8defc1b63822eda2d4017030eb78de544ea65d505ec76",
+      "speaker": "mosi",
+      "text": "Fiðrildaskjöldur! Nú getur næsti hali ekki látið okkur renna!"
+    },
+    "hals/halsd_mosi_fidrildi_b": {
+      "verdict": "ja",
+      "key": "9877a882a2bdce9fb180bc6dd34b31b1363ff9ae5de4f69c12d488c8fa4554c2",
+      "mp3": "33122099e5ca91c079e57053ef336be41f38540172a98a6e42934ff93fd8896f",
+      "speaker": "mosi",
+      "text": "Sjáðu fiðrildin! Þau vernda okkur á leiðinni upp!"
+    },
+    "hals/halsd_egill_fidrildi": {
+      "verdict": "ja",
+      "key": "c343fa3a587189eee41e5a619cb68380d461ff3c70f7df8f7f38980c16fb6e4e",
+      "mp3": "4b9009082f91fd08557d7a3b6c699e4021ed7b9a3dcdc58610c8323063e879b2",
+      "speaker": "egill",
+      "text": "Fiðrildi! Þau flögra kringum okkur!"
+    },
+    "hals/halsd_mosi_shield_save_a": {
+      "verdict": "ja",
+      "key": "f5d24ae4866d6b06749609408e5fc005a50e62f9ac3901ec1fb2c040a51380e3",
+      "mp3": "20c1fa67a35ac8ef11747c2e031908e1039c0966795ea6c2dec23fb551de08a0",
+      "speaker": "mosi",
+      "text": "Vá! Fiðrildaskjöldurinn bjargaði okkur frá halanum!"
+    },
+    "hals/halsd_mosi_shield_save_b": {
+      "verdict": "ja",
+      "key": "4637c87ab1602b9eeec45e80de1af196ae7e89d4c9882326035797af1b7bcbf5",
+      "mp3": "e9862d8cca4c1d9932d2be701d7f39a6f1aac2295c75a63ede709d732ef9cd65",
+      "speaker": "mosi",
+      "text": "Hjúkk! Fiðrildin gripu okkur og við rennum ekkert niður!"
+    },
+    "hals/halsd_egill_shield_save": {
+      "verdict": "ja",
+      "key": "34d1f402b1d1ac10df583c72035d16a21d2e17c669b107be65eaf1040ce9d53e",
+      "mp3": "5f5c182cbbbe80ad44f9176c4b70adc7f03b3e7ecc8f01ff08cc592280f73feb",
+      "speaker": "egill",
+      "text": "Takk, fiðrildi! Við rennum ekki niður!"
+    },
+    "hals/halsd_mosi_shard_1": {
+      "verdict": "ja",
+      "key": "8edb16619868bdaf311237d9093e6c0b5c186c2292c774fcc977d491e3f1ff74",
+      "mp3": "66451ff2b1d384c28a99bbb9428ec75810bb4bef225b341de4f5804014b0f8a1",
+      "speaker": "mosi",
+      "text": "Fyrsta stjörnubrotið fundið! Tvö eftir!"
+    },
+    "hals/halsd_mosi_shard_2": {
+      "verdict": "ja",
+      "key": "a793280b7b9185715c1bdaf4787dd962960d0d856b5d7d05fb5b718d66238b00",
+      "mp3": "f424ec05db0c9bbff562f9dbcfb6265c6c9b0b4c080c9ff7e848dbb43f5a01d3",
+      "speaker": "mosi",
+      "text": "Annað stjörnubrotið! Bara eitt eftir!"
+    },
+    "hals/halsd_mosi_shard_3": {
+      "verdict": "ja",
+      "key": "e6e246b5febd2d307b7599f7e975fd43237723427d9da67cd203dc459ead2d31",
+      "mp3": "7c740082ae6f3458d5aff754655b7daa3dd9dc553feac1c4e8959fae4fc5f855",
+      "speaker": "mosi",
+      "text": "Vá! Öll þrjú stjörnubrotin fundin! Gullstjarnan skín!"
+    },
+    "hals/halsd_kambedla_hello": {
+      "verdict": "ja",
+      "key": "893ff078a2cf289a5703b26b92a9ce3a7ffcdd0fdfb8f77196271962b6020aaf",
+      "mp3": "56de5745e9b1e6d63d29522a1a573c5958e8b66ddcb51a0684b25f0518e1c9d8",
+      "speaker": "kambedla",
+      "text": "Halló! Sjáum hver kemst fyrst upp á topp í Fjalladalnum!"
+    },
+    "hals/halsd_kambedla_neck": {
+      "verdict": "ja",
+      "key": "f5a0ee2590a13483e2e587b0b2908210bf5d7da710cc3795af31982a42941372",
+      "mp3": "c139dc7511198a51c32b3abee677ad9d9eb5d57af8a81dd7aa87b12c16e1c089",
+      "speaker": "kambedla",
+      "text": "Jibbí! Upp hálsinn hennar Þórseðlu!"
+    },
+    "hals/halsd_kambedla_tail": {
+      "verdict": "ja",
+      "key": "6f923c95f9668b35f92d7b0085af3fe8f19067fc7da6426ab46e6821dac3af0c",
+      "mp3": "9acb78b595ded19eaf71127d57ba0f17e9d5569cf904884e0e3f16e2dee01080",
+      "speaker": "kambedla",
+      "text": "Úps! Þetta kitlar! Vúúú, niður rennibrautina!"
+    }
+  }
+}

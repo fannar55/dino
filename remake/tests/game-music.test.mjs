@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { createGameSfx, musicJsonUrl, readMusic, tunedTheme } from '../engine/audio/game-music.js';
 import { createSfx } from '../engine/audio/sfx.js';
 import { eittSounds, EITT_SFX, EITT_GAPS } from '../engine/eitt/eitt-sounds.js';
-import { halsSounds, HALS_SFX, HALS_GAPS } from '../engine/hals/hals-sounds.js';
+import { DEFAULT_MUSIC as HALS_MUSIC, C_PENTATONIC as HALS_PENTATONIC } from '../engine/hals/audio.js';
 import { veidduSounds, VEIDDU_SFX, VEIDDU_GAPS } from '../engine/veiddu/veiddu-sounds.js';
 import { createFakeContext, pitchesOf, withFetch } from './fake-audio.mjs';
 
@@ -18,7 +18,6 @@ const TRAIL = read('kafli2/theme.json'); // chapter 2's page: Dino Trail, B-flat
 const ELSEWHERE = { ...PAGE, key: [440, 495, 556.25, 660, 742.5] }; // A major, so nothing passes by luck
 const GAMES = [
   { name: 'Eitt!', music: 'eitt/music.mp3', sounds: eittSounds, names: EITT_SFX, gaps: EITT_GAPS, source: '../engine/eitt/table.js' },
-  { name: 'Háls og hali', music: 'hals/music.mp3', sounds: halsSounds, names: HALS_SFX, gaps: HALS_GAPS, source: '../engine/hals/game.js' },
   { name: 'Veiddu', music: 'eitt/music.mp3', sounds: veidduSounds, names: VEIDDU_SFX, gaps: VEIDDU_GAPS, source: '../engine/veiddu/table.js' }, // plays Eitt!'s music for now
 ];
 const seeded = seed => () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296;
@@ -113,7 +112,7 @@ test('a game whose track has no music.json follows the page\'s theme, as every g
 });
 
 test('effects tuned once the music is known keep whether they are muted and held', async () => {
-  const game = GAMES[1];
+  const game = GAMES[0];
   const context = createFakeContext({ state: 'running' });
   await withFetch(async () => {
     const sfx = createGameSfx({ music: new URL(game.music, AUDIO).href, context, theme: ELSEWHERE, sounds: game.sounds, gaps: game.gaps });
@@ -123,11 +122,23 @@ test('effects tuned once the music is known keep whether they are muted and held
     assert.equal(sfx.play('tap'), false, 'still muted');
     sfx.muted = false;
     assert.equal(sfx.play('tap'), true);
+    context.advance(1);
     sfx.setPaused(true);
-    assert.equal(sfx.play('roll'), false, 'held');
+    assert.equal(sfx.play('tap'), false, 'held');
     sfx.setPaused(false);
-    assert.equal(sfx.play('roll'), true);
+    assert.equal(sfx.play('tap'), true);
   }, fromDisk);
+});
+
+test('Háls og hali (Fjalladalurinn) plays hals/music.mp3 and tunes its pentatonic cues to C major', () => {
+  assert.equal(HALS_MUSIC, new URL('hals/music.mp3', AUDIO).href);
+  const music = read('hals/music.json');
+  const scaleClasses = new Set(music.key.map(hz => pitchClass(hz, music.tuningCents)));
+  for (const hz of HALS_PENTATONIC) {
+    assert.ok(scaleClasses.has(pitchClass(hz, music.tuningCents)), `${hz} Hz belongs to C major pentatonic`);
+  }
+  const gameText = fs.readFileSync(new URL('../engine/hals/game.js', import.meta.url), 'utf8');
+  assert.match(gameText, /assets\/audio\/hals\/music\.mp3/);
 });
 
 test('the games build their effects with createGameSfx on their own track; on chapter 1\'s page that moves them by a few cents at most', () => {

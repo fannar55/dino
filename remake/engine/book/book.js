@@ -174,9 +174,11 @@ export function halsOpen(save) {
   const play = save.getHalsPlay?.();
   if (save.get().stars.includes(HALS_STAR) || play?.played) return true;
   const kept = play?.game;
-  if (!kept?.state || !kept.setup) return false;
+  if (!kept) return false;
   try {
-    return validateGame(kept.state) && kept.state.winner === null;
+    if (validateGame(kept) && kept.winner === null) return true;
+    if (kept.state && kept.setup && validateGame(kept.state) && kept.state.winner === null) return true;
+    return false;
   } catch {
     return false;
   }

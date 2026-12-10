@@ -1,266 +1,331 @@
-// "Háls og hali": the rules, ported from Codex's board-rules tests, and the fossil collection. The only test file of the game.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { seededRandom } from '../engine/random.js';
-import { createSave } from '../engine/save.js';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
-  BOARD, DINOSAURS, SHORTCUTS, SPECIAL_TILES, FOSSIL_KINDS, FOSSIL_SQUARES, GAME_VERSION,
-  tileNumber, tilePosition, resolveTurn, createGame, applyTurn, validateGame, placeFossils,
+  TIERS, COLS, GOAL, FOSSIL_KINDS, DEFAULT_LAYOUT,
+  seededRandom, tileCoords, squareAt, turnStairs, generateBoardLayout,
+  jumpsOf, resolveTurn, createGame, applyTurn, validateGame, rosterOf, computersOf,
 } from '../engine/hals/rules.js';
+import { VOICE_CAPTIONS, VOICE_POOLS, createVariantPicker, speakerOfLine, createDalurVoices } from '../engine/hals/voices.js';
 
-test('100 squares form one continuous serpentine board of five tiers of 20, with an adjacent start', () => {
-  assert.deepEqual([BOARD.count, BOARD.rows, BOARD.columns], [100, 5, 20]);
-  const numbers = [];
-  for (let row = 0; row < BOARD.rows; row++) {
-    for (let column = 0; column < BOARD.columns; column++) {
-      const number = tileNumber(row, column);
-      numbers.push(number);
-      // the odd tiers stand in front, the even ones further back
-      assert.deepEqual(tilePosition(number), { x: (column - 9.5) * BOARD.spacing, y: row * BOARD.rowHeight, z: row % 2 ? 0 : -BOARD.recess });
-    }
+const EXPECTED_FOSSIL_IDS = ['ammonite', 'trilobite', 'tooth', 'footprint', 'leaf', 'amber', 'egg', 'skeleton'];
+
+const REMAKE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+test('100-tile 10-tier Boustrophedon layout, squareAt inverse, and 9 alternating stairs are valid', () => {
+  assert.equal(TIERS, 10);
+  assert.equal(COLS, 10);
+  assert.equal(TIERS * COLS, GOAL);
+  assert.equal(GOAL, 100);
+
+  assert.deepEqual(tileCoords(1), { square: 1, tier: 0, col: 0, dir: 1 });
+  assert.deepEqual(tileCoords(10), { square: 10, tier: 0, col: 9, dir: 1 });
+  assert.deepEqual(tileCoords(11), { square: 11, tier: 1, col: 9, dir: -1 });
+  assert.deepEqual(tileCoords(20), { square: 20, tier: 1, col: 0, dir: -1 });
+  assert.deepEqual(tileCoords(91), { square: 91, tier: 9, col: 9, dir: -1 });
+  assert.deepEqual(tileCoords(100), { square: 100, tier: 9, col: 0, dir: -1 });
+
+  for (let sq = 1; sq <= GOAL; sq++) {
+    const { tier, col } = tileCoords(sq);
+    assert.equal(squareAt(tier, col), sq, `squareAt(${tier}, ${col}) must invert tileCoords(${sq})`);
   }
-  assert.deepEqual([...numbers].sort((a, b) => a - b), Array.from({ length: 100 }, (_, i) => i + 1));
-  assert.deepEqual([tileNumber(0, 0), tileNumber(0, 19), tileNumber(1, 0), tileNumber(1, 19), tileNumber(4, 0), tileNumber(4, 19)], [1, 20, 40, 21, 81, 100]);
-  for (let number = 0; number < 100; number++) {
-    const a = tilePosition(number), b = tilePosition(number + 1);
-    const dx = Math.abs(b.x - a.x), dy = b.y - a.y;
-    assert.ok((Math.abs(dx - BOARD.spacing) < 1e-10 && dy === 0 && a.z === b.z) || (dx === 0 && dy === BOARD.rowHeight), `${number} to ${number + 1} must be adjacent`);
-  }
+
+  const stairs = turnStairs();
+  assert.equal(stairs.length, 9);
+  stairs.forEach((st, i) => {
+    assert.equal(st.side, i % 2 === 0 ? 'right' : 'left');
+    assert.equal(st.fromSquare, (i + 1) * 10);
+    assert.equal(st.toSquare, st.fromSquare + 1);
+  });
 });
 
-test('six dinosaurs own five upward necks and five downward tails with distinct endpoints', () => {
-  assert.equal(DINOSAURS.length, 6);
-  assert.equal(SHORTCUTS.length, 10);
-  assert.equal(new Set(SHORTCUTS.flatMap(s => [s.from, s.to])).size, 20);
-  for (const dinosaur of DINOSAURS) {
-    assert.ok([1, -1].includes(dinosaur.facing));
-    for (const type of ['neck', 'tail']) {
-      const shortcut = SHORTCUTS.find(s => s.dinosaur === dinosaur.id && s.type === type);
-      if (!dinosaur[type]) {
-        assert.equal(shortcut, undefined, 'An inactive body part cannot become a shortcut');
-        continue;
+test('Procedural RNG generator guarantees zero collisions and real variety across 200 seeds', () => {
+  assert.deepEqual(FOSSIL_KINDS.map(k => k.id), EXPECTED_FOSSIL_IDS);
+
+  const seenDinoKeys = new Set();
+  const seenSpecialKeys = new Set();
+  const seenShardKeys = new Set();
+  const seenFossilKeys = new Set();
+
+  for (let seed = 1; seed <= 200; seed++) {
+    const layout = generateBoardLayout(seededRandom(seed * 7919));
+    assert.equal(layout.dinos.length, 7, `seed ${seed}: expected 7 Þórseðlur`);
+    assert.equal(layout.specialTiles.length, 10, `seed ${seed}: expected 10 special tiles`);
+    assert.equal(layout.starShards.length, 3, `seed ${seed}: expected 3 Star Shards`);
+    assert.equal(layout.fossilSquares.length, 5, `seed ${seed}: expected 5 Fossil squares`);
+
+    const jumps = jumpsOf(layout);
+    const necks = jumps.filter(j => j.kind === 'neck');
+    const tails = jumps.filter(j => j.kind === 'tail');
+    assert.equal(necks.length, 7, `seed ${seed}: expected 7 necks`);
+    assert.equal(tails.length, 6, `seed ${seed}: expected 6 tails`);
+
+    // Strictly alternating left/right facing across all 7 dinos
+    for (let i = 1; i < layout.dinos.length; i++) {
+      assert.equal(layout.dinos[i].facing, -layout.dinos[i - 1].facing, `seed ${seed}: dinos must alternate sides`);
+    }
+    assert.equal(layout.dinos[0].tier, 0);
+    assert.equal(layout.dinos[0].tail, null, `seed ${seed}: Tier 0 dino has no downward tail`);
+
+    const jumpSquares = new Set();
+    for (const j of jumps) {
+      assert.ok(j.from > 1 && j.from < GOAL, `seed ${seed}: jump start out of bounds ${j.from}`);
+      assert.ok(j.to > 1 && j.to < GOAL, `seed ${seed}: jump end out of bounds ${j.to}`);
+      assert.ok(!jumpSquares.has(j.from), `seed ${seed}: duplicate jump start ${j.from}`);
+      assert.ok(!jumpSquares.has(j.to), `seed ${seed}: jump end ${j.to} collides`);
+      jumpSquares.add(j.from);
+      jumpSquares.add(j.to);
+      if (j.kind === 'neck') assert.ok(j.to > j.from);
+      else assert.ok(j.to < j.from);
+    }
+
+    const specialSpan = new Set();
+    for (const s of layout.specialTiles) {
+      assert.ok(s.from > 1 && s.to < GOAL, `seed ${seed}: special ${s.id} out of bounds`);
+      assert.ok(s.to > s.from);
+      assert.equal(tileCoords(s.from).tier, tileCoords(s.to).tier, `seed ${seed}: special ${s.id} must stay on one terrace`);
+      for (let sq = s.from; sq <= s.to; sq++) {
+        assert.ok(!jumpSquares.has(sq), `seed ${seed}: special ${s.id} sq ${sq} collides with jump`);
+        assert.ok(!specialSpan.has(sq), `seed ${seed}: special ${s.id} sq ${sq} overlaps special`);
+        specialSpan.add(sq);
       }
-      assert.deepEqual({ from: shortcut.from, to: shortcut.to }, dinosaur[type]);
-      assert.equal(shortcut.type === 'neck', shortcut.to > shortcut.from);
-      assert.equal(shortcut.type === 'neck', tilePosition(shortcut.to).y > tilePosition(shortcut.from).y);
-      assert.ok(!SHORTCUTS.some(s => s.from === shortcut.to), 'A ride must end on an ordinary square');
     }
+
+    for (const sq of layout.starShards) {
+      assert.ok(sq > 1 && sq < GOAL);
+      assert.ok(!jumpSquares.has(sq), `seed ${seed}: shard ${sq} collides with jump`);
+      assert.ok(!specialSpan.has(sq), `seed ${seed}: shard ${sq} collides with special`);
+      assert.ok(!layout.fossilSquares.includes(sq), `seed ${seed}: shard ${sq} collides with fossil`);
+    }
+
+    const fossilKinds = Object.values(layout.fossils);
+    assert.equal(fossilKinds.length, 5);
+    assert.equal(new Set(fossilKinds).size, 5, `seed ${seed}: 5 fossils must have 5 distinct kinds`);
+    for (const sq of layout.fossilSquares) {
+      assert.ok(sq > 1 && sq < GOAL);
+      assert.ok(!jumpSquares.has(sq), `seed ${seed}: fossil ${sq} collides with jump`);
+      assert.ok(!specialSpan.has(sq), `seed ${seed}: fossil ${sq} collides with special`);
+    }
+
+    seenDinoKeys.add(jumps.map(j => `${j.from}-${j.to}`).join(','));
+    seenSpecialKeys.add(layout.specialTiles.map(s => `${s.kind}@${s.from}`).join(','));
+    seenShardKeys.add(layout.starShards.join(','));
+    seenFossilKeys.add(layout.fossilSquares.join(','));
   }
-  assert.deepEqual(SHORTCUTS.filter(s => s.type === 'neck').map(s => [s.from, s.to]), [[19, 59], [28, 53], [34, 47], [69, 92], [63, 98]]);
-  assert.deepEqual(SHORTCUTS.filter(s => s.type === 'tail').map(s => [s.from, s.to]), [[23, 18], [29, 12], [74, 46], [68, 52], [82, 41]]);
-  // every route reaches one tier, but for the giants' two: Burkni's neck up two tiers and Lyng's tail down two
-  const tiers = s => Math.round(Math.abs(tilePosition(s.to).y - tilePosition(s.from).y) / BOARD.rowHeight);
-  assert.deepEqual(SHORTCUTS.filter(s => tiers(s) === 2).map(s => s.id), ['fern-neck', 'plum-tail']);
-  assert.ok(SHORTCUTS.every(s => tiers(s) >= 1 && tiers(s) <= 2));
-  // no route starts on another route's square, on an event, or on the first or last square
-  const events = new Set(SPECIAL_TILES.map(e => e.from));
-  for (const s of SHORTCUTS) {
-    assert.ok(![1, BOARD.count].includes(s.from) && !events.has(s.from), `route ${s.id} starts on a free square`);
-    assert.ok(!SHORTCUTS.some(o => o !== s && (o.from === s.from || o.to === s.from)), `route ${s.id} starts on its own square`);
+
+  assert.ok(seenDinoKeys.size >= 40, `Expected high RNG variety for dinos, got ${seenDinoKeys.size}/50`);
+  assert.ok(seenSpecialKeys.size >= 45, `Expected high RNG variety for specials, got ${seenSpecialKeys.size}/50`);
+  assert.ok(seenShardKeys.size >= 40, `Expected high RNG variety for Star Shards, got ${seenShardKeys.size}/50`);
+  assert.ok(seenFossilKeys.size >= 40, `Expected high RNG variety for Fossils, got ${seenFossilKeys.size}/50`);
+});
+
+test('Gameplay mechanics on randomized 100-square board: neck, special, shield vs tail, shard, fossil, win', () => {
+  const g0 = createGame({ players: 2, layout: DEFAULT_LAYOUT });
+  const L = g0.layout;
+
+  // 1. Gullna eggið -> boost + extra roll (same player keeps turn!)
+  const egg = L.specialTiles.find(s => s.kind === 'gullegg');
+  assert.ok(egg, 'DEFAULT_LAYOUT must contain a Gullna eggið tile');
+  const gEgg = { ...g0, positions: [egg.from - 2, 1], turn: 0 };
+  const rEgg = applyTurn(gEgg, 2);
+  assert.equal(rEgg.outcome.special?.kind, 'gullegg');
+  assert.equal(rEgg.outcome.to, egg.to);
+  assert.equal(rEgg.outcome.extraRoll, true);
+  assert.equal(rEgg.state.turn, 0, 'Same player keeps turn on Gullna eggið!');
+
+  // 2. Fiðrildaskjöldur grants shield, then blocks a tail slide and consumes shield
+  const shieldTile = L.specialTiles.find(s => s.kind === 'fidrildi');
+  assert.ok(shieldTile, 'DEFAULT_LAYOUT must contain a Fiðrildaskjöldur tile');
+  const gShield = { ...g0, positions: [shieldTile.from - 2, 1], turn: 0 };
+  const rShield = applyTurn(gShield, 2);
+  assert.equal(rShield.outcome.grantShield, true);
+  assert.equal(rShield.state.shields[0], true);
+  assert.equal(rShield.state.turn, 1);
+
+  const tail = jumpsOf(L).find(j => j.kind === 'tail');
+  assert.ok(tail, 'DEFAULT_LAYOUT must contain a tail slide');
+  const gTailBlocked = { ...rShield.state, positions: [tail.from - 3, 1], turn: 0 };
+  const rTailBlocked = applyTurn(gTailBlocked, 3);
+  assert.equal(rTailBlocked.outcome.landed, tail.from);
+  assert.ok(rTailBlocked.outcome.shieldBlockedTail, 'Shield must block tail slide');
+  assert.equal(rTailBlocked.outcome.jump, null);
+  assert.equal(rTailBlocked.outcome.to, tail.from);
+  assert.equal(rTailBlocked.state.shields[0], false, 'Shield is consumed after saving');
+
+  // 3. Neck climb jumps player upward
+  const neck = jumpsOf(L).find(j => j.kind === 'neck');
+  assert.ok(neck, 'DEFAULT_LAYOUT must contain a neck climb');
+  const gNeck = { ...g0, positions: [Math.max(1, neck.from - 1), 1], turn: 0 };
+  const rollToNeck = neck.from - gNeck.positions[0];
+  const rNeck = applyTurn(gNeck, rollToNeck);
+  assert.equal(rNeck.outcome.jump?.kind, 'neck');
+  assert.equal(rNeck.outcome.to, neck.to);
+
+  // 4. Pass-through Star Shard collection
+  const shardSq = L.starShards[0];
+  const rShard = resolveTurn(shardSq - 2, 4, { layout: L, collectedShards: [] });
+  assert.ok(rShard.shardsFound.includes(shardSq), 'Walking across a Star Shard collects it');
+
+  // 5. Fossil discovery on randomized fossil square
+  const fossilSq = L.fossilSquares[0];
+  const gFossil = { ...g0, positions: [Math.max(1, fossilSq - 1), 1], turn: 0 };
+  const rFossil = applyTurn(gFossil, fossilSq - gFossil.positions[0]);
+  assert.equal(rFossil.outcome.landed, fossilSq);
+  assert.ok(rFossil.outcome.fossilFound);
+  assert.equal(rFossil.outcome.fossilFound.kind, L.fossils[fossilSq]);
+  assert.equal(rFossil.state.foundFossils.length, 1);
+
+  // 6. Clean finish on >= 100 (97 + 6 clamps cleanly to 100 and wins)
+  const nearWin = { ...g0, positions: [97, 72], turn: 0 };
+  const rWin = applyTurn(nearWin, 6);
+  assert.equal(rWin.outcome.to, 100);
+  assert.equal(rWin.outcome.won, true);
+  assert.equal(rWin.state.winner, 0);
+  assert.equal(validateGame(rWin.state), true);
+
+  // 7. Old v2 80-square saves without layout are safely rejected so players get a fresh 100-square mountain
+  assert.equal(validateGame({ variant: 'dalur', goal: 80, players: 2, positions: [12, 8], turn: 0, winner: null }), false);
+  assert.equal(validateGame({ variant: 'other' }), false);
+});
+
+test('Every Fjalladalurinn voice line exists in lines-source.json, lines.json, and on disk in hals/', () => {
+  const source = JSON.parse(fs.readFileSync(path.join(REMAKE, 'assets/audio/hals/lines-source.json'), 'utf8'));
+  const lines = JSON.parse(fs.readFileSync(path.join(REMAKE, 'assets/audio/lines.json'), 'utf8'));
+  const sourceIds = new Set(source.map(l => l.id));
+
+  const allReferenced = new Set([
+    ...Object.keys(VOICE_CAPTIONS),
+    ...Object.values(VOICE_POOLS).flat(),
+  ]);
+
+  for (const id of allReferenced) {
+    assert.ok(sourceIds.has(id), `Missing ${id} in hals/lines-source.json`);
+    assert.ok(lines[id]?.src, `Missing ${id} in lines.json`);
+    assert.ok(lines[id].src.startsWith('assets/audio/hals/'), `Line ${id} must come from assets/audio/hals/ (got ${lines[id].src})`);
+    const mp3Path = path.join(REMAKE, lines[id].src);
+    assert.ok(fs.existsSync(mp3Path), `Missing MP3 on disk: ${mp3Path}`);
+  }
+
+  // Non-repeating shuffled picker never repeats immediately back-to-back
+  const picker = createVariantPicker(() => 0.37);
+  let prev = null;
+  for (let i = 0; i < 12; i++) {
+    const pick = picker.pick('globlom');
+    assert.notEqual(pick, prev);
+    prev = pick;
+  }
+  assert.equal(speakerOfLine('halsd_kambedla_tail'), 'kambedla');
+  assert.equal(speakerOfLine('hals_fossil_ammonite'), 'narrator');
+  assert.equal(speakerOfLine('halsd_mosi_fossil_c'), 'mosi');
+
+  // Every gameplay event pool offers at least 3 distinct lines so dinosaurs don't repeat themselves!
+  for (const [poolName, ids] of Object.entries(VOICE_POOLS)) {
+    if (poolName === 'valleyIntro' || poolName === 'thorClose') continue;
+    assert.ok(ids.length >= 3, `Expected pool "${poolName}" to have >= 3 variants, got ${ids.length}`);
   }
 });
 
-test('neck and tail rides activate only on the dice landing, with every walking step retained', () => {
-  for (const shortcut of SHORTCUTS) {
-    const landing = resolveTurn(shortcut.from - 3, 3);
-    assert.deepEqual(landing.steps, [shortcut.from - 2, shortcut.from - 1, shortcut.from]);
-    assert.equal(landing.landed, shortcut.from);
-    assert.equal(landing.shortcut, shortcut);
-    assert.equal(landing.destination, shortcut.to);
-    // walking over it onto the next free square (two routes may start side by side)
-    const over = [2, 3, 4].find(roll => !SHORTCUTS.some(s => s.from === shortcut.from - 1 + roll));
-    const passing = resolveTurn(shortcut.from - 1, over);
-    assert.equal(passing.shortcut, null);
-    assert.equal(passing.destination, shortcut.from - 1 + over);
-  }
-  assert.deepEqual(resolveTurn(0, 1), { from: 0, roll: 1, steps: [1], landed: 1, bounce: 0, shortcut: null, event: null, destination: 1, won: false });
-});
-
-test('only an exact roll wins: one past 100 bounces back by what is over, and every position has a route to the finish', () => {
-  assert.deepEqual(resolveTurn(97, 5), { from: 97, roll: 5, steps: [98, 99, 100, 99, 98], landed: 98, bounce: 2, shortcut: null, event: null, destination: 98, won: false });
-  assert.deepEqual(resolveTurn(99, 6).steps, [100, 99, 98, 97, 96, 95]);
-  assert.equal(resolveTurn(99, 6).landed, 95);
-  assert.equal(resolveTurn(99, 6, { mode: 'adventure' }).event?.type, 'fossil', 'the square it bounces back to plays out as any landing');
-  assert.deepEqual(resolveTurn(94, 6), { from: 94, roll: 6, steps: [95, 96, 97, 98, 99, 100], landed: 100, bounce: 0, shortcut: null, event: null, destination: 100, won: true });
-  assert.deepEqual(resolveTurn(100, 1).steps, []);
-
-  for (const mode of ['classic', 'adventure']) {
-    const routesToFinish = new Set([100]);
-    for (let changed = true; changed;) {
-      changed = false;
-      for (let from = 0; from <= BOARD.count; from++) {
-        for (let roll = 1; roll <= 6; roll++) {
-          const turn = resolveTurn(from, roll, { mode });
-          assert.ok(turn.destination >= 1 && turn.destination <= 100);
-          assert.equal(turn.steps.length, from === 100 ? 0 : roll);
-          assert.equal(turn.bounce, Math.max(0, from + roll - 100) * (from < 100 ? 1 : 0));
-          assert.equal(turn.won, turn.destination === 100);
-          if (routesToFinish.has(turn.destination) && !routesToFinish.has(from)) { routesToFinish.add(from); changed = true; }
+test('Voice queue strictly serializes lines: never overwrites or cuts off active speech', async () => {
+  const events = [];
+  let active = null;
+  const mockVoice = {
+    muted: false,
+    play(src) {
+      if (active && !active.done) events.push(`OVERWROTE:${active.src}`);
+      const tok = { src, started: false, done: false };
+      active = tok;
+      events.push(`start:${path.basename(src)}`);
+      setTimeout(() => { tok.started = true; }, 15);
+      setTimeout(() => {
+        if (!tok.done) {
+          tok.done = true;
+          events.push(`end:${path.basename(src)}`);
         }
+      }, 90);
+      return tok;
+    },
+    started: tok => Boolean(tok?.started),
+    done: tok => Boolean(tok?.done),
+    stop(tok) {
+      const target = tok ?? active;
+      if (target && !target.done) {
+        target.done = true;
+        events.push(`stopped:${path.basename(target.src)}`);
       }
-    }
-    assert.equal(routesToFinish.size, 101, `${mode}: no square traps a player in a closed loop`);
-  }
+    },
+    unlock() {},
+    preload() { return Promise.resolve(); },
+  };
+
+  const voices = createDalurVoices({
+    lines: {
+      hals2_mosi_roll6_a: { src: 'assets/audio/hals/hals2_mosi_roll6_a.mp3', duration: 2.0 },
+      hals_mosi_1: { src: 'assets/audio/hals/hals_mosi_1.mp3', duration: 0.8 },
+      hals_mosi_roll: { src: 'assets/audio/hals/hals_mosi_roll.mp3', duration: 1.5 },
+    },
+    voiceImpl: mockVoice,
+  });
+
+  // Fire two lines back-to-back plus an idle nudge while active:
+  const p1 = voices.say('hals2_mosi_roll6_a', { breathMs: 30 });
+  const pNudge = voices.say('hals_mosi_roll', { isNudge: true, breathMs: 30 });
+  const p2 = voices.say('hals_mosi_1', { breathMs: 30 });
+  await Promise.all([p1, pNudge, p2]);
+
+  assert.deepEqual(events, [
+    'start:hals2_mosi_roll6_a.mp3',
+    'end:hals2_mosi_roll6_a.mp3',
+    'start:hals_mosi_1.mp3',
+    'end:hals_mosi_1.mp3',
+  ], 'Second line must wait for first line to end, and idle nudge must never interrupt or queue');
 });
 
-test('adventure events happen only on the landing square, in adventure mode, and never on a route', () => {
-  assert.deepEqual(SPECIAL_TILES.map(e => e.type), [...Array(5).fill('firefly'), ...Array(3).fill('mud'), ...Array(5).fill('fossil')]);
-  const routeSquares = new Set(SHORTCUTS.flatMap(s => [s.from, s.to]));
-  for (const event of SPECIAL_TILES) {
-    assert.ok(!routeSquares.has(event.from), `event ${event.from} is not on a route`);
-    assert.ok(!SHORTCUTS.some(s => s.from === event.to), 'an event never carries a pawn onto a neck or a tail');
-    assert.ok(![1, BOARD.count].includes(event.from));
-    const landing = resolveTurn(event.from - 1, 1, { mode: 'adventure' });
-    assert.equal(landing.event, event);
-    assert.equal(landing.destination, event.to);
-    assert.equal(resolveTurn(event.from - 1, 1).event, null, 'classic mode has no events');
-    assert.equal(resolveTurn(event.from - 2, 3, { mode: 'adventure' }).event, null, 'passing over does nothing');
-  }
-  assert.equal(resolveTurn(7, 1, { mode: 'adventure' }).destination, 10, 'fireflies carry the pawn 2 on');
-  const mud = resolveTurn(43, 1, { mode: 'adventure' });
-  assert.deepEqual([mud.event.type, mud.destination], ['mud', 42], 'mud sets it 2 back');
-  assert.throws(() => resolveTurn(0, 1, { mode: 'hard' }), RangeError);
+test('Regression: voices lip-sync open > 0, synchronous stop(), autoplay-blocked caption hold, and strict validation', async () => {
+  // 1. Seat clamping for 1 or >4 seats
+  assert.equal(rosterOf({ seats: [{ avatar: 'egill', kind: 'host' }] }).length, 2);
+  assert.equal(computersOf({ seats: [{ avatar: 'egill', kind: 'host' }] }).length, 2);
+  assert.equal(rosterOf({ seats: Array.from({ length: 6 }, () => ({ avatar: 'egill', kind: 'remote' })) }).length, 4);
+
+  // 2. validateGame rejects broken dinos / mismatched roster lengths
+  const valid = createGame({ players: 3, layout: DEFAULT_LAYOUT });
+  assert.equal(validateGame({ ...valid, roster: ['egill', 'kambedla'] }), false);
+  assert.equal(validateGame({
+    ...valid,
+    layout: { ...DEFAULT_LAYOUT, dinos: [{ id: 'bad', neck: { from: 1, to: 100 }, tail: null }] },
+  }), false);
+
+  // 3. Lip-sync returns live `open > 0` while talking, and stop() clears speaking synchronously
+  const autoplayBlockedMock = {
+    muted: false,
+    play() { return { started: false, done: true }; }, // simulates autoplay NotAllowedError -> immediate done without started
+    started: () => false,
+    done: () => true,
+    stop() {},
+    unlock() {},
+    preload() { return Promise.resolve(); },
+    dispose() {},
+  };
+
+  let bubbleShown = null;
+  const voices = createDalurVoices({
+    lines: {
+      hals_mosi_1: { src: 'assets/audio/hals/hals_mosi_1.mp3', duration: 1.4, mouth: '08f8f8f8f8f800' },
+    },
+    onBubble(b) { bubbleShown = b; },
+    voiceImpl: autoplayBlockedMock,
+  });
+
+  const p = voices.say('hals_mosi_1', { bubble: true, breathMs: 20 });
+  await new Promise(r => setTimeout(r, 40));
+  const pose = voices.update(0.05);
+  assert.ok(pose.open > 0.01, `Expected live lip-sync open > 0.01 while speaking, got ${pose.open}`);
+  assert.ok(bubbleShown?.text, 'Caption bubble must stay visible when autoplay is blocked instead of flashing away');
+
+  voices.stop();
+  await p;
+  assert.equal(voices.speaking, false, 'voices.speaking must clear immediately after stop()');
+  voices.dispose();
 });
 
-test('malformed indices, dice and settings fail before entering game state', () => {
-  for (const invalid of [-1, 101, 1.5, NaN, Infinity, '1', null, undefined]) {
-    assert.throws(() => tilePosition(invalid), RangeError);
-    assert.throws(() => resolveTurn(invalid, 1), RangeError);
-  }
-  for (const invalid of [0, 7, -1, 1.5, NaN, '6', null, undefined]) assert.throws(() => resolveTurn(0, invalid), RangeError);
-  assert.throws(() => tileNumber(-1, 0), RangeError);
-  assert.throws(() => tileNumber(5, 0), RangeError);
-  assert.throws(() => tileNumber(0, 20), RangeError);
-  for (const playerCount of [0, 5, 1.5, '2', NaN]) assert.throws(() => createGame({ playerCount }), RangeError);
-  assert.throws(() => createGame({ vsComputer: 1 }), TypeError);
-  assert.throws(() => createGame({ playerCount: 1, vsComputer: true }), RangeError);
-});
-
-test('players take turns, a six gives no extra roll, and a win freezes the game', () => {
-  let state = createGame({ playerCount: 4, vsComputer: true });
-  assert.deepEqual(state.players.map(p => p.isComputer), [false, false, false, true]);
-  for (let player = 0; player < 4; player++) {
-    const prior = state;
-    const snapshot = JSON.stringify(prior);
-    state = applyTurn(state, 6);
-    assert.equal(state.lastTurn.player, player);
-    assert.equal(state.players[player].position, 6);
-    assert.equal(state.currentPlayer, (player + 1) % 4);
-    assert.equal(state.turnCount, player + 1);
-    assert.equal(JSON.stringify(prior), snapshot, 'the game that went in is left alone');
-    assert.equal(validateGame(JSON.parse(JSON.stringify(state))), true);
-  }
-  assert.equal(applyTurn(createGame({ playerCount: 1 }), 3).currentPlayer, 0, 'a solo player goes again');
-
-  const initial = createGame();
-  initial.players[0].position = 98;
-  assert.equal(applyTurn(initial, 5).players[0].position, 97, 'one past bounces back');
-  const won = applyTurn(initial, 2);
-  assert.equal(won.winner, 0);
-  assert.equal(won.currentPlayer, 0);
-  assert.equal(won.players[0].position, 100);
-  assert.equal(won.lastTurn.won, true);
-  assert.equal(applyTurn(won, 6), won, 'later rolls move nobody');
-  assert.equal(won.turnCount, 1);
-});
-
-test('saved state validation rejects impossible or unfinished states, and a game kept from the board of 80', () => {
-  assert.equal(createGame().version, GAME_VERSION);
-  assert.equal(GAME_VERSION, 2);
-  const noFossils = createGame(); delete noFossils.fossilKinds;
-  assert.equal(validateGame(noFossils), true, 'a game without the fossil kinds still loads');
-  // a game kept from the board of 80 (version 1, or the previews before the version) is refused: the host offers a new one
-  const eighty = { ...createGame(), version: 1, players: createGame().players.map(p => ({ ...p, position: 64 })) };
-  assert.throws(() => validateGame(eighty), RangeError);
-  const unversioned = createGame(); delete unversioned.version;
-  assert.throws(() => validateGame(unversioned), RangeError);
-  assert.throws(() => validateGame({ ...createGame(), version: 3 }), RangeError);
-  assert.throws(() => validateGame(null), TypeError);
-  const bad = change => { const game = createGame(); change(game); return game; };
-  assert.throws(() => validateGame(bad(g => { g.players[0].position = 101; })), RangeError);
-  assert.throws(() => validateGame(bad(g => { g.players[1].id = 0; })), TypeError);
-  assert.throws(() => validateGame(bad(g => { g.currentPlayer = 2; })), RangeError);
-  assert.throws(() => validateGame(bad(g => { g.players[0].position = 100; })), RangeError);
-  assert.throws(() => validateGame(bad(g => { g.winner = 1; })), RangeError);
-  assert.throws(() => validateGame(bad(g => { g.players[0].fossils = [8]; })), RangeError);
-  assert.throws(() => validateGame(bad(g => { g.fossilKinds = { 8: 'tooth' }; })), RangeError);
-  assert.throws(() => validateGame(bad(g => { g.fossilKinds = { 5: 'dragon' }; })), RangeError);
-  assert.throws(() => validateGame(bad(g => { g.fossilKinds = { 5: 'tooth', 26: 'tooth' }; })), RangeError);
-});
-
-test('every game puts five different kinds of the eight on the fossil squares, and a find names its kind', () => {
-  assert.equal(FOSSIL_KINDS.length, 8);
-  assert.equal(new Set(FOSSIL_KINDS.map(k => k.id)).size, 8);
-  assert.deepEqual(FOSSIL_SQUARES, [5, 26, 50, 75, 95]);
-  const seen = new Set();
-  for (let seed = 0; seed < 30; seed++) {
-    const placed = placeFossils(seededRandom(`hals-${seed}`));
-    assert.deepEqual(Object.keys(placed).map(Number), FOSSIL_SQUARES);
-    assert.equal(new Set(Object.values(placed)).size, 5);
-    Object.values(placed).forEach(kind => { assert.ok(FOSSIL_KINDS.some(k => k.id === kind)); seen.add(kind); });
-  }
-  assert.equal(seen.size, 8, 'across games every kind turns up');
-  assert.deepEqual(placeFossils(seededRandom('same')), placeFossils(seededRandom('same')), 'a seed places the same kinds');
-
-  const game = createGame({ mode: 'adventure', random: seededRandom('find') });
-  game.players[0].position = 4;
-  const found = applyTurn(game, 1);
-  assert.equal(found.lastTurn.newFossil, true);
-  assert.equal(found.lastTurn.fossil, game.fossilKinds[5]);
-  assert.deepEqual(found.players[0].fossils, [5]);
-  assert.equal(applyTurn({ ...found, currentPlayer: 0, players: found.players.map((p, i) => i ? p : { ...p, position: 4 }) }, 1).lastTurn.newFossil, false, 'the same square twice is no new find');
-  assert.equal(applyTurn({ ...game, mode: 'classic' }, 1).lastTurn.fossil, null, 'classic mode finds nothing');
-  assert.equal(applyTurn(createGame(), 1).lastTurn.fossil, null, 'a plain square finds nothing');
-});
-
-test('the fossil collection is kept in the save, once each, and an older save still loads', () => {
-  const files = new Map();
-  const storage = { getItem: k => files.get(k) ?? null, setItem: (k, v) => files.set(k, v) };
-
-  const old = JSON.stringify({ stars: ['k1_kambedla'], findings: ['beetle'], seen: ['mosi'] });
-  files.set('mosi-remake-v1', old);
-  const before = createSave(storage);
-  assert.deepEqual(before.getHals(), { found: [] }, 'a save from before the fossils has none');
-  assert.deepEqual(before.get(), { stars: ['k1_kambedla'], findings: ['beetle'], seen: ['mosi'], places: [] });
-  assert.equal(files.get('mosi-remake-v1'), old, 'and reading it stores nothing new');
-
-  assert.equal(before.addHalsFound('tooth'), true);
-  assert.equal(before.addHalsFound('tooth'), false, 'a kind counts once');
-  assert.equal(before.addHalsFound('egg'), true);
-  assert.throws(() => before.addHalsFound(''), TypeError);
-  assert.deepEqual(JSON.parse(files.get('mosi-remake-v1')).hals, { found: ['tooth', 'egg'] });
-  assert.deepEqual(createSave(storage).getHals(), { found: ['tooth', 'egg'] }, 'the next visit has them');
-  assert.deepEqual(createSave(storage).get().stars, ['k1_kambedla'], 'the rest is kept');
-  assert.deepEqual(createSave(null).getHals(), { found: [] }, 'without storage it still works');
-});
-
-test('the game under way and the intro are kept beside the collection, and forgotten when asked', () => {
-  const files = new Map();
-  const storage = { getItem: k => files.get(k) ?? null, setItem: (k, v) => files.set(k, v) };
-  const save = createSave(storage);
-  assert.deepEqual(save.getHalsPlay(), { game: null, intro: false, hello: false, played: false }, 'nothing at first');
-  const game = applyTurn(createGame({ playerCount: 2, vsComputer: true, mode: 'adventure' }), 3);
-  save.setHalsPlay({ game: { state: game, setup: { players: 1, mode: 'adventure' } }, intro: true });
-  save.addHalsFound('leaf');
-  const next = createSave(storage);
-  assert.deepEqual(next.getHalsPlay().game.state, game, 'the game comes back as it was');
-  assert.equal(validateGame(next.getHalsPlay().game.state), true);
-  assert.equal(next.getHalsPlay().intro, true);
-  assert.deepEqual(next.getHals(), { found: ['leaf'] }, 'the collection is untouched');
-  next.setHalsPlay({ game: null });
-  assert.equal(createSave(storage).getHalsPlay().game, null, 'a finished game is forgotten');
-  assert.equal(createSave(storage).getHalsPlay().intro, true, 'and the rest stays');
-  assert.deepEqual(JSON.parse(files.get('mosi-remake-v1')).hals, { found: ['leaf'], intro: true, played: true });
-  // a game once kept has been played, for good (book.js halsOpen keeps the tile open on it): nothing clears it
-  assert.equal(createSave(storage).getHalsPlay().played, true, 'the game forgotten has been played');
-  next.setHalsPlay({ played: false, game: null, intro: false });
-  assert.equal(createSave(storage).getHalsPlay().played, true, 'for good');
-  assert.equal(createSave(null).getHalsPlay().played, false, 'a fresh save has played nothing');
-});
-
-test('createGame takes which seats are the computer', () => {
-  const game = createGame({ playerCount: 3, computers: [false, true, false], random: seededRandom('c') });
-  assert.deepEqual(game.players.map(p => p.isComputer), [false, true, false]);
-  assert.throws(() => createGame({ playerCount: 3, computers: [true] }), RangeError);
-  assert.equal(createGame({ playerCount: 2, vsComputer: true }).players[1].isComputer, true, 'the old way still works');
-});
