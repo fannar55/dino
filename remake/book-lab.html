@@ -256,7 +256,10 @@
   if (state === 'map' && params.has('ask')) { // the map's question, as a tap on the place puts it up, and its answer
     tap(`.map-marker[data-place="${params.get('ask').replace(/[^a-z]/g, '')}"]`);
     await settle();
-    if (['yes', 'no'].includes(params.get('answer'))) tap(`.map-ask-answer.${params.get('answer')}`);
+    if (['yes', 'no'].includes(params.get('answer'))) {
+      await new Promise(resolve => setTimeout(resolve, 900)); // the question is deaf for its first 0.8 s (map-ask.js, ASK_DEAF_MS)
+      tap(`.map-ask-answer.${params.get('answer')}`);
+    }
     await settle();
   }
   if (params.has('video')) {
