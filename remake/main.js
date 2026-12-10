@@ -341,8 +341,11 @@ const book = createBook(document, {
 // "Fjölspil" and the in-DOM minigames (Eitt!, Veiddu, Háls og hali) load lazily on first open so startup skips ~35+ modules.
 let fjolspilInst = null;
 let fjolspilPromise = null;
+// A load that failed (the network gone for a moment) is not kept, here as in lazyGame below: the next tap on a game asks again,
+// under the same address (the browser fetches a module again after its import failed), and one that came is never asked for twice.
 const loadFjolspil = () => (fjolspilPromise ??= import('./engine/fjolspil/fjolspil.js')
-  .then(({ createFjolspil }) => (fjolspilInst = createFjolspil(document, { audio: bookAudio }))));
+  .then(({ createFjolspil }) => (fjolspilInst = createFjolspil(document, { audio: bookAudio })))
+  .catch(err => { fjolspilPromise = null; throw err; }));
 const fjolspil = {
   get active() { return fjolspilInst?.active ?? false; },
   get code() { return fjolspilInst?.code ?? null; },
