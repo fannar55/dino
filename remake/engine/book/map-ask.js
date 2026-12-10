@@ -16,7 +16,7 @@ import { askLine, askText } from './map-chapters.js';
 // second tap land wherever the card put something under that finger, on "Já!" (Slóeðla's place, upright), on "Nei" (Flugeðla's)
 // or on the veil beside the card, which is a no; the question was answered before it was seen. So a finger that comes down within
 // ASK_DEAF_MS of the card opening does nothing at all, however long it is held: the answers do not squash, sparkle or sound, and
-// the veil does not put the card away. The book's own ways of closing it (its X, Escape, another page: close()) are never deaf.
+// the veil does not put the card away. close() itself is never deaf: Escape, and the book when it is shut or turns its page.
 
 const POP_MS = 260;
 // The double taps seen had up to 700 ms between the first tap's end and the second's start; a child who has seen the card pop up
@@ -26,7 +26,8 @@ export const ASK_DEAF_MS = 800;
 /**
  * The question card in `root` (#book), with the book's sound (`audio`). `onYes(row)` hears the yes, with the chapter's row of
  * map-chapters.js ({ place, chapter, number, star }). Returns
- *   open(row, { picture, hue })  asks about that chapter, with the friend's picture on a sticker in her hue; Mosi says the question
+ *   open(row, { picture, hue })  asks about that chapter, with the friend's picture on a sticker in her hue; Mosi says the question.
+ *                                For ASK_DEAF_MS from here no finger that lands on the card or beside it is heard
  *   close()                      puts the card away, and ends Mosi's question
  *   isOpen, row                  whether it is up, and the chapter it asks about (or asked last)
  *   el, yes, no                  the card's elements, for the lab and for probes

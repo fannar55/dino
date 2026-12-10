@@ -272,7 +272,7 @@ test('after the deaf time the answers are as they were: "Já!" goes, once; "Nei"
   assert.equal(no.book.isOpen, true);
   assert.equal(no.book.tab, 'map');
 
-  // the book itself is never deaf: its X and Escape put a question away at once (book.js closes it)
+  // close() itself is never deaf: Escape, and the book shutting or turning its page, put a question away at once (book.js)
   const shut = mapRig({ done: 6, playing: 'kafli6' });
   shut.tap(shut.marker('gramedla'));
   shut.ask.close();
