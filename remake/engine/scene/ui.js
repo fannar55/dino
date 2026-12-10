@@ -236,6 +236,11 @@ export function createStageUI(doc = document) {
   const tray = createTray(doc);
   let fadeLevel = Number(getComputedStyle(fadeEl).opacity) || 0;
   let captionId = 0;
+  // A line's caption is up from caption() until clearCaption() (its line owns it: scene.js sayTask). coverCaption puts it out of
+  // sight meanwhile and back again without taking it from its line: the child's book, which holds the line and its voice (main.js).
+  let captionUp = false;
+  let captionCovered = false;
+  const drawCaption = () => { captionEl.hidden = !captionUp || captionCovered; };
 
   /**
    * Show a line (speaker name in their colour) and return its id for clearCaption, or hide
@@ -244,19 +249,33 @@ export function createStageUI(doc = document) {
   function caption(speaker, text, colour) {
     captionId++;
     if (speaker == null && text == null) {
-      captionEl.hidden = true;
+      captionUp = false;
+      drawCaption();
       return captionId;
     }
     speakerEl.textContent = speaker ?? '';
     speakerEl.style.color = colour ?? '';
     textEl.textContent = text ?? '';
-    captionEl.hidden = false;
+    captionUp = true;
+    drawCaption();
     return captionId;
   }
 
   /** Hide a caption only if it is still the one showing (or always when called without an id). */
   function clearCaption(id) {
-    if (id === undefined || id === captionId) captionEl.hidden = true;
+    if (id === undefined || id === captionId) {
+      captionUp = false;
+      drawCaption();
+    }
+  }
+
+  /**
+   * Put the caption out of sight (true) or let it show again (false). The line keeps its caption all the while: one whose line
+   * is still running shows again, one whose line ended meanwhile (clearCaption, reset) does not.
+   */
+  function coverCaption(covered) {
+    captionCovered = Boolean(covered);
+    drawCaption();
   }
 
   function showChoices(list, onPick) {
@@ -294,6 +313,7 @@ export function createStageUI(doc = document) {
   return {
     caption,
     clearCaption,
+    coverCaption,
     choose,
     showChoices,
     hideChoices,

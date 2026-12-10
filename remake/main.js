@@ -331,8 +331,9 @@ const book = createBook(document, {
   },
   // A book the child opens holds the whole game, the sound included, until the child shuts it. A book a script opens
   // (s.journal.open) does not, until the child taps inside it: the last scene fades into the book while Mosi speaks.
+  // The caption of a line the book cuts is out of sight under it and back when it is shut: the voice goes on from there too.
   onPause: paused => {
-    if (paused) ui.clearCaption();
+    ui.coverCaption(paused);
     clock.setPaused(paused);
     hold('book', paused);
   },
