@@ -11,8 +11,17 @@ import { askLine, askText } from './map-chapters.js';
 // is shut or turns to another page. Nothing here says no to the child: "Nei" is the child's own word.
 //
 // While it is up the spread behind it holds still and offers nothing to tap (book.css, as under a card).
+//
+// A card that has just come up is deaf for a moment (the second playtest, 2026-12-10): a child who taps a place twice has the
+// second tap land wherever the card put something under that finger, on "Já!" (Slóeðla's place, upright), on "Nei" (Flugeðla's)
+// or on the veil beside the card, which is a no; the question was answered before it was seen. So a finger that comes down within
+// ASK_DEAF_MS of the card opening does nothing at all, however long it is held: the answers do not squash, sparkle or sound, and
+// the veil does not put the card away. The book's own ways of closing it (its X, Escape, another page: close()) are never deaf.
 
 const POP_MS = 260;
+// The double taps seen had up to 700 ms between the first tap's end and the second's start; a child who has seen the card pop up
+// (POP_MS) and read or heard a five-word question has not answered before this.
+export const ASK_DEAF_MS = 800;
 
 /**
  * The question card in `root` (#book), with the book's sound (`audio`). `onYes(row)` hears the yes, with the chapter's row of
@@ -55,11 +64,16 @@ export function createMapAsk(doc, root, { audio = null, win = globalThis.window,
   let isOpen = false;
   let asked = null; // the row it asks about
   let going = false; // the child said yes: the page is on its way, and nothing more is tapped
+  let openedAt = -Infinity; // when the card last came up, on the page's clock
+  const now = () => win?.performance?.now?.() ?? Date.now();
+  /** Whether the card has only just come up: a finger that lands now is the tail of the tap that asked. */
+  const deaf = () => now() - openedAt < ASK_DEAF_MS;
 
   function open(row, { picture = '', hue = '' } = {}) {
     asked = row;
     going = false;
     isOpen = true;
+    openedAt = now();
     image.src = picture;
     if (hue) el.style.setProperty('--hue', hue);
     words.textContent = askText(row.number);
@@ -90,12 +104,15 @@ export function createMapAsk(doc, root, { audio = null, win = globalThis.window,
     onYes?.(asked);
   }
 
+  // An answer does not hear a finger that lands while the card is deaf: this listener is before pressable's own, which then never
+  // learns of the press, so its lifting is no tap either.
+  for (const answer of [yes, no]) answer.addEventListener('pointerdown', event => { if (deaf()) event.stopImmediatePropagation(); });
   pressable(yes, { audio, win, onTap: sayYes });
   pressable(no, { audio, win, onTap: () => { if (!going) close(); } });
   // a tap beside the card is a no: a finger that went down on the veil itself and came up on it (no squash, no sparkle: the veil
-  // is no control)
+  // is no control); not one that went down while the card was deaf
   const beside = new Set(); // the fingers that went down on the veil
-  el.addEventListener('pointerdown', event => { if (event.target === el) beside.add(event.pointerId); });
+  el.addEventListener('pointerdown', event => { if (event.target === el && !deaf()) beside.add(event.pointerId); });
   el.addEventListener('pointercancel', event => { beside.delete(event.pointerId); });
   el.addEventListener('pointerup', event => {
     if (beside.delete(event.pointerId) && event.target === el && !going) close();

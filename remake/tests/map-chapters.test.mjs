@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createBook } from '../engine/book/book.js';
+import { ASK_DEAF_MS } from '../engine/book/map-ask.js';
 import { MAP_CHAPTERS, askLine, askText, chapterAsked, chapterDone, chapterSearch, onwardChapter, storyChapter } from '../engine/book/map-chapters.js';
 import { createSave, defaultChapter } from '../engine/save.js';
 import { DONE } from '../engine/handle.js';
@@ -22,7 +23,11 @@ function saveAt(done) {
   return save;
 }
 
-/** The book open on its map over a save that has finished `done` chapters, on the page of the chapter `playing`. */
+/**
+ * The book open on its map over a save that has finished `done` chapters, on the page of the chapter `playing`. The page's clock
+ * is the rig's: `tap(el)` is a deliberate tap, a second after the last thing that happened; `tap(el, ms)` one that comes `ms`
+ * after it (the tail of a double tap).
+ */
 function mapRig({ done = 3, playing = null, onChapter } = {}) {
   const save = saveAt(done);
   const narrated = [];
@@ -31,16 +36,20 @@ function mapRig({ done = 3, playing = null, onChapter } = {}) {
   let stops = 0;
   const audio = { sfx: name => { sounds.push(name); return true; }, stop() { stops += 1; }, narrate: id => { narrated.push(id); return DONE; } };
   const doc = new FakeDocument(['book']);
-  const book = createBook(doc, { save, audio, onPause() {}, chapterId: playing, onChapter: onChapter ?? (id => went.push(id)) });
+  let clock = 5000;
+  const win = { performance: { now: () => clock } };
+  const book = createBook(doc, { save, audio, onPause() {}, chapterId: playing, onChapter: onChapter ?? (id => went.push(id)), win });
   const root = doc.getElementById('book');
-  const tap = el => {
+  const tap = (el, after = 1000) => {
+    clock += after;
     el.dispatchEvent(pointerEvent('pointerdown', { x: 10, y: 10 }));
+    clock += 40; // a finger is on the glass for a moment
     el.dispatchEvent(pointerEvent('pointerup', { x: 10, y: 10 }));
   };
   book.open('map', 'child');
   const marker = id => root.findAll(e => e.classList.contains('map-marker') && e.getAttribute('data-place') === id)[0];
   const ask = book.mapAsk;
-  return { save, book, root, narrated, sounds, went, tap, marker, ask, stops: () => stops };
+  return { save, book, root, narrated, sounds, went, tap, marker, ask, stops: () => stops, clock: ms => { clock += ms; } };
 }
 
 test('each friend\'s place stands for her chapter, in the story\'s order, and her star says it is finished', () => {
@@ -120,8 +129,7 @@ test('yes goes to that chapter, from its start; nothing more can be tapped while
   assert.equal(ask.el.classList.contains('going'), true, 'the card stands, its answers out of reach');
   tap(ask.yes);
   tap(ask.no);
-  ask.el.dispatchEvent(pointerEvent('pointerdown'));
-  ask.el.dispatchEvent(pointerEvent('pointerup'));
+  tap(ask.el);
   assert.deepEqual(went, ['kafli3'], 'once');
   assert.equal(ask.isOpen, true, 'and a no after the yes changes nothing');
 
@@ -151,8 +159,7 @@ test('no closes the question and leaves everything as it was', () => {
 
   // a tap beside the card is a no too; and it can be asked again
   tap(marker('kambedla'));
-  ask.el.dispatchEvent(pointerEvent('pointerdown'));
-  ask.el.dispatchEvent(pointerEvent('pointerup'));
+  tap(ask.el);
   assert.equal(ask.isOpen, false, 'beside the card');
   tap(marker('uggedla'));
   assert.equal(ask.row.chapter, 'kafli2');
@@ -168,6 +175,108 @@ test('no closes the question and leaves everything as it was', () => {
   tap(root.findAll(e => e.classList.contains('ribbon') && e.getAttribute('data-tab') === 'games')[0]);
   assert.equal(ask.isOpen, false);
   assert.deepEqual(went, []);
+});
+
+// The second playtest (2026-12-10, "bok-kort" findings 1 and 3): the question opened and was live in the same instant, so the
+// second tap of a child's double tap on the place answered it unread. Upright, Slóeðla's place lies where "Já!" comes up (chapter 5
+// opened, the chapter in play was left) and Flugeðla's where "Nei" does; a place beside the card lies under the veil, where a tap
+// is a no (the card flashed and Mosi's question was cut). Seen at 120 to 700 ms between the taps.
+test('a question that has just opened is deaf to the tail of the same double tap: it neither answers nor goes away', () => {
+  for (const gap of [0, 120, 300, 600, 700]) {
+    // the second tap comes down on "Já!" (Slóeðla's place, upright)
+    const onYes = mapRig({ done: 6, playing: 'kafli6' });
+    onYes.tap(onYes.marker('sloedla'));
+    const stops = onYes.stops();
+    onYes.sounds.length = 0;
+    onYes.tap(onYes.ask.yes, gap);
+    assert.deepEqual(onYes.went, [], `${gap} ms: the second tap does not say yes`);
+    assert.equal(onYes.ask.isOpen, true, `${gap} ms: the question stays up`);
+    assert.equal(onYes.ask.el.classList.contains('going'), false);
+    assert.equal(onYes.stops(), stops, `${gap} ms: Mosi's question plays on`);
+    assert.deepEqual(onYes.sounds, [], `${gap} ms: the button does not answer the finger at all: no tap sound`);
+    assert.equal(onYes.ask.yes.classList.contains('pressed'), false, 'and no squash');
+
+    // on "Nei" (Flugeðla's place, upright)
+    const onNo = mapRig({ done: 6, playing: 'kafli6' });
+    onNo.tap(onNo.marker('flugedla'));
+    onNo.tap(onNo.ask.no, gap);
+    assert.equal(onNo.ask.isOpen, true, `${gap} ms: nor does it say no`);
+    assert.equal(onNo.ask.el.hidden, false);
+
+    // beside the card (Grameðla's place: under the veil)
+    const beside = mapRig({ done: 6, playing: 'kafli6' });
+    beside.tap(beside.marker('gramedla'));
+    const before = beside.stops();
+    beside.tap(beside.ask.el, gap);
+    assert.equal(beside.ask.isOpen, true, `${gap} ms: a tap beside the card does not put it away`);
+    assert.equal(beside.stops(), before, `${gap} ms: and Mosi's question is not cut`);
+    assert.deepEqual(beside.narrated, ['book_mosi_kafli_6'], 'asked once');
+  }
+
+  // a finger that came down while the card was deaf and is held past the deaf time is still that double tap's
+  const held = mapRig({ done: 6, playing: 'kafli6' });
+  held.tap(held.marker('sloedla'));
+  held.clock(300);
+  held.ask.yes.dispatchEvent(pointerEvent('pointerdown', { x: 10, y: 10 }));
+  held.clock(1500);
+  held.ask.yes.dispatchEvent(pointerEvent('pointerup', { x: 10, y: 10 }));
+  assert.deepEqual(held.went, []);
+  assert.equal(held.ask.isOpen, true);
+  held.clock(300);
+  held.ask.el.dispatchEvent(pointerEvent('pointerdown', { id: 2 }));
+  held.ask.el.dispatchEvent(pointerEvent('pointerup', { id: 2 }));
+  assert.equal(held.ask.isOpen, false, 'while a tap beside the card after it is a no, as before');
+  // a question asked again is deaf again, from its own opening
+  held.tap(held.marker('sloedla'));
+  held.tap(held.ask.yes, 300);
+  assert.deepEqual(held.went, []);
+  held.tap(held.ask.yes);
+  assert.deepEqual(held.went, ['kafli5']);
+});
+
+test('after the deaf time the answers are as they were: "Já!" goes, once; "Nei" closes and changes nothing', () => {
+  assert.ok(ASK_DEAF_MS >= 750 && ASK_DEAF_MS <= 900, 'longer than the slowest double tap seen (700 ms), shorter than a child takes to read or hear the question');
+  // "Já!" as soon as the card listens
+  const soon = mapRig({ done: 6, playing: 'kafli6' });
+  soon.tap(soon.marker('sloedla'));
+  soon.tap(soon.ask.yes, ASK_DEAF_MS - 1);
+  assert.deepEqual(soon.went, [], 'not yet');
+  soon.tap(soon.ask.yes, 1); // the taps are 40 ms long: this one comes down ASK_DEAF_MS + 40 after the card opened
+  assert.deepEqual(soon.went, ['kafli5']);
+
+  // a deliberate tap, then "Já!" a second and a half later; then twice more, fast: one page
+  const yes = mapRig({ done: 6, playing: 'kafli6' });
+  yes.tap(yes.marker('sloedla'));
+  yes.sounds.length = 0;
+  yes.tap(yes.ask.yes, 1500);
+  assert.deepEqual(yes.went, ['kafli5']);
+  assert.deepEqual(yes.sounds, ['tap'], 'the button answers the finger as every control of the book does');
+  assert.equal(yes.ask.el.classList.contains('going'), true);
+  yes.tap(yes.ask.yes, 80);
+  yes.tap(yes.ask.no, 80);
+  yes.tap(yes.ask.el, 80);
+  assert.deepEqual(yes.went, ['kafli5'], 'once');
+  assert.equal(yes.ask.isOpen, true);
+
+  // "Nei" after it
+  const no = mapRig({ done: 6, playing: 'kafli6' });
+  const saved = JSON.stringify(no.save.get());
+  const looked = PLACES.map(id => no.marker(id).className);
+  no.tap(no.marker('flugedla'));
+  no.tap(no.ask.no, ASK_DEAF_MS);
+  assert.equal(no.ask.isOpen, false);
+  assert.equal(no.ask.el.hidden, true);
+  assert.deepEqual(no.went, []);
+  assert.equal(JSON.stringify(no.save.get()), saved, 'the save is as it was');
+  assert.deepEqual(PLACES.map(id => no.marker(id).className), looked, 'and the map');
+  assert.equal(no.book.isOpen, true);
+  assert.equal(no.book.tab, 'map');
+
+  // the book itself is never deaf: its X and Escape put a question away at once (book.js closes it)
+  const shut = mapRig({ done: 6, playing: 'kafli6' });
+  shut.tap(shut.marker('gramedla'));
+  shut.ask.close();
+  assert.equal(shut.ask.isOpen, false);
 });
 
 test('a yes that cannot be followed puts the card away: nothing is left standing with nothing to tap', () => {
