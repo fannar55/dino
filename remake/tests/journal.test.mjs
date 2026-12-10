@@ -554,7 +554,7 @@ test('the two sounds of the map moment exist, in the effects of the game and in 
 test('main.js ties the book the child holds to the clock and the sound', () => {
   const main = fs.readFileSync(new URL('../main.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
   // The sound (the voice, the music and the effects: engine/audio/hold.js) is held with the clock, and let go with it.
-  const wiring = /createBook\(document, \{[\s\S]*?onPause: paused => \{\s*(?:if \(paused\) ui\.clearCaption\(\);\s*)?clock\.setPaused\(paused\);\s*hold\('book', paused\);\s*\},?\s*\}\)/;
+  const wiring = /createBook\(document, \{[\s\S]*?onPause: paused => \{\s*(?:ui\.coverCaption\(paused\);\s*)?clock\.setPaused\(paused\);\s*hold\('book', paused\);\s*\},?\s*\}\)/;
   assert.match(main, wiring, 'createBook gets an onPause that sets the clock and then holds the sound');
 });
 
