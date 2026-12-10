@@ -10,6 +10,10 @@ import fs from 'node:fs';
 import { createStageUI } from '../engine/scene/ui.js';
 import { createScene } from '../engine/scene/scene.js';
 import { createEffects } from '../engine/effects.js';
+import { createBook } from '../engine/book/book.js';
+import { createSave } from '../engine/save.js';
+import { DONE } from '../engine/handle.js';
+import { FakeDocument, pointerEvent } from './fake-dom.mjs';
 
 const read = name => fs.readFileSync(new URL(`../${name}`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 
@@ -65,7 +69,21 @@ function playing(lines) {
   });
   stage.begin();
   const run = seconds => { for (let i = 0; i < Math.round(seconds * 20); i++) stage.update(state.paused ? 0 : 0.05); };
-  return { ui, stage, seen, run, state, openBook: () => onPause(true), shutBook: () => onPause(false), get over() { return over; } };
+  return { ui, stage, seen, run, state, onPause, openBook: () => onPause(true), shutBook: () => onPause(false), get over() { return over; } };
+}
+
+/** The real book (engine/book/book.js) on a page of its own, holding `game` through main.js's onPause. */
+function bookOver(game) {
+  const doc = new FakeDocument(['book']);
+  const book = createBook(doc, { save: createSave(null), audio: { sfx: () => true, stop() {}, narrate: () => DONE }, onPause: game.onPause });
+  const root = doc.getElementById('book');
+  const shut = () => {
+    const x = root.findAll(e => e.classList.contains('book-close'))[0];
+    x.dispatchEvent(pointerEvent('pointerdown', { x: 10, y: 10 }));
+    x.dispatchEvent(pointerEvent('pointerup', { x: 10, y: 10 }));
+  };
+  const touchInside = () => root.dispatchEvent(pointerEvent('pointerdown', { x: 400, y: 300 }));
+  return { book, shut, touchInside };
 }
 
 // "Stærri en þú?" has three words: 0.6 + 3 × 0.42 = 1.86 s with no recording, and 0.5 s of hold after it (scene.js).
@@ -123,6 +141,50 @@ test('the book opened and shut again and again in one line: the caption each tim
   game.run(3);
   assert.equal(game.over, true);
   assert.equal(game.seen(), null, 'nothing stays up after the last line');
+}));
+
+test('the book a script opens holds nothing and the caption stands over it; once the child taps inside it is the child\'s', () => withComputedStyle(() => {
+  const game = playing([LINE]);
+  const { book, shut, touchInside } = bookOver(game);
+  game.run(0.5);
+  book.open('dinosaurs', 'script'); // s.journal.open: the scene's last line plays on over the book
+  assert.equal(game.state.paused, false, 'the script\'s book holds nothing');
+  assert.equal(game.seen(), 'Egill: Stærri en þú?', 'and the caption stands, as before');
+  game.run(0.3);
+  assert.equal(game.seen(), 'Egill: Stærri en þú?');
+  touchInside();
+  assert.equal(game.state.paused, true, 'the child\'s now: the game is held');
+  assert.equal(game.seen(), null, 'and the caption is out of sight');
+  shut();
+  assert.equal(book.isOpen, false);
+  assert.equal(game.state.paused, false);
+  assert.equal(game.seen(), 'Egill: Stærri en þú?', 'back for the rest of the line');
+  game.run(LINE_SECONDS);
+  assert.equal(game.seen(), null, 'and gone with it');
+
+  // a script's book shut by the child without a tap inside: nothing was held, the caption never left
+  const other = playing([LINE]);
+  const second = bookOver(other);
+  other.run(0.5);
+  second.book.open('dinosaurs', 'script');
+  second.shut();
+  assert.equal(other.state.paused, false);
+  assert.deepEqual(other.state.held, [], 'the hold was never asked for');
+  assert.equal(other.seen(), 'Egill: Stærri en þú?');
+}));
+
+test('the book the child opens with its button, the real book: caption out of sight, and back with the X', () => withComputedStyle(() => {
+  const game = playing([LINE]);
+  const { book, shut } = bookOver(game);
+  game.run(0.5);
+  book.open('animals', 'child');
+  assert.equal(game.state.paused, true);
+  assert.equal(game.seen(), null);
+  shut();
+  assert.equal(game.state.paused, false);
+  assert.equal(game.seen(), 'Egill: Stærri en þú?');
+  game.run(LINE_SECONDS);
+  assert.equal(game.seen(), null);
 }));
 
 test('the stage UI: a caption put out of sight is the same caption when it is back, and a cleared one stays away', () => withComputedStyle(() => {
