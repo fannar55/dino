@@ -20,7 +20,15 @@
 //                    missing: warned of once, never drawn, never asked for again. Moved only through opacity and transform.
 import { BARS, barBefore, sectionOf } from './ferdin-score.js';
 import { SONG } from './ferdin-song.js';
-import { ORDER, STOPS, stopOf, stopAt } from './ferdin-stops.js';
+import { ORDER, STOPS, MOSI, stopOf, stopAt } from './ferdin-stops.js';
+import { FRIENDS } from '../engine/scene/journal-data.js';
+
+const TAPE_COLOURS = Object.freeze({
+  ...Object.fromEntries(FRIENDS.map(f => [f.key, f.colour])),
+  sporin: '#e8b84b',
+  mosi: MOSI.colour,
+  allir: '#f2b630',
+});
 
 export const SLOTS = { gramedla: [2, 4, 6], sloedla: [2, 4, 6], sporin: [0, 2], flugedla: [2, 6, 10], thorsedla: [2, 4, 6], uggedla: [0, 2, 4], kambedla: [2, 6, 10], mosi: [4], allir: [4] };
 export const PHOTO = { rise: 0.8, away: 1.2, tilt: [-4, 3, -2] };
@@ -39,6 +47,7 @@ export const riseAt = photo => BARS[sectionOf(stopOf(photo.stop).section).bar + 
 const endOf = stop => (stop === 'allir' ? BARS[barBefore(SONG.held.from)] : stopOf(stop).to);
 export const goneAt = photo => endOf(photo.stop);
 const ease = x => x * x * (3 - 2 * x);
+const backOut = (x, s = 1.15) => { const q = Math.max(0, Math.min(1, x)) - 1; return 1 + (s + 1) * q * q * q + s * q * q; };
 const TIMES = PHOTOS.map(photo => ({ id: photo.id, start: riseAt(photo), end: endOf(photo.stop) }));
 
 export function photosAt(seconds) {
@@ -108,20 +117,30 @@ export function createPhotos(doc, { base = 'assets/ferdin/', aspect = 16 / 10, r
   let gone = false;
 
   const place = photo => (photo.big ? map.centre : map.photo[photo.n - 1]);
+  const timeOf = Object.fromEntries(TIMES.map(t => [t.id, t]));
   function frameOf(photo, image) {
     const frame = doc.createElement('div');
     frame.className = photo.big ? 'ferdin-mynd stor' : 'ferdin-mynd';
     frame.setAttribute('data-photo', photo.id);
     const [x, y, w, h] = place(photo);
     Object.assign(frame.style, { left: `${x * 100}%`, top: `${y * 100}%`, width: `${w * 100}%`, height: `${h * 100}%`, zIndex: String(photo.n), opacity: '0' });
+    frame.style.setProperty?.('--litur', TAPE_COLOURS[photo.stop] ?? '#f2b630');
+    const tape = doc.createElement('span');
+    tape.className = 'ferdin-mynd-limband';
+    const wrap = doc.createElement('span');
+    wrap.className = 'ferdin-mynd-rammi';
     const img = image && image.tagName === 'IMG' ? image : doc.createElement('img');
     if (img !== image) img.src = base + photo.file;
     img.alt = '';
-    frame.append(img);
+    wrap.append(img);
+    const glint = doc.createElement('span');
+    glint.className = 'ferdin-mynd-glampi';
+    glint.style.opacity = '0';
+    frame.append(tape, wrap, glint);
     // from wholly under the frame's bottom edge (in its own heights, and a little more for the tilt and the shadow) up into its place
     const drop = ((1 - y) / h) * 100 + 12;
     const tilt = PHOTO.tilt[(photo.n - 1) % PHOTO.tilt.length] * (photo.big ? 0.5 : 1);
-    return { frame, img, photo, drop, tilt, shown: '' };
+    return { frame, img, glint, photo, drop, tilt, shown: '', imgShown: '', glintShown: '' };
   }
   // off the page, and its pixels let go now rather than at the next collection
   const letGo = entry => { entry.frame.remove(); entry.img.removeAttribute?.('src'); };
@@ -148,26 +167,69 @@ export function createPhotos(doc, { base = 'assets/ferdin/', aspect = 16 / 10, r
   }
 
   let shownNow = new Map(); // id -> photosAt state at the last update
+  let clockSec = 0;
   function draw(entry) {
     const state = shownNow.get(entry.photo.id);
     let opacity = 0;
     let lift = entry.drop;
+    let tilt = entry.tilt;
+    let kbScale = 1;
+    let glintOp = 0;
+    let glintScale = 0.5;
     if (state) {
       opacity = reduced ? state.level : Math.min(1, state.level * 2);
-      const into = state.u <= 1 ? state.u : 2 - state.u; // 0 below the edge, 1 in place
-      lift = reduced ? 0 : entry.drop * (1 - ease(Math.max(0, Math.min(1, into))));
+      const tInfo = timeOf[entry.photo.id];
+      const age = tInfo ? Math.max(0, clockSec - tInfo.start) : 0;
+      const life = tInfo ? Math.max(1, tInfo.end - tInfo.start) : 6;
+      if (reduced) {
+        lift = 0;
+      } else if (state.u < 1) {
+        // Gentle elastic settle as the memory card floats into place on the first beat
+        lift = entry.drop * (1 - backOut(state.u, 0.72));
+      } else if (state.u > 1) {
+        const out = 2 - state.u;
+        lift = entry.drop * (1 - ease(Math.max(0, Math.min(1, out))));
+      } else {
+        // Weightless floating drift while standing (kept ultra-subtle so word/photo bounds stay 100% clear)
+        const phase = entry.photo.n * 2.1;
+        lift = 0.45 * Math.sin(age * 1.45 + phase);
+        tilt = entry.tilt + 0.38 * Math.cos(age * 1.15 + phase);
+      }
+      if (!reduced) {
+        kbScale = 1 + 0.055 * Math.min(1, age / life);
+        // Quick golden star sparkle in the frame's corner right as the photo lands!
+        const sparkAge = age - PHOTO.rise * 0.72;
+        if (sparkAge >= 0 && sparkAge < 0.85) {
+          const su = sparkAge / 0.85;
+          glintOp = Math.sin(Math.PI * su) * 0.95;
+          glintScale = 0.45 + 0.75 * Math.sin(Math.PI * su);
+        }
+      }
     }
-    const look = `${round(opacity)}|${round(lift)}`;
-    if (look === entry.shown) return;
-    entry.shown = look;
-    entry.frame.style.opacity = String(round(opacity));
-    entry.frame.style.transform = `translateY(${round(lift)}%) rotate(${entry.tilt}deg)`;
+    const look = `${round(opacity)}|${round(lift)}|${round(tilt)}`;
+    if (look !== entry.shown) {
+      entry.shown = look;
+      entry.frame.style.opacity = String(round(opacity));
+      entry.frame.style.transform = `translateY(${round(lift)}%) rotate(${round(tilt)}deg)`;
+    }
+    const imgLook = String(round(kbScale));
+    if (imgLook !== entry.imgShown && entry.img?.style) {
+      entry.imgShown = imgLook;
+      entry.img.style.transform = kbScale > 1.0005 ? `scale(${imgLook})` : 'none';
+    }
+    const gLook = `${round(glintOp)}|${round(glintScale)}`;
+    if (gLook !== entry.glintShown && entry.glint?.style) {
+      entry.glintShown = gLook;
+      entry.glint.style.opacity = String(round(glintOp));
+      entry.glint.style.transform = `scale(${round(glintScale)}) rotate(${round(glintScale * 40)}deg)`;
+    }
   }
 
   return {
     element,
     update(seconds) {
       if (gone) return;
+      clockSec = seconds;
       want = new Set(wanted(seconds));
       for (const [id, entry] of frames) {
         if (want.has(id)) continue;

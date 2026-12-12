@@ -354,6 +354,17 @@ function partsOf(friend, flat) {
     parts.rows = parts.rows.filter(row => row.length);
     parts.tops = parts.rows.map(row => row.reduce((a, b) => (flat[b][1] > flat[a][1] ? b : a), row[0]));
   }
+  if (friend === 'flugedla') {
+    const minX = all.reduce((a, b) => (b.x < a.x ? b : a), all[0]);
+    const maxX = all.reduce((a, b) => (b.x > a.x ? b : a), all[0]);
+    const maxY = all.reduce((a, b) => (b.y > a.y ? b : a), all[0]);
+    parts.wings = [...new Set([minX.i, maxX.i, maxY.i])];
+  }
+  if (friend === 'thorsedla') {
+    parts.neck = all.filter(p => p.bone === 'Neck' || p.bone === 'Head' || p.bone === 'Jaw').map(p => p.i);
+  }
+  parts.radial = all.map(p => Math.hypot(p.x, p.y));
+  parts.maxRadial = Math.max(1, ...parts.radial);
   let mx = 0, my = 0;
   for (const p of all) { mx += p.x; my += p.y; }
   parts.middle = [mx / all.length, my / all.length];
@@ -373,8 +384,10 @@ export function createBows(c, hand, { viewAt, aspect = () => 1.6 } = {}) {
   let mosiTaken = null; // (Task 7) { actor, rig, pose, at, idle }
   let spot = null; // (Task 7) { rings, lights }
   let spotNow = { level: 0, at: null };
-  let looking = null; // (Task 7) Egill's look down: the spec he looks at, or null
+  let looking = null; // (Task 7) Egill's look target: feet, MOSI_HEAD, or friend sky target
   const feet = out => out.set(1, 0, 0).applyQuaternion(egill.root.quaternion).setY(0).normalize().multiplyScalar(0.6).add(egill.root.position).setY(egill.root.position.y - 0.8); // (Task 7) a point at his feet, a little ahead of him: where he looks at the tracks
+  const friendSkyPos = new THREE.Vector3();
+  const friendSkyTarget = out => out.copy(friendSkyPos);
   const MOSI_HEAD = { actor: 'mosi', part: 'head' };
   const MOSI_LOOK = { weight: 0.8, maxPitch: 40 }; // (down to Mosi: he looks down and to his side, so a little less, his head over his body)
   let now = { friend: null, bow: 0, live: 0, lives: Object.fromEntries(ORDER.map(f => [f, 0])), egill: egillAt(0) };
@@ -516,13 +529,31 @@ export function createBows(c, hand, { viewAt, aspect = () => 1.6 } = {}) {
       spotNow = { level: m.spot, at: [cx, p.y + 0.06, cz] };
     } else spotNow = { level: m.spot, at: null };
   }
-  /** (Task 7) Egill's look down, set when it changes (the actor eases his head to it). */
-  function lookDown(seconds) {
+  /** (Task 7 + Juice) Egill's gaze: down to his feet at the tracks, down to Mosi in Mosi's stop, or softly up at each friend's constellation! */
+  function lookGaze(seconds, places) {
     if (!egill) return;
-    const want = downAt(seconds) > 0 ? (stopAt(seconds).stop.kind === 'mosi' ? MOSI_HEAD : feet) : null;
+    let want = null;
+    let opts = null;
+    if (downAt(seconds) > 0) {
+      want = stopAt(seconds).stop.kind === 'mosi' ? MOSI_HEAD : feet;
+      opts = want === MOSI_HEAD ? MOSI_LOOK : { weight: 1, maxPitch: 50 };
+    } else {
+      const st = stopState(seconds);
+      const p = st.friend ? places?.[st.friend] : null;
+      if (st.friend && st.alive > 0.35 && p) {
+        const a = p.azimuth * rad, e = p.elevation * rad;
+        friendSkyPos.set(
+          egill.root.position.x + Math.cos(e) * Math.cos(a) * 24,
+          egill.root.position.y + 0.9 + Math.sin(e) * 24,
+          egill.root.position.z + Math.cos(e) * Math.sin(a) * 24,
+        );
+        want = friendSkyTarget;
+        opts = { weight: 0.58, maxPitch: 30 };
+      }
+    }
     if (want === looking) return;
     looking = want;
-    if (want) egill.lookAt(want, want === MOSI_HEAD ? MOSI_LOOK : { weight: 1, maxPitch: 50 });
+    if (want) egill.lookAt(want, opts);
     else egill.lookAt(null);
   }
   /** (Task 7) A drawing with all six: twisted about its own middle (her star laid off it, as Flugeðla's lap), and Kambeðla's drop. */
@@ -560,7 +591,7 @@ export function createBows(c, hand, { viewAt, aspect = () => 1.6 } = {}) {
     return { ...place, ...fromView(x - (mx * cs - my * sn), y - (mx * sn + my * cs)) };
   }
 
-  function lights(friend, bow, live, p) {
+  function lights(friend, bow, live, p, seconds) {
     const k = parts[friend];
     if (!k || !figures) return;
     const count = FIGURES[friend].points.length / 9;
@@ -572,6 +603,21 @@ export function createBows(c, hand, { viewAt, aspect = () => 1.6 } = {}) {
     const lit = (list, v) => { if (!(v > 0)) return; any = true; for (const i of list) points[i] = Math.max(points[i], v * live); };
     const drawing = figures.drawingOf(friend);
     const flat = i => flatFrom(home, drawing[i]);
+
+    // Wake-up shimmer sweep from the friend's eye star outward along her lines over her stop's first ~1.6 s
+    const stopAge = seconds - stopOf(friend).from;
+    if (stopAge >= 0 && stopAge < 1.85 && k.radial) {
+      const front = stopAge / 1.45;
+      for (let i = 0; i < count; i++) {
+        const d = k.radial[i] / k.maxRadial;
+        const wave = Math.max(0, 1 - Math.abs(d - front) / 0.28);
+        if (wave > 0.01) {
+          any = true;
+          points[i] = Math.max(points[i], wave * wave * 0.68 * live);
+        }
+      }
+    }
+
     if (friend === 'gramedla' && bow.roar) {
       lit(k.head, bow.roar.open);
       const [jx, jy] = flat(k.jaw);
@@ -587,6 +633,44 @@ export function createBows(c, hand, { viewAt, aspect = () => 1.6 } = {}) {
       lit(k.crest, bow.light.crest);
       const [tx, ty] = flat(k.tip);
       for (const note of bow.notes) glints.push({ sky: skyFrom(home, tx + (-1.2 * note.age + 0.5 * Math.sin(note.k + note.age * 6)) * 3 * span, ty + 10 * note.age * span), light: (1 - note.age * note.age) * live, size: 0.95, what: 'note' });
+    }
+    if (friend === 'flugedla' && bow.lap && bow.lap.k > 0.12 && k.wings) {
+      // Sparkling wingtip star wake as Flugeðla swoops round Egill (light <= 0.86 so it shimmers smoothly without flashing!)
+      lit(k.wings, 0.55 * bow.lap.k);
+      for (let step = 1; step <= 4; step++) {
+        const age = step / 4;
+        const prevT = seconds - step * 0.11;
+        const trail = lapPlace(prevT, home);
+        const [ox, oy] = flatFrom(home, trail);
+        for (const wi of k.wings.slice(0, 2)) {
+          const [wx, wy] = flat(wi);
+          glints.push({
+            sky: skyFrom(home, wx + ox * 0.65, wy + oy * 0.65),
+            light: (1 - age * 0.72) * 0.82 * bow.lap.k * live,
+            size: (1.05 - age * 0.45) * span,
+            what: 'wing',
+          });
+        }
+      }
+    }
+    if (friend === 'thorsedla' && k.neck) {
+      // Golden rising neck & head glow + ascending sparkles on "lyftir haus" (SONG.liftHead)!
+      const liftAge = seconds - THOR.lift;
+      if (liftAge >= 0 && liftAge < 3.6) {
+        const env = between(liftAge, 0, 3.6, 0.35, 0.9);
+        lit(k.neck, 0.72 * env);
+        const [hx, hy] = flat(k.jaw);
+        for (let m = 0; m < 5; m++) {
+          const u = ((liftAge * 0.55 + m * 0.2) % 1);
+          const sway = Math.sin(u * 5.2 + m * 1.9) * 1.6 * span;
+          glints.push({
+            sky: skyFrom(home, hx + sway + (m - 2) * 0.9 * span, hy + (0.6 + u * 7.5) * span),
+            light: Math.sin(Math.PI * u) * 0.84 * env * live,
+            size: (0.85 + 0.35 * (1 - u)) * span,
+            what: 'lift',
+          });
+        }
+      }
     }
     if (friend === 'uggedla') {
       if (bow.light.sail > 0) {
@@ -608,6 +692,41 @@ export function createBows(c, hand, { viewAt, aspect = () => 1.6 } = {}) {
     }
     if (any || glints.length) figures.shine(friend, { points: any ? points : null, glints });
     else figures.shine(friend);
+  }
+
+  /** Held "skóginn" climax (SONG.held): soft celebratory glints rising around all 6 friends' stars! */
+  let heldLit = false;
+  function heldLights(seconds, places) {
+    if (!figures) return;
+    const inHeld = seconds >= SONG.held.from - 0.3 && seconds <= SONG.held.to + 0.6;
+    if (!inHeld) {
+      if (heldLit) {
+        for (const f of ORDER) { try { figures.shine(f); } catch {} }
+        heldLit = false;
+      }
+      return;
+    }
+    heldLit = true;
+    const env = between(seconds, SONG.held.from - 0.3, SONG.held.to + 0.6, 0.45, 0.55);
+    for (let fi = 0; fi < ORDER.length; fi++) {
+      const f = ORDER[fi];
+      const home = places[f];
+      if (!home) continue;
+      const span = (home.span ?? 13) / 20;
+      const glints = [];
+      for (let j = 0; j < 3; j++) {
+        const u = ((seconds * 0.42 + fi * 0.19 + j * 0.33) % 1);
+        const angle = fi * 1.1 + j * 2.1 + u * 2.4;
+        const radDeg = (1.5 + u * 5.2) * span;
+        glints.push({
+          sky: skyFrom(home, Math.cos(angle) * radDeg, Math.sin(angle) * radDeg + u * 3.5 * span),
+          light: Math.sin(Math.PI * u) * 0.80 * env,
+          size: 0.9 * span,
+          what: 'held',
+        });
+      }
+      try { figures.shine(f, { points: null, glints }); } catch {}
+    }
   }
 
   return {
@@ -648,8 +767,9 @@ export function createBows(c, hand, { viewAt, aspect = () => 1.6 } = {}) {
         } catch { /* not in the sky */ }
       }
       mosiFrame(seconds);
-      lookDown(seconds);
-      if (taken && figures && places[friend]) lights(friend, bow, state.alive, places[friend]);
+      lookGaze(seconds, places);
+      if (taken && figures && places[friend]) lights(friend, bow, state.alive, places[friend], seconds);
+      else heldLights(seconds, places);
       // her festival star sprite stays where her traced head was: out while her drawing is alive (its own star moves with her head)
       const sprite = friend ? c.skyStars?.stars?.[friend]?.sprite : null;
       if (sprite) sprite.material.opacity *= 1 - state.alive;

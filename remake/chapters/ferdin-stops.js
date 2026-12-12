@@ -258,7 +258,7 @@ export function createStops(c, hand, { doc, aspect = 16 / 10, reduced = false, l
   const [mx, my, mw, mh] = layout?.mosi ?? layout?.name ?? [x, y, w, h];
   Object.assign(mosiName.style, { left: `${mx * 100}%`, top: `${my * 100}%`, width: `${mw * 100}%`, height: `${mh * 100}%`, opacity: '0', color: MOSI.colour });
   mosiName.textContent = MOSI.name;
-  let named = null, shown = '', mosiShown = '';
+  let named = null, shown = '', mosiShown = '', starShown = '';
   let state = stopState(0);
   const places = {};
   const placeOf = friend => places[friend];
@@ -328,17 +328,29 @@ export function createStops(c, hand, { doc, aspect = 16 / 10, reduced = false, l
         element.style.color = colour;
       }
       const mosi = state.stop === 'mosi' ? state.name : 0;
-      const mosiLevel = String(Math.round(mosi * 1000) / 1000);
+      const mosiScale = reduced ? 1 : 0.92 + 0.08 * mosi + 0.02 * beat * mosi;
+      const mosiLevel = `${Math.round(mosi * 1000) / 1000}|${Math.round(mosiScale * 1000) / 1000}`;
       if (mosiLevel !== mosiShown) {
         mosiShown = mosiLevel;
-        mosiName.style.opacity = mosiLevel;
-        mosiName.style.transform = reduced ? 'none' : `translateY(${Math.round((1 - mosi) * 18)}%)`;
+        mosiName.style.opacity = String(Math.round(mosi * 1000) / 1000);
+        mosiName.style.transform = reduced ? 'none' : `translateY(${Math.round((1 - mosi) * 18)}%) scale(${Math.round(mosiScale * 1000) / 1000})`;
       }
-      const level = String(Math.round((state.stop === 'mosi' ? 0 : state.name) * 1000) / 1000);
+      const nameAlpha = state.stop === 'mosi' ? 0 : state.name;
+      const nameScale = reduced ? 1 : 0.92 + 0.08 * nameAlpha;
+      const level = `${Math.round(nameAlpha * 1000) / 1000}|${Math.round(nameScale * 1000) / 1000}`;
       if (level !== shown) {
         shown = level;
-        element.style.opacity = level;
-        element.style.transform = reduced ? 'none' : `translateY(${Math.round((1 - state.name) * 18)}%)`;
+        element.style.opacity = String(Math.round(nameAlpha * 1000) / 1000);
+        element.style.transform = reduced ? 'none' : `translateY(${Math.round((1 - nameAlpha) * 18)}%) scale(${Math.round(nameScale * 1000) / 1000})`;
+      }
+      if (!reduced && nameAlpha > 0) {
+        const sScale = 0.65 + 0.35 * nameAlpha + 0.10 * beat;
+        const sRot = -28 * (1 - nameAlpha) + 6 * Math.sin(seconds * 2.2);
+        const sKey = `${Math.round(sScale * 100)}|${Math.round(sRot * 10)}`;
+        if (sKey !== starShown) {
+          starShown = sKey;
+          star.style.transform = `scale(${Math.round(sScale * 1000) / 1000}) rotate(${Math.round(sRot * 10) / 10}deg)`;
+        }
       }
     },
     state: () => ({ ...state }),

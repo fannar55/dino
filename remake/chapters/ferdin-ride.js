@@ -36,12 +36,17 @@
 //                    (sample seventhTwo) as the log hears 'tone', the black at the end
 //   rideFrame(c)     what a frame of it is (the tests compare a seek with playback)
 import * as THREE from 'three';
-import { BARS, barAt, secondsAtBar, FRAMHALD, TONES, BLACK, RIDE_SECONDS } from './ferdin-score.js';
+import { BARS, barAt, secondsAtBar, pulseAt, FRAMHALD, TONES, BLACK, RIDE_SECONDS } from './ferdin-score.js';
 import { SONG } from './ferdin-song.js';
 import { ORDER, stopOf, stopAt, VIEW, STOP_LOOK, BELOW, createStops } from './ferdin-stops.js';
 import { textAt, createText } from './ferdin-words.js';
 import { createBows } from './ferdin-bows.js';
 import { photosAt, layoutOf, wanted, createPhotos } from './ferdin-photos.js';
+import {
+  shootingStarsAt, auroraColoursAt, stopColourAt, mothRideAt, cameraJuiceAt,
+  createRideParticles, createRideChimes, createTouchMagic,
+} from './ferdin-juice.js';
+import { STAR_SVG } from '../engine/scene/journal-data.js';
 import { SEVENTH } from './hatid-seventh.js';
 import { SKY, BEARING, partyPlace } from './hatid-route.js';
 import { createTint } from './kafli6-gramedla.js';
@@ -332,10 +337,11 @@ const askedLook = () => (/[?&]ferdin=model\b/.test(globalThis.location?.search ?
  * song's words, the ending's light and "Framhald…"). `log(type, extra)` hears each thing as it comes. A screen that changes shape is laid out again.
  * dispose() puts back every place, level and pose it changed and takes its overlay off the page.
  */
-export function createRide(c, hand, { doc = null, aspect = null, reduced = false, log = () => {} } = {}) {
+export function createRide(c, hand, { doc = null, aspect = null, reduced = false, log = () => {}, onTouchChime = null } = {}) {
   const { world } = c;
   const egill = hand.egill;
   const star = hand.seventh.star;
+  const moth = hand.seventh.moth ?? c.moth ?? null;
   const base = star.base.clone();
   const home = { at: egill.root.position.clone(), heading: egill.heading };
   // Mosi's bearing from him as the festival's stands have it (rise_above's own line)
@@ -357,12 +363,20 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
   const from = new THREE.Vector3();
   let view = viewAt(0, shape(), mosi);
   let second = 0;
+  let camJuice = cameraJuiceAt(0, { reduced });
   world.director?.drive?.('ferdin', rig => {
     rig.position.set(place.x + view.position[0], place.y + view.position[1], place.z + view.position[2]);
-    rig.target.set(place.x + view.target[0], place.y + view.target[1], place.z + view.target[2]);
+    rig.target.set(
+      place.x + view.target[0] + camJuice.rumble[0],
+      place.y + view.target[1] + camJuice.rumble[1],
+      place.z + view.target[2] + camJuice.rumble[2],
+    );
     rig.fov = view.fov;
-    rig.roll = 0;
+    rig.roll = camJuice.roll;
   });
+
+  // 3D rising parallax stardust, tractor-beam motes & butterfly fairy trail (uses already-warmed createLightPoints!)
+  const particles = createRideParticles(world, { reduced });
 
   // the moon: its hat tipped on the intro's third bar, on the scene's clock (its acts' own)
   const moon = c.moon ?? null;
@@ -371,7 +385,7 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
 
   // the page: one overlay under the black
   const root = doc?.createElement('div') ?? null;
-  let laid = null, stops = null, photos = null, text = null, card = null, light = null, core = null;
+  let laid = null, stops = null, photos = null, text = null, card = null, light = null, core = null, rays = null, seventhBadge = null;
   const words = { reduced };
   const loading = (world.loading ??= new Set());
   const tickets = new Map(); // a photograph's file -> its load's ticket in world.loading (a seek waits for it: main.js)
@@ -407,8 +421,12 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
     root.append(photos.element, stops.element, stops.mosiName, text.element);
     if (core) root.append(core);
     if (light) root.append(light); // (Task 8) over the picture and the page's words, under "Framhald…"
+    if (rays) root.append(rays);
     if (card) root.append(card);
+    if (seventhBadge) root.append(seventhBadge);
+    if (touchMagic?.layer) root.append(touchMagic.layer);
   }
+  let touchMagic = null;
   if (root) {
     root.className = 'ferdin';
     root.setAttribute('aria-hidden', 'true');
@@ -422,6 +440,18 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
     core = doc.createElement('div');
     core.className = 'ferdin-birta-kjarni';
     core.style.opacity = '0';
+    rays = doc.createElement('div');
+    rays.className = 'ferdin-birta-geislar';
+    rays.style.opacity = '0';
+    seventhBadge = doc.createElement('div');
+    seventhBadge.className = 'ferdin-sjounda';
+    seventhBadge.innerHTML = STAR_SVG;
+    seventhBadge.style.opacity = '0';
+    touchMagic = createTouchMagic(doc, root, {
+      reduced,
+      colourAt: () => stopColourAt(second).hex,
+      onChime: xNorm => onTouchChime?.(xNorm),
+    });
     const fade = doc.getElementById?.('fade') ?? null;
     if (fade?.parentNode) fade.parentNode.insertBefore(root, fade);
     else doc.body.append(root);
@@ -440,8 +470,8 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
   lay();
 
   // what has come, for the log
-  const seen = { stop: null, name: null, photos: new Set(), lyrics: new Set(), card: false, tone: false };
-  let cardShown = '', lightShown = '', coreShown = '', grown = '';
+  const seen = { stop: null, name: null, photos: new Set(), lyrics: new Set(), card: false, tone: false, moonTip: false, starBloom: false };
+  let cardShown = '', lightShown = '', coreShown = '', raysShown = '', seventhShown = '', grown = '';
   let ending = endingAt(0, { reduced });
   const now = { stop: null, text: [], photos: [], star: null, moon: null };
 
@@ -453,16 +483,25 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
     place.set(base.x, base.y + height, base.z);
     seat.set(place.x, place.y + bobAt(seconds, { reduced }), place.z);
     view = viewAt(seconds, laid, mosi);
-    // the sky: the ladder and the name, the seventh star, the moon; the stop's friend's bow, and Egill turned to her as he waves
+    camJuice = cameraJuiceAt(seconds, { reduced });
+    const { stop } = stopAt(seconds);
+    const stopCol = stopColourAt(seconds);
+    // the sky: the ladder and the name, the seventh star, shooting stars, the moon; the stop's friend's bow, and Egill turned to her as he waves
     stops.update(seconds);
     bows.update(seconds, stops.places());
     holder.heading = headingAt(seconds) + bows.heading(seconds, headingAt(seconds), stops.places());
     aurora = auroraRideAt(seconds);
-    night?.aurora?.(aurora, seconds);
+    night?.aurora?.(aurora, seconds, auroraColoursAt(seconds, { reduced }));
+    night?.shoot?.(shootingStarsAt(seconds, { reduced }));
     const far = starAt(seconds, laid);
     from.set(base.x, base.y + far.height, base.z);
-    star.ride({ from, distance: far.distance, degrees: far.degrees, level: 1, time: seconds });
+    const beatPulse = reduced ? 0 : pulseAt(seconds) * (stop.id === 'flugedla' || stop.id === 'kambedla' || stop.id === 'allir' ? 0.85 : 0.35);
+    star.ride({ from, distance: far.distance, degrees: far.degrees, level: 1, time: seconds, pulse: beatPulse, tint: stopCol.rgb });
     now.star = far;
+    if (moth) {
+      moth.ride({ point: 'egill', ...mothRideAt(seconds, { reduced }) });
+      moth.update(seconds);
+    }
     if (moon) {
       const at = moonRideAt(seconds);
       c.rideMoon = { azimuth: at.azimuth, elevation: at.elevation };
@@ -480,8 +519,18 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
       const have = photos.loaded(), lost = photos.missing();
       for (const id of wanted(seconds)) if (!have.includes(id) && !lost.includes(id)) ticket(`${PHOTO_BASE}${id}.webp`);
     }
-    // the ending: the light and "Framhald…" (opacity, and the word's size, only)
+    // the ending: the light, starburst rays, "Framhald…", and the 7th star twin-blink on the two final tones
     ending = endingAt(seconds, { reduced });
+    particles.update(seconds, { place, egillPos: seat, height, endingLight: ending.light });
+    if (rays) {
+      const rayLevel = ending.core * (1 - 0.55 * ending.light);
+      const rKey = `${Math.round(rayLevel * 1000) / 1000}|${reduced ? 0 : Math.round(seconds * 12)}`;
+      if (rKey !== raysShown) {
+        raysShown = rKey;
+        rays.style.opacity = String(Math.round(rayLevel * 1000) / 1000);
+        rays.style.transform = reduced ? 'none' : `rotate(${(seconds * 6).toFixed(1)}deg) scale(${(0.85 + 0.3 * ending.core).toFixed(3)})`;
+      }
+    }
     if (core) {
       const level = String(Math.round(ending.core * 1000) / 1000);
       if (level !== coreShown) { coreShown = level; core.style.opacity = level; }
@@ -496,9 +545,25 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
       const size = reduced ? 'none' : `scale(${Math.round(ending.scale * 1000) / 1000})`;
       if (size !== grown) { grown = size; card.style.transform = size; }
     }
+    if (seventhBadge) {
+      // Twin-blink of the lime-gold 7th star synced to the two tones of seventhTwo (TONES.at & +0.58 s) before black!
+      const tSince = seconds - TONES.at;
+      let bOp = 0, bScale = 0.7;
+      if (tSince >= 0 && tSince < SONG.seventh.seconds) {
+        const p1 = tSince < 0.75 ? Math.sin(Math.PI * clamp(tSince / 0.75, 0, 1)) : 0;
+        const p2 = tSince >= 0.52 && tSince < 1.9 ? Math.sin(Math.PI * clamp((tSince - 0.52) / 1.38, 0, 1)) : 0;
+        bOp = Math.max(p1, p2);
+        bScale = reduced ? 1 : 0.72 + 0.42 * bOp;
+      }
+      const sKey = `${Math.round(bOp * 1000) / 1000}|${Math.round(bScale * 1000) / 1000}`;
+      if (sKey !== seventhShown) {
+        seventhShown = sKey;
+        seventhBadge.style.opacity = String(Math.round(bOp * 1000) / 1000);
+        seventhBadge.style.transform = reduced ? 'none' : `scale(${Math.round(bScale * 1000) / 1000})`;
+      }
+    }
     row(seconds);
     // the log
-    const { stop } = stopAt(seconds);
     if (stop.id !== seen.stop) { seen.stop = stop.id; log('stop', { id: stop.id }); }
     const named = stops.named;
     if (named && named !== seen.name) { seen.name = named; log('name', { text: named }); }
@@ -506,6 +571,8 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
     for (const line of sung) if (!seen.lyrics.has(line.id)) { seen.lyrics.add(line.id); log('lyric', { id: line.id }); }
     if (!seen.card && seconds >= FRAMHALD.at) { seen.card = true; log('card', { text: CARD.text, until: FRAMHALD.at + FRAMHALD.seconds }); }
     if (!seen.tone && seconds >= TONES.at) { seen.tone = true; log('tone', { sample: 'seventhTwo' }); } // ride() plays it as this is heard
+    if (!seen.moonTip && seconds >= MOON_RIDE.tip) { seen.moonTip = true; log('chime', { kind: 'moonTip' }); }
+    if (!seen.starBloom && seconds >= ENDING.core.from) { seen.starBloom = true; log('chime', { kind: 'starBloom' }); }
     now.stop = stop.id;
     now.text = sung;
     now.photos = up;
@@ -525,6 +592,8 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
     }),
     dispose() {
       for (const url of [...tickets.keys()]) settle(url);
+      touchMagic?.dispose();
+      particles.dispose();
       bows.dispose();
       stops.dispose();
       photos?.dispose();
@@ -533,7 +602,9 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
       page?.classList?.remove(BOOK.page);
       page?.style?.removeProperty?.(BOOK.level);
       star.ride(null);
+      moth?.ride?.(null);
       night?.aurora?.(0, 0);
+      night?.shoot?.([]);
       if (moon) {
         c.rideMoon = null;
         const k = moon.acts.indexOf(tip);
@@ -671,10 +742,23 @@ export function* ride(s, c, hand) {
   // on the first frame that plays, on the ride's second there
   let begun = !s.seeking;
   if (begun) song.play(0);
+  const chimes = createRideChimes({
+    context: world.sound?.context ?? null,
+    output: world.sound?.output ?? null,
+    reduced: Boolean(world.reduced ?? c.reduced),
+  });
   const second = () => s.time - c.rideStart;
   const made = createRide(c, hand, {
     doc, reduced: Boolean(world.reduced ?? c.reduced),
+    onTouchChime: xNorm => { if (!s.seeking && !world.clock?.paused) chimes.touch(xNorm); },
     log: (type, extra) => {
+      if (type === 'chime') {
+        if (!s.seeking) {
+          if (extra?.kind === 'moonTip') chimes.moonTip();
+          else if (extra?.kind === 'starBloom') chimes.starBloom();
+        }
+        return;
+      }
       c.rideLog.push({ type, at: second(), ...extra });
       if (type === 'tone') s.sfx('seventhTwo', { rate: 1 });
     },
@@ -698,6 +782,7 @@ export function* ride(s, c, hand) {
     c.rideLog.push({ type: 'black', at: second() });
   } finally {
     running = false;
+    chimes.dispose();
     made.dispose();
     c.ride = null;
     song.stop(0.2);

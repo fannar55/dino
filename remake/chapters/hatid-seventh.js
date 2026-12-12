@@ -79,14 +79,19 @@ export function createSeventh(c) {
     point.copy(origin).addScaledVector(way, distance);
     const size = 2 * distance * Math.tan(THREE.MathUtils.degToRad(degrees) / 2);
     const blink = 1 - LOOK.blink.depth * (0.5 + 0.5 * Math.sin(clock * Math.PI * 2 * LOOK.blink.hz));
+    const pulse = riding?.pulse ?? 0;
+    const tint = riding?.tint ?? null;
+    const hr = tint ? SRGB[0] * 0.72 + tint[0] * 0.28 : SRGB[0];
+    const hg = tint ? SRGB[1] * 0.72 + tint[1] * 0.28 : SRGB[1];
+    const hb = tint ? SRGB[2] * 0.72 + tint[2] * 0.28 : SRGB[2];
     const level = shown * blink;
     sprite.visible = level > 0.003;
     sprite.position.copy(point);
-    sprite.scale.setScalar(size * (1 + 0.04 * Math.sin(clock * 5.3)));
+    sprite.scale.setScalar(size * (1 + 0.04 * Math.sin(clock * 5.3) + 0.03 * pulse));
     sprite.material.opacity = Math.min(1, level);
     sprite.material.rotation = 0.12 * Math.sin(clock * 0.9);
     halo.begin();
-    halo.add(point.x, point.y, point.z, size * LOOK.halo, ...SRGB, level * 0.8, 0);
+    halo.add(point.x, point.y, point.z, size * LOOK.halo * (1 + 0.16 * pulse), hr, hg, hb, Math.min(1, level * (0.8 + 0.16 * pulse)), 0);
     halo.end();
     beams.begin();
     rings.begin();
@@ -95,7 +100,7 @@ export function createSeventh(c) {
       const him = world.actors?.get('egill')?.centre(through) ?? base;
       const k = point.y - him.y > 0.5 ? (point.y - base.y) / (point.y - him.y) : 1;
       const to = [point.x + (him.x - point.x) * k, base.y, point.z + (him.z - point.z) * k];
-      beams.beam(point, to, LOOK.cone, ...SRGB, state.light * LOOK.coneLevel);
+      beams.beam(point, to, LOOK.cone * (1 + 0.06 * pulse), hr, hg, hb, state.light * LOOK.coneLevel * (1 + 0.15 * pulse));
       // (the ride) its disc on the ground goes out as he leaves the top far below: it would land out over the sea of cloud
       const landed = riding ? Math.max(0, Math.min(1, 1 - (him.y - base.y - SEVENTH.height - 2) / RIDE_DISC)) : 1;
       if (landed > 0) rings.disc(to[0], base.y + 0.06, to[2], LOOK.disc, ...SRGB, state.light * LOOK.discLevel * landed);
@@ -119,7 +124,15 @@ export function createSeventh(c) {
      */
     ride(to) {
       if (!to) { riding = null; frame(); return; }
-      riding = { from: riding?.from?.copy(to.from) ?? to.from.clone(), distance: to.distance, degrees: to.degrees, level: Math.max(0, Math.min(1, to.level ?? 1)), time: to.time ?? 0 };
+      riding = {
+        from: riding?.from?.copy(to.from) ?? to.from.clone(),
+        distance: to.distance,
+        degrees: to.degrees,
+        level: Math.max(0, Math.min(1, to.level ?? 1)),
+        time: to.time ?? 0,
+        pulse: Math.max(0, Math.min(1, to.pulse ?? 0)),
+        tint: Array.isArray(to.tint) ? to.tint : null,
+      };
     },
     /** Where it is now (a live Vector3), and where it lifts Egill to: SEVENTH.height over his place. */
     point,
@@ -183,12 +196,23 @@ export function createMoth(world, { horn, heading = () => 0 } = {}) {
   const at = new THREE.Vector3(); // where it is now (its feet / its middle in flight), whether or not its model has come
   const to = new THREE.Vector3(), seat = new THREE.Vector3();
   let mode = { kind: 'sit', point: horn, since: 0 };
+  let rideSpec = null; // (add-only, Ferðin til baka) song-timed flight parameters around Egill
   let facing = 0;
   const yaw = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0);
 
   function update(time) {
     let flap;
-    if (mode.kind === 'sit') {
+    if (rideSpec) {
+      const t = rideSpec.time;
+      const target = world.resolvePoint?.(rideSpec.point ?? mode.point, to) ?? (rideSpec.point ?? mode.point)(to);
+      const lap = rideSpec.angle;
+      const loop = rideSpec.loop ?? MOTH.loop;
+      const up = rideSpec.up ?? MOTH.up;
+      const amp = rideSpec.amp ?? 0.25;
+      at.set(target.x + Math.cos(lap) * loop, target.y + up + amp * Math.sin(t * 1.9), target.z + Math.sin(lap) * loop);
+      facing = -(lap * 180) / Math.PI - 90;
+      flap = 0.25 + 0.75 * Math.abs(Math.sin(t * Math.PI * 2 * (rideSpec.flapHz ?? 4.5)));
+    } else if (mode.kind === 'sit') {
       if (!mode.point) return;
       world.resolvePoint?.(mode.point, at) ?? mode.point(at);
       facing = heading();
@@ -216,9 +240,11 @@ export function createMoth(world, { horn, heading = () => 0 } = {}) {
     ready, group, at,
     get mode() { return mode.kind; },
     /** Sits with its feet on `point` (a point spec), from now. */
-    sitOn(point) { mode = { kind: 'sit', point, since: 0 }; },
+    sitOn(point) { rideSpec = null; mode = { kind: 'sit', point, since: 0 }; },
     /** Leaves where it is at `time` and flies round `point` (a point spec: Egill), from then on. */
-    follow(point, time) { mode = { kind: 'follow', point, since: time, from: at.clone() }; },
+    follow(point, time) { rideSpec = null; mode = { kind: 'follow', point, since: time, from: at.clone() }; },
+    /** (add-only, the ride back) Song-timed loop round Egill so the moth reacts to choruses, Mosi's bridge and the outro. */
+    ride(spec) { rideSpec = spec; },
     update,
     dispose() { group.removeFromParent(); },
   };
