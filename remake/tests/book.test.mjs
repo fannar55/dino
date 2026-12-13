@@ -2743,6 +2743,44 @@ test('Bónusefni stays out of the book until the six stars and the end of the st
   assert.equal(save.get().seen.includes('video:ferdin'), false);
 });
 
+test('the recorded prologue and sing-along unlock together, with independent watch history', () => {
+  const { book, root, tap, save, shows } = fenRig();
+  const films = () => root.findAll(e => e.classList.contains('video-bonus'));
+  const ids = () => films().map(tile => tile.getAttribute('data-video'));
+  const player = book.videoPlayer;
+  save.addSeen('formali'); // the opening has played (or was skipped) in chapter one
+  book.open('videos', 'child');
+  assert.deepEqual(ids(), []);
+  assert.equal(book.openVideo('formali'), false);
+  for (const id of ['k1_kambedla', 'k2_uggedla', 'k2_thorsedla', 'k4_flugedla', 'k5_sloedla', 'k6_gramedla']) save.addStar(id);
+  save.addSeen('hatid');
+  book.refresh();
+  assert.deepEqual(ids(), []);
+  assert.equal(book.openVideo('formali'), false);
+  save.addSeen('story-complete');
+  book.refresh();
+  book.refresh();
+  assert.deepEqual(ids(), ['formali', 'ferdin-til-baka']);
+  const [opening, ending] = films();
+  assert.ok(opening.classList.contains('new') && ending.classList.contains('new'));
+  assert.equal(opening.findAll(e => e.classList.contains('video-bonus-time'))[0].textContent, 'Formáli · 1:11');
+  const poster = opening.findAll(e => e.tagName === 'IMG')[0].src;
+  assert.match(poster, /formali-thumb\.webp$/);
+  assert.ok(fs.existsSync(new URL(poster)));
+  const before = save.get().seen.slice();
+  tap(opening);
+  assert.deepEqual(shows, []);
+  assert.ok(player.isOpen && !player.paused);
+  assert.equal(player.screen.src, '/myndbond/formali.mp4');
+  assert.equal(player.video.title, 'Formáli · Leynileiðin');
+  assert.deepEqual(save.get().seen, [...before, 'video:formali']);
+  assert.ok(opening.classList.contains('found') && ending.classList.contains('new'));
+  player.close(true);
+  assert.equal(book.tab, 'videos');
+  assert.equal(book.openVideo('formali'), true);
+  assert.equal(player.screen.currentTime, 0);
+});
+
 test('the bonus survives reopening a completed save, while a partial save or a watched replay alone never earns it', () => {
   const six = ['k1_kambedla', 'k2_uggedla', 'k2_thorsedla', 'k4_flugedla', 'k5_sloedla', 'k6_gramedla'];
   for (const [stars, seen, earned] of [
@@ -2755,6 +2793,10 @@ test('the bonus survives reopening a completed save, while a partial save or a w
       seen.forEach(id => s.addSeen(id));
     } });
     book.open('videos', 'child');
+    const opening = root.findAll(e => e.getAttribute('data-video') === 'formali')[0];
+    assert.equal(Boolean(opening), earned);
+    if (earned) assert.ok(opening.classList.contains('new'));
+    assert.equal(book.openVideo('formali'), earned);
     const film = root.findAll(e => e.getAttribute('data-video') === 'ferdin-til-baka')[0];
     assert.equal(Boolean(film), earned);
     if (earned) assert.ok(film.classList.contains('found') && !film.classList.contains('new'));

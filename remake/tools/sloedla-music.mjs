@@ -491,6 +491,18 @@ const scene = (name, { backingVocals = false } = {}) => ({
 Object.assign(PRESETS, {
   'hatid-e': scene('hatid-e'), 'hatid-f': scene('hatid-f'),
   'hatid-g': scene('hatid-g', { backingVocals: true }), 'hatid-h': scene('hatid-h', { backingVocals: true }),
+  leynileid: {
+    name: 'Leynileiðin', feelIs: 'Frá stjörnunum að skógarstígnum heima hjá Agli.',
+    lengthMs: 66000, out: 'remake/tools/formali/lag',
+    prompt: [
+      'Original instrumental score for a cinematic animated Icelandic storybook adventure. A very small boy is about to meet a very large friend. Warm intimate live chamber orchestra, spacious mix with room for a storyteller, delicate and full of joy. C major with a glimmer of Lydian, lilting 6/8.',
+      '0-15 seconds: a pair of clear rising celesta notes, then soaring strings and a flowing harp as we fly from the stars down through clouds over an island.',
+      '15-30: a playful little theme in felt piano, pizzicato cello and soft clarinet, like skipping in puddles near home.',
+      '30-37: hush to a whisper, high string harmonics and space as the boy hears a sound from the woods.',
+      '37-56: solo wooden flute answers the opening two notes, a gathering pulse of plucked strings, violins flower into the theme with warm French horn as a hidden sunlit forest opens.',
+      '56-66: a tender resolved C major cadence, final two notes on celesta, long natural decay to silence. No singing, voices, drum kit, trailer impacts or sound effects.',
+    ].join(' '),
+  },
 });
 
 /** A preset as it is for a version: version 2 and later may override fields (a `revisions` map: core, extra, revision = what was changed). */

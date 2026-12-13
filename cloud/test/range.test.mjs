@@ -7,10 +7,21 @@ import fs from 'node:fs';
 import { isByteRange, parseRange, sliceRange } from '../src/range.mjs';
 import { MEDIA_CACHE } from '../src/cache.mjs';
 import worker from '../src/worker.mjs';
+import { VIDEOS } from '../upload-videos.mjs';
+import { BOOK_VIDEOS } from '../../remake/engine/book/videos.js';
 
 const THEME = fs.readFileSync(new URL('../../remake/assets/audio/theme.mp3', import.meta.url));
 const total = THEME.length;
 const bytesOf = sliced => Buffer.from(sliced.body);
+
+test('every film in the book has a matching upload key and poster', () => {
+  for (const film of BOOK_VIDEOS) {
+    const uploads = VIDEOS.filter(entry => entry.id === film.id);
+    assert.equal(uploads.length, 1, film.id);
+    assert.equal(film.src, '/myndbond/' + uploads[0].key);
+    assert.ok(fs.existsSync(new URL(film.poster)), film.poster);
+  }
+});
 
 test('a byte range of the theme is cut as the home server cuts it', () => {
   let sliced = sliceRange('bytes=0-99', THEME, 'audio/mpeg');

@@ -1,0 +1,32 @@
+// Seconds from the first note. Also used by the offline mixer.
+export const LENGTH = 71;
+export const TITLE = ['Ævintýri Egills: Bók I', 'Risaeðluleiðangurinn'];
+// The orchestra returns at the top of the climb. Both the mixer and the
+// title animation use the downbeat and the last three rising notes.
+export const CUE = {
+  lift: 61.35, cut: 62.18, book: 62.66, sweep: 63.18,
+  steps: [64.08,64.38,64.59], land: 64.8, glint: 66.7, fade: 69.58,
+};
+// seventh-two.mp3 has 50 ms of lead-in and a 550 ms gap between strikes.
+export const BELLS = { globe: 1.4, path: 43.1, sky: 60.35 };
+export const LEAD_IN = .05, CHIME_GAP = .55;
+export const FIRST_CHIME = BELLS.path + LEAD_IN;
+export const SECOND_CHIME = FIRST_CHIME + CHIME_GAP;
+export const LINES = [
+  [6.1, 3.77, 'Á lítilli eyju langt norður í hafi,'],
+  [14.55, 4.41, 'í húsi með rauðu þaki, bjó strákur sem hét Egill.'],
+  [20.65, 2.49, 'Egill var nýorðinn sex ára.'],
+  [25.1, 3.21, 'Hann vissi ótrúlega margt um risaeðlur.'],
+  [38.5, 2.89, 'En það var eitt sem hann vissi ekki.'],
+  [48.75, 2.81, 'Að ein þeirra hafði beðið eftir honum …'],
+  [55.45, 3.371, '… í mjög, mjög langan tíma.'],
+];
+
+export function captionAt(t) {
+  return LINES.find(([start, duration]) => t >= start && t < start + duration)?.[2] ?? '';
+}
+
+export function wantsOpening(chapter, show, replay, seen, option) {
+  return chapter === 'kafli1' && !show &&
+    (option === '1' || (option !== '0' && !replay && !seen.includes('formali')));
+}

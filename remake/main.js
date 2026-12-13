@@ -22,6 +22,7 @@ import { createStageUI } from './engine/scene/ui.js';
 import { createVoice } from './engine/scene/voice.js';
 import { createPointer } from './engine/input/pointer.js';
 import { createSave, defaultChapter, forgetSave } from './engine/save.js';
+import { wantsOpening } from './chapters/formali-score.js';
 import { chapterDone, chapterSearch, onwardChapter } from './engine/book/map-chapters.js';
 import { createJournal } from './engine/scene/journal.js';
 import { createBook, halsOpen } from './engine/book/book.js';
@@ -54,6 +55,7 @@ import { keepScreenAwake } from './engine/wake-lock.js';
 //                         play on from there with sound (a review from a time; the child's save is still left alone)
 //   orbit=1               free camera (mouse and touch) instead of the director
 //   debug=1               stats overlay
+//   intro=1               play the prologue on Byrja in chapter one, even if seen (intro=0 bypasses it)
 //   syning=1              a show in the book's frame ("3D myndbönd" or the game's own, engine/book/show-player.js): only the show, with no book button,
 //                         no app line or download under the start; Escape asks the book to close the frame
 //   villa=1               a "Villa" button for the bug report tool (F1, or three fingers held, opens it anyway: engine/villa)
@@ -883,6 +885,7 @@ function handOver() {
 // The small gold star (style.css: .loading) has breathed in the middle of the black since the page's first paint (index.html shows
 // it itself, unless the address asks for a review picture: shot=, t=). Only the start screen keeps it from here, until Byrja shows;
 // a review picture never has it, and a scene with no start button begins now.
+let opening = null;
 const loading = document.getElementById('loading');
 if (shotName || !chapter.script || seekTo !== null || params.get('play') === '1') loading.hidden = true;
 
@@ -961,6 +964,11 @@ if (shotName || !chapter.script) {
     // first paint, index.html); it fades out as the black lifts.
     loading.hidden = false;
     const button = document.getElementById('start');
+    const introduction = wantsOpening(chapterId, syning, playedAgain, save.get().seen, params.get('intro'))
+      ? import('./chapters/formali.js').then(async module => ({
+        start: module.startOpening, buffer: await module.openingSound(audio),
+      })).catch(error => { console.warn('[formáli]', error); return null; })
+      : null;
     // A chapter may have a start of its own (chapter.startButton(document) resolves to { element, button }, laid on the page hidden,
     // or to null for Byrja): fidrildi3d's glasses. Its button's tap is Byrja's (it clicks Byrja), the one tap, and the touch that lets
     // sound begin.
@@ -977,7 +985,30 @@ if (shotName || !chapter.script) {
       ui.setFade(1); // the scene opens from black, the same as in captures
       voice.unlock?.(); // prime reusable <audio> inside the user gesture for iOS Safari
       music.start(); // the first touch: the browser lets sound begin, and the theme with it
-      soundAwake(audio, 2500).then(() => stage.begin()); // wait for context.resume() so frame-0 sfx (e.g. veisla's partyBlower) are never dropped while waking
+      const awake = soundAwake(audio, 2500); // keep frame-0 effects until the context is awake
+      if (!introduction) {
+        awake.then(() => stage.begin());
+        return;
+      }
+      // Prime the theme in the user gesture, then keep it and the chapter at rest until the last frame.
+      hold('formali', true);
+      holdClock('formali', true);
+      let finished = false;
+      function finish(seen) {
+        if (finished) return;
+        finished = true;
+        opening = null;
+        ui.setFade(1);
+        hold('formali', false);
+        holdClock('formali', false);
+        if (seen) save.addSeen('formali');
+        stage.begin();
+      }
+      Promise.all([introduction, awake]).then(([intro]) => {
+        if (!intro) return finish(false);
+        opening = intro.start({ world, context: audio, output, buffer: intro.buffer, finish });
+        ui.setFade(0);
+      }).catch(error => { console.error('[formáli]', error); finish(false); });
     }, { once: true });
     getReady().catch(error => console.error('[warm-up]', error)).finally(async () => {
       warmedPlace = world.location; // from now on a place the scene comes to is drawn once before it shows
@@ -1026,7 +1057,8 @@ debugEl.hidden = params.get('debug') !== '1';
 
 function drawNow() {
   renderer.info.reset(); // one count per frame, shadow pass included (autoReset is off)
-  if (world.ferdinCinema) world.ferdinCinema.draw(renderer);
+  if (opening) opening.draw();
+  else if (world.ferdinCinema) world.ferdinCinema.draw(renderer);
   else if (gler?.on) gler.draw();
   else renderer.render(scene, camera);
 }
@@ -1086,6 +1118,12 @@ let failures = 0;
 renderer.setAnimationLoop(now => {
   const real = (now - last) / 1000;
   last = now;
+  if (opening) {
+    updateMusic(); // completes the pause of the theme primed by Byrja
+    opening.tick(villaOpen);
+    if (real > 0 && real < .5) adapt(real, villaOpen || document.hidden);
+    return;
+  }
   if (showOpen) return; // the show's frame covers the screen and the clock is held: the frame is the only thing drawing
   try {
     const dt = clock.tick(real);

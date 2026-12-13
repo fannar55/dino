@@ -84,7 +84,7 @@ function boot(g) {
 
 // World-space centre, width, height, bank, RGBA and phase of the flapping wings.
 // Drawings and tints are already in display space, like the page's text.
-function layer(scene, texture, capacity, order, additive) {
+function layer(scene, texture, capacity, order, additive, twoSided) {
   const geometry = new THREE.InstancedBufferGeometry();
   const quad = new THREE.PlaneGeometry(1,1,2,1);
   geometry.setIndex(quad.index);
@@ -97,6 +97,7 @@ function layer(scene, texture, capacity, order, additive) {
   }
   const material = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, toneMapped: false,
+    side: twoSided ? THREE.DoubleSide : THREE.FrontSide,
     blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
     uniforms: { ink: { value: texture } },
     vertexShader: `
@@ -123,6 +124,9 @@ function layer(scene, texture, capacity, order, additive) {
         gl_FragColor = texture2D(ink, coord) * colour;
       }`,
   });
+  // The opening cuts to the other side of the path. These flat quads
+  // need to be visible from there too, in a single transparent pass.
+  if (twoSided) material.forceSinglePass = true;
   const mesh = new THREE.Mesh(geometry,material);
   mesh.frustumCulled = false;
   mesh.renderOrder = order;
@@ -153,14 +157,14 @@ function layer(scene, texture, capacity, order, additive) {
   };
 }
 
-export function createLights(scene,doc,reduced) {
+export function createLights(scene,doc,reduced,{ twoSided=false }={}) {
   function ink(draw,count,order,additive=true) {
     const canvas = doc.createElement('canvas');
     canvas.width = canvas.height = 256;
     const g = canvas.getContext('2d');
     g.translate(128,128);
     draw(g);
-    return layer(scene,new THREE.CanvasTexture(canvas),count,order,additive);
+    return layer(scene,new THREE.CanvasTexture(canvas),count,order,additive,twoSided);
   }
   const halo = ink(g => soft(g,[[0,'#fff'],[.08,'#fff9'],[.25,'#fff4'],[.55,'#ffffff0d'],[1,'#fff0']]),240,5);
   const shade = ink(g => soft(g,[[0,'#150c24'],[.35,'#130924da'],[.7,'#190a2f5c'],[1,'#18052900']]),32,-3,false);

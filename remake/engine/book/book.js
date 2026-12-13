@@ -390,7 +390,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
   };
   // The Safnið leaf: the fossil collection (museum-page.js), whose cards (group 'fossil', when the data has them) open as an animal's do.
   const museum = createMuseumPage(leaves.get('fossils'), { save, audio, win, cards, onOpenCard, onChange: () => renderRibbonNew() });
-  // Myndbönd combines educational videos, live shows and a bonus film earned when the story ends.
+  // Myndbönd combines educational videos, live shows and bonus films earned when the story ends.
   videosPage = createVideosPage(leaves.get('videos'), {
     save,
     audio,

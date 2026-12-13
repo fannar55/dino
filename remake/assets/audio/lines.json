@@ -7193,5 +7193,40 @@
   "src": "assets/audio/hals/halsd_mosi_help_c.mp3",
   "duration": 4.81,
   "mouth": "05feb30de0be7323c80004fef75edfe900000000004dea89cfecced90bcb750bececacfcddefc2aba3053000000000000"
+ },
+ "book_formali_1": {
+  "src": "assets/audio/book/book_formali_1.mp3",
+  "duration": 3.77,
+  "mouth": "0efedff0bd0ed6efea8cecb5000004bdefea4000000000009effb7aca8589944500000000000"
+ },
+ "book_formali_2": {
+  "src": "assets/audio/book/book_formali_2.mp3",
+  "duration": 4.41,
+  "mouth": "9c90aecb00bffffbdffd5ba00a960008750000000aea000abdd00076000006b6087000ba74300000000000000"
+ },
+ "book_formali_3": {
+  "src": "assets/audio/book/book_formali_3.mp3",
+  "duration": 2.49,
+  "mouth": "bffdef7036edbffeee8bdb6dc5008800007750000000000000"
+ },
+ "book_formali_4": {
+  "src": "assets/audio/book/book_formali_4.mp3",
+  "duration": 3.21,
+  "mouth": "00efefb06e600fecb003dcddcdddec5300000adc9cc2056555000000000000000"
+ },
+ "book_formali_5": {
+  "src": "assets/audio/book/book_formali_5.mp3",
+  "duration": 2.89,
+  "mouth": "0ec0dfdfe400cfc0000000000000009dcbedcb00499600003000000000"
+ },
+ "book_formali_6": {
+  "src": "assets/audio/book/book_formali_6.mp3",
+  "duration": 2.81,
+  "mouth": "09b00bfffe00aa4888730684d709ecc2a547000606530000000000000"
+ },
+ "book_formali_7": {
+  "src": "assets/audio/book/book_formali_7.mp3",
+  "duration": 3.371,
+  "mouth": "00adddcdeeeeffdc400000007bcdcbdffffb50005acda00880009633000000000000"
  }
 }

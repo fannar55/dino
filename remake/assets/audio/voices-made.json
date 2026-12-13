@@ -325,6 +325,48 @@
    "duration": 5.05,
    "model": "eleven_v4"
   },
+  "book/book_formali_1": {
+   "key": "bfc6ed39ca20824d4cb34dcea491cd5dfa8329cc3bb289a3e481a61517cb60c6",
+   "mp3": "8e54d67756871bbc40151ca86534bb7cf2a129d614a688f839944f42f63071f6",
+   "duration": 3.77,
+   "model": "eleven_v4"
+  },
+  "book/book_formali_2": {
+   "key": "83fdcd5153f4d4e5bebe581a25fde9007038d04418bf07881cca5a26a55e91bf",
+   "mp3": "34a144dd3328ff773478c639d26b76ed3750589bdc0976200fc6a90db93a94e9",
+   "duration": 4.41,
+   "model": "eleven_v4"
+  },
+  "book/book_formali_3": {
+   "key": "fd32fc4c44f34bc4f23ecc2fafdb5b89723c19072d470d65d16d405604f693b0",
+   "mp3": "e4dd4e4160bcd45d3766f6da0924f1e55a17025b1ee39540a5ad451dd8bcd48c",
+   "duration": 2.49,
+   "model": "eleven_v4"
+  },
+  "book/book_formali_4": {
+   "key": "fc51e9bc1fdfa00797365a39cdcb1fe98158ebc537ab8d5a6f7d136cd6096c30",
+   "mp3": "ee8371006d854c51c825898a67673146fcbc825907168be2d2c01c80541f6c8a",
+   "duration": 3.21,
+   "model": "eleven_v4"
+  },
+  "book/book_formali_5": {
+   "key": "7ad98126301bd4e2c2b705f8e3236b7ecb3bf58d6493d9f9d63e678bd9050255",
+   "mp3": "b250fa9d1c7589beb5e9d82871b0044b029bfa04b0903064cdffa338c0cb4106",
+   "duration": 2.89,
+   "model": "eleven_v4"
+  },
+  "book/book_formali_6": {
+   "key": "98964f500a9c6420182023c8dbf22087249c3e72116a2304dc92919242800aab",
+   "mp3": "8405d0b5b3045921f34ec62be4d5764868470e2b80a9e738fef3cdbe55b0862d",
+   "duration": 2.81,
+   "model": "eleven_v4"
+  },
+  "book/book_formali_7": {
+   "key": "225d5fe97e708c0430ee5908c6fc9be926dffb8a0ca85a17259623565bbfd112",
+   "mp3": "9189f44f7a14207e027747ddd6d45067d20dba62d18dce1a34d48256bde76fab",
+   "duration": 3.371,
+   "model": "eleven_v4"
+  },
   "book/book_frog_1": {
    "key": "19c7e407123d544b8e2786937a2648e5e220981ff65aa412cfdd84105ffc37ae",
    "mp3": "30079d5daf6596d953f53df174a01d024d30e2c5abea1e5fa6d8b72e8a7c26a0",

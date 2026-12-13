@@ -4,7 +4,7 @@ import { isUnlocked, bookState, FIND_ME } from './cards.js';
 import { STORY_COMPLETE, hasAllChapterStars } from './map-chapters.js';
 
 // Myndbönd has nine story videos on the left. The right page holds four fossil videos, the game's three live shows
-// (BOOK_SHOWS), a bonus recording after the story ends and a column of shows for red/cyan glasses (BOOK_3D).
+// (BOOK_SHOWS), two recordings after the story ends and a column of shows for red/cyan glasses (BOOK_3D).
 // Only "Heimur risaeðlanna" and "Fiðrildadansinn" (3D) are open from the start (without a "Nýtt!" badge) so the child can try both
 // a video and 3D glasses immediately without spoiling later chapters; every other video, 3D show and game show unlocks progressively
 // through play, and linked cards in the card viewer get a button to open their video directly.
@@ -165,7 +165,20 @@ export const BOOK_VIDEOS = [
     cards: ['tooth'],
     findMe: 'book_mosi_later',
   },
-  // The sing-along film has its own player and watch history. "ferdin" in BOOK_SHOWS stays interactive.
+  // The two recordings have their own watch history, separate from the playable opening and closing chapters.
+  {
+    id: 'formali',
+    name: 'Leynileiðin',
+    title: 'Formáli · Leynileiðin',
+    src: '/myndbond/formali.mp4',
+    poster: videoUrl('formali-thumb.webp'),
+    hue: '#206173',
+    unlock: { seen: STORY_COMPLETE },
+    bonus: true,
+    description: 'Formáli',
+    duration: '1:11',
+    label: 'Bónusefni, Formáli, Leynileiðin, 1 mínúta og 11 sekúndur',
+  },
   {
     id: 'ferdin-til-baka',
     name: 'Ferðin til baka',
@@ -175,6 +188,7 @@ export const BOOK_VIDEOS = [
     hue: '#444782',
     unlock: { seen: STORY_COMPLETE },
     bonus: true,
+    description: 'Syngdu með',
     duration: '3:32',
     label: 'Bónusefni, Ferðin til baka, myndband með söngtexta, 3 mínútur og 32 sekúndur',
   },
@@ -287,7 +301,7 @@ export function videoForCard(cardId, videos = BOOK_VIDEOS) {
 /**
  * The Myndbönd page on `leaf` (book.js's { el, pages, tiles }), over the `save` and the book's `audio`.
  * `onOpenVideo(video, fromRect)` opens a found video in the player; `onOpenShow(entry)` plays an entry that is a chapter (`shows`,
- * BOOK_3D, and `own`, BOOK_SHOWS: the game's own shows, above the bonus film); `onChange()` is told when a tile's seen
+ * BOOK_3D, and `own`, BOOK_SHOWS: the game's own shows, above the bonus films); `onChange()` is told when a tile's seen
  * state changes.
  */
 export function createVideosPage(leaf, { save, audio = null, win = globalThis.window, videos = BOOK_VIDEOS, shows = BOOK_3D, own = BOOK_SHOWS, onOpenVideo = null, onOpenShow = null, onChange = null } = {}) {
@@ -336,7 +350,7 @@ export function createVideosPage(leaf, { save, audio = null, win = globalThis.wi
     const tag = make('span', 'video-bonus-tag');
     tag.textContent = 'Bónusefni';
     const duration = make('span', 'video-bonus-time');
-    duration.textContent = `Syngdu með · ${video.duration}`;
+    duration.textContent = `${video.description} · ${video.duration}`;
     item.tile.append(tag, duration);
     return item;
   });
@@ -353,7 +367,7 @@ export function createVideosPage(leaf, { save, audio = null, win = globalThis.wi
   left.classList.add('video-tiles');
   right.classList.add('video-tiles');
   // Only the educational videos count towards the nine places on the left and four on the right.
-  // The sing-along has its own row, so unlocking it never moves the fossil videos to another page.
+  // Both bonus films share a row, so unlocking them never moves the fossil videos to another page.
   const leftCount = threeDs.length ? Math.max(regular.length - 4, Math.ceil(regular.length / 2)) : 4;
   const showsOnLeft = !ownShows.length || leftCount + ownShows.length <= LEFT_PLACES;
   left.append(...regular.slice(0, leftCount).map(item => item.tile), ...(showsOnLeft ? ownShows : []).map(item => item.tile));

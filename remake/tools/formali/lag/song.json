@@ -1,0 +1,219 @@
+{
+  "name": "Leynileiðin",
+  "src": "song.mp3",
+  "id": "leynileid",
+  "structure": {
+    "bars": 0,
+    "plannedSeconds": 66,
+    "sections": [
+      {
+        "name": "Opening Flight",
+        "kind": "heard",
+        "startBar": null,
+        "bars": null,
+        "startSec": 0,
+        "seconds": 15
+      },
+      {
+        "name": "Homebound Play",
+        "kind": "heard",
+        "startBar": null,
+        "bars": null,
+        "startSec": 15,
+        "seconds": 15
+      },
+      {
+        "name": "Woodland Hush",
+        "kind": "heard",
+        "startBar": null,
+        "bars": null,
+        "startSec": 30,
+        "seconds": 7
+      },
+      {
+        "name": "Forest Reveal",
+        "kind": "heard",
+        "startBar": null,
+        "bars": null,
+        "startSec": 37,
+        "seconds": 19
+      },
+      {
+        "name": "Farewell Cadence",
+        "kind": "heard",
+        "startBar": null,
+        "bars": null,
+        "startSec": 56,
+        "seconds": 10
+      }
+    ]
+  },
+  "requested": {
+    "bpm": null,
+    "key": null,
+    "prompt": "Original instrumental score for a cinematic animated Icelandic storybook adventure. A very small boy is about to meet a very large friend. Warm intimate live chamber orchestra, spacious mix with room for a storyteller, delicate and full of joy. C major with a glimmer of Lydian, lilting 6/8. 0-15 seconds: a pair of clear rising celesta notes, then soaring strings and a flowing harp as we fly from the stars down through clouds over an island. 15-30: a playful little theme in felt piano, pizzicato cello and soft clarinet, like skipping in puddles near home. 30-37: hush to a whisper, high string harmonics and space as the boy hears a sound from the woods. 37-56: solo wooden flute answers the opening two notes, a gathering pulse of plucked strings, violins flower into the theme with warm French horn as a hidden sunlit forest opens. 56-66: a tender resolved C major cadence, final two notes on celesta, long natural decay to silence. No singing, voices, drum kit, trailer impacts or sound effects.",
+    "lengthMs": 66000,
+    "note": "a prompt preset: the model chose the tempo, the key and the sections; \"structure\" is the plan it sent back"
+  },
+  "revision": null,
+  "request": {
+    "endpoint": "POST /v1/music/detailed",
+    "output_format": "mp3_44100_128",
+    "prompt": "Original instrumental score for a cinematic animated Icelandic storybook adventure. A very small boy is about to meet a very large friend. Warm intimate live chamber orchestra, spacious mix with room for a storyteller, delicate and full of joy. C major with a glimmer of Lydian, lilting 6/8. 0-15 seconds: a pair of clear rising celesta notes, then soaring strings and a flowing harp as we fly from the stars down through clouds over an island. 15-30: a playful little theme in felt piano, pizzicato cello and soft clarinet, like skipping in puddles near home. 30-37: hush to a whisper, high string harmonics and space as the boy hears a sound from the woods. 37-56: solo wooden flute answers the opening two notes, a gathering pulse of plucked strings, violins flower into the theme with warm French horn as a hidden sunlit forest opens. 56-66: a tender resolved C major cadence, final two notes on celesta, long natural decay to silence. No singing, voices, drum kit, trailer impacts or sound effects.",
+    "music_length_ms": 66000,
+    "force_instrumental": true,
+    "model_id": "music_v2_5"
+  },
+  "api": {
+    "songId": "aTBenR5VHmR3YqN04V0A",
+    "headers": {
+      "access-control-allow-headers": "*",
+      "access-control-allow-methods": "POST, PATCH, OPTIONS, DELETE, GET, PUT",
+      "access-control-allow-origin": "*",
+      "access-control-max-age": "600",
+      "alt-svc": "h3=\":443\"; ma=2592000,h3-29=\":443\"; ma=2592000",
+      "content-length": "1059382",
+      "content-type": "multipart/mixed; boundary=----boundaryc9058590507447d88c9402588898293f",
+      "date": "Sun, 13 Dec 2026 11:32:18 GMT",
+      "server": "uvicorn",
+      "song-id": "aTBenR5VHmR3YqN04V0A",
+      "strict-transport-security": "max-age=1800;",
+      "vary": "Accept-Language",
+      "via": "1.1 google",
+      "x-region": "us-central1",
+      "x-trace-id": "cdbe223bef30c9bc8564c5d0b9fa4ba9"
+    },
+    "answerSeconds": 7,
+    "reencoded": false,
+    "received": {
+      "codec": "mp3",
+      "sampleRate": 44100,
+      "channels": 2,
+      "bitRate": 128000
+    },
+    "credits": {
+      "tier": "creator",
+      "usedBefore": 30381,
+      "limit": 122513,
+      "note": "the account counter lags a generation behind: a track cost the credits that the next one saw used beyond this one"
+    },
+    "composition_plan": {
+      "chunks": [
+        {
+          "text": "[Opening Flight]",
+          "duration_ms": 15000,
+          "positive_styles": [
+            "150 BPM",
+            "6/8 lilt",
+            "rising celesta motif",
+            "soaring string ensemble",
+            "flowing harp arpeggios",
+            "C major with a hint of Lydian color",
+            "cinematic storybook opening",
+            "warm intimate chamber orchestra",
+            "spacious natural room",
+            "bright upper strings",
+            "gentle orchestral ascent"
+          ],
+          "negative_styles": [],
+          "context_adherence": "high",
+          "conditioning_ref": null,
+          "condition_strength": null
+        },
+        {
+          "text": "[Homebound Play]",
+          "duration_ms": 15000,
+          "positive_styles": [
+            "150 BPM",
+            "6/8 lilt",
+            "felt piano melody",
+            "pizzicato cello groove",
+            "soft clarinet answer phrases",
+            "light chamber orchestra",
+            "playful homecoming theme",
+            "warm close-miked acoustic tone",
+            "bouncing rhythmic figures",
+            "C major brightness",
+            "spry orchestral articulation"
+          ],
+          "negative_styles": [],
+          "context_adherence": "high",
+          "conditioning_ref": null,
+          "condition_strength": null
+        },
+        {
+          "text": "[Woodland Hush]",
+          "duration_ms": 7000,
+          "positive_styles": [
+            "150 BPM",
+            "6/8 lilt",
+            "sudden hush in the arrangement",
+            "high string harmonics",
+            "airy sustained silence spaces",
+            "subtle tension through suspended harmony",
+            "delicate chamber texture",
+            "quiet expectancy",
+            "minimal orchestration",
+            "storybook suspense before the reveal"
+          ],
+          "negative_styles": [],
+          "context_adherence": "high",
+          "conditioning_ref": null,
+          "condition_strength": null
+        },
+        {
+          "text": "[Forest Reveal]",
+          "duration_ms": 19000,
+          "positive_styles": [
+            "150 BPM",
+            "6/8 lilt",
+            "solo wooden flute lead",
+            "gathering plucked string pulse",
+            "warm French horn entry",
+            "violins blooming into the main theme",
+            "sunlit forest reveal",
+            "lively chamber orchestra",
+            "open resonant mix",
+            "lifted melodic phrasing",
+            "joyful cinematic sweep"
+          ],
+          "negative_styles": [],
+          "context_adherence": "high",
+          "conditioning_ref": null,
+          "condition_strength": null
+        },
+        {
+          "text": "[Farewell Cadence]",
+          "duration_ms": 10000,
+          "positive_styles": [
+            "150 BPM",
+            "6/8 lilt",
+            "tender resolved C major cadence",
+            "celesta final two notes",
+            "long natural decay",
+            "closing chamber orchestra",
+            "gentle final release",
+            "quiet luminous ending",
+            "transparent harmony",
+            "storybook coda"
+          ],
+          "negative_styles": [],
+          "context_adherence": "high",
+          "conditioning_ref": null,
+          "condition_strength": null
+        }
+      ]
+    },
+    "song_metadata": {
+      "title": "Stars to Forest",
+      "description": "A purely instrumental cinematic storybook adventure for chamber orchestra, moving from starry ascent to woodland wonder and a tender closing release.",
+      "genres": [
+        "classical",
+        "ambient",
+        "world"
+      ],
+      "languages": [],
+      "is_explicit": false
+    }
+  }
+}

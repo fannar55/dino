@@ -14,7 +14,7 @@ const DEPTH = 936 / 1681; // the map in Landkönnuðabókin
 
 // The forest batches normally apply sRGB conversion, ambient occlusion and scale. Here
 // put the same colours on the vertices, with the origin at the base, one stage unit tall.
-function plantGeometry(model) {
+export function plantGeometry(model) {
   const positions = [], normals = [], colours = [], indices = [];
   const c = new THREE.Color();
   for (const part of [model.solid, model.thin]) {
@@ -40,7 +40,7 @@ function plantGeometry(model) {
 
 // On the dew and eye close-ups a single fern leaf can fill half the screen. Use
 // separate leaflets with space between them for these, not the distant rosette.
-function foregroundFrond() {
+export function foregroundFrond() {
   const thin = new MeshBuilder();
   addLeafletFrond(thin, {
     base: [0, 0, 0], dir: [0.12, 0.99, 0.01], length: 1, width: 0.22, arch: 1.07,

@@ -772,5 +772,12 @@
  { "id": "book_myndband_krakkar_90", "speaker": "narrator", "text": "Enginn krakkanna var vísindamaður. Þau horfðu bara vel í kringum sig." },
  { "id": "book_myndband_krakkar_91", "speaker": "narrator", "text": "Næst þegar þú ert úti, í fjöru eða uppi á fjalli, skaltu horfa vel á steinana." },
  { "id": "book_myndband_krakkar_92", "speaker": "narrator", "text": "Hver veit hvað þú finnur?" },
- { "id": "book_myndband_krakkar_93", "speaker": "narrator", "text": "Takk fyrir að horfa!" }
+ { "id": "book_myndband_krakkar_93", "speaker": "narrator", "text": "Takk fyrir að horfa!" },
+ { "id": "book_formali_1", "speaker": "narrator", "text": "Á lítilli eyju langt norður í hafi," },
+ { "id": "book_formali_2", "speaker": "narrator", "text": "í húsi með rauðu þaki, bjó strákur sem hét Egill." },
+ { "id": "book_formali_3", "speaker": "narrator", "text": "Egill var nýorðinn sex ára." },
+ { "id": "book_formali_4", "speaker": "narrator", "text": "Hann vissi ótrúlega margt um risaeðlur." },
+ { "id": "book_formali_5", "speaker": "narrator", "text": "En það var eitt sem hann vissi ekki." },
+ { "id": "book_formali_6", "speaker": "narrator", "text": "Að ein þeirra hafði beðið eftir honum …" },
+ { "id": "book_formali_7", "speaker": "narrator", "text": "… í mjög, mjög langan tíma." }
 ]

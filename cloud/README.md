@@ -31,6 +31,24 @@ npm run deploy       # afritar leikinn í cloud/site/ og setur hann í loftið
   `https`, svo símasíðan tengist herberginu með `wss://` og WebRTC virkar.
 - `npm test` hér (eða `npm run test:cloud` í rót repósins) keyrir prófin á herberginu.
 
+## Formálinn í bókinni
+
+„Leynileiðin“ og „Ferðin til baka“ birtast saman undir Myndbönd þegar leikmaður hefur safnað öllum sex stjörnunum
+og lokið sögunni. Bókin sækir myndbandið úr R2 þegar ýtt er á það. Myndböndin sjálf eru utan Git og uppsetningarinnar
+fyrir leik án nets.
+
+Eftir breytingu á formálanum má endurgera bókarútgáfuna úr rót repósins með Node, Edge og FFmpeg.
+
+```powershell
+node remake/tools/formali-mix.mjs
+node remake/tools/formali/book-video.mjs
+```
+
+Þetta býr til `../myndband-gramedla/out/formali.mp4` með íslenskum skjátexta og uppfærir forsíðumyndina í
+`remake/assets/book/videos/`. Prófaðu báðar myndir í `/remake/book-lab.html?state=videos&found=all` á heimaþjóninum.
+Við birtingu sendir `node cloud/upload-videos.mjs formali` eingöngu nýja formálann í R2. Gefðu leikinn svo út eins
+og lýst er hér að ofan.
+
 ## Skyndiminni vafrans
 
 Hljóð, myndir, þrívíddarlíkön og letrið geymast í vafranum í sólarhring (`src/cache.mjs`), svo spjaldtölvan þarf ekki að
