@@ -14,10 +14,10 @@ const { smoothstep:ease, lerp:mix, clamp }=T.MathUtils;
 const {sin,cos,PI}=Math;
 const v=(x,y,z)=>new T.Vector3(x,y,z);
 
-function dawn(group) {
+export function dawn(group,cover=false) {
   const uniforms={time:{value:0},aspect:{value:1},altitude:{value:0},beat:{value:0}};
   const sky=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
-    uniforms,depthTest:false,depthWrite:false,
+    uniforms,defines:cover?{BOOK_COVER:1}:{},depthTest:false,depthWrite:false,
     vertexShader:`varying vec2 p;void main(){p=position.xy;gl_Position=vec4(p,.999,1.);}`,
     fragmentShader:noise+`
       uniform float time,aspect,altitude,beat;
@@ -34,6 +34,9 @@ function dawn(group) {
         float narrow=1.-smoothstep(.54,.91,aspect);
         vec2 uv=vec2(p.x*aspect,p.y+altitude-.156*narrow);
         vec2 sun=uv-vec2(-.242+.093*narrow,-.447);
+        #ifdef BOOK_COVER
+          sun=uv-vec2(0.,-.447);
+        #endif
         float d=length(sun);
         float sky=smoothstep(-.44,1.,uv.y);
         vec3 c=mix(vec3(.44,.33,.57),vec3(.049,.122,.278),smoothstep(-.55,.46,uv.y));
@@ -42,8 +45,12 @@ function dawn(group) {
         float haze=clouds(vec2(uv.x*1.63+time*.025,uv.y*4.4+n));
         float arc=.8+.24*sin(uv.x*1.91+time*.19)+.18*n+.09*sin(3.2*uv.x);
         float wave=exp(-abs(uv.y-arc)*5.)+exp(-abs(uv.y-arc+.19)*12.)*.66;
+        float aurora=.15+.52*haze;
+        #ifdef BOOK_COVER
+          aurora=.27+haze;
+        #endif
         c+=mix(vec3(.065,.7,.62),vec3(.47,.118,.63),.5+.5*sin(3.*uv.x+time*.44))
-          *wave*(.15+.52*haze)*smoothstep(.12,1.,sky);
+          *wave*aurora*smoothstep(.12,1.,sky);
         c+=vec3(.22,.32,.5)*sky*haze*.29;
         c+=vec3(.98,.86,.54)*starfield(uv*14.5,time)*smoothstep(-.18,.79,uv.y);
         float wisps=clouds(uv*vec2(1.7,13.)+vec2(time*.083,.12*n));
@@ -69,6 +76,9 @@ function dawn(group) {
           slope+=vec3(.13,.21,.17)*smoothstep(.0,.21,edge-uv.y);
           c=mix(c,slope,1.-smoothstep(edge-.003,edge+.002,uv.y));
         }
+        #ifdef BOOK_COVER
+          c*=mix(vec3(.15,.16,.28),vec3(1.),smoothstep(-.86,-.14,uv.y));
+        #endif
         gl_FragColor=vec4(c,1.);
       }`,
   }));
@@ -160,7 +170,7 @@ function vignette(cast,lights,t,reduced) {
 // In title space the two ends of the long line are -1 and +1. The star
 // sweeps right, then arcs back to the middle on the orchestra's three
 // rising notes. A pair of strokes unfolds like a book.
-function filigree(group){
+export function filigree(group){
   const pos=[], uvs=[], indices=[];
   for(const s of [-1,1]){
     for(let i=0;i<=82;i++){

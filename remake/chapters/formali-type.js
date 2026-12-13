@@ -105,19 +105,21 @@ const fragment=`
     gl_FragColor=vec4(color,ready);
   }`;
 
-export function lettering(group,reduced,lite) {
-  const lines=TITLE.map((text,i)=>{
-    const material=new T.ShaderMaterial({
-      vertexShader:vertex,fragmentShader:fragment,transparent:true,depthWrite:true,
-      uniforms:{seconds:{value:0},clock:{value:0},book:{value:1-i},calm:{value:Number(reduced)}},
-    });
-    const mesh=new T.Mesh(lineGeometry(text,lite),material);
-    mesh.name=text;
-    mesh.frustumCulled=false;
-    mesh.renderOrder=12;
-    group.add(mesh);
-    return mesh;
+export function titleLine(text,reduced,lite,book=1) {
+  const material=new T.ShaderMaterial({
+    vertexShader:vertex,fragmentShader:fragment,transparent:true,depthWrite:true,
+    uniforms:{seconds:{value:0},clock:{value:0},book:{value:book},calm:{value:Number(reduced)}},
   });
+  const mesh=new T.Mesh(lineGeometry(text,lite),material);
+  mesh.name=text;
+  mesh.frustumCulled=false;
+  mesh.renderOrder=12;
+  return mesh;
+}
+
+export function lettering(group,reduced,lite) {
+  const lines=TITLE.map((text,i)=>titleLine(text,reduced,lite,1-i));
+  group.add(...lines);
   return (t,portrait)=>{
     for(const [i,m] of lines.entries()){
       const at=i?CUE.sweep:CUE.book;

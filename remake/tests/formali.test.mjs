@@ -51,7 +51,8 @@ test('each caption has the words, voice and duration of the corresponding book t
 test('the two-line title follows the narrator and holds for reading before the chapter', () => {
   assert.deepEqual(TITLE, ['Ævintýri Egills: Bók I', 'Risaeðluleiðangurinn']);
   const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.ok(page.includes('<title>' + TITLE.join(' — ') + '</title>'));
+  assert.ok(page.includes('<title>' + TITLE[0] + '</title>'));
+  assert.ok(!page.includes(TITLE[1]));
   const [start, duration] = LINES.at(-1);
   const beats = [start + duration, CUE.lift, CUE.cut, CUE.book, CUE.sweep, ...CUE.steps, CUE.land, CUE.glint, CUE.fade];
   for (let i = 1; i < beats.length; i++) assert.ok(beats[i] > beats[i - 1]);

@@ -164,10 +164,10 @@ export function daylight(scene,horizon) {
 
 // The two banks of cloud cover a change of scale. This screen-space pass also
 // gives the corners a gentle fall-off and carries us into the game's own fade.
-export function lens(scene) {
+export function lens(scene, fromBook=false) {
   const time={value:0};
   const sheet=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
-    uniforms:{time},transparent:true,depthTest:false,depthWrite:false,
+    uniforms:{time},defines:fromBook?{FROM_BOOK:1}:{},transparent:true,depthTest:false,depthWrite:false,
     vertexShader:`varying vec2 coord;void main(){coord=uv;gl_Position=vec4(position.xy,0.,1.);}`,
     fragmentShader:noise+`
       uniform float time;
@@ -200,7 +200,11 @@ export function lens(scene) {
         a=mix(a,1.,gold);
         float fade=max(1.-smoothstep(0.,1.25,time),smoothstep(${CUE.fade},${LENGTH-.06},time));
         float opacity=a+(1.-a)*fade;
-        gl_FragColor=vec4(tint*a*(1.-fade)/max(opacity,.0001),opacity);
+        vec3 veil=tint*a*(1.-fade)/max(opacity,.0001);
+        #ifdef FROM_BOOK
+          if(time<1.25)veil+=vec3(1.,.968,.827)*fade/max(opacity,.0001);
+        #endif
+        gl_FragColor=vec4(veil,opacity);
       }
     `,
   }));

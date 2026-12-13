@@ -350,13 +350,13 @@ function locationCard(scene,doc) {
   };
 }
 
-export function createFilm(world,doc=document) {
+export function createFilm(world,doc=document,fromBook=false) {
   const {renderer}=world;
   const scene=new T.Scene(), camera=new T.PerspectiveCamera(42,1,.028,560);
   const reduced=world.params?.get('motion')==='0'||Boolean(doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
   scene.background=new T.Color(0x050c2d);
   const fog=new T.FogExp2(0xffecbd,.046);
-  const sky=planet(scene,doc), veil=lens(scene);
+  const sky=planet(scene,doc), veil=lens(scene,fromBook);
   const location=locationCard(scene,doc);
   const lite=world.q?.name!=='high';
   const glow=createLights(scene,doc,reduced,{twoSided:true});

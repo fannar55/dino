@@ -88,7 +88,8 @@ test('main.js reads the chapter\'s theme once, before it makes the music, and ha
   assert.match(MAIN, /import \{ loadTheme \} from '\.\/engine\/audio\/theme\.js';/);
   assert.match(MAIN, /const \{ theme, url: themeUrl \} = await loadTheme\(chapter, new URL\('\.\/assets\/audio\/', import\.meta\.url\)\);/);
   assert.doesNotMatch(MAIN, /assets\/audio\/theme\.json/, 'no theme.json of its own: the chapter says which');
-  const chapterAt = MAIN.indexOf('const { chapter } = await import(');
+  // Both the requested chapter and the fallback are selected before reading the theme.
+  const chapterAt = MAIN.lastIndexOf('({ chapter } = await import(');
   const themeAt = MAIN.indexOf('await loadTheme(chapter');
   const musicAt = MAIN.indexOf('createMusic({');
   assert.ok(chapterAt > 0 && chapterAt < themeAt && themeAt < musicAt, 'the chapter is chosen, then its theme read, then the music made');

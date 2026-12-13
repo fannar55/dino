@@ -170,5 +170,6 @@ test('main.js puts the star away before a review picture, a seek or a scene with
   assert.equal(putAway({ script: false }), true, 'a chapter with no script is held as a picture');
   // the start screen still lets it go with the black, as the button shows (tests/warm-up.test.mjs holds the rest of that)
   const start = main.slice(main.indexOf('// Wait for a tap'), main.indexOf("if (params.get('orbit') === '1')"));
-  assert.match(start, /loading\.classList\.add\('done'\);[\s\S]*ui\.setFade\(0\.35\);/);
+  assert.match(start, /loading\.classList\.add\('done'\);[\s\S]*ui\.setFade\(cover \? 0 : \.35\);/,
+    'the book is fully lit but ordinary chapter starts still dim the scene');
 });

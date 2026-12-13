@@ -7,14 +7,20 @@ The look is set by [STYLE.md](STYLE.md); the plan and its decisions live in the 
 ## Run it
 
 ```bash
-node remake/tools/serve.mjs
+node remake/tools/serve.mjs --port 4218
 ```
 
-Then open http://127.0.0.1:4190/remake/ (add `--lan` to reach it from a tablet on the same Wi-Fi).
+Then open http://127.0.0.1:4218/remake/ (add `--lan` to reach it from a tablet on the same Wi-Fi).
+
+The book opens at the saved chapter. Press **Byrja** or tap the star on the door to enter the prologue on
+a first visit. **Halda áfram** returns to the game after the prologue. If the browser blocks autoplay,
+tap the music note to hear the cover theme. To regenerate the music and door effects, run
+`node remake/tools/formali/byrjun-mix.mjs` with FFmpeg on the path (or set `FFMPEG`).
 
 | Parameter | Effect |
 |---|---|
-| `chapter=grunnur` | which chapter module in `chapters/` to load (default `grunnur`, the foundation test scene; `kafli1` is chapter 1, Boð til kambeðlunnar; `lineup` puts the characters side by side for look checks) |
+| `chapter=kafli1&intro=1` | Replay the book, door and prologue without clearing the save. Use `intro=0` to go straight through the door into chapter 1. |
+| `chapter=grunnur` | Load the foundation test scene. `kafli1` is chapter 1, Boð til kambeðlunnar. `lineup` puts the characters side by side for look checks. |
 | `chapter=ferdin` | Play Ferðin til baka with the full song and 56 lines of word-synced lyrics. Tap to send a butterfly into the picture. Add `&t=148.4` for a still of Egill and the butterfly. |
 | `ferdin=classic` | Use the original constellation sequence. It also plays if the new backgrounds cannot load. |
 | `quality=low\|tablet\|high` | quality preset (default `tablet`) |

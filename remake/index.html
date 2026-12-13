@@ -2,15 +2,15 @@
 <html lang="is">
 <head>
 <meta charset="utf-8">
-<link rel="icon" href="./assets/icons/icon-192.png">
+<link rel="icon" href="./assets/icons/stjarna-192.png">
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png">
+<link rel="apple-touch-icon" href="./assets/icons/stjarna-180.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Mosi">
+<meta name="apple-mobile-web-app-title" content="Ævintýri Egills">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#cfdde3">
-<title>Ævintýri Egills: Bók I — Risaeðluleiðangurinn</title>
+<meta name="theme-color" content="#0b1936">
+<title>Ævintýri Egills: Bók I</title>
 <link rel="preload" href="./assets/fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="./style.css">
 <link rel="stylesheet" href="./chapters/ferdin-cinema.css">
@@ -32,6 +32,14 @@
 <div id="loading" class="loading" aria-hidden="true" hidden></div>
 <script>/* the star breathes from the page's first paint, through the whole load (main.js runs only once all it imports has come, and puts it away); never in a review picture (shot=, t=) */ { const p = new URLSearchParams(location.search); if (!p.get('shot') && p.get('t') === null) document.getElementById('loading').hidden = false; }</script>
 <button id="start" class="start" type="button" hidden>Byrja</button>
+<button id="byrjun-dyr" type="button" aria-label="Opna dyrnar í skóginum" hidden></button>
+<button id="byrjun-stef" type="button" aria-label="Spila tónlist forsíðunnar" aria-pressed="false" hidden>
+  <svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor">
+    <path d="M13 21.5V10l12-3v12a5.6 4.2 -20 1 0 2.5 3V3.5Q27.5 2 26 2.4L12 6Q10.5 6.4 10.5 8v12a5.6 4.2 -20 1 0 2.5 3Z"/>
+    <path class="byrjun-thogn" d="M4 3l24 26" fill="none" stroke="#0c1b42" stroke-width="6" stroke-linecap="round"/>
+    <path class="byrjun-thogn" d="M4 3l24 26" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round"/>
+  </svg>
+</button>
 <p id="forrit-lina" class="forrit-lina" aria-live="polite" hidden></p>
 <div id="forrit-uppsetning" class="forrit-uppsetning" hidden>
   <div class="forrit-uppsetning-rad">
