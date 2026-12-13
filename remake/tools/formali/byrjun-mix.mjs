@@ -5,6 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { seededRandom } from '../../engine/random.js';
 import { DOOR_CUE as cue, LOOP_SECONDS } from '../../chapters/byrjun-score.js';
+import { CUES } from '../../chapters/kaflaskil-score.js';
 
 const sr=44100, tau=2*Math.PI;
 const {sin,cos,min,max,exp,round}=Math;
@@ -166,8 +167,48 @@ function encode(name,pcm,extra){
   execFileSync(ffmpeg,['-loglevel','error','-y','-f','f32le','-ar',String(sr),'-ac','2','-i','pipe:0',...extra,
     '-ar',String(sr),'-b:a','192k','-metadata','title='+name,root+name+'.mp3'],{input:pcm,stdio:['pipe','ignore','inherit']});
 }
-encode('forsida',cover(),['-af','volume=1.14']);
-const orchestra='[1:a]atrim=start='+(54.68-cue.rush)+':duration=4.88,asetpts=PTS-STARTPTS,'+
-  'afade=in:d=1.25,afade=out:st=2.73:d=1.96,volume=.39[orch]';
-encode('dyr',through(),['-i',file('./lag/song.mp3'),'-filter_complex',orchestra+
-  ';[0:a][orch]amix=inputs=2:normalize=0,alimiter=limit=.83:level=0:latency=1']);
+// Seven orchestrations of the book's call, landing in the key of the
+// chapter behind the lettering. The last two beats follow the falling star.
+function invitation(tonic, melody, chord){
+  const {write,pluck,air,render}=studio(CUES.land,false);
+  const {chime,release}=CUES;
+  for(const [i,n] of [tonic-24,tonic-12,tonic-5,...chord.map(d=>tonic+d)].entries()){
+    const w=hz(n)*tau;
+    for(const side of [-1,1]){
+      write(.02+i*.026,3.19,.06/(1+i*.23),.46*side,(t,f)=>{
+        const a=w*t*(1+.0016*side)+.057*sin(29*t+i);
+        const bow=min(1,(f/.31)**1.4,((1-f)/.37)**1.5);
+        return bow*(sin(a)+.21*sin(2*a)+.14*sin(3*a));
+      });
+    }
+  }
+  for(const [i,d] of melody.entries()){
+    const at=[.04,.28,.51,.73,1.02,chime,1.87,release][i];
+    pluck(at,tonic+d,i===5?.177:.137,.4*sin(i*1.1-.9),i===5?1.22:.88,i===5||i===7);
+    if(i===5||i===7)pluck(at+.018,tonic+d+12,.043,-.19,.85,true);
+  }
+  for(const [i,d] of [-12,-5,0,4,7,12].entries()){
+    pluck(release-.35+.071*i,tonic+d,.072,(i-2.5)*.24,.76);
+  }
+  air(.02,1.67,.053,-.32,720,3600,.69);
+  air(chime+.23,1.62,.092,.16,280,1740,.41);
+  return render();
+}
+
+if(process.argv.includes('--chapters')){
+  for(const [id,tonic,melody,chord] of [
+    ['kafli1',60,[0,4,7,12,14,16,14,12],[0,4,14]],
+    ['kafli2',58,[7,14,11,7,9,14,11,7],[2,7,11]],
+    ['kafli3',58,[-5,0,4,7,16,12,9,7],[0,4,9]],
+    ['kafli4',58,[0,7,14,16,19,21,19,16],[4,9,14]],
+    ['kafli5',57,[12,9,4,0,7,16,14,12],[0,4,9]],
+    ['kafli6',58,[-12,-5,0,3,7,15,14,12],[0,3,7]],
+    ['hatid',58,[0,4,7,12,16,19,16,24],[4,7,12]],
+  ])encode(id,invitation(tonic,melody,chord),['-af','alimiter=limit=.82:level=0:latency=1']);
+}else{
+  encode('forsida',cover(),['-af','volume=1.14']);
+  const orchestra='[1:a]atrim=start='+(54.68-cue.rush)+':duration=4.88,asetpts=PTS-STARTPTS,'+
+    'afade=in:d=1.25,afade=out:st=2.73:d=1.96,volume=.39[orch]';
+  encode('dyr',through(),['-i',file('./lag/song.mp3'),'-filter_complex',orchestra+
+    ';[0:a][orch]amix=inputs=2:normalize=0,alimiter=limit=.83:level=0:latency=1']);
+}

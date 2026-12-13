@@ -36,8 +36,8 @@
   },
   "twoPairsRoll": {
     "src": "assets/audio/yatzy-junior/twoPairsRoll.mp3",
-    "duration": 3.45,
-    "mouth": "007fffeaeff40006eff802cb63200000000008fb000ecdc02bdedc9a8430000000000"
+    "duration": 3.53,
+    "mouth": "4dffdacefc0600ceee300eca060000000000009ee300deef72bfffea886530000000000"
   },
   "threeRoll": {
     "src": "assets/audio/yatzy-junior/threeRoll.mp3",
@@ -61,8 +61,8 @@
   },
   "straightRoll": {
     "src": "assets/audio/yatzy-junior/straightRoll.mp3",
-    "duration": 2.89,
-    "mouth": "5ffed6036efedbddecfdaedb50000000000067f504db95000000000000"
+    "duration": 2.97,
+    "mouth": "cffff800bffbaceedebcadfd86000000000000009f900aea850000000000"
   },
   "yatzyRoll": {
     "src": "assets/audio/yatzy-junior/yatzyRoll.mp3",

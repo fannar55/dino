@@ -150,6 +150,7 @@ test('the white tree stands in a patch of fen of its own: the Fen\'s snag, its k
   assert.equal(layout.seed, kafli3.chapter.locations.fen.layout.seed, 'the Fen\'s seed: its plants are the Fen\'s own kinds and shapes');
   const fenSnag = kafli3.chapter.locations.fen.layout.plants.find(p => p.name === 'deadSnag');
   const snag = layout.plants.find(p => p.name === 'deadSnag');
+  assert.ok(fenSnag.whitePerch && snag.whitePerch, 'the lookout and the arrival both show the pearl-white landmark');
   assert.deepEqual([snag.variant, snag.scale], [fenSnag.variant, fenSnag.scale], 'the very snag Flugeðla sits on in chapter 3');
   assert.deepEqual(snag.position, kafli4.SNAG, 'where the chapter says it is');
   assert.equal(layout.tall, 0.625, 'its shots are kept clear for a tablet held upright');
@@ -157,6 +158,15 @@ test('the white tree stands in a patch of fen of its own: the Fen\'s snag, its k
   const plan = planOf(chapter, chapter.locations.hvitatre);
   const tree = plan.placements.filter(p => p.name === 'deadSnag' && Math.hypot(p.x - kafli4.SNAG[0], p.z - kafli4.SNAG[1]) < 0.01);
   assert.equal(tree.length, 1, 'the planner grows it where it is put');
+  const library = createSpeciesLibrary(layout.seed);
+  for (const { level, model } of tree[0].models) {
+    const ordinary = library.get('deadSnag', snag.variant, level);
+    assert.ok(model.solid.whitePerch && !ordinary.solid.whitePerch);
+    assert.deepEqual(model.solid.pos, ordinary.solid.pos, 'lightening the wood must not move any branches or the tip');
+    assert.deepEqual(model.trunk, ordinary.trunk);
+    const light = solid => solid.col.reduce((sum, c) => sum + c, 0) / solid.col.length;
+    assert.ok(light(model.solid) > light(ordinary.solid) + 0.1);
+  }
   // nothing tall within 9 m of it: her wings (7.5 m across) have room on the top, and she has the air round it to circle in
   const near = plan.placements.filter(p => SPECIES[p.name]?.tall && p !== tree[0] && Math.hypot(p.x - kafli4.SNAG[0], p.z - kafli4.SNAG[1]) < 9);
   assert.deepEqual(near.map(p => `${p.name} at ${p.x.toFixed(1)}, ${p.z.toFixed(1)}`), []);
@@ -685,6 +695,9 @@ test('the take-off\'s far trees stand at the white tree as cards of themselves (
   const forest = await createForest(world, { ...layout, shots: chapter.locations.hvitatre.shots });
   const meshes = [];
   forest.group.traverse(o => { if (o.userData?.cull?.ranges && !o.userData.caster) meshes.push(o); });
+  const pearl = meshes.filter(m => m.material.defines?.WHITE_PERCH !== undefined);
+  assert.equal(pearl.length, 1);
+  assert.ok(pearl[0].userData.cull.ranges.every(r => r.name === 'deadSnag' && Math.hypot(r.ref.x - kafli4.SNAG[0], r.ref.z - kafli4.SNAG[1]) < 0.01));
   const cards = meshes.filter(m => m.userData.cards).flatMap(m => m.userData.cull.ranges);
   const own = meshes.filter(m => !m.userData.cards).flatMap(m => m.userData.cull.ranges).filter(r => r.ref);
   const at = (list, p) => list.some(r => Math.hypot(r.ref.x - p.x, r.ref.z - p.z) < 0.01);

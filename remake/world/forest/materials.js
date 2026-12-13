@@ -399,7 +399,7 @@ export function patchLambert(material, key, uniforms, parts) {
  * with `coverage` (MSAA: alpha to coverage) covers 2 (1 - share) of each pixel's samples, clamped; the plain one never leaves a pixel
  * out, so the GPU tests depth before it shades.
  */
-export function createVegetationMaterial(shared, { side = THREE.FrontSide, key, low = false, actors, leafFade = null, cardFade = false, coverage = false }) {
+export function createVegetationMaterial(shared, { side = THREE.FrontSide, key, low = false, actors, leafFade = null, cardFade = false, coverage = false, whitePerch = false }) {
   if (!actors) throw new Error('createVegetationMaterial needs `actors`, { glsl, uniforms }: the footprints the ferns lean away from');
   const material = new THREE.MeshLambertMaterial({ vertexColors: true, side });
   material.name = cardFade ? `${key}-card` : key;
@@ -412,6 +412,7 @@ export function createVegetationMaterial(shared, { side = THREE.FrontSide, key, 
   key = low ? `${key}-low` : leafFade ? `${key}-fade` : key;
   if (cardFade) key = `${key}-card${coverage ? '-a2c' : ''}`;
   if (cardFade && coverage) material.alphaToCoverage = true;
+  if (whitePerch) material.defines = { ...material.defines, WHITE_PERCH: '' };
   // the card's share of a tree, from the way to its mid-height (aGrow, w -1), and the pixels left to its card
   const fadeHead = cardFade ? `\n${CARD_FADE_GLSL}\nvarying float vCardFade;` : '';
   const fadeLine = cardFade ? `vCardFade = aGrow.w < -0.5 ? forestCardShare( distance( ( modelMatrix * vec4( position + aGrow.xyz * ${GROW.reach.toFixed(1)}, 1.0 ) ).xyz, cameraPosition ) ) : 0.0;\n` : '';
@@ -449,11 +450,21 @@ export function createVegetationMaterial(shared, { side = THREE.FrontSide, key, 
     fragmentAfter: [
       ...fadeAfter,
       ['#include <color_fragment>', `
+  #ifdef WHITE_PERCH
+  // The bleached bark catches cool skylight even in the warm afternoon sun.
+  if ( max( diffuseColor.b, diffuseColor.g ) > 0.18 )
+    totalEmissiveRadiance += vec3( 0.145, 0.245, 0.37 ) * diffuseColor.rgb;
+  diffuseColor.rgb *= vec3( 1.0, 1.24, 1.56 );
+  gSun = 0.99;
+  gAmb = 1.0;
+  gShadowUse = 0.0;
+  #else
   float forestDapple = texture2D( uNoise, vForestPos.xz * 0.16 + vForestPos.y * 0.045 + vec2( uWindTime * 0.003, uWindTime * 0.002 ) ).r;
   forestDapple = smoothstep( 0.6, 0.78, forestDapple );
   gSun = vSun + ( 1.0 - vSun ) * forestDapple * uDapple;
   gAmb = mix( 0.62, 1.0, vSun );
   gShadowUse = smoothstep( 0.55, 0.92, vSun );
+  #endif
   gLeaf = vLeaf;
   diffuseColor.a = 1.0;
   #if !defined( DOUBLE_SIDED ) && !defined( FOREST_LOW ) && !defined( FOREST_LEAF_FADE )

@@ -188,7 +188,8 @@ export function createBatcher() {
         if (!builder || !builder.count) continue;
         // thin parts (fronds, petals) are small: they share wider sectors, which saves draw calls
         const s = kind === 'thin' ? Math.floor(sector / 2) * 2 : sector;
-        main.push(`${band}:${s}:${kind}`, { band, sector: s, kind }, { builder, placement, minD, maxD, ref, level, crown, carded, plant, li: i }, builder);
+        const whitePerch = builder.whitePerch === true;
+        main.push(`${band}:${s}:${kind}${whitePerch ? ':perch' : ''}`, { band, sector: s, kind, whitePerch }, { builder, placement, minD, maxD, ref, level, crown, carded, plant, li: i }, builder);
       }
     });
   }

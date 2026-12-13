@@ -21,9 +21,9 @@ function shapes(letter){
   return glyph.toShapes(false);
 }
 
-function lineGeometry(text,lite) {
+function lineGeometry(text,lite,spacing) {
   const pos=[], normal=[], centres=[];
-  const width=[...text].reduce((w,c)=>w+GLYPHS[c][0]/EM+TRACK,-TRACK);
+  const width=[...text].reduce((w,c)=>w+GLYPHS[c][0]/EM+spacing,-spacing);
   let pen=-width/2;
   for(const [index,c] of [...text].entries()){
     const advance=GLYPHS[c][0]/EM;
@@ -41,7 +41,7 @@ function lineGeometry(text,lite) {
       }
       geometry.dispose();
     }
-    pen+=advance+TRACK;
+    pen+=advance+spacing;
   }
   const geo=new T.BufferGeometry();
   geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
@@ -82,7 +82,7 @@ const vertex=`
     gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
   }`;
 const fragment=`
-  uniform float book,clock,calm;
+  uniform float book,clock,calm,opacity;
   varying vec3 localN;
   varying vec2 uvTitle;
   varying float ready;
@@ -102,15 +102,15 @@ const fragment=`
     color+=vec3(.86,.79,.53)*shine*(1.-calm);
     color+=vec3(.44,.45,.37)*(1.-ready);
     if(ready<=.002)discard;
-    gl_FragColor=vec4(color,ready);
+    gl_FragColor=vec4(color,ready*opacity);
   }`;
 
-export function titleLine(text,reduced,lite,book=1) {
+export function titleLine(text,reduced,lite,book=1,spacing=TRACK) {
   const material=new T.ShaderMaterial({
     vertexShader:vertex,fragmentShader:fragment,transparent:true,depthWrite:true,
-    uniforms:{seconds:{value:0},clock:{value:0},book:{value:book},calm:{value:Number(reduced)}},
+    uniforms:{seconds:{value:0},clock:{value:0},book:{value:book},calm:{value:Number(reduced)},opacity:{value:1}},
   });
-  const mesh=new T.Mesh(lineGeometry(text,lite),material);
+  const mesh=new T.Mesh(lineGeometry(text,lite,spacing),material);
   mesh.name=text;
   mesh.frustumCulled=false;
   mesh.renderOrder=12;

@@ -1,4 +1,18 @@
 {
+  "twoPairsRoll": {
+    "say": "Prófum tvö pör. Kastaðu teningunum.",
+    "context": "Við skulum prófa þetta saman. Prófum aftur.",
+    "seed": 7,
+    "fixes": "profum",
+    "note": "F1 2026-12-13. Keep the ó in Prófum clear in Mosi’s lesson on two pairs."
+  },
+  "straightRoll": {
+    "say": "Nú prófum við röð. Kastaðu.",
+    "context": "Við skulum prófa þetta saman. Prófum aftur.",
+    "seed": 7,
+    "fixes": "profum",
+    "note": "Use the same Icelandic cue for prófum when Mosi introduces a straight."
+  },
   "yatzy": {
     "context": "Allir fimm teningarnir eins. Fimm eins!",
     "seed": 42,

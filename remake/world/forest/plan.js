@@ -842,6 +842,7 @@ export function* planForestSteps({ world, layout, seed, terrain, library, q }) {
         const p = yield* tryPlace(spec.name, x, z, {
           variant: spec.variant ?? 0, lod: 0, tall, rot: spec.rot ?? rng.angle(), scale: spec.scale ?? 1,
           authored: true, skipShots: true, sky: FEN.sky, phase: rng.next(), blocksGrass: true, grassRadius: 0.8,
+          shape: spec.whitePerch ? { whitePerch: true } : undefined,
           y: spec.name === 'waterLily' ? water?.surfaceAt(x, z) ?? undefined : undefined,
         });
         if (p && tall) treeHash.add({ x, z, s: 4.5 });

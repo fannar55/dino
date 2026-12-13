@@ -353,6 +353,7 @@ function* forestSteps(world, layout) {
   const farCards = layout.farCards ? farCardsOf(world, plan.placements, [ccx, ccz], layout.farCards, { leafTexture, shared, low, q }) : null;
   if (layout.farCards) yield 'far cards';
   const batcher = createBatcher();
+  let perch;
   for (const p of plan.placements) {
     batcher.add(p);
     if (CASTERS.has(p.name) && p.band !== 'deep' && !(low && p.band === 'inner')) batcher.addCaster(p);
@@ -360,6 +361,10 @@ function* forestSteps(world, layout) {
   yield 'batched';
   const { meshes, casterMeshes } = yield* batcher.buildSteps(bucket => {
     const s = BAND_SETUP[bucket.band];
+    if (bucket.whitePerch) {
+      perch ??= createVegetationMaterial(shared, { key: 'forest-white-perch', low, actors, whitePerch: true });
+      return { material: perch, receiveShadow: false, renderOrder: s.order };
+    }
     return { material: bucket.kind === 'thin' ? thin : solid, receiveShadow: s.receive, renderOrder: s.order };
   }, {
     order: p => Math.hypot(p.x - ccx, p.z - ccz),
@@ -576,6 +581,7 @@ function* forestSteps(world, layout) {
       for (const m of meshes) m.geometry.dispose();
       for (const m of casterMeshes) m.geometry.dispose();
       solid.dispose(); thin.dispose(); solidDepth.dispose(); thinDepth.dispose();
+      perch?.dispose();
       grass.dispose();
       far.dispose();
       air.dispose();

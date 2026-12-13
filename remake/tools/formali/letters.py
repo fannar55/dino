@@ -37,8 +37,14 @@ class Outline(BasePen):
 source = TTFont(ROOT / 'assets/fonts/nunito-latin.woff2')
 selected = instantiateVariableFont(source, {'wght': 1000})
 glyphs = selected.getGlyphSet()
-title = subprocess.check_output(['node', '--input-type=module', '-e',
-    "import {TITLE} from './chapters/formali-score.js';process.stdout.write(TITLE.join(''))"], cwd=ROOT).decode()
+title = subprocess.check_output(['node', '--import', './tests/setup.mjs', '--input-type=module', '-e',
+    """import {TITLE} from './chapters/formali-score.js';
+    import {chapterMark} from './chapters/kaflaskil-score.js';
+    import {MAP_CHAPTERS} from './engine/book/map-chapters.js';
+    const lines = [...TITLE];
+    for (const name of [...MAP_CHAPTERS.map(row => row.chapter),'hatid'])
+        lines.push(chapterMark(name).label, (await import('./chapters/'+name+'.js')).chapter.title);
+    process.stdout.write(lines.join(''));"""], cwd=ROOT).decode()
 rows = []
 for letter in sorted(set(title)):
     glyph = glyphs[selected.getBestCmap()[ord(letter)]]

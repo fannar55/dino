@@ -495,7 +495,7 @@ export const chapter = {
         plants: [
           { name: 'swampConifer', position: [7.6, -11.1], scale: 0.72, variant: 7 },
           { name: 'swampConifer', position: [9.0, -7.0], scale: 0.9, variant: 3 },
-          { name: 'deadSnag', position: [-52, -88], scale: 1.5, variant: 2 },
+          { name: 'deadSnag', position: [-52, -88], scale: 1.5, variant: 2, whitePerch: true },
           ...[[72, 33], [78, 31], [84, 34], [88, 41], [69, 39], [82, 45]].map((position, k) => ({ name: 'horsetailReed', position, variant: k % 4, scale: 1.15 })),
           // reed on p1's west shore and round p2 and p4, and lilies in p1, all clear of her and of the shots across her pool
           ...[[-11.2, -5.6], [-11.3, -12.8], [-8.3, 6], [-14, 0.2], [-9.5, 3], [14.5, 10], [9, 13.8]].map((position, k) => ({ name: 'horsetailReed', position, variant: (k + 1) % 4, scale: 1.1 })),

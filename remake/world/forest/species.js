@@ -966,8 +966,9 @@ function* buildSwampConifer(rng, { lod, noise }) {
 // A dead snag: a trunk weathered silver-grey, fluted and cracked, leaning and kinked, broken off at the top into a few
 // splinters, with broken branches tapering to points and a dark wet foot; rigid, so it does not sway. One of them is tall
 // enough for Flugeðla to perch on (the Fen's layout places it).
-function buildDeadSnag(rng, { lod, noise }) {
+function buildDeadSnag(rng, { lod, noise, whitePerch = false }) {
   const solid = new MeshBuilder();
+  solid.whitePerch = whitePerch;
   solid.treeShare = TREE;
   const H = rng.range(4.5, 8.5);
   const r0 = rng.range(0.24, 0.36);
@@ -975,10 +976,13 @@ function buildDeadSnag(rng, { lod, noise }) {
   const lean = [rng.range(-0.06, 0.06), rng.range(-0.06, 0.06)];
   const kinkAt = H * rng.range(0.35, 0.65), kink = [rng.range(-0.55, 0.55), rng.range(-0.55, 0.55)];
   const wet = mix3(F.mossWet, F.mud, 0.5);
+  const shade = whitePerch ? [0.48, 0.57, 0.67] : F.snagShade;
+  const bark = whitePerch ? [1, 1, 1] : F.snag;
   const wood = (t, ang, p) => {
     const crack = 0.5 + 0.5 * Math.sin(ang * 7 + p[1] * 0.5 + noise.noise(p[1] * 0.9, ang * 1.7, salt) * 2.2);
-    let c = mix3(F.snagShade, F.snag, smoothstep(0.18, 0.72, crack));
-    c = mul3(c, 0.86 + 0.22 * noise.noise(p[0] * 2.2 + ang, p[1] * 1.6, salt + 4));
+    let c = mix3(shade, bark, whitePerch ? smoothstep(0.09, 0.54, crack) : smoothstep(0.18, 0.72, crack));
+    const grain = noise.noise(p[0] * 2.2 + ang, p[1] * 1.6, salt + 4);
+    c = mul3(c, whitePerch ? 1.07 + 0.07 * grain : 0.86 + 0.22 * grain);
     return mix3(c, wet, smoothstep(1.0, 0.1, p[1]) * 0.85); // dark and wet where it stands in the mud
   };
   const axis = y => {
@@ -997,7 +1001,7 @@ function buildDeadSnag(rng, { lod, noise }) {
     radius: (t, ang, i) => radiusAt(spine[i][1]) * (1 + 0.07 * Math.sin(ang * 7 + spine[i][1] * 0.5)), // fluted
     color: wood, exposure: p => 0.55 + 0.45 * clamp(p[1] / H, 0, 1),
     // the broken top, sunk a little into the trunk
-    capEnd: true, capBulge: -radiusAt(H) * 0.4, capColor: () => mul3(F.snagShade, 0.7),
+    capEnd: true, capBulge: -radiusAt(H) * 0.4, capColor: () => whitePerch ? [0.55, 0.6, 0.7] : mul3(F.snagShade, 0.7),
   });
   // splinters standing round the broken top
   const top = spine[spine.length - 1], rTop = radiusAt(H);
@@ -1269,7 +1273,8 @@ export function createSpeciesLibrary(seed) {
       if (!cache.has(key)) {
         const spec = SPECIES[name];
         if (!spec) throw new Error(`Unknown species ${name}`);
-        const { fine, ...shapeOpts } = opts;
+        // Colour and detail may change. The flier must land at exactly the same tip.
+        const { fine, whitePerch, ...shapeOpts } = opts;
         const rng = createRng(seed, `species:${name}:${variant}:${JSON.stringify(shapeOpts)}`);
         const made = spec.build(rng, { lod, noise, variant, ...opts });
         cache.set(key, typeof made?.next === 'function' ? yield* made : made);

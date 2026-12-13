@@ -27,7 +27,7 @@ import { createNoiseTexture, createLeafTexture, leafMeanOf, createCardFade, setC
 import { createWaterMaterial, ringsUntil } from '../props/water.js';
 import { createWaterfall } from '../props/waterfall.js';
 import { createFarLand, createFarHaze, FAR } from './far-land.js';
-import { FEN, FOREST } from '../forest/config.js';
+import { FOREST } from '../forest/config.js';
 import { CARDED, createCardAtlas, createCardMaterial } from '../forest/cards.js';
 
 export const SIGHT = 100; // metres from the camera (seen from above) to a section's land (its route piece and the 160 m round it) within which it is shown
@@ -79,7 +79,10 @@ export function createArdalur(world, { grey = false, seed = 4, route = createRou
     falls: new THREE.MeshLambertMaterial({ color: GREY.falls, side: THREE.DoubleSide }), snag: lambert(GREY.snag), mark: lambert(GREY.mark), far: lambert(GREY.far),
   } : {
     ground: createGroundMaterial(real.noise, { haze: real.haze }), water: real.water.material,
-    falls: new THREE.MeshLambertMaterial({ color: '#dfe9ec', side: THREE.DoubleSide }), snag: lambert(FEN.snag), mark: lambert(GREY.mark),
+    falls: new THREE.MeshLambertMaterial({ color: '#dfe9ec', side: THREE.DoubleSide }),
+    // The flight cuts to a simpler trunk directly under the same perch.
+    snag: new THREE.MeshLambertMaterial({ color: new THREE.Color(1, 1.24, 1.56), emissive: new THREE.Color(0.145, 0.245, 0.37) }),
+    mark: lambert(GREY.mark),
   };
   const group = new THREE.Group();
   group.name = 'Árdalur';

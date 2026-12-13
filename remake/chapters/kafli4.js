@@ -111,7 +111,7 @@ const HVITATRE_LAYOUT = {
     { center: SNAG, radius: 3, height: 0.35 }, // the snag's
   ],
   plants: [
-    { name: 'deadSnag', position: SNAG, scale: 1.5, variant: 2, rot: 0 }, // the white snag: chapter 3's (kafli3.js FEN layout)
+    { name: 'deadSnag', position: SNAG, scale: 1.5, variant: 2, rot: 0, whitePerch: true }, // the white snag: chapter 3's (kafli3.js FEN layout)
     // swamp conifers at the clearing's rim, framing it
     { name: 'swampConifer', position: [27, 6], scale: 0.95, variant: 3 },
     { name: 'swampConifer', position: [-14, 22], scale: 0.85, variant: 1 },

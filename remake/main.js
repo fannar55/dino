@@ -23,7 +23,7 @@ import { createVoice } from './engine/scene/voice.js';
 import { createPointer } from './engine/input/pointer.js';
 import { createSave, defaultChapter, forgetSave } from './engine/save.js';
 import { wantsOpening } from './chapters/formali-score.js';
-import { chapterDone, chapterSearch, onwardChapter } from './engine/book/map-chapters.js';
+import { chapterDone, chapterRow, chapterSearch, onwardChapter } from './engine/book/map-chapters.js';
 import { createJournal } from './engine/scene/journal.js';
 import { createBook, halsOpen } from './engine/book/book.js';
 import { createBookAudio } from './engine/book/book-audio.js';
@@ -885,7 +885,7 @@ function handOver() {
 // The small gold star (style.css: .loading) has breathed in the middle of the black since the page's first paint (index.html shows
 // it itself, unless the address asks for a review picture: shot=, t=). Only the start screen keeps it from here, until Byrja shows;
 // a review picture never has it, and a scene with no start button begins now.
-let opening = null, cover = null;
+let opening = null, cover = null, card = null;
 const loading = document.getElementById('loading');
 if (shotName || !chapter.script || seekTo !== null || params.get('play') === '1') loading.hidden = true;
 
@@ -965,13 +965,17 @@ if (shotName || !chapter.script) {
     loading.hidden = false;
     const button = document.getElementById('start');
     const prologue = wantsOpening(chapterId, syning, playedAgain, save.get().seen, params.get('intro'));
-    // Arriving at the game (including a saved game) gets the cover. Moving
-    // between chapters from inside the book keeps the short chapter starts.
+    // The cover and film lead straight into the chapter card. Opening the
+    // chapter from the map puts Byrja on the card instead. Always one tap.
     const frontPage = !syning && !chapter.startButton && world.actors.has('egill') &&
       (!params.get('chapter') || chapterId === 'kafli1');
     const introduction = frontPage
       ? import('./chapters/byrjun-screen.js').then(module => module.prepareCover(audio, prologue))
         .catch(error => { console.warn('[forsíða]', error); return null; })
+      : null;
+    const leaf = !syning && !chapter.startButton && (chapterRow(chapterId) || chapterId === 'hatid')
+      ? import('./chapters/kaflaskil.js').then(module => module.prepareChapter(world, audio, output))
+        .catch(error => { console.warn('[kaflaskil]', error); return null; })
       : null;
     // A chapter may have a start of its own (chapter.startButton(document) resolves to { element, button }, laid on the page hidden,
     // or to null for Byrja): fidrildi3d's glasses. Its button's tap is Byrja's (it clicks Byrja), the one tap, and the touch that lets
@@ -986,12 +990,13 @@ if (shotName || !chapter.script) {
     button.addEventListener('click', () => {
       button.hidden = true;
       forrit.started();
+      const automatic = Boolean(cover || prologue);
       if (cover) cover.enter();
-      else ui.setFade(1);
+      else if (!card || prologue) ui.setFade(1);
       voice.unlock?.(); // prime reusable <audio> inside the user gesture for iOS Safari
       music.start(); // the first touch: the browser lets sound begin, and the theme with it
       const awake = soundAwake(audio, 2500); // keep frame-0 effects until the context is awake
-      if (!cover && !prologue) {
+      if (!automatic && !card) {
         awake.then(() => stage.begin());
         return;
       }
@@ -999,27 +1004,46 @@ if (shotName || !chapter.script) {
       hold('formali', true);
       holdClock('formali', true);
       let finished = false;
-      function finish(seen) {
+      function begin() {
         if (finished) return;
         finished = true;
         opening = null;
-        cover?.dispose();
-        cover = null;
-        ui.setFade(1);
+        card?.dispose();
+        card = null;
         hold('formali', false);
         holdClock('formali', false);
-        if (seen) save.addSeen('formali');
         stage.begin();
       }
+      let revealed = false;
+      function finish(seen) {
+        if (finished || revealed) return;
+        revealed = true;
+        opening = null;
+        cover?.dispose();
+        cover = null;
+        if (seen) save.addSeen('formali');
+        if (card) {
+          try {
+            ui.setFade(0);
+            opening = card.play({ automatic, paused: villaOpen, finish: begin });
+            return;
+          } catch (error) { console.warn('[kaflaskil]', error); }
+        }
+        ui.setFade(1);
+        begin();
+      }
       Promise.all([introduction, awake]).then(async ([intro]) => {
+        if (!automatic) return finish(false);
         // A missing cover asset must not skip the child's first story.
         if (!intro) {
           const film = await import('./chapters/formali.js');
           intro = { start: film.startOpening, sound: [null, await film.openingSound(audio)] };
         }
         const [doorSound, buffer] = await intro.sound;
-        opening = intro.start({ world, context: audio, output, buffer, finish, cover,
+        const introPlayer = intro.start({ world, context: audio, output, buffer, finish, cover,
           doorSound, prologue, paused: villaOpen });
+        if (revealed) return; // the film may have handed off during its first draw
+        opening = introPlayer;
         cover = null; // ownership passes to the film until it clears the threshold
         ui.setFade(0);
       }).catch(error => { console.error('[formáli]', error); finish(false); });
@@ -1049,10 +1073,19 @@ if (shotName || !chapter.script) {
           console.warn('[forsíða]', error);
         }
       }
+      if (leaf) {
+        try {
+          card = (await leaf)?.mount() ?? null;
+          if (!cover && !prologue) card?.show(button);
+        } catch (error) { console.warn('[kaflaskil]', error); }
+      }
       loading.classList.add('done');
       const show = starShows;
       setTimeout(() => { if (show === starShows && loading.classList.contains('done')) loading.hidden = true; }, 600); // once it has faded
-      ui.setFade(cover ? 0 : .35);
+      // If the cover failed to mount, don't expose a chapter behind the
+      // start button before the prologue's late title reveal.
+      if (prologue && !cover) ui.setFade(1);
+      else ui.setFade(cover || card ? 0 : .35);
       ownStart.then(own => {
         if (!own) {
           button.hidden = false;
@@ -1082,6 +1115,7 @@ function drawNow() {
   renderer.info.reset(); // one count per frame, shadow pass included (autoReset is off)
   if (opening) opening.draw();
   else if (cover) cover.draw();
+  else if (card) card.draw();
   else if (world.ferdinCinema) world.ferdinCinema.draw(renderer);
   else if (gler?.on) gler.draw();
   else renderer.render(scene, camera);
@@ -1150,6 +1184,7 @@ renderer.setAnimationLoop(now => {
   }
   if (showOpen) return; // the show's frame covers the screen and the clock is held: the frame is the only thing drawing
   cover?.tick(real, villaOpen || book.isOpen || anyGameOpen());
+  if (!cover) card?.tick(real, villaOpen || book.isOpen || anyGameOpen());
   try {
     const dt = clock.tick(real);
     if (clock.paused && (sceneCovered() || hals.isOpen)) {
