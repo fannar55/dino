@@ -1,12 +1,10 @@
 import { pressable, reducedMotion } from './fx.js';
 import { ICONS } from './icons.js';
 import { isUnlocked, bookState, FIND_ME } from './cards.js';
+import { STORY_COMPLETE, hasAllChapterStars } from './map-chapters.js';
 
-// The Myndbönd page: thirteen educational videos — nine on the left page (three rows of three, in story order from start through
-// the Star Festival) and four fossil videos on the right page (two by two) — plus under the right page's four videos three shows of
-// the game's own with no glasses (BOOK_SHOWS: "Djamm skógarins" after chapter 5, "Stjörnuhátíðin" and "Ferðin til baka" after the
-// festival), and on
-// the right page's last column "3D myndbönd" (BOOK_3D: shows for red/cyan glasses, in story order).
+// Myndbönd has nine story videos on the left. The right page holds four fossil videos, the game's three live shows
+// (BOOK_SHOWS), a bonus recording after the story ends and a column of shows for red/cyan glasses (BOOK_3D).
 // Only "Heimur risaeðlanna" and "Fiðrildadansinn" (3D) are open from the start (without a "Nýtt!" badge) so the child can try both
 // a video and 3D glasses immediately without spoiling later chapters; every other video, 3D show and game show unlocks progressively
 // through play, and linked cards in the card viewer get a button to open their video directly.
@@ -167,6 +165,19 @@ export const BOOK_VIDEOS = [
     cards: ['tooth'],
     findMe: 'book_mosi_later',
   },
+  // The sing-along film has its own player and watch history. "ferdin" in BOOK_SHOWS stays interactive.
+  {
+    id: 'ferdin-til-baka',
+    name: 'Ferðin til baka',
+    title: 'Ferðin til baka',
+    src: '/myndbond/ferdin-til-baka.mp4',
+    poster: videoUrl('ferdin-til-baka-thumb.webp'),
+    hue: '#444782',
+    unlock: { seen: STORY_COMPLETE },
+    bonus: true,
+    duration: '3:32',
+    label: 'Bónusefni, Ferðin til baka, myndband með söngtexta, 3 mínútur og 32 sekúndur',
+  },
 ];
 
 /** "3D myndbönd": shows for red/cyan glasses, in story order. Fiðrildadansinn is open from the start; the others unlock with their friends. */
@@ -258,6 +269,7 @@ export const videoSeenId = id => `video:${id}`;
 
 export function isVideoUnlocked(video, state) {
   if (!video?.unlock) return false;
+  if (video.bonus && !hasAllChapterStars(state?.stars)) return false;
   if (isUnlocked(video, state)) return true;
   if (video.altUnlock && isUnlocked({ unlock: video.altUnlock }, state)) return true;
   return false;
@@ -275,7 +287,7 @@ export function videoForCard(cardId, videos = BOOK_VIDEOS) {
 /**
  * The Myndbönd page on `leaf` (book.js's { el, pages, tiles }), over the `save` and the book's `audio`.
  * `onOpenVideo(video, fromRect)` opens a found video in the player; `onOpenShow(entry)` plays an entry that is a chapter (`shows`,
- * BOOK_3D, and `own`, BOOK_SHOWS: the game's own shows, after the videos on the left page); `onChange()` is told when a tile's seen
+ * BOOK_3D, and `own`, BOOK_SHOWS: the game's own shows, above the bonus film); `onChange()` is told when a tile's seen
  * state changes.
  */
 export function createVideosPage(leaf, { save, audio = null, win = globalThis.window, videos = BOOK_VIDEOS, shows = BOOK_3D, own = BOOK_SHOWS, onOpenVideo = null, onOpenShow = null, onChange = null } = {}) {
@@ -296,7 +308,7 @@ export function createVideosPage(leaf, { save, audio = null, win = globalThis.wi
     const picture = make('span', 'tile-picture');
     const img = doc.createElement('img');
     img.decoding = 'async';
-    img.src = video.poster;
+    if (!video.bonus) img.src = video.poster;
     img.alt = '';
     img.draggable = false;
     const playBadge = make('span', 'video-play-badge');
@@ -315,9 +327,19 @@ export function createVideosPage(leaf, { save, audio = null, win = globalThis.wi
     badge.textContent = 'Nýtt!';
     badge.setAttribute('aria-hidden', 'true');
     tile.append(picture, name);
-    return { video, tile, picture, name, badge, playBadge, threeD };
+    return { video, tile, picture, img, name, badge, playBadge, threeD };
   };
-  const regular = videos.map(video => tileOf(video, false));
+  const regular = videos.filter(video => !video.bonus).map(video => tileOf(video, false));
+  const bonus = videos.filter(video => video.bonus).map(video => {
+    const item = tileOf(video, false);
+    item.tile.classList.add('video-bonus');
+    const tag = make('span', 'video-bonus-tag');
+    tag.textContent = 'Bónusefni';
+    const duration = make('span', 'video-bonus-time');
+    duration.textContent = `Syngdu með · ${video.duration}`;
+    item.tile.append(tag, duration);
+    return item;
+  });
   const threeDs = shows.map(video => tileOf(video, true));
   // the game's own shows: a video's tile (no 3D mark), marked as a show for the page's style and the tests
   const ownShows = own.map(video => {
@@ -325,23 +347,23 @@ export function createVideosPage(leaf, { save, audio = null, win = globalThis.wi
     item.tile.classList.add('video-tile-show');
     return item;
   });
-  const items = [...regular, ...ownShows, ...threeDs];
+  const items = [...regular, ...ownShows, ...bonus, ...threeDs];
 
   const [left, right] = leaf.tiles;
   left.classList.add('video-tiles');
   right.classList.add('video-tiles');
-  // with a 3D column the right page has room for four videos beside it, two by two; the left page takes the rest, three across
-  // (nine now: its three rows of three are full). The game's own show follows the left page's videos while one of those nine places
-  // is free; now it stands on the right page, under that page's four videos (book.css .with-show)
+  // Only the educational videos count towards the nine places on the left and four on the right.
+  // The sing-along has its own row, so unlocking it never moves the fossil videos to another page.
   const leftCount = threeDs.length ? Math.max(regular.length - 4, Math.ceil(regular.length / 2)) : 4;
   const showsOnLeft = !ownShows.length || leftCount + ownShows.length <= LEFT_PLACES;
   left.append(...regular.slice(0, leftCount).map(item => item.tile), ...(showsOnLeft ? ownShows : []).map(item => item.tile));
   right.append(...regular.slice(leftCount).map(item => item.tile), ...(showsOnLeft ? [] : ownShows).map(item => item.tile));
   if (!showsOnLeft) right.classList.add('with-show');
+  let column = null;
   if (threeDs.length) {
-    // the 3D column: its own heading, set apart from the videos, room for three tiles
+    // The 3D column has its own heading.
     right.classList.add('with-3d');
-    const column = make('div', 'video-3d-column');
+    column = make('div', 'video-3d-column');
     const head = make('h3', 'video-3d-head');
     const mark = make('span', 'glasses-3d');
     mark.textContent = '3D';
@@ -352,8 +374,16 @@ export function createVideosPage(leaf, { save, audio = null, win = globalThis.wi
 
   function render() {
     const state = bookState(save);
-    for (const { video, tile, name, badge, playBadge } of items) {
+    for (const { video, tile, img, name, badge, playBadge } of items) {
       const open = isVideoUnlocked(video, state);
+      if (video.bonus) {
+        // Keep even the poster and the accessible button out of the book until the story is complete.
+        if (!open) { tile.remove(); continue; }
+        if (!tile.parentNode) {
+          img.src = video.poster;
+          right.insertBefore(tile, column);
+        }
+      }
       const fresh = isVideoNew(video, state);
       tile.classList.toggle('found', open && !fresh);
       tile.classList.toggle('new', fresh);

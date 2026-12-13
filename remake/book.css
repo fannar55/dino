@@ -507,7 +507,7 @@
   --tile-w: min((100cqw - 2 * var(--pad-x) - var(--gap) * 2.4) / 3, (100cqh - var(--pad-top) - var(--pad-bottom) - var(--gap) * 2) / 3.36);
   grid-template-rows: auto auto auto;
 }
-.video-tiles > .video-tile-show:nth-child(7) { grid-column: 2; }
+.video-tiles:not(.with-show) > .video-tile-show:nth-child(7) { grid-column: 2; }
 .video-3d-column {
   grid-column: 3; grid-row: 1 / span 2; align-self: stretch;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--gap) * .45);
@@ -576,36 +576,114 @@
    first two at the foot of the first row, the other two at the top of the second), level with the left page's */
 .video-tiles.with-3d:has(.video-tile-3d:nth-of-type(3)) > .video-tile:nth-child(-n + 2) { align-self: end; }
 .video-tiles.with-3d:has(.video-tile-3d:nth-of-type(3)) > .video-tile:nth-child(n + 3) { align-self: start; }
-/* The game's own show on the right page (videos.js: the left page's nine places are full of videos): under the page's four videos,
-   in a third row, in the middle of their two columns. The five tiles take the width three rows leave them, as the left page's
-   do, so the two pages' tiles are one size; the page's own --tile-w (its columns, the column's heading) stays as it was, and so
-   does the 3D column, which now stands beside all three rows. The three rows stay together in the middle: the first at the foot
-   of its row, the second in the middle of its own, the show at the top of the third. */
-.video-tiles.with-3d.with-show { grid-template-rows: auto auto auto; }
+/* The right shelf keeps the three live shows on the same row. The recording gets
+   the whole width under them when the story is complete. The 3D strip sits
+   beside all four rows. Six tracks divide evenly between two films or three shows. */
+.video-tiles.with-3d.with-show {
+  --pad-x: 5.5cqw;
+  --room: calc(100cqh - var(--pad-top) - var(--pad-bottom));
+  --wide: calc((100cqw - 2 * var(--pad-x) - var(--gap) * 2.4) / 3);
+  --column: min(var(--wide), max(var(--book-target) * 1.5 + var(--gap), var(--room) / 3));
+  --tile-w: var(--column);
+  --shelf: min(100cqw - 2 * var(--pad-x) - var(--column), max(var(--column) * 2 + var(--gap), 3 * var(--book-target) + 2 * var(--gap)));
+  grid-template-columns: repeat(6, calc(var(--shelf) / 6)) var(--column);
+  grid-template-rows: auto auto auto;
+  column-gap: 0;
+  row-gap: var(--gap);
+}
+.video-tiles.with-3d.with-show:has(> .video-bonus) {
+  grid-template-rows: auto auto auto auto;
+}
 .video-tiles.with-3d.with-show > .video-tile {
-  --tile-w: min((100cqw - 2 * var(--pad-x) - var(--gap) * 2.4) / 3, (100cqh - var(--pad-top) - var(--pad-bottom) - var(--gap) * 2) / 3.36);
+  grid-column: span 3;
+  --tile-w: min(var(--column) * .96, (var(--room) - 3 * var(--gap)) / 3.5);
+  align-self: center;
 }
-.video-tiles.with-3d.with-show > .video-tile:nth-child(n + 3):not(.video-tile-show) { align-self: center; }
-.video-tiles.with-3d.with-show > .video-tile-show { grid-column: 1 / span 2; grid-row: 3; }
-/* Two shows of the game's own ("Djamm skógarins" and "Stjörnuhátíðin", videos.js BOOK_SHOWS): side by side in the third row, one
-   under each of the two video columns. */
-.video-tiles.with-3d.with-show:has(> .video-tile-show ~ .video-tile-show) > .video-tile-show { grid-column: auto; }
-/* Three ("Ferðin til baka" the third): all three in the third row under the two video columns (the third column is the 3D
-   column's), each two thirds of a video's width, one at either side and one in the middle, with half a gap between them. */
-.video-tiles.with-3d.with-show:has(> .video-tile-show ~ .video-tile-show ~ .video-tile-show) > .video-tile-show {
-  grid-column: 1 / span 2; grid-row: 3; justify-self: center;
-  --tile-w: calc(min((100cqw - 2 * var(--pad-x) - var(--gap) * 2.4) / 3, (100cqh - var(--pad-top) - var(--pad-bottom) - var(--gap) * 2) / 3.36) * 2 / 3);
+.video-tiles.with-3d.with-show .video-tile {
+  min-width: min(var(--book-target), 18cqmin);
+  min-height: min(var(--book-target), 18cqmin);
 }
-/* (their pictures shown whole, 16:9 as the 3D column's crowded tiles have them; each name has a box of two lines and "Nýtt!" is
-   small enough to leave the picture seen, as there) */
-.video-tiles.with-3d.with-show:has(> .video-tile-show ~ .video-tile-show ~ .video-tile-show) > .video-tile-show .tile-picture { aspect-ratio: 16 / 9; flex: 1 0 auto; }
-.video-tiles.with-3d.with-show:has(> .video-tile-show ~ .video-tile-show ~ .video-tile-show) > .video-tile-show .tile-name {
-  min-height: 2.16em; margin-inline: calc(var(--tile-w) * -.04); font-size: clamp(12px, var(--tile-w) * .13, 22px); overflow-wrap: anywhere;
+.video-tiles.with-3d.with-show > .video-tile .tile-picture { aspect-ratio: 16 / 9; }
+.video-tiles.with-3d.with-show > .video-tile .tile-name {
+  font-size: clamp(8.5px, var(--tile-w) * .115, 24px);
+  margin-inline: calc(var(--tile-w) * -.035);
+  min-height: 2.16em;
 }
-.video-tiles.with-3d.with-show:has(> .video-tile-show ~ .video-tile-show ~ .video-tile-show) > .video-tile-show .badge-new { font-size: clamp(12px, var(--tile-w) * .12, 22px); }
-.video-tiles.with-3d.with-show:has(> .video-tile-show ~ .video-tile-show ~ .video-tile-show) > .video-tile-show:not(.video-tile-show ~ .video-tile-show) { justify-self: start; }
-.video-tiles.with-3d.with-show:has(> .video-tile-show ~ .video-tile-show ~ .video-tile-show) > .video-tile-show ~ .video-tile-show ~ .video-tile-show { justify-self: end; }
-.video-tiles.with-3d.with-show > .video-3d-column { grid-row: 1 / span 3; }
+.video-tiles.with-3d.with-show > .video-tile .badge-new {
+  font-size: clamp(8px, var(--tile-w) * .117, 22px);
+}
+.video-tiles.with-3d.with-show > .video-tile-show {
+  --tile-w: calc(var(--shelf) / 3 - var(--gap) * .85);
+  grid-column: span 2;
+  grid-row: 3;
+}
+.video-tiles.with-3d.with-show > .video-tile-show .tile-name {
+  font-size: clamp(8px, var(--tile-w) * .12, 22px);
+  overflow-wrap: anywhere;
+}
+.video-tiles.with-3d.with-show > .video-3d-column {
+  grid-row: 1 / -1;
+  grid-column: 7;
+  margin-left: calc(var(--gap) * .32);
+  justify-self: stretch;
+}
+.video-tiles.with-3d.with-show .video-tile-3d .tile-name {
+  margin-inline: calc(var(--tile-w) * -.034);
+  font-size: clamp(8px, var(--tile-w) * .113, 22px);
+}
+.video-tiles.with-3d.with-show > .video-bonus {
+  --tile-w: min(var(--column), var(--room) / 3.25);
+  grid-column: 1 / span 6; grid-row: 4;
+  width: calc(100% - var(--gap) * .55);
+  display: grid; grid-template-columns: 40% 1fr; grid-template-rows: 1fr auto 1fr;
+  align-items: center; column-gap: 4%; row-gap: 0;
+  padding: 2.1% 3% 2.1% 2.1%;
+  background: linear-gradient(115deg, #393877, #25234c);
+  color: var(--book-card);
+  --tilt: -.5deg; --tape: rgb(255 213 99 / .76);
+}
+.video-bonus::before { left: 22%; width: 23%; }
+.video-tiles.with-3d.with-show > .video-bonus .tile-picture {
+  grid-row: 1 / -1; grid-column: 1;
+  width: 100%; aspect-ratio: 1.65;
+}
+.video-bonus .tile-picture img { object-position: right; transform: scale(1.63); transform-origin: 100% 12%; }
+.video-bonus .video-play-badge { left: auto; right: 6%; width: 28%; height: auto; aspect-ratio: 1; }
+.video-bonus-tag {
+  grid-row: 1;
+  color: #ffda7c; font-weight: 900; line-height: 1.15;
+  font-size: clamp(8.5px, var(--tile-w) * .104, 22px);
+  align-self: end; justify-self: start;
+}
+.video-bonus-tag::before { content: '★ '; }
+.video-tiles.with-3d.with-show > .video-bonus .tile-name {
+  grid-row: 2; justify-self: start; align-self: center; min-height: 0;
+  font-size: clamp(10px, var(--tile-w) * .135, 32px);
+  margin: .13em 0; font-weight: 900; text-align: left;
+}
+.video-bonus-time {
+  grid-row: 3; justify-self: start; align-self: start; color: #e4e6ff;
+  font-size: clamp(8px, var(--tile-w) * .095, 21px); line-height: 1.15;
+}
+.video-tiles.with-3d.with-show > .video-bonus .badge-new {
+  right: -2%; top: -6%; font-size: clamp(8px, var(--tile-w) * .102, 20px);
+}
+.video-tiles.with-3d.with-show > .video-tile.new::after {
+  box-shadow: 0 0 0 3px var(--book-gold), 0 0 12px 3px rgb(242 182 48 / .65);
+}
+@container (max-height: 430px) {
+  .video-tiles.with-3d.with-show { --gap: clamp(6px, 2.5cqmin, 10px); }
+  .video-tiles.with-3d.with-show .video-3d-column .video-tile-3d .tile-name,
+  .video-tiles.with-3d.with-show > .video-tile-show .tile-name {
+    font-size: clamp(7.5px, var(--tile-w) * .118, 12px);
+    letter-spacing: -.025em;
+    margin-inline: calc(var(--tile-w) * -.05);
+  }
+  .video-tiles.with-3d.with-show .video-3d-head { font-size: clamp(10px, 3.2cqmin, 14px); }
+  .video-tiles.with-3d.with-show .video-3d-column { padding-top: 10px; }
+  .video-tiles.with-3d.with-show .video-tile-3d { min-width: max(56px, min(var(--book-target), 18cqmin)); }
+  .video-tiles.with-3d.with-show .video-tile .badge-new { font-size: clamp(8px, var(--tile-w) * .11, 13px); }
+}
 .video-3d-head {
   margin: 0; font: inherit; font-weight: 800; color: var(--book-ink); text-align: center; white-space: nowrap;
   font-size: clamp(16px, var(--tile-w) * .13, 28px); line-height: 1.1;

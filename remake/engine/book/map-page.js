@@ -139,6 +139,7 @@ const ROUTE = [
   { id: 'e', end: 'sloedla', by: 'star', points: [[1299, 172], [1250, 160], [1200, 152], [1150, 158], [1101, 170]] },
   { id: 'f', end: 'gramedla', by: 'star', points: [[1026, 168], [960, 160], [880, 152], [800, 146], [720, 140], [640, 136], [560, 134], [490, 140], [430, 150], [370, 150], [310, 140], [260, 128], [218, 116]] },
 ];
+export { ROUTE as MAP_ROUTE }; // the same painted trail lights up during Ferðin til baka
 export const ROUTE_MS = 2650; // a piece draws itself over this long
 export const ROUTE_GAP_MS = 200; // and the next begins this long after it
 const DOT_R = 9; // the dot that says where the child is, in the view's units

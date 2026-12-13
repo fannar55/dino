@@ -393,6 +393,7 @@ test('nobody touching: from the arrival to Egill lifting takes under 10½ minute
   assert.deepEqual(run.director.warnings, [], 'the director');
   assert.equal(run.book.opened.at(-1)?.[0], 'dinosaurs', 'it ends in the book, on its dinosaurs');
   assert.deepEqual(run.save.get().stars, [], 'and gives no star');
+  assert.ok(!run.save.get().seen.includes('story-complete'), 'jumping to the festival without the chapter stars cannot unlock the film');
 });
 
 test('nobody touching: the sun waves, she roars and all six stars light, each on its help; all eight are on the top when the song starts', async () => {
@@ -1118,6 +1119,8 @@ test('a child who leaves during the ride has still seen the festival', async () 
   const left = run.watched.twoAfter;
   assert.ok(left, 'the save 2 s after the lift');
   assert.ok(left.seen.includes('hatid'), 'has the festival seen: the book\'s tile and the seventh slot are open, and the next visit opens chapter 6');
+  assert.ok(!left.seen.includes('story-complete'), 'leaving at the lift does not count as finishing the game');
+  assert.ok(run.saveAtEnd.get().seen.includes('story-complete'), 'playing to the end with all six stars does');
   assert.deepEqual(left.stars, EARNED, 'and its six stars');
 });
 

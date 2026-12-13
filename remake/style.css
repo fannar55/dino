@@ -359,6 +359,13 @@ body:has(#book.child-open) .caption { display: none; }
    line, never wrapping; set only through opacity and transform (a lit word's colour is the .lit class: paint, not layout). Its
    place on the ride's screen is Task 5's: these are first values. */
 .ferdin { position: fixed; inset: 0; pointer-events: none; }
+.ferdin-flash { position: absolute; inset: 0; pointer-events: none; opacity: 0; }
+.ferdin-title {
+  position: absolute; top: 16%; left: 0; width: 100%; text-align: center;
+  font: 900 clamp(28px, min(11vw, 11vh), 138px)/1.2 Nunito, sans-serif;
+  color: #fff3cc; letter-spacing: -.025em; opacity: 0;
+  text-shadow: 0 .04em .1em #160f40aa, 0 0 .38em #ffbf6666;
+}
 /* While the ride runs (chapters/ferdin-ride.js puts the class on the page and the level there, bookAt of its own second): the
    book's button with its star row is off the screen and takes no tap; it lay over words of the song after the festival (the
    owner's word of 2026-12-08). Only opacity, set by the ride each frame: nothing here times it. */

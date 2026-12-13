@@ -27,6 +27,11 @@ export const MAP_CHAPTERS = [
   { place: 'gramedla', chapter: 'kafli6', number: 6, star: 'k6_gramedla' },
 ];
 
+// The festival's 'hatid' mark is earlier than the ending. Only the story can earn this one,
+// after all six chapter stars and the last frame of the journey home.
+export const STORY_COMPLETE = 'story-complete';
+export const hasAllChapterStars = (stars = []) => MAP_CHAPTERS.every(row => stars.includes(row.star));
+
 /** A chapter's row of the table, by its id ('kafli3'); null for a page that is no chapter of the story (a show, the lab). */
 export const chapterRow = id => MAP_CHAPTERS.find(row => row.chapter === id) ?? null;
 

@@ -9,7 +9,7 @@ import { createMapAsk } from './map-ask.js';
 import { chapterAsked } from './map-chapters.js';
 import { placeHue } from '../scene/journal-data.js';
 import { createMuseumPage } from './museum-page.js';
-import { BOOK_VIDEOS, BOOK_3D, BOOK_SHOWS, createVideosPage, videoSeenId } from './videos.js';
+import { BOOK_VIDEOS, BOOK_3D, BOOK_SHOWS, createVideosPage, isVideoUnlocked, videoSeenId } from './videos.js';
 import { createVideoPlayer } from './video-player.js';
 import { createShowPlayer } from './show-player.js';
 import { validateGame } from '../hals/rules.js';
@@ -390,8 +390,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
   };
   // The Safnið leaf: the fossil collection (museum-page.js), whose cards (group 'fossil', when the data has them) open as an animal's do.
   const museum = createMuseumPage(leaves.get('fossils'), { save, audio, win, cards, onOpenCard, onChange: () => renderRibbonNew() });
-  // The Myndbönd leaf: the thirteen educational videos (videos.js), nine on the left page and four on the right, the game's own show
-  // (chapter 5's music show) under those four, and the "3D myndbönd" column.
+  // Myndbönd combines educational videos, live shows and a bonus film earned when the story ends.
   videosPage = createVideosPage(leaves.get('videos'), {
     save,
     audio,
@@ -951,7 +950,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
   /** Opens a video by id in the video player (used by the lab and tests). */
   function openVideo(id) {
     const video = BOOK_VIDEOS.find(v => v.id === id);
-    if (!video || !isOpen) return false;
+    if (!video || !isOpen || (video.bonus && !isVideoUnlocked(video, bookState(save)))) return false;
     videoPlayer.close(true);
     save.addSeen(videoSeenId(video.id));
     videosPage.render();

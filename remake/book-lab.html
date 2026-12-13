@@ -91,6 +91,7 @@
   // asked for have finished moving and the page has drawn; __demoStats then says how big the smallest control within reach is, and
   // how many are off the screen (Review Focus 4).
   import { createBook } from './engine/book/book.js';
+  import { MAP_CHAPTERS, STORY_COMPLETE } from './engine/book/map-chapters.js';
   import { createBookAudio } from './engine/book/book-audio.js';
   import { parseCards } from './engine/book/cards.js';
   import { parseManifest, parseModels } from './engine/book/media.js';
@@ -142,6 +143,11 @@
       if (card.unlock.fossil) save.addHalsFound(card.unlock.fossil);
     }
     for (const kind of FOSSIL_KINDS) save.addHalsFound(kind.id);
+    if (state === 'videos') {
+      for (const row of MAP_CHAPTERS) save.addStar(row.star);
+      save.addSeen('hatid');
+      save.addSeen(STORY_COMPLETE); // the full, post-credits shelf in this in-memory preview
+    }
   }
   const context = createAudioContext();
   addEventListener('pointerdown', () => context?.resume?.().catch?.(() => {}), { capture: true });

@@ -2387,11 +2387,11 @@ test('with all eight fossils found, Safnið is celebrated the first time the chi
 // ---------------------------------------------------------------------------------------------
 // Myndbönd (videos.js, video-player.js) and card video links (card-viewer.js)
 
-test('the Myndbönd page has thirteen videos, nine on the left page (story order) and four fossil videos on the right, unlocking progressively and opening the video player', () => {
+test('the Myndbönd page starts with nine story videos on the left and four fossil videos on the right, unlocking progressively', () => {
   const { save, book, root, narrated, sounds, tap } = fenRig();
   const leaf = root.findAll(e => e.classList.contains('book-leaf') && e.getAttribute('data-tab') === 'videos')[0];
   const onPage = side => leaf.findAll(e => e.classList.contains('book-page') && e.classList.contains(side))[0]
-    .findAll(e => e.classList.contains('video-tile')).map(e => e.getAttribute('data-video'));
+    .findAll(e => e.classList.contains('video-tile') && !e.hidden).map(e => e.getAttribute('data-video'));
   assert.deepEqual(onPage('left'), ['heimur', 'grannar', 'landrek', 'thorsedla', 'fuglar', 'krakkar', 'fundur', 'gramedla', 'loftsteinn'], 'nine on the left page in story order');
   assert.deepEqual(onPage('right'), ['mary', 'raf', 'steinn', 'tennur', 'djamm', 'veisla', 'ferdin', 'fidrildi3d', 'tjorn3d', 'flugedla3d', 'gramedla3d'], 'four fossil videos on the right, the three shows under them, then the 3D column in story order');
 
@@ -2546,7 +2546,7 @@ test('"Djamm skógarins" stands under the right Myndbönd page\'s four videos: w
   assert.equal(left.filter(e => e.classList.contains('video-tile-show')).length, 0, 'so the show is not there');
   const grid = page('right').findAll(e => e.classList.contains('video-tiles'))[0];
   assert.ok(grid.classList.contains('with-show'), 'the right page is laid for a show under its videos (book.css)');
-  const beside = grid.children.filter(e => e.classList.contains('video-tile'));
+  const beside = grid.children.filter(e => e.classList.contains('video-tile') && !e.hidden);
   const show = beside.at(-3);
   assert.equal(beside.length, 7, 'four videos and the three shows after them (Djamm skógarins, Stjörnuhátíðin, Ferðin til baka)');
   assert.ok(grid.children.at(-1).classList.contains('video-3d-column'), 'and the 3D column after the shows');
@@ -2691,6 +2691,75 @@ test('the tile Ferðin til baka is a "?" until hatid is seen, opens with Nýtt! 
   assert.ok(save.get().seen.includes('video:ferdin'), 'seen: Nýtt! goes');
   assert.equal(JSON.stringify({ ...save.get(), seen: null }), before, 'and nothing else in the save changed');
   assert.ok(tile().classList.contains('found') && !tile().classList.contains('new'));
+});
+
+test('Bónusefni stays out of the book until the six stars and the end of the story, independently of show replays', () => {
+  const id = 'ferdin-til-baka';
+  const { book, root, tap, save, shows } = fenRig();
+  const tiles = () => root.findAll(e => e.classList.contains('video-tile') && e.getAttribute('data-video') === id);
+  const show = root.findAll(e => e.getAttribute('data-video') === 'ferdin')[0];
+  const player = book.videoPlayer;
+  book.open('videos', 'child');
+  assert.deepEqual(tiles(), []);
+  assert.equal(book.openVideo(id), false);
+  const six = ['k1_kambedla', 'k2_uggedla', 'k2_thorsedla', 'k4_flugedla', 'k5_sloedla', 'k6_gramedla'];
+  six.forEach(star => save.addStar(star));
+  save.addSeen('hatid');
+  book.refresh();
+  assert.ok(show.classList.contains('new'));
+  assert.deepEqual(tiles(), [], 'the lift and all the stars are still too early');
+  assert.equal(book.openVideo(id), false, 'a direct open cannot bypass the gate');
+  assert.equal(player.isOpen, false);
+  assert.equal(save.get().seen.includes(videoSeenId(id)), false);
+  save.addSeen('story-complete');
+  book.refresh();
+  book.refresh();
+  assert.equal(tiles().length, 1);
+  const [tile] = tiles();
+  assert.ok(tile.classList.contains('new') && show.classList.contains('new'));
+  assert.equal(tile.findAll(e => e.classList.contains('video-bonus-tag'))[0].textContent, 'Bónusefni');
+  assert.equal(tile.findAll(e => e.classList.contains('video-bonus-time'))[0].textContent, 'Syngdu með · 3:32');
+  const poster = tile.findAll(e => e.tagName === 'IMG')[0].src;
+  assert.match(poster, /ferdin-til-baka-thumb\.webp$/);
+  assert.ok(fs.existsSync(new URL(poster)));
+  const before = save.get().seen.slice();
+  tap(tile);
+  assert.deepEqual(shows, []);
+  assert.equal(book.showPlayer.isOpen, false);
+  assert.ok(player.isOpen && !player.paused);
+  assert.equal(player.screen.src, '/myndbond/ferdin-til-baka.mp4');
+  assert.equal(player.video.title, 'Ferðin til baka');
+  assert.deepEqual(save.get().seen, [...before, videoSeenId(id)]);
+  assert.ok(tile.classList.contains('found') && show.classList.contains('new'));
+  player.screen.duration = 212;
+  player.toggle();
+  player.seek(148);
+  assert.equal(root.findAll(e => e.classList.contains('video-time'))[0].textContent, '2:28 / 3:32');
+  player.close(true);
+  assert.equal(player.screen.src, '');
+  assert.equal(book.tab, 'videos');
+  assert.equal(book.openVideo(id), true);
+  assert.equal(player.screen.currentTime, 0);
+  assert.equal(save.get().seen.includes('video:ferdin'), false);
+});
+
+test('the bonus survives reopening a completed save, while a partial save or a watched replay alone never earns it', () => {
+  const six = ['k1_kambedla', 'k2_uggedla', 'k2_thorsedla', 'k4_flugedla', 'k5_sloedla', 'k6_gramedla'];
+  for (const [stars, seen, earned] of [
+    [six, ['hatid', 'video:ferdin', 'video:ferdin-til-baka'], false],
+    [six.slice(0, 5), ['hatid', 'story-complete'], false],
+    [six, ['hatid', 'story-complete', 'video:ferdin-til-baka'], true],
+  ]) {
+    const { book, root } = fenRig({ fill: s => {
+      stars.forEach(star => s.addStar(star));
+      seen.forEach(id => s.addSeen(id));
+    } });
+    book.open('videos', 'child');
+    const film = root.findAll(e => e.getAttribute('data-video') === 'ferdin-til-baka')[0];
+    assert.equal(Boolean(film), earned);
+    if (earned) assert.ok(film.classList.contains('found') && !film.classList.contains('new'));
+    assert.equal(book.openVideo('ferdin-til-baka'), earned);
+  }
 });
 
 test('cards linked to an unlocked video show the card-video button and open the video player from the card', () => {

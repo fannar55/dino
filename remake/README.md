@@ -15,6 +15,8 @@ Then open http://127.0.0.1:4190/remake/ (add `--lan` to reach it from a tablet o
 | Parameter | Effect |
 |---|---|
 | `chapter=grunnur` | which chapter module in `chapters/` to load (default `grunnur`, the foundation test scene; `kafli1` is chapter 1, Boð til kambeðlunnar; `lineup` puts the characters side by side for look checks) |
+| `chapter=ferdin` | Play Ferðin til baka with the full song and 56 lines of word-synced lyrics. Tap to send a butterfly into the picture. Add `&t=148.4` for a still of Egill and the butterfly. |
+| `ferdin=classic` | Use the original constellation sequence. It also plays if the new backgrounds cannot load. |
 | `quality=low\|tablet\|high` | quality preset (default `tablet`) |
 | `look=morning\|golden\|evening` | override the chapter's light |
 | `shot=hero` | hold a static review shot instead of playing the scene (silent; in the start place) |

@@ -1334,15 +1334,17 @@ test('opened by its address on a save that has not seen the festival, the ride p
   assert.ok(run.watched.loadingAtStart.size > 0, 'and among the files the page waits for before the tile plays (world.loading)');
 });
 
-test('the ride saves nothing after the festival either: hatid is in seen once, from the lift, and the six stars are as they were', async () => {
+test('only the full story earns the bonus film at the end of the ride and keeps the six stars', async () => {
   const run = await festival();
   assert.equal(run.task.failed, false, String(run.task.error?.stack ?? run.task.error));
   assert.equal(run.task.done, true, 'the festival ends');
-  const atRide = run.watched.saveAtRide;
-  assert.ok(JSON.parse(atRide).seen.includes('hatid'), 'the festival seen by the time the ride starts');
-  assert.equal(run.watched.rides[0].after.save, atRide, 'byte for byte from the ride\'s start to its end');
+  const atRide = JSON.parse(run.watched.saveAtRide);
+  assert.ok(atRide.seen.includes('hatid'), 'the festival seen by the time the ride starts');
+  assert.ok(!atRide.seen.includes('story-complete'), 'watching the festival does not yet earn the film');
+  const completed = { ...atRide, seen: [...atRide.seen, 'story-complete'] };
+  assert.deepEqual(JSON.parse(run.watched.rides[0].after.save), completed, 'earned when the ride ends');
   const end = run.save.get();
-  assert.equal(JSON.stringify(end), atRide, 'and at the festival\'s end');
+  assert.deepEqual(end, completed, 'nothing else changed');
   assert.deepEqual(end.stars, earned(run), 'the six stars as they were');
   assert.equal(end.seen.filter(id => id === 'hatid').length, 1, 'hatid once');
 });

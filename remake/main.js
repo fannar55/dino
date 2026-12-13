@@ -506,7 +506,12 @@ villaContext = () => ({
 slicing.budget = () => (!stage.started ? 25 : ui.fadeLevel >= 0.999 ? 80 : 8);
 
 // A tab that is hidden draws no frames and the clock stands still: the sound holds with it, also when the page opens hidden.
-document.addEventListener('visibilitychange', () => hold('hidden', document.hidden));
+document.addEventListener('visibilitychange', () => {
+  hold('hidden', document.hidden);
+  // The song stops immediately. Some browsers still deliver animation frames while
+  // hidden, which must not advance the lyrics or the two last footsteps.
+  holdClock('ferdin-hidden', Boolean(world.ferdinCinema && document.hidden));
+});
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) bookAudio.stop();
   else if (!showOpen && audio?.state === 'suspended') audio.resume?.().catch(() => {});
@@ -905,6 +910,7 @@ if (shotName || !chapter.script) {
     bookAudio.muted = true;
     stage.seeking = true;
     ui.setFade(1);
+    await chapter.beforeSeek?.(world);
     stage.begin();
     const step = 1 / 30;
     for (let t = 0; t < seekTo - 1e-9 && !scriptTask?.done; t += step) {
@@ -1020,7 +1026,8 @@ debugEl.hidden = params.get('debug') !== '1';
 
 function drawNow() {
   renderer.info.reset(); // one count per frame, shadow pass included (autoReset is off)
-  if (gler?.on) gler.draw();
+  if (world.ferdinCinema) world.ferdinCinema.draw(renderer);
+  else if (gler?.on) gler.draw();
   else renderer.render(scene, camera);
 }
 // While the child's book covers the screen the game stands still behind it (the clock is held), and the canvas keeps the last frame it

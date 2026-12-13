@@ -101,7 +101,7 @@ test('the festival says its story is over as the ride back leaves the screen bla
   const hatid = read('chapters/hatid.js');
   // in the festival's own script, in the frame the ride returns (the screen has just gone black): before the book opens and the
   // second the script still waits, in which the star would otherwise come
-  assert.match(hatid, /c\.hand = hand;\n  yield\* rideBack\(s, c, hand\);\n(?:  \/\/[^\n]*\n)*  c\.world\.storyOver = true;\n(?:  \/\/[^\n]*\n)*  mark\(c, 'end'\);\n  s\.journal\.open\('dinosaurs'\);/);
+  assert.match(hatid, /c\.hand = hand;\n  yield\* rideBack\(s, c, hand\);\n(?:  \/\/[^\n]*\n)*  c\.world\.storyOver = true;\n(?:  \/\/[^\n]*\n)*  if \(hasAllChapterStars\(s\.journal\.stars\)\) s\.journal\.seen\(STORY_COMPLETE\);\n  mark\(c, 'end'\);\n  s\.journal\.open\('dinosaurs'\);/);
   // only there: the ride alone (the book's tile) ends on its end card, and "Aftur" sets it again behind a black that is a wait
   const chapters = fs.readdirSync(new URL('../chapters/', import.meta.url)).filter(name => name.endsWith('.js'));
   const says = chapters.flatMap(name => (read(`chapters/${name}`).match(/storyOver\s*=/g) ?? []).map(() => name));

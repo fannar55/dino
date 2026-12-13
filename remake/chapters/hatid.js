@@ -37,6 +37,7 @@ import { RIDE, prepareRide, warmRide } from './ferdin-ride.js';
 import { createSeventh, createMoth, hornOf as mosiHornOf, SEVENTH } from './hatid-seventh.js';
 import { demoAsked, startDemoChild } from './hatid-demo.js';
 import { FRIENDS } from '../engine/scene/journal-data.js';
+import { STORY_COMPLETE, hasAllChapterStars } from '../engine/book/map-chapters.js';
 import { createSeat, ride, floatTo, floatDown } from '../engine/riding.js';
 import { createSong } from '../engine/audio/song.js';
 import { preloadSamples } from '../engine/audio/sfx.js';
@@ -1134,6 +1135,8 @@ function* seventh(s, c) {
   // The story is told. The ride left the screen black, and black it stays behind the book: said to the page in this same frame,
   // so its small loading star does not breathe on a black that waits for nothing (main.js starInTheBlack).
   c.world.storyOver = true;
+  // Only here, after the last chimes. A replay in the book never awards story progress.
+  if (hasAllChapterStars(s.journal.stars)) s.journal.seen(STORY_COMPLETE);
   mark(c, 'end');
   s.journal.open('dinosaurs');
   yield s.wait(1);
@@ -1531,6 +1534,7 @@ function setUp(s) {
     });
     return () => {
       c.ended = true;
+      c.cinemaSet?.dispose();
       for (const name of Object.keys(c.aims)) aim(s, c, name, null);
       unbeckon(c);
       c.song.stop(0.5);

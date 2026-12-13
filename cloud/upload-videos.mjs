@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Uploads the book's educational videos (VIDEOS below) from myndband-gramedla/out/ to the Cloudflare R2 bucket `mosi-myndbond`
+// Uploads the book's videos (VIDEOS below) from myndband-gramedla/out/ to the Cloudflare R2 bucket `mosi-myndbond`
 // (bound as env.VIDEOS in wrangler.toml and served at /myndbond/<id>.mp4 by src/worker.mjs).
 //
 //   node upload-videos.mjs            -> uploads all the videos to remote R2 (`--remote`)
@@ -30,6 +30,7 @@ export const VIDEOS = [
   { id: 'raf', key: 'raf.mp4', file: 'raf-sfx.mp4' },
   { id: 'steinn', key: 'steinn.mp4', file: 'steinn-sfx.mp4' },
   { id: 'tennur', key: 'tennur.mp4', file: 'tennur.mp4' },
+  { id: 'ferdin-til-baka', key: 'ferdin-til-baka.mp4', file: 'ferdin-til-baka.mp4' },
 ];
 
 function wrangler(args, options = {}) {

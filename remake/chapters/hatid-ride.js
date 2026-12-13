@@ -1,4 +1,3 @@
-// The ride back, the festival's last scene: chapters/ferdin-ride.js (spec docs/superpowers/specs/2026-11-23-ferdin-til-baka-design.md).
-// It takes the hand-over the festival gives it as Egill is lifted (hatid.js handOf: egill, moth, mosi, top, sky, constellations, moon,
-// seventh { azimuth, elevation, colour, point, star }, lifted { at, time }) and goes on from the festival's last shot with no cut.
+// The festival hands over as Egill lifts off. The film in ferdin-cinema.js and the
+// original constellation ride share the same song, final chimes and end card.
 export { ride } from './ferdin-ride.js';

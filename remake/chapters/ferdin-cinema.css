@@ -1,0 +1,88 @@
+/* The movie lives directly above the 3D canvas, below the game's fade and journal. */
+.ferdin-cinema {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+
+.ferdin-captions {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  -webkit-text-size-adjust: none;
+  text-size-adjust: none;
+}
+
+/* Deep blue like the mountain shadows. The wash stays still across a run of quick phrases. */
+.ferdin-caption-wash {
+  position: absolute;
+  inset: 57% 0 0;
+  opacity: 0;
+  background: linear-gradient(transparent, rgba(10, 14, 43, .22) 29%, rgba(9, 12, 38, .68) 77%, rgba(8, 12, 37, .82));
+}
+
+.ferdin-caption-phrase {
+  position: absolute;
+  width: max-content;
+  margin: 0;
+  left: clamp(calc(var(--radius) + env(safe-area-inset-left)), var(--cx), calc(100% - var(--radius) - env(safe-area-inset-right)));
+  top: clamp(calc(var(--edges) + env(safe-area-inset-top)), var(--cy), calc(100% - var(--edges) - env(safe-area-inset-bottom)));
+  transform: translate(-50%, -50%);
+  font-family: "Nunito", ui-rounded, "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif;
+  font-size: calc(var(--size) * 1vh);
+  font-size: calc(var(--size) * 1cqh);
+  font-weight: 900;
+  line-height: 1.075;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* On the summit, the words sit in the open space between the two friends. */
+.ferdin-caption-phrase.in-scene::before {
+  content: "";
+  position: absolute;
+  inset: -1.45em -1.75em;
+  background: radial-gradient(ellipse closest-side, rgba(8, 12, 40, .42), rgba(8, 12, 40, .22) 60%, transparent);
+}
+
+.ferdin-caption-row { display: block; }
+.ferdin-caption-word {
+  display: inline-block;
+  position: relative;
+  transform-origin: 50% 62%;
+  color: #fff7e2;
+  opacity: .79;
+  paint-order: stroke fill;
+  -webkit-text-stroke: .04em rgba(12, 13, 40, .49);
+  --shadow: 0 .04em .105em rgba(10, 10, 32, .94), 0 .07em .22em rgba(8, 9, 31, .62);
+  text-shadow: var(--shadow);
+}
+.ferdin-caption-word.sung { opacity: 1; }
+.ferdin-caption-word.sung.warm { color: #ffde8a; }
+.ferdin-caption-word.sung.heart { color: #ff8c82; }
+.ferdin-caption-word.singing {
+  color: #ffdf86;
+  text-shadow: var(--shadow), 0 0 .3em rgba(255, 193, 81, .78);
+}
+.ferdin-caption-word.singing.warm {
+  color: #fff1ae;
+  text-shadow: var(--shadow), 0 0 .24em rgba(255, 187, 66, .96), 0 0 .53em rgba(255, 171, 49, .43);
+}
+.ferdin-caption-word.singing.heart {
+  color: #ff9084;
+  text-shadow: var(--shadow), 0 0 .23em rgba(255, 103, 90, .92), 0 0 .51em rgba(255, 61, 93, .48);
+}
+
+/* One glint crosses the long note as the trail lights up on the map. */
+.ferdin-caption-shine { position: absolute; inset: 0; }
+.ferdin-caption-shine::before {
+  content: attr(data-word);
+  color: transparent;
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+  background: linear-gradient(109deg, transparent 38%, #fffef4 49%, #fffdf7 51%, transparent 62%) var(--sweep) 0 / 300% 100% no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+}
