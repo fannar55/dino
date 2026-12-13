@@ -21,8 +21,8 @@ tap the music note to hear the cover theme. To regenerate the music and door eff
 |---|---|
 | `chapter=kafli1&intro=1` | Replay the book, door and prologue without clearing the save. Use `intro=0` to go straight through the door into chapter 1. |
 | `chapter=grunnur` | Load the foundation test scene. `kafli1` is chapter 1, Boð til kambeðlunnar. `lineup` puts the characters side by side for look checks. |
-| `chapter=ferdin` | Play Ferðin til baka with the full song and 56 lines of word-synced lyrics. Tap to send a butterfly into the picture. Add `&t=148.4` for a still of Egill and the butterfly. |
-| `ferdin=classic` | Use the original constellation sequence. It also plays if the new backgrounds cannot load. |
+| `chapter=ferdin` | Replay the live ending of Stjörnuhátíðin. Egill rises past the six constellations with the closing song and lyrics. The replay awards no progress. |
+| `chapter=hatid` | Play the festival through the ascent and the last two chimes. With all six stars this unlocks both bonus recordings in Myndbönd, including the separate sing-along film Ferðin til baka. |
 | `quality=low\|tablet\|high` | quality preset (default `tablet`) |
 | `look=morning\|golden\|evening` | override the chapter's light |
 | `shot=hero` | hold a static review shot instead of playing the scene (silent; in the start place) |

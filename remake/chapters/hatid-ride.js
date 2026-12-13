@@ -1,3 +1,2 @@
-// The festival hands over as Egill lifts off. The film in ferdin-cinema.js and the
-// original constellation ride share the same song, final chimes and end card.
+// Keep Egill, the camera and the seventh star in the festival's sky for the whole ascent.
 export { ride } from './ferdin-ride.js';

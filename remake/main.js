@@ -510,9 +510,8 @@ slicing.budget = () => (!stage.started ? 25 : ui.fadeLevel >= 0.999 ? 80 : 8);
 // A tab that is hidden draws no frames and the clock stands still: the sound holds with it, also when the page opens hidden.
 document.addEventListener('visibilitychange', () => {
   hold('hidden', document.hidden);
-  // The song stops immediately. Some browsers still deliver animation frames while
-  // hidden, which must not advance the lyrics or the two last footsteps.
-  holdClock('ferdin-hidden', Boolean(world.ferdinCinema && document.hidden));
+  // Keep the live ascent and its lyrics on the song's clock in background tabs.
+  holdClock('ferdin-hidden', Boolean(world.chapterState?.ride && document.hidden));
 });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) bookAudio.stop();
@@ -913,7 +912,6 @@ if (shotName || !chapter.script) {
     bookAudio.muted = true;
     stage.seeking = true;
     ui.setFade(1);
-    await chapter.beforeSeek?.(world);
     stage.begin();
     const step = 1 / 30;
     for (let t = 0; t < seekTo - 1e-9 && !scriptTask?.done; t += step) {
@@ -1116,7 +1114,6 @@ function drawNow() {
   if (opening) opening.draw();
   else if (cover) cover.draw();
   else if (card) card.draw();
-  else if (world.ferdinCinema) world.ferdinCinema.draw(renderer);
   else if (gler?.on) gler.draw();
   else renderer.render(scene, camera);
 }

@@ -94,9 +94,10 @@ const saveWith = (stars, seen = []) => {
   return save;
 };
 
-test('the save opens the festival after Grameðla\'s star until it has been seen, and keeps every earlier answer', () => {
+test('the save opens the festival until the ascent ends, even after the lift or a replay', () => {
   const SIX = ['k1_kambedla', 'k2_uggedla', 'k2_thorsedla', 'k4_flugedla', 'k5_sloedla', 'k6_gramedla'];
-  const cases = [[[], [], 'kafli1'], [SIX.slice(0, 4), [], 'kafli5'], [SIX.slice(0, 5), [], 'kafli6'], [SIX, [], 'hatid'], [SIX, ['hatid'], 'kafli6'],
+  const cases = [[[], [], 'kafli1'], [SIX.slice(0, 4), [], 'kafli5'], [SIX.slice(0, 5), [], 'kafli6'], [SIX, [], 'hatid'],
+    [SIX, ['hatid'], 'hatid'], [SIX, ['hatid', 'video:ferdin'], 'hatid'], [SIX, ['hatid', 'story-complete'], 'kafli6'],
     [[...SIX.slice(0, 4), 'k6_gramedla'], [], 'kafli5'], // Grameðla's star alone does not skip Slóeðla
     [SIX.slice(0, 5), ['hatid'], 'kafli6']];
   for (const [stars, seen, want] of cases) assert.equal(defaultChapter(saveWith(stars, seen)), want, `${stars.length} stars, seen ${seen}`);

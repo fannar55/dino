@@ -1,6 +1,5 @@
-// Ferðin til baka. The tile and the festival share this clock, recording and hand-off. The default
-// show is in ferdin-cinema.js. The original constellation ride below remains available with
-// ?ferdin=classic and as a fallback without WebGL or the scenery files.
+// Ferðin til baka. The festival and its replay in the book always share this constellation ride.
+// The separate sing-along film is a recorded bonus video in engine/book/videos.js.
 //
 // The constellation ride (spec docs/superpowers/specs/2026-11-23-ferdin-til-baka-design.md): the seventh star lifts Egill
 // from the festival's top up through the night past the six constellations, the journey backwards, locked to the owner's song. It
@@ -62,7 +61,6 @@ import { MOON_ACTS } from '../engine/moon-face.js';
 import { createSong } from '../engine/audio/song.js';
 import { preloadSamples } from '../engine/audio/sfx.js';
 import { floatTo } from '../engine/riding.js';
-import { prepareCinema, createCinema, warmCinema } from './ferdin-cinema.js';
 
 const SONG_BASE = new URL('../assets/audio/ferdin/', import.meta.url).href;
 
@@ -344,9 +342,6 @@ const askedLook = () => (/[?&]ferdin=model\b/.test(globalThis.location?.search ?
  */
 export function createRide(c, hand, { doc = null, aspect = null, reduced = false, log = () => {}, onTouchChime = null } = {}) {
   const { world } = c;
-  if (doc && c.cinemaArt && !c.cinemaArt.pending && !c.cinemaArt.failed) {
-    return createCinema(c, { doc, aspect, reduced, log, onTouchChime, book: BOOK, bookAt });
-  }
   const egill = hand.egill;
   const star = hand.seventh.star;
   const moth = hand.seventh.moth ?? c.moth ?? null;
@@ -659,13 +654,8 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
  */
 export function warmRide(c, { whole = false } = {}) {
   const { world } = c;
-  prepareCinema(c);
   const renderer = world.renderer;
   if (c.rideWarm || !renderer?.compileAsync || !world.scene || !world.camera) return c.rideWarm ?? null;
-  if (c.cinemaArt) {
-    c.rideWarm = warmCinema(c,whole);
-    return c.rideWarm;
-  }
   const group = new THREE.Group();
   group.name = 'Ferðin: the ride warmed';
   const into = { scene: group };
@@ -707,7 +697,6 @@ const SONG_WAIT = 10;
  */
 export function prepareRide(s, c) {
   const { world } = c;
-  prepareCinema(c);
   if (c.ridePrepared) return c.ridePrepared;
   const clock = world.clock ?? { get time() { return s.time; } };
   const make = world.sound?.createElement ?? null;
@@ -743,7 +732,7 @@ export function* ride(s, c, hand) {
   const { world } = c;
   // (Task 9) on the frame's own time, in this same frame: the festival hands over at a wait's exact deadline, a part of a frame
   // after the frame began, so its ride's seconds fell between the tile's (and between the song's, which counts from the frame)
-  yield s.until(() => !c.cinemaArt?.pending);
+  yield s.until(() => true);
   c.log?.({ type: 'ride', lifted: hand?.lifted ?? null });
   const doc = world.page ?? globalThis.document ?? null;
   const { song, release } = prepareRide(s, c);
@@ -810,7 +799,6 @@ export function rideFrame(c) {
   if (!made) return null;
   const { world } = c;
   const state = made.state();
-  if (state.cinema) return state;
   const rig = world.director?.rig ?? null;
   return {
     second: state.second, stop: state.stop,

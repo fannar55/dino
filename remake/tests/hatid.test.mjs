@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import * as hatid from '../chapters/hatid.js';
 import * as veisla from '../chapters/veisla.js';
 import { playUnattended } from './chapter-harness.mjs';
+import { defaultChapter } from '../engine/save.js';
 import { createFakeContext } from './fake-audio.mjs';
 import { topEnd } from '../chapters/kafli6-route.js';
 import { ARRIVALS, BUDGET, FRIENDS8, LENGTH as BODY, STAGE, FLOOR, SKY } from '../chapters/hatid-route.js';
@@ -1118,7 +1119,8 @@ test('a child who leaves during the ride has still seen the festival', async () 
   const run = await kept();
   const left = run.watched.twoAfter;
   assert.ok(left, 'the save 2 s after the lift');
-  assert.ok(left.seen.includes('hatid'), 'has the festival seen: the book\'s tile and the seventh slot are open, and the next visit opens chapter 6');
+  assert.ok(left.seen.includes('hatid'), 'the festival replay and the seventh slot are open');
+  assert.equal(defaultChapter({ get: () => left }), 'hatid', 'a new visit returns to the unfinished finale');
   assert.ok(!left.seen.includes('story-complete'), 'leaving at the lift does not count as finishing the game');
   assert.ok(run.saveAtEnd.get().seen.includes('story-complete'), 'playing to the end with all six stars does');
   assert.deepEqual(left.stars, EARNED, 'and its six stars');

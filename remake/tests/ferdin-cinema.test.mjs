@@ -1,4 +1,4 @@
-// Cover the default WebGL path as well as the no-renderer chapter harness in ferdin.test.mjs.
+// Exercise the source of the recorded bonus film independently of the playable ending.
 // Use the actual actor assets, scene graph, journal positions and word data.
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
@@ -9,8 +9,8 @@ import { FakeDocument, pointerEvent } from './fake-dom.mjs';
 import { createActor } from '../engine/actor.js';
 import { SONG } from '../chapters/ferdin-song.js';
 import { RIDE_SECONDS, TONES } from '../chapters/ferdin-score.js';
-import { createRide, BOOK, rideFrame } from '../chapters/ferdin-ride.js';
-import { beforeCinemaSeek, prepareCinema, warmCinema, plateFrame } from '../chapters/ferdin-cinema.js';
+import { BOOK, bookAt } from '../chapters/ferdin-ride.js';
+import { beforeCinemaSeek, prepareCinema, warmCinema, createCinema, plateFrame } from '../chapters/ferdin-cinema.js';
 import { routeHome, TITLE } from '../chapters/ferdin-return.js';
 import { MAP_ROUTE, MAP_PLACES } from '../engine/book/map-page.js';
 
@@ -103,7 +103,7 @@ test('preloading does not mount anything. Playback, taps, rotation, two tones, e
   for (const reduced of [false,true]) {
     const taps = [], log = [];
     world.camera.aspect = 16/9;
-    const show = c.ride = createRide(c,null,{doc,reduced,log:(type,data)=>log.push({type,...data}),
+    const show = createCinema(c,{doc,reduced,book:BOOK,bookAt,log:(type,data)=>log.push({type,...data}),
       onTouchChime:x=>taps.push(x)});
     assert.equal(c.cinemaSet,null);
     assert.equal(world.ferdinCinema,show);
@@ -114,7 +114,7 @@ test('preloading does not mount anything. Playback, taps, rotation, two tones, e
       show.frame(t);
       show.draw(world.renderer);
       assert.equal(world.renderer.toneMappingExposure,.87);
-      const state = rideFrame(c);
+      const state = show.state();
       assert.ok(state.cinema && state.plate);
       assert.equal(state.second,t);
       return state;
