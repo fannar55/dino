@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createClock } from '../engine/clock.js';
+import { createStoryHold } from '../engine/audio/hold.js';
 import { createMusic } from '../engine/audio/music.js';
 import { createFakeContext, FakeMediaElement, withFetch } from './fake-audio.mjs';
 
@@ -280,6 +281,58 @@ test('a tab that comes back wakes a context the system put to sleep, but only on
 
 /** The knob the whole theme goes through on its way to the speakers. */
 const volumeOf = context => context.lastGains[0];
+
+test('the theme keeps looping while the story waits in the book and keeps its new beat when the book closes', async () => {
+  const world = await playing();
+  const { clock, context, element, music } = world;
+  const hold = createStoryHold([clock], music);
+  const level = () => volumeOf(context).gain.valueAt(context.currentTime);
+  const full = level();
+  music.duck(true); // the chapter's voice is interrupted
+  hold('book', true);
+  const still = clock.time;
+  frames(world, 1);
+  const quiet = level();
+  assert.ok(quiet > 0 && quiet < full);
+  music.narrate(true);
+  frames(world, 0.6);
+  assert.ok(level() < quiet);
+  music.narrate(false);
+  frames(world, LENGTH);
+  assert.ok(near(level(), quiet));
+  assert.equal(clock.time, still);
+  assert.ok(!element.paused && near(music.position, element.currentTime));
+  assert.equal(element.seeks.length, 0);
+  hold('book', false);
+  frames(world, 1);
+  assert.ok(level() < quiet, 'the interrupted line resumes over the music');
+  music.duck(false);
+  frames(world, 0.5);
+  assert.ok(near(level(), full) && near(element.currentTime, music.position));
+  assert.equal(element.seeks.length, 0);
+});
+
+test('the book yields to videos, games and hidden tabs, resuming only after the final hold ends', async () => {
+  const world = await playing();
+  const { clock, element, music } = world;
+  const hold = createStoryHold([clock], music);
+  hold('book', true);
+  for (const reason of ['video', 'show', 'villa', 'eitt']) {
+    hold(reason, true);
+    frames(world, 0.3);
+    assert.ok(element.paused);
+    hold('hidden', true);
+    hold(reason, false);
+    frames(world, 0.3);
+    assert.ok(element.paused);
+    hold('hidden', false);
+    frames(world, 0.55);
+    assert.ok(!element.paused && clock.paused);
+  }
+  hold('book', false);
+  frames(world, 0.3);
+  assert.ok(!element.paused && !clock.paused);
+});
 
 test('duck lowers the gain by 8 dB over 0.3 s and restores it', async () => {
   const { context, music } = await setup();

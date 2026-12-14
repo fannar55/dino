@@ -228,6 +228,20 @@ test('the glow asks for rows and levels that exist', async () => {
   assert.throws(() => addPlateGlow(plated(2), { dull: NaN }), TypeError);
 });
 
+test('the first chapter can sweep each crest or fade it uniformly without changing the other chapters', async () => {
+  const keys = [];
+  for (const sweep of [undefined, true, false]) {
+    const { actor, skin } = await stage();
+    addPlateGlow(actor, { sweep });
+    const shader = compile(skin.material);
+    assert.equal(shader.uniforms.uCrestSweep?.value, sweep === undefined ? undefined : Number(sweep));
+    assert.equal(shader.vertexShader.includes('vCrest = position.xy'), sweep !== undefined);
+    keys.push(skin.material.customProgramCacheKey());
+  }
+  assert.notEqual(keys[0], keys[1]);
+  assert.equal(keys[1], keys[2]);
+});
+
 test('non-plate vertices are not lit: the patched shader gates on the plate row', async () => {
   const { actor, skin } = await stage();
   addPlateGlow(actor);

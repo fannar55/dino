@@ -533,7 +533,8 @@
       "word": "Egill",
       "stem": "Egil|Agl",
       "forms": [
-        "Egill"
+        "Egill",
+        "Egils"
       ],
       "recipes": {
         "hratt": {
@@ -541,13 +542,15 @@
         },
         "ipa": {
           "say": {
-            "Egill": "\"/ˈeiːjɪtl̥/\""
+            "Egill": "\"/ˈeiːjɪtl̥/\"",
+            "Egils": "\"/ˈeiːjɪls/\""
           },
           "note": "IPA /ˈeiːjɪtl̥/, venjulegur framburður, sama regla og vann fyrir Snigil (óheyrt)."
         },
         "stafsetning": {
           "say": {
-            "Egill": "Eijitl"
+            "Egill": "Eijitl",
+            "Egils": "Eijils"
           },
           "note": "Stafsett eins og það hljómar, „Eijitl“, sama bragð og „Sníjitl“ (óheyrt)."
         },

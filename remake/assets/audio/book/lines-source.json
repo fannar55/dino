@@ -779,5 +779,6 @@
  { "id": "book_formali_4", "speaker": "narrator", "text": "Hann vissi ótrúlega margt um risaeðlur." },
  { "id": "book_formali_5", "speaker": "narrator", "text": "En það var eitt sem hann vissi ekki." },
  { "id": "book_formali_6", "speaker": "narrator", "text": "Að ein þeirra hafði beðið eftir honum …" },
- { "id": "book_formali_7", "speaker": "narrator", "text": "… í mjög, mjög langan tíma." }
+ { "id": "book_formali_7", "speaker": "narrator", "text": "… í mjög, mjög langan tíma." },
+ { "id": "book_k1_letter", "speaker": "narrator", "text": "Til Egils, besta landkönnuðar skógarins. Haltu áfram að vera forvitinn. Kveðja, Fannar" }
 ]

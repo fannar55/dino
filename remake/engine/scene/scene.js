@@ -1,5 +1,6 @@
 import { createScheduler, wait, all, race, until } from './scheduler.js';
 import { searchFlow } from './search.js';
+import { captionPages } from './caption-pages.js';
 import { createSwipe } from '../input/swipe.js';
 import { clearFootstepDust } from '../footstep-dust.js';
 import { createStarSprite, STAR_RADIUS } from './star-sprite.js';
@@ -59,6 +60,11 @@ export function createScene({ world, director, ui, voice, lines = {}, cast = {},
     const entry = resolveLine(line);
     const recording = entry.audio ? lines[entry.audio] : null;
     const caption = captioned ? ui.caption(who.name, entry.text, who.colour) : null;
+    const paged = captioned && world.chapter?.id === 'kafli1' && ui.pageCaption;
+    const pages = paged ? captionPages(entry.text, lineDuration(entry), recording?.mouth) : [];
+    const top = entry.audio === 'k1_mosi_hocus' || entry.audio === 'k1_mosi_give';
+    let page = 0;
+    if (pages.length) ui.pageCaption(caption, pages[0].text, top);
     const sound = recording && !seeking ? voice.play(recording.src, ...(pan ? [{ pan }] : [])) : null;
     const actor = world.actors?.get(speaker);
     const listenTarget = actor && listen ? `${speaker}.head` : null;
@@ -85,7 +91,16 @@ export function createScene({ world, director, ui, voice, lines = {}, cast = {},
       const began = scheduler.now;
       // The line is over when its sound is: a sound that stalls is given SOUND_END_GRACE beyond the recording's length.
       // A sound that failed or was blocked before it ever played (done && !started) falls back to the recorded duration.
-      if (sound && !(voice.done(sound) && !voice.started(sound))) yield until(() => voice.done(sound) || scheduler.now - began >= lineDuration(entry) + SOUND_END_GRACE);
+      const audible = sound && !(voice.done(sound) && !voice.started(sound));
+      if (pages.length > 1) {
+        const duration = lineDuration(entry);
+        yield until(() => {
+          const elapsed = scheduler.now - began;
+          const position = audible ? voice.current?.time ?? elapsed : elapsed;
+          while (page + 1 < pages.length && position >= pages[page + 1].at) ui.pageCaption(caption, pages[++page].text, top);
+          return audible ? voice.done(sound) || elapsed >= duration + SOUND_END_GRACE : elapsed >= duration;
+        });
+      } else if (audible) yield until(() => voice.done(sound) || scheduler.now - began >= lineDuration(entry) + SOUND_END_GRACE);
       else yield wait(lineDuration(entry));
       yield wait(hold);
     } finally {
@@ -327,7 +342,7 @@ export function createScene({ world, director, ui, voice, lines = {}, cast = {},
   // The drag hears every item on its list, so a child may give any of them; one id is a list of one. A list resolves with
   // which item went and how, one id with how alone. While seeking (captures) there is no child: after 2 s the first item
   // is given, as chooseTask and tapTask do.
-  function* dragTask(ids, targetSpec, { radius, idle }, single) {
+  function* dragTask(ids, targetSpec, { radius, idle, allowTap }, single) {
     const tray = ui.tray;
     const answer = (id, how) => (single ? how : { id, how });
     if (seeking) {
@@ -338,7 +353,7 @@ export function createScene({ world, director, ui, voice, lines = {}, cast = {},
     let taken = null;
     const stop = tray.onDrop(drop => {
       if (taken !== null || !ids.includes(drop.id)) return; // not one of these items, or the drag is settled already
-      if (onTarget(drop, targetSpec, radius)) {
+      if ((allowTap && drop.tap) || onTarget(drop, targetSpec, radius)) {
         taken = drop.id;
         tray.remove(drop.id);
       } else {
@@ -357,7 +372,7 @@ export function createScene({ world, director, ui, voice, lines = {}, cast = {},
     return answer(taken, 'dropped');
   }
 
-  function drag(items, targetSpec, { radius = 90, idle = 20 } = {}) {
+  function drag(items, targetSpec, { radius = 90, idle = 20, allowTap = false } = {}) {
     needTray('s.drag');
     needScreen('s.drag');
     const single = !Array.isArray(items);
@@ -370,7 +385,7 @@ export function createScene({ world, director, ui, voice, lines = {}, cast = {},
     if (targetSpec == null) throw new TypeError('s.drag needs a point in the world to drag the item to');
     if (!(radius > 0)) throw new TypeError(`s.drag needs a radius in pixels above 0, not ${radius}`);
     if (!Number.isFinite(idle) || idle < 0) throw new TypeError(`s.drag needs an idle time in seconds, not ${idle}`);
-    return start(dragTask(ids, targetSpec, { radius, idle }, single));
+    return start(dragTask(ids, targetSpec, { radius, idle, allowTap }, single));
   }
 
   // The star (spec scene 10). A friend's star rises from a point and waits for a tap; then it flies into the
@@ -382,9 +397,9 @@ export function createScene({ world, director, ui, voice, lines = {}, cast = {},
     if (!journal) throw new Error(`${call} needs the journal: pass \`journal\` (createJournal) to createScene`);
   }
 
-  function* starTask(id, fromSpec) {
+  function* starTask(id, fromSpec, { create = createStarSprite, radius = STAR_RADIUS, collect, land, trail } = {}) {
     const name = `star:${id}`;
-    const sprite = createStarSprite({ from: world.resolvePoint(fromSpec) });
+    const sprite = create({ from: world.resolvePoint(fromSpec) });
     const born = scheduler.now;
     function* rise() {
       for (;;) {
@@ -396,7 +411,7 @@ export function createScene({ world, director, ui, voice, lines = {}, cast = {},
     let from;
     world.scene.add(sprite.object);
     try {
-      target(name, { point: sprite.point, radius: STAR_RADIUS });
+      target(name, { point: sprite.point, radius });
       if (seeking) {
         yield race(rise(), wait(STAR_SEEKING));
         tapped = true;
@@ -405,6 +420,7 @@ export function createScene({ world, director, ui, voice, lines = {}, cast = {},
       }
       // It leaves from where the child sees it. One tap is all it takes: the target goes in this same step.
       const at = screenOf(sprite.point);
+      if (!seeking) collect?.(sprite.point);
       from = at.inFront
         ? { x: at.box.left + at.x, y: at.box.top + at.y }
         : { x: at.box.left + at.box.width / 2, y: at.box.top + at.box.height / 2 };
@@ -413,18 +429,19 @@ export function createScene({ world, director, ui, voice, lines = {}, cast = {},
       world.scene.remove(sprite.object);
       sprite.dispose();
     }
-    yield journal.addStar(id, from);
+    yield journal.addStar(id, from, { trail });
+    if (!seeking) land?.();
     return tapped ? 'tapped' : 'idle';
   }
 
-  function star(id, fromSpec) {
+  function star(id, fromSpec, presentation) {
     needJournal('s.star');
     needPointer('s.star');
     needScreen('s.star');
     if (!world.scene) throw new Error('s.star needs world.scene to raise the star in');
     if (typeof id !== 'string' || !id) throw new TypeError('s.star needs the id of the star, a name such as k1_kambedla');
     if (fromSpec == null) throw new TypeError('s.star needs the point it rises from');
-    return start(starTask(id, fromSpec));
+    return start(starTask(id, fromSpec, presentation));
   }
 
   function found(id, from = null, options = undefined) {
@@ -510,7 +527,7 @@ export function createScene({ world, director, ui, voice, lines = {}, cast = {},
     target,
     /** Wait for the player to tap one of the targets (a name or a list); resolves with the name tapped. Seeking: `auto` (the first name) after 2 s. */
     tap,
-    /** Call fn(event) for every tap on the target, wait or no wait. Returns the function that stops it. */
+    /** Call fn(event) for every tap on the target, or null for background taps. Returns the function that stops it. */
     onTap,
     /** Call fn(event) for every drag event ({ dx, dy, phase, x, y }: engine/input/pointer.js). Returns the function that stops it. */
     onDrag,
@@ -537,12 +554,13 @@ export function createScene({ world, director, ui, voice, lines = {}, cast = {},
      * leaves the tray; a drop anywhere else, or off the canvas, sends it back. With one id it resolves 'dropped', or
      * after `idle` seconds without a hit 'idle' (the item leaves the tray then too). With a list it resolves
      * { id, how }: the item dropped and 'dropped', or after `idle` seconds the first id on the list and 'idle'.
-     * Seeking: the first item, 'dropped', after 2 s.
+     * With allowTap a tap in the pocket also counts as 'dropped'. Seeking: the first item, 'dropped', after 2 s.
      */
     drag,
     /**
      * Raise the star `id` (such as 'k1_kambedla') from a point (a point spec) and wait for the child to tap it. It goes to
      * the journal when tapped, or by itself after 8 s (1.5 s seeking), and resolves 'tapped' or 'idle' once it has landed.
+     * The optional presentation can replace the sprite factory and radius, request a trail and play collect/land cues.
      */
     star,
     /**
@@ -571,6 +589,7 @@ export function createScene({ world, director, ui, voice, lines = {}, cast = {},
       get tab() { return journal?.tab ?? 'animals'; },
       /** The animals the book has (their ids), for a scene that asks whether one is in it yet. */
       get findings() { return journal?.findings ?? []; },
+      hasSeen: id => journal?.hasSeen?.(id) ?? false,
       /** Stars already earned by the player, independent of the festival's animated stars. */
       get stars() { return journal?.stars ?? []; },
       /** The book's close beckons (on) while a script waits for the child to shut it, or stops (off). */
@@ -626,6 +645,8 @@ export function createScene({ world, director, ui, voice, lines = {}, cast = {},
      */
     sun: {
       wink: () => { needSun('s.sun.wink'); sun.wink(); return DONE; },
+      cheer: kind => { sun?.cheer?.(kind); return DONE; },
+      glance: (x, y) => sun?.glance?.(x, y),
       wave: () => { needSun('s.sun.wave'); return sun.wave(); },
       hug: () => { needSun('s.sun.hug'); return sun.hug(); },
       mouth: (shape, seconds) => { needSun('s.sun.mouth'); return seconds === undefined ? sun.mouth(shape) : sun.mouth(shape, seconds); },

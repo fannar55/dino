@@ -28,6 +28,7 @@ const PULSE_SWING = 0.75; // gentle breathing swing around PULSE_BASE
 const PULSE_HZ = 1.1; // pulses per second
 const KEY = 'plate-glow';
 const SOFT_KEY = 'plate-glow-soft';
+const CREST_KEY = 'plate-glow-crest';
 
 const VERTEX_HEAD = `attribute float ${ATTRIBUTE};
 flat varying float vPlateRow;
@@ -61,6 +62,27 @@ const FRAGMENT_PLATES = `
 		totalEmissiveRadiance += ( uRowGlow[ plateRow ] - uPlateGlow ) * plateLevel * uPlatePulse * uRowOwn[ plateRow ];
 	}
 `;
+// The three rows on the chapter-one Stegosaurus, measured in the skin's bind pose.
+// The flower sends light from the base to the crest and on toward the tail. Colour
+// stays on the textured skin once it has passed, with a warmer edge in grazing light.
+const CREST_PLATES = `
+	if ( vPlateRow > 0.5 ) {
+		int row = int( clamp( vPlateRow + 0.5, 1.0, ${MAX_ROWS}.0 ) ) - 1;
+		float level = uRowLevel[ row ];
+		float luma = dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) );
+		float along = row == 0 ? (1.74 - vCrest.x) / 1.29 : (row == 1 ? (0.58 - vCrest.x) / 1.75 : (-1.05 - vCrest.x) / 1.69);
+		float height = clamp( vCrest.y - (row == 1 ? 2.64 : (row == 0 ? 2.19 : 1.91)), 0.0, 1.0 );
+		float wave = level * 1.52 - 0.86 * clamp( along, 0.0, 1.0 ) - 0.26 * height;
+		float lit = mix( level, smoothstep( 0.0, 0.4, wave ), uCrestSweep );
+		float edge = 1.0 - abs( dot( normalize( normal ), normalize( vViewPosition ) ) );
+		float bright = 1.0 - smoothstep( 0.0, 0.2, abs( wave - 0.2 ) );
+		diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.60 * luma ), uPlateDull * (1.0 - lit) );
+		vec3 hue = mix( uPlateGlow, uRowGlow[ row ], uRowOwn[ row ] );
+		float glow = 0.18 + 0.55 * height + 0.68 * luma + 0.32 * edge * edge;
+		totalEmissiveRadiance += lit * (hue * uPlatePulse * glow + vec3( 0.62, 0.32, 0.12 ) * edge * edge * height);
+		totalEmissiveRadiance += vec3( 1.0, 0.62, 0.16 ) * bright * uCrestSweep;
+	}
+`;
 // Smoothly masked glow (e.g. Uggeðla's sail): interpolated mask prevents jagged triangle bleed onto the torso
 // while preserving the sail's 3D shading and ribs.
 const SOFT_FRAGMENT_PLATES = `
@@ -80,7 +102,7 @@ const SOFT_FRAGMENT_PLATES = `
 // the patch checks them first, as the glow flowers do (world/props/glow-flower.js), and says so instead.
 const ANCHORS = { vertex: ['void main() {'], fragment: ['void main() {', '#include <emissivemap_fragment>'] };
 
-function patch(shader, uniforms, soft = false) {
+function patch(shader, uniforms, soft, crest) {
   const missing = [
     ...ANCHORS.vertex.filter(anchor => !shader.vertexShader.includes(anchor)).map(anchor => `"${anchor}" in the vertex shader`),
     ...ANCHORS.fragment.filter(anchor => !shader.fragmentShader.includes(anchor)).map(anchor => `"${anchor}" in the fragment shader`),
@@ -98,17 +120,18 @@ function patch(shader, uniforms, soft = false) {
       .replace('#include <emissivemap_fragment>', chunk => `${chunk}${SOFT_FRAGMENT_PLATES}`);
     return;
   }
+  const extra = crest ? 'varying vec2 vCrest;\n' : '';
   shader.vertexShader = shader.vertexShader
-    .replace('void main() {', () => `${VERTEX_HEAD}void main() {\n\tvPlateRow = ${ATTRIBUTE};`);
+    .replace('void main() {', () => `${VERTEX_HEAD}${extra}void main() {\n\tvPlateRow = ${ATTRIBUTE};${crest ? '\n\tvCrest = position.xy;' : ''}`);
   shader.fragmentShader = shader.fragmentShader
-    .replace('void main() {', () => `${FRAGMENT_HEAD}void main() {`)
-    .replace('#include <emissivemap_fragment>', chunk => `${chunk}${FRAGMENT_PLATES}`);
+    .replace('void main() {', () => `${FRAGMENT_HEAD}${extra}${crest ? 'uniform float uCrestSweep;\n' : ''}void main() {`)
+    .replace('#include <emissivemap_fragment>', chunk => `${chunk}${crest ? CREST_PLATES : FRAGMENT_PLATES}`);
 }
 
 // A copy of `source` that glows. clone() leaves the callbacks out, so the copy carries over what
 // patched `source` before: its onBeforeCompile runs first, and its program cache key (the source of its
 // onBeforeCompile, unless it set one) leads ours, so programs only match when every patch does.
-function glowing(source, uniforms, soft = false) {
+function glowing(source, uniforms, soft, crest) {
   const material = source.clone();
   const earlier = source.onBeforeCompile;
   const earlierKey = source.customProgramCacheKey === THREE.Material.prototype.customProgramCacheKey
@@ -116,9 +139,9 @@ function glowing(source, uniforms, soft = false) {
     : () => source.customProgramCacheKey.call(material);
   material.onBeforeCompile = (shader, renderer) => {
     earlier.call(material, shader, renderer);
-    patch(shader, uniforms, soft);
+    patch(shader, uniforms, soft, crest);
   };
-  material.customProgramCacheKey = () => `${earlierKey()}|${soft ? SOFT_KEY : KEY}`;
+  material.customProgramCacheKey = () => `${earlierKey()}|${soft ? SOFT_KEY : crest ? CREST_KEY : KEY}`;
   return material;
 }
 
@@ -137,9 +160,11 @@ const seconds = value => {
  * Make `actor`'s plates glow: { rows, setRow(index, level, { duration }), setAll(level, { duration }), update(dt) }.
  * Rows are counted from the head, from 0. Before any row is set the plates are dull and grey. `colour` is
  * the glow's; `dull` (0 to 1) is how far an unlit plate's own colour goes toward a darker grey.
+ * `sweep` selects the shading for Kambeðla's crests in chapter 1. True runs the light from neck to tail,
+ * false uses an even fade with the same colours. Omit it for the regular material.
  * Adding the glow to an actor that has one starts over from the skin's own material.
  */
-export function addPlateGlow(actor, { colour = '#ab85c1', dull = 0.85, soft = false, base = null } = {}) {
+export function addPlateGlow(actor, { colour = '#ab85c1', dull = 0.85, soft = false, base = null, sweep = null } = {}) {
   // The skin: the meshes with the attribute that are drawn with a standard material (a shadow caster
   // sharing the geometry, say, has another).
   const attrName = soft ? SOFT_ATTRIBUTE : ATTRIBUTE;
@@ -168,6 +193,7 @@ export function addPlateGlow(actor, { colour = '#ab85c1', dull = 0.85, soft = fa
   let pulseTime = 0;
   let pulseHz = PULSE_HZ;
   const pulseBase = Number.isFinite(base) ? base : soft ? 1.1 : PULSE_BASE;
+  const crest = sweep !== null && !soft; // false keeps the shading, with a uniform fade for reduced motion
   let pulseSwing = soft ? 0 : PULSE_SWING;
   const uniforms = {
     uRowLevel: { value: levels },
@@ -177,12 +203,13 @@ export function addPlateGlow(actor, { colour = '#ab85c1', dull = 0.85, soft = fa
     uPlateDull: { value: unit('dullness', dull) },
     uPlatePulse: { value: pulseBase },
   };
+  if (crest) uniforms.uCrestSweep = { value: sweep ? 1 : 0 };
   for (const skin of skins) {
     const earlier = skinsBefore.get(skin);
     const own = earlier ?? skin.material;
     if (earlier) skin.material.dispose(); // the copy an earlier glow made
     skinsBefore.set(skin, own);
-    skin.material = glowing(own, uniforms, soft);
+    skin.material = glowing(own, uniforms, soft, crest);
   }
 
   // Each ease moves some rows together, from where they were to their targets, over one duration. A row

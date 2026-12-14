@@ -31,8 +31,15 @@ import { MOUTH_RATE } from '../engine/talk.js';
 import { createFootprints } from '../world/props/footprints.js';
 import { sparkleBurst } from '../world/props/sparkles.js';
 import { WINK_SECONDS } from '../engine/sun-face.js';
+import { bringClearingToLife, shedLeaves } from './kafli1-touch.js';
+import { markTree, readLetter, stamp } from './kafli1-storybook.js';
+import { befriend } from './kafli1-friend.js';
+import { magic, guideFlowers } from './kafli1-magic.js';
+import { undergrowth } from './kafli1-undergrowth.js';
+import { createFirstStar, firstStar } from './kafli1-star.js';
 import { tapOrWait } from '../engine/scene/tap-or-wait.js';
 import { mapMoment } from '../engine/scene/map-moment-scene.js';
+import { flowerCounter, glint, lightRow, risingStardust, flowerFlight, playPlates } from './kafli1-fx.js';
 
 // ---------------------------------------------------------------------------------------------
 // Rjóðrið, the clearing
@@ -76,12 +83,13 @@ const RIDE_SPEED = 1.05;
 // Birds on the path at the forest's edge fly up as Mosi comes along (critters.js sends them up from any walking
 // actor within 6 m). By the ride's path a beetle, a frog and a snail sit on the bare forest floor 1.55 m from its
 // middle: half a metre beyond Mosi's feet, inside the ferns that line it, each in the foreground of a shot of the
-// ride. The frog faces away from the path, so a tap hops it away from him.
+// ride. On the first tap the frog turns and hops toward the child.
 const BIRDS = [[-13.4, 3.55, 200], [-12.6, 3.1, 160], [-11.7, 3.45, 230]];
+const PATH_FILL = 0.36; // keep the little animals' painted colours under Mosi's shadow
 const PATH_CRITTERS = [
-  { name: 'beetle', kind: 'beetle', at: [20.44, -4.2], heading: 120 },
-  { name: 'frog', kind: 'frog', at: [29.74, -7.5], heading: 70 },
-  { name: 'snail', kind: 'snail', at: [40.54, -11.15], heading: 160 },
+  { name: 'beetle', kind: 'beetle', at: [20.44, -4.2], heading: 120, scale: 1.65 },
+  { name: 'frog', kind: 'frog', at: [29.74, -7.5], heading: 70, scale: 1.45 },
+  { name: 'snail', kind: 'snail', at: [40.54, -11.15], heading: 160, scale: 1.35 },
 ];
 // A butterfly sits on the flowers nearest this spot as the camera comes down into the clearing.
 const BUTTERFLY_FLOWERS = [8.4, 5.0];
@@ -113,6 +121,18 @@ const EGILL_LANDS = { actor: 'mosi', part: 'feet', offset: [1.2, 0, -3.4], local
 // trees on the glade's east side, with the morning sun behind him.
 const EGILL_LISTENS = [1.0, 4.6];
 const EGILL_SEARCHES = { position: [3.0, 0, 4.0], heading: 30 };
+// Low, broken silhouettes beyond the rim ferns, behind the orbit and the first star.
+// Keep the eastern side clear for the three hiding places. Each is [species, x, z, scale, variant].
+const GLADE_EDGE = [
+  ['bush', -2, -15, 1.3, 1], ['treeFern', -4, -16, 1.09, 0], ['bush', -6, -15.7, 1.05, 2],
+  ['cycad', -7.4, -16.5, 1.1, 1], ['rock', -9, -13.1, 1.45, 0], ['treeFern', -11, -13.6, 1.12, 2],
+  ['bush', -12, -11.8, 1.34, 1], ['bush', -13.2, -11.2, 0.84, 0], ['cycad', -14.4, -7.8, 1.5, 2],
+  ['bush', -16, -7, 1.2, 2], ['bush', -15, -4, 1.12, 1], ['treeFern', -17, -3, 1.14, 1],
+  ['bush', -16, 0, 1.13, 3], ['rock', -15.5, 2, 1.65, 0], ['bush', -17, 4, 1.5, 2],
+  ['cycad', -14.4, 6, 1.1, 1], ['treeFern', -14, 8, 1.03, 0], ['bush', -12.5, 9, 1.33, 1],
+  ['bush', -12.3, 11.1, 1.15, 3], ['rock', -10.2, 12.5, 1.8, 0], ['cycad', -9.5, 14, 1.18, 2],
+  ['bush', -7, 14, 1.23, 1], ['treeFern', -6, 16.3, 1.03, 1], ['bush', -4.1, 15.2, 1.3, 3],
+].map(([name, x, z, scale, variant]) => ({ name, position: [x, z], scale, variant }));
 // The glow flowers' hiding places, in the order the hints come: beside the big stone at the south-east rim, under a big
 // rim fern to the south, and up in the little tree to the east. Each is chosen when the glade is set up, from what its
 // forest grew (hidingPlaces, below), so every quality preset hides them alike: the first of `kinds` that grows within
@@ -229,6 +249,10 @@ const RJODUR_SHOTS = {
     position: { actor: 'mosi', part: 'feet', offset: TRACK.offset }, target: { actor: 'mosi', offset: TRACK.lookOffset }, fov: 40,
   },
   egillWaves: { position: [9.5, 1.15, 6.5], target: [-0.5, 1.6, -4.6], fov: 44 },
+  egillAnswer: {
+    position: { actor: 'egill', part: 'feet', offset: [1.46, 1.24, -1.22], local: true },
+    frame: { subject: 'egill.head', screen: [0.5, 0.4] }, fov: 35,
+  },
   // Scene 3: over Egill's left shoulder, his head low right, Mosi's face clear of it (STYLE.md section 8).
   intro: {
     position: { actor: 'egill', part: 'feet', offset: [1.0, 1.3, 2.9] }, frame: { subject: FACE, screen: [0.38, 0.3] }, fov: 46,
@@ -253,9 +277,9 @@ const RJODUR_SHOTS = {
   rideClose: {
     position: { actor: 'egill', part: 'feet', offset: RIDE_CLOSE.offset, local: true }, target: 'egill.head', fov: RIDE_CLOSE.fov,
   },
-  rideFeet: { position: [23.0, 1.1, -3.2], target: [16.5, 0.2, -4.9], fov: 52 },
-  rideFrog: { position: [32.62, 1.08, -7.14], target: [24.5, 1.15, -7.4], fov: 50 },
-  rideAway: { position: [38.7, 1.45, -8.25], target: [47, 2.7, -14.8], fov: 50 },
+  rideFeet: { position: [23.0, 1.1, -3.2], target: [16.5, -0.24, -4.9], fov: 52 },
+  rideFrog: { position: [32.62, 1.08, -7.14], target: [24.5, 0.7, -7.4], fov: 50 },
+  rideAway: { position: [38.7, 1.45, -8.25], target: [47, 2.1, -16.8], fov: 50 },
 };
 
 const BURKNALAUT_SHOTS = {
@@ -310,11 +334,13 @@ function* morning(s, c) {
   if (flowers) butterflyLand(c.world, flowers);
   // As the picture comes up the sun waves hello with a big grin (added after the test play of 17 October).
   s.after(SUN_WAVES, () => s.all(s.sun.wave(), s.sun.mouth('grin', 2.4)));
-  yield s.fade(0, 2.5); // on the sunrise while the screen fades in: the smiling sun and the cloud
+  yield s.fade(0, 2.5);
   yield s.camera.move('waiting', { duration: 15 });
   // The child may look round a little and tap a butterfly.
   yield s.camera.handheld(0, { duration: 0.4 });
-  yield s.lookAround({ yaw: [-28, 28], pitch: [-8, 10] }, 5);
+  const removeHeart = markTree(c);
+  try { yield s.lookAround({ yaw: [-28, 28], pitch: [-8, 10] }, 5); }
+  finally { removeHeart(); }
 }
 
 // 2. Mosi comes out of the trees (he has been trotting in since the first frame: morning), humming the theme; Egill calls up to him
@@ -341,7 +367,18 @@ function* mosiComes(s, c) {
   const head = new THREE.Vector3();
   const egillFlat = new THREE.Vector3();
   const near = () => mosi.raw.headPosition(head).setY(0).distanceTo(egillFlat.copy(egill.raw.root.position).setY(0)) < EGILL_CALLS;
-  yield tapOrWait(s, 'egill', s.until(near));
+  const hand = onBone(egill.raw, 'LeftHand', [0, 0, 0]);
+  const signal = s.after(0.45, function* signal() {
+    glint(c, hand, 0.15, 'wave');
+    yield s.wait(2.2);
+    glint(c, hand, 0.15, 'wave again');
+  });
+  const called = yield tapOrWait(s, 'egill', s.until(near));
+  signal.cancel();
+  if (called === 'egill') {
+    glint(c, hand, 0.27, 'hello');
+    s.sfx('callChime', { pan: 0.34 });
+  }
   // The call, three things in a row: a hop, "Hey þú! Ég er hérna niðri!" once he has landed, breathing again as he calls (the hop
   // ends in idle's first pose), and a wave as his voice ends. Mosi hears him and looks down at him, stops at his place, and answers
   // once Egill's line is over.
@@ -381,22 +418,57 @@ function* hello(s, c) {
   yield s.all(mosi.turnTo('egill'), s.camera.push({ distance: 0.4, duration: 4 }));
   s.camera.handheld(0.5, { duration: 1.5 });
   yield s.say('mosi', 'k1_mosi_fannar'); // he has not seen a person since Fannar, who sent word that Egill was coming (the owner, 2026-10-25)
-  yield s.say('mosi', 'welcome');
-  // The child may tap his nose: once it tickles, the second time he sneezes, and the pollen flies on the "atsjú!". The nose
-  // waits briefly (1.5 s) for a first tap so the story does not stall after Mosi's question, and after the giggle at least
-  // NOSE_AGAIN more for the second, so a child who finds it still gets the whole joke.
+  // Let the child spot the pollen and tickle him during the last words of the welcome. His eyes react
+  // right away. An eager double tap queues the sneeze behind the laugh, never over his voice.
+  if (c.hasLetter) {
+    c.reading = true;
+    try { yield* readLetter(c); } finally { c.reading = false; }
+  }
+  const welcome = s.say('mosi', 'welcome');
+  yield s.wait(s.lineDuration('welcome') - 2.2);
   yield s.camera.handheld(0, { duration: 0.25 });
-  s.target('nose', { point: onBone(mosi.raw, ...POINTS.mosiNose), radius: 0.45 });
+  const nose = onBone(mosi.raw, ...POINTS.mosiNose);
+  const puff = onBone(mosi.raw, ...POINTS.mosiSneeze);
+  // Keep the clue directly over the tap target but just clear of his skin. Only the sneeze flies out in front.
+  const pollen = out => nose(out).lerp(world.camera.position, 0.09);
+  let taps = 0;
+  s.target('nose', { point: nose, radius: 0.45 });
+  c.tickling = true;
+  const stop = s.onTap('nose', () => {
+    if (taps >= 2) return;
+    taps++;
+    mosi.blink();
+    glint(c, pollen, 0.32, 'tickle ' + taps);
+    if (taps === 2) s.target('nose', null);
+  });
   try {
-    let until = s.time + 1.5;
-    for (let taps = 0; taps < 2 && s.time < until;) {
-      if ((yield s.race(s.tap('nose'), s.wait(until - s.time))) === undefined) break;
-      taps++;
-      if (taps === 2) s.after(atsjuOf(s.lineMouth('k1_mosi_sneeze')), () => pollenBurst(world, onBone(mosi.raw, ...POINTS.mosiSneeze)));
-      yield s.say('mosi', taps === 1 ? 'k1_mosi_tickle' : 'k1_mosi_sneeze');
-      until = Math.max(until, s.time + NOSE_AGAIN);
+    glint(c, pollen, 0.22, 'pollen');
+    yield welcome;
+    if (!taps) {
+      glint(c, pollen, 0.22, 'pollen again');
+      yield s.race(s.until(() => taps > 0), s.wait(1.5));
     }
+    if (!taps) return;
+    yield s.say('mosi', 'k1_mosi_tickle');
+    if (taps < 2) {
+      glint(c, pollen, 0.24, 'one more');
+      yield s.race(s.until(() => taps === 2), s.wait(NOSE_AGAIN));
+    }
+    if (taps < 2) return;
+    const sneeze = s.say('mosi', 'k1_mosi_sneeze');
+    const breath = atsjuOf(s.lineMouth('k1_mosi_sneeze'));
+    c.friend.breathe(breath);
+    s.after(breath, () => {
+      c.friend.sneeze();
+      pollenBurst(world, puff);
+      mosi.blink();
+      egill.blink();
+    });
+    yield sneeze;
+    yield* c.friend.leaf();
   } finally {
+    c.tickling = false;
+    stop();
     s.target('nose', null);
   }
 }
@@ -407,8 +479,6 @@ function* festival(s, c) {
   const { world, mosi } = c;
   yield s.camera.cut('face');
   butterflyLand(world, onBone(mosi.raw, ...POINTS.mosiHorn), { name: HERO }); // the hero butterfly (its own model) comes to rest on his horn
-  c.hornGlitter?.cancel();
-  c.hornGlitter = s.after(2.8, () => glitterHeroButterfly(s, c, out => world.resolvePoint(onBone(mosi.raw, ...POINTS.mosiHorn), out)));
   s.camera.handheld(0.5, { duration: 1.5 });
   yield mosi.lookAt('camera', { weight: 0.7 });
   s.camera.push({ distance: 0.6, duration: 8 });
@@ -428,12 +498,17 @@ function* festival(s, c) {
     yield s.say('egill', 'k1_egill_what');
     yield s.say('mosi', 'k1_mosi_explain');
   }
-  yield s.say('egill', 'k1_egill_yes');
+  yield s.camera.cut('egillAnswer');
+  yield s.all(s.say('egill', 'k1_egill_yes'), s.wait(2.63));
   // "The sun won't wait for us": low under his head the camera looks up to the sun, which winks, says "o" with its mouth as its eyes
   // open (added after the test play of 17 October) and smiles again while the camera still looks up, and back down.
   yield s.camera.cut('sunLow');
   const great = s.say('mosi', 'k1_mosi_great');
   yield s.camera.lookAt('sun', { screen: [0.5, 0.3], duration: 3 });
+  if (!c.reduced) {
+    const boy = world.resolvePoint('egill.head').project(world.camera);
+    s.sun.glance(boy.x, -0.86);
+  }
   s.sun.wink();
   s.after(WINK_SECONDS, () => s.sun.mouth('oh', 0.9));
   yield great;
@@ -460,29 +535,36 @@ function* upOnBack(s, c) {
   s.camera.handheld(0, { duration: 0.3 });
   const glitter = s.after(0, () => glitterSaddle(s, c));
   const hocus = s.say('mosi', 'k1_mosi_hocus');
+  c.magic.spell();
   const spellSaid = () => s.until(() => hocus.done);
-  if (s.seeking) yield spellSaid();
+  if (s.seeking) yield s.until(() => hocus.done || !s.seeking);
   s.target('saddle', { point: out => overSaddle(c, out), radius: SADDLE_TAP_RADIUS });
   s.target('egill', { point: 'egill', radius: 0.7 });
+  let lifted = false;
+  const offSwipe = s.onSwipe(e => { if (e.kind === 'up') lifted = true; });
   try {
-    yield s.race(s.tap(['saddle', 'egill']), (function* idle() {
+    yield s.race(s.tap(['saddle', 'egill']), s.until(() => lifted), (function* idle() {
       yield spellSaid();
       yield s.wait(6);
     })());
   } finally {
+    offSwipe();
     s.target('saddle', null);
     s.target('egill', null);
     glitter.cancel();
   }
   s.sfx('float');
+  c.magic.lift();
   yield egill.lookAt(null);
   const rising = s.camera.move('mountHigh', { duration: 6 });
   yield floatTo(egill.raw, c.saddle);
   ride(egill.raw, c.saddle); // until he floats down in the glade, which ends the ride
+  c.friend.settle();
   yield rising;
   yield spellSaid();
   yield s.say('egill', 'k1_egill_wow');
-  yield* butterflyIntoTheBook(s, c);
+  c.tutorial = true;
+  try { yield* butterflyIntoTheBook(s, c); } finally { c.tutorial = false; }
   // The map slides up over the game, the first piece of the red line draws from the clearing to the fern glade while Mosi says where
   // they are going, and the map slides away (engine/scene/map-moment-scene.js). He stands as he was, watching Egill; nothing is cut.
   yield* mapMoment(s, c, { pieces: ['a'], line: 'k1_mosi_map_ride' });
@@ -504,8 +586,9 @@ const BUTTERFLY_CLOSE = { position: { actor: 'egill', part: 'head', offset: [-0.
  * The butterfly that came to rest on his horn in the festival scene glitters and pulses on his horn, and the child must tap it to
  * send it into the book and start the book tutorial (the owner, 2026-10-25 and 2026-11-10). Close over Egill's shoulder, Mosi says
  * it is in his way and asks Egill to tap it, repeating his prompt every BUTTERFLY_REMIND_WAIT seconds until the child taps the
- * butterfly (or after 2 s in a capture's seeking mode). The tap sends it fluttering up and away and its picture into the book,
- * revealing the book button. Then the book opens on Dýrin, Mosi explains it and asks the child to tap X to close it, then tap the
+ * butterfly (or after 2 s in a capture's seeking mode). From the close-up on, even during the first line, a tap sends it
+ * fluttering up and away and its picture into the book, revealing the book button. Then the book opens on Dýrin,
+ * Mosi explains it and asks the child to tap X to close it, then tap the
  * book button in the corner to reopen it, and step through Risaeðlur, Myndbönd, Kortið and Leikir (where Mosi's Litla Yatzy awaits).
  * Once on Leikir, Mosi invites the child to look around now or come back later, the tutorial lock releases, and the child is left
  * free in the open book to explore or close it whenever they choose to set off. Throughout the guided steps, Mosi's speech finishes
@@ -523,9 +606,7 @@ function* butterflyIntoTheBook(s, c) {
   }
   yield s.camera.cut({ position: BUTTERFLY_CLOSE.position, target: horn, fov: BUTTERFLY_CLOSE.fov });
   s.camera.handheld(0, { duration: 0.3 });
-  if (!c.hornGlitter || c.hornGlitter.done) {
-    c.hornGlitter = s.after(0, () => glitterHeroButterfly(s, c, out => world.resolvePoint(horn, out)));
-  }
+  const glitter = s.after(0, () => glitterHeroButterfly(s, c, out => world.resolvePoint(horn, out)));
 
   function* waitForStep({ line, target, beckon, done, seekAct }) {
     s.journal.lockTutorial('none');
@@ -558,38 +639,35 @@ function* butterflyIntoTheBook(s, c) {
 
   s.journal.lockTutorial('none');
   try {
-    let tappedAt = null;
     let tapped = false;
-    const stopTap = s.onTap(HERO, tap => {
-      tappedAt = tap;
+    function flutter(tap) {
+      if (tapped) return;
       tapped = true;
-    });
+      s.target(HERO, null);
+      glitter.cancel();
+      butterflies?.flutter?.(HERO);
+      sparkleBurst(world, world.resolvePoint(horn, hornAt), { count: 18, duration: 0.9, size: 0.32, spread: 0.45, seed: 'hero off' });
+      s.sfx('butterfly');
+      s.found('butterfly', tap, { again: true });
+      c.bookIntroduced = true;
+    }
+    const stopTap = s.onTap(HERO, flutter);
+    s.target(HERO, { point: horn, radius: 0.75 });
     try {
       yield s.say('mosi', 'k1_mosi_butterfly');
       if (s.seeking) {
-        s.target(HERO, { point: horn, radius: 0.75 });
         yield s.wait(2);
+        flutter(null);
       } else {
         while (!tapped) {
-          s.target(HERO, { point: horn, radius: 0.75 });
-          try {
-            yield s.race(s.until(() => tapped), s.wait(BUTTERFLY_REMIND_WAIT));
-          } finally {
-            s.target(HERO, null);
-          }
+          yield s.race(s.until(() => tapped), s.wait(BUTTERFLY_REMIND_WAIT));
           if (!tapped) yield s.say('mosi', 'k1_mosi_butterfly');
         }
       }
-      butterflies?.flutter?.(HERO);
-      sparkleBurst(world, world.resolvePoint(horn, hornAt).clone(), { count: 18, duration: 0.9, size: 0.32, spread: 0.45, seed: 'hero off' });
-      s.sfx('butterfly');
-      s.found('butterfly', tappedAt, { again: true });
-      c.bookIntroduced = true;
     } finally {
       stopTap();
       s.target(HERO, null);
-      c.hornGlitter?.cancel();
-      c.hornGlitter = null;
+      glitter.cancel();
     }
     yield s.wait(INTO_THE_BOOK);
     s.journal.open('animals');
@@ -656,7 +734,7 @@ function* glitterHeroButterfly(s, c, pointOf) {
     update(dt) {
       if (over) return false;
       age += dt;
-      if (heroGroup) {
+      if (heroGroup && !c.reduced) {
         const beat = Math.max(0, Math.sin((age / GLITTER_BEAT) * Math.PI * 2));
         heroGroup.scale.setScalar(1 + 0.24 * beat * beat);
       }
@@ -671,7 +749,7 @@ function* glitterHeroButterfly(s, c, pointOf) {
       at.x += Math.cos(k) * 0.14;
       at.z += Math.sin(k) * 0.14;
       at.y += 0.06;
-      sparkleBurst(c.world, at.clone(), { count: 14, duration: 1.1, size: 0.34, spread: 0.42, seed: `horn glitter ${i % 8}` });
+      sparkleBurst(c.world, at, { count: c.reduced ? 3 : 8, duration: 1.1, size: 0.21, spread: 0.32, seed: `horn glitter ${i % 8}` });
       yield s.wait(GLITTER_EVERY);
     }
   } finally {
@@ -689,12 +767,35 @@ function* onThePath(s, c) {
   const remarks = { beetle: 'k1_mosi_beetle', frog: 'k1_mosi_frog', snail: 'k1_mosi_snail' };
   const found = [];
   const { critters } = c.rjodur;
+  const spotOf = name => critters.targets.find(t => t.name === name).point;
+  const past = (x, seconds) => s.all(s.until(() => mosi.raw.root.position.x > x), s.wait(seconds));
+  // Two little firefly glints on the animal in this shot. Stop as soon as the child spots it.
+  function* showAnimal(shot, name, x) {
+    yield s.camera.cut(shot);
+    const clue = s.after(0.35, function* clue() {
+      for (let i = 0; i < 2 && !found.includes(name); i++) {
+        const above = spotOf(name).clone();
+        above.y += 0.13;
+        glint(c, above, 0.14, name + i);
+        yield s.wait(2.4);
+      }
+    });
+    try {
+      yield past(x, 2.6);
+    } finally {
+      clue.cancel();
+    }
+  }
   const stops = PATH_CRITTERS.map(spot => {
     s.target(spot.name, critters.targets.find(t => t.name === spot.name));
     return s.onTap(spot.name, tap => {
       critters.react(spot.name);
-      s.found(spot.kind, tap); // its picture flies from the tap into the book
-      if (!found.includes(spot.kind)) found.push(spot.kind);
+      s.found(spot.kind, tap, { label: { beetle: 'Bjalla', snail: 'Snigill', frog: 'Froskur' }[spot.kind] });
+      stamp(c);
+      if (!found.includes(spot.kind)) {
+        found.push(spot.kind);
+        glint(c, spotOf(spot.name), 0.24, spot.name);
+      }
     });
   });
   const chatter = s.after(0, function* chat() {
@@ -712,7 +813,6 @@ function* onThePath(s, c) {
     s.after(RIDE_BIRDS_UP.after, function* birdsUp() {
       critters.scare([bx, c.world.heightAt(bx, bz), bz], RIDE_BIRDS_UP.reach);
     });
-    const past = (x, seconds) => s.all(s.until(() => mosi.raw.root.position.x > x), s.wait(seconds));
     // A second into the ride Mosi names the visit and then tells Egill to look out for small animals, said as one. His voice is theirs
     // from the ride's first frame, the second's wait inside the claim, so a remark about a critter tapped at once, even in that second,
     // waits for both (the critter itself reacts and goes in the journal at the tap). He must be done before the camera shows the first
@@ -726,6 +826,7 @@ function* onThePath(s, c) {
     });
     // Ahead in the forest, looking back along the path through the light: Mosi comes, Egill on his back.
     yield s.camera.cut('rideWide');
+    s.after(1.65, () => { c.friend.guest(); });
     s.camera.handheld(0.4, { duration: 2 });
     yield past(10.5, 4);
     // Egill close, smiling in the saddle.
@@ -735,14 +836,11 @@ function* onThePath(s, c) {
     yield s.until(() => rideLinesOver !== null && s.time >= rideLinesOver + RIDE_QUIET);
     // By the path, looking down at the soft soil: the beetle near, and Mosi's big feet stepping past and pressing their
     // prints into it.
-    yield s.camera.cut('rideFeet');
-    yield past(23.8, 2.6);
+    yield* showAnimal('rideFeet', 'beetle', 23.8);
     // The frog, and Mosi coming past it.
-    yield s.camera.cut('rideFrog');
-    yield past(33.2, 2.6);
+    yield* showAnimal('rideFrog', 'frog', 33.2);
     // The snail, and the two of them going on into the forest; the glade fades in while he still walks.
-    yield s.camera.cut('rideAway');
-    yield past(42.6, 2.6);
+    yield* showAnimal('rideAway', 'snail', 42.6);
     yield s.until(() => !c.talking);
   } finally {
     chatter.cancel();
@@ -757,6 +855,7 @@ function* onThePath(s, c) {
 // 7. Kambeðla: into the glade with the light, Egill floats down, and she lifts her head out of the ferns.
 function* kambedlaInTheFerns(s, c) {
   mark(c, 7);
+  c.magic.cinema(true);
   const { mosi, egill, kambedla } = c;
   s.camera.handheld(0.4, { duration: 2 });
   yield mosi.walkTo([...MOSI_ARRIVES.slice(1), [MOSI_GLADE.position[0], MOSI_GLADE.position[2]]], { speed: 1 });
@@ -776,6 +875,7 @@ function* kambedlaInTheFerns(s, c) {
   yield kambedla.lookAt('egill.head', { weight: 0.8, maxPitch: 40 });
   yield s.all(closer, s.wait(2.5));
   yield s.camera.cut('overEgill');
+  c.magic.cinema(false);
   yield egill.lookAt('kambedla.head', { weight: 0.8, maxPitch: 40 });
   yield s.say('kambedla', 'k1_kambedla_hello');
   yield s.camera.cut('plates');
@@ -813,13 +913,21 @@ function* flowerSearch(s, c) {
   const counts = ['k1_mosi_one', 'k1_mosi_two', 'k1_mosi_three'];
   let explaining = null;
   let counting = null;
+  const blooms = flowerCounter(c);
+  const guide = guideFlowers(c);
   const searching = s.search({
+    firstHintAfter: Math.max(7, s.lineDuration('k1_mosi_look') + 0.6),
+    queueTaps: true,
     explore: { yaw: [-80, 80], pitch: [-14, 26] },
     targets: c.flowers.map(f => ({ name: f.name, point: f.flower.point, hint: f.hint, radius: 0.55 })),
     onFound: (name, index) => {
-      s.sfx('flower');
+      s.sfx('flower', { index });
+      blooms.collect(index);
       const turn = () => egill.raw.root.quaternion;
-      const { flower } = c.flowers.find(f => f.name === name);
+      const match = c.flowers.find(f => f.name === name);
+      guide.found(match);
+      const { flower } = match;
+      flowerFlight(c, flower, index);
       const picked = flower.hold(POINTS.egillHands, { size: HELD.size, lean: HELD.leans[index], turn });
       if (index === 0) {
         s.after(0, function* takeHold() { // his hands go to the stems as the first flower reaches him
@@ -835,10 +943,15 @@ function* flowerSearch(s, c) {
       return picked;
     },
   });
-  explaining = s.say('mosi', 'k1_mosi_look');
-  yield explaining;
-  yield searching;
-  yield counting;
+  try {
+    explaining = s.say('mosi', 'k1_mosi_look');
+    yield explaining;
+    yield searching;
+    yield counting;
+  } finally {
+    guide.stop();
+    blooms.remove();
+  }
 }
 
 // 9. The plates light: Egill gives her the flowers one by one, and with each a row of plates lights.
@@ -873,10 +986,18 @@ function* platesLight(s, c) {
     while (left.length) {
       let nudge = null;
       const reminder = s.after(12, () => (nudge = s.say('mosi', 'k1_mosi_give')));
-      const { id } = yield s.drag(left, kambedlaTarget, { radius: 165, idle: 20 });
+      // The camera fits the same 16:10 frame in both orientations. Match the reach to it on phones.
+      const { width, height } = world.renderer.domElement.getBoundingClientRect();
+      const radius = THREE.MathUtils.clamp(Math.min(width / 1.6, height) * 0.21, 58, 165);
+      const { id, how } = yield s.drag(left, kambedlaTarget, { radius, idle: 20, allowTap: true });
       if (!nudge) reminder.cancel();
+      if (how !== 'idle') {
+        s.sfx('petal', { index: given.length });
+        glint(c, mouth, 0.32, 'treat ' + id);
+      }
       given.push({ id, nudge });
       left = left.filter(other => other !== id);
+      if (!left.length) s.tray.hide();
     }
   });
   yield s.camera.handheld(0, { duration: 0.6 });
@@ -892,19 +1013,27 @@ function* platesLight(s, c) {
     yield items.find(item => item.id === id).flower.pick(mouth);
     sparkleBurst(world, mouth, { count: 18, duration: 0.9, colour: '#d9b8f2', seed: `fed ${row}` });
     eat.setEffectiveTimeScale(1); // she nips, chews and comes back up
-    s.sfx('plate');
+    if (row === 2) c.magic.bloom(mouth);
+    s.sfx('plate', { index: row });
+    lightRow(c, row);
     yield s.all(c.glow.setRow(row, 1), s.say('kambedla', mmm[row]));
     yield s.wait(0.8);
     yield kambedla.play('idle', { fade: 0.5 });
   }
   yield giving;
-  s.tray.hide();
   // All her plates glow again: she hops for joy and the camera circles her slowly.
   yield kambedla.play('happy', { fade: 0.3 });
-  const circling = s.camera.orbit({ around: 'kambedla', degrees: -60, duration: 13 });
-  yield s.say('kambedla', 'k1_kambedla_glow');
-  yield kambedla.play('idle', { fade: 0.6 });
-  yield circling;
+  // Keep the plates separate in the picture as they become a little instrument.
+  const circling = s.camera.orbit({ around: 'kambedla', degrees: c.reduced ? -14 : -32, fov: 40, duration: 13 });
+  const instrument = playPlates(c);
+  try {
+    yield s.say('kambedla', 'k1_kambedla_glow');
+    yield kambedla.play('idle', { fade: 0.6 });
+    instrument.invite();
+    yield circling;
+  } finally {
+    instrument.stop();
+  }
 }
 
 // 10. The invitation and the star.
@@ -925,14 +1054,16 @@ function* invitation(s, c) {
   const above = { actor: 'kambedla', part: 'feet', offset: [-0.42, 5.6, 0], local: true };
   yield mosi.lookAt(above, { weight: 0.7 });
   yield egill.lookAt(above, { weight: 0.8, maxPitch: 40 });
-  s.sfx('star');
-  const star = s.star('k1_kambedla', POINTS.kambedlaPlates);
+  s.sfx('firstStarRise', { tune: c.tune });
+  c.magic.rise(POINTS.kambedlaPlates);
+  risingStardust(c, POINTS.kambedlaPlates);
+  const star = s.star('k1_kambedla', POINTS.kambedlaPlates, firstStar(c));
   s.after(SUN_HUGS, () => s.sun.hug());
   yield s.wait(1.4);
   s.sun.wink();
   yield s.say('mosi', 'k1_mosi_star');
   yield star;
-  s.sfx('journal');
+  c.magic.cinema(false);
   // Kambeðla asks the child to play her card game, "Eitt!" (part 3), which her star has just opened in the book.
   yield kambedla.lookAt('egill.head', { weight: 0.7 });
   yield s.say('kambedla', 'k1_kambedla_play');
@@ -948,6 +1079,7 @@ function* invitation(s, c) {
 
 /** Note when a scene starts (world.chapterTimeline, for captures and probes). */
 function mark(c, scene) {
+  c.scene = scene;
   c.world.chapterTimeline?.push({ scene, at: c.s.time });
 }
 
@@ -1078,7 +1210,9 @@ function setUpClearing(s, c) {
   const { world } = c;
   const ground = (x, z) => [x, world.heightAt(x, z), z];
   const critters = createCritters(world, {
-    spots: PATH_CRITTERS.map(({ name, kind, at: [x, z], heading }) => ({ name, kind, position: ground(x, z), heading })),
+    spots: PATH_CRITTERS.map(({ name, kind, at: [x, z], heading, scale }) => ({ name, kind, position: ground(x, z), heading, scale })),
+    fill: PATH_FILL,
+    playful: !c.reduced,
     birds: [...BIRDS, ...RIDE_BIRDS].map(([x, z, heading], i) => ({
       name: `bird-${i + 1}`, position: ground(x, z), heading,
     })),
@@ -1098,7 +1232,6 @@ function setUpClearing(s, c) {
   return {
     critters,
     leave() {
-      c.hornGlitter?.cancel();
       for (const stop of stops) stop();
       for (const t of [...critters.targets, ...(world.forest.butterflies?.targets ?? [])]) s.target(t.name, null);
       critters.dispose();
@@ -1127,6 +1260,8 @@ function butterflyTaps(s, world, c = null) {
 /** The glade, set up while the screen is black: the actors, the flowers, the critters, the first shot. */
 function setUpGlade(s, c) {
   const { world, mosi, kambedla } = c;
+  c.clearBank();
+  c.clearBank = undergrowth(c, true);
   c.rjodur.leave();
   c.prints.dispose(); // they lie on the clearing's path
   c.pathWalk.cancel(); // he stops walking the clearing's path
@@ -1135,7 +1270,10 @@ function setUpGlade(s, c) {
   kambedla.raw.root.visible = true;
   bendDown(kambedla); // grazing, her head low in the ferns
   c.flowers = hidingPlaces(world.forest?.info?.placementList).map(({ name, position: [x, up, z], hint }) => ({
-    name, hint, flower: createGlowFlower(world, { name, position: [x, world.heightAt(x, z) + up, z] }),
+    name, hint, flower: createGlowFlower(world, {
+      name, position: [x, world.heightAt(x, z) + up, z],
+      tint: { stone: '#80deff', ferns: '#ff99db', tree: '#ffcf64' }[name],
+    }),
   }));
   const critters = createCritters(world, {
     spots: GLADE_CRITTERS.map(({ name, kind, at: [x, z], heading }) => ({
@@ -1165,9 +1303,20 @@ export const chapter = {
     rjodur: {
       layout: {
         seed: 11,
+        breeze: true,
         clearing: { center: [0, 0], radius: 15 },
         forestEdge: 21,
         path: [[-54, 16], [-32, 9.6], [-16, 4], [-4.8, 1], [6.4, -1.6], [22.4, -6.4], [48, -16]],
+        // A bend beyond the snail, where the path used to run straight into the flat silhouette of the far forest.
+        plants: [
+          { name: 'broadleaf', position: [46, -20.5], scale: 0.95 },
+          { name: 'treeFern', position: [48.3, -12.8], scale: 1.2 },
+          { name: 'bush', position: [46.6, -12], scale: 1.1 },
+          { name: 'cycad', position: [44.8, -18.3], scale: 1.15 },
+          { name: 'bush', position: [50.5, -17.8], scale: 1.5 },
+          { name: 'araucaria', position: [52, -15.5] },
+          { name: 'fern', position: [42.7, -16], scale: 1.25 },
+        ],
         leafShadows: true,
         glade: { shafts: 3 }, // no glade, only its light shafts: the script has sunbeams in the clearing too
         actors: {
@@ -1180,9 +1329,13 @@ export const chapter = {
     burknalaut: {
       layout: {
         seed: 7,
+        breeze: true,
         clearing: { center: [0, 0], radius: 9 },
         forestEdge: 14,
         path: [[40, -30], [26, -19], [15, -10.5], [8, -6], [4.6, -4.2]],
+        plants: GLADE_EDGE,
+        // The large butterfly used to fly right through the search camera. Keep its loop over the east meadow.
+        heroLoop: [10.7, 5.6],
         glade: { ferns: 3, shafts: 4 },
         leafShadows: true,
         actors: {
@@ -1215,6 +1368,7 @@ export const chapter = {
     k1_mosi_hum: { text: 'Mm, mm-mm-mm, mm-mm-mmm… mm-mm-mm, mmm.', audio: 'k1_mosi_hum' },
     k1_egill_hey: { text: 'Hey þú! Ég er hérna niðri!', audio: 'k1_egill_hey' },
     k1_mosi_waving: { text: 'Ó! Ég sé einhvern veifa!', audio: 'k1_mosi_waving' },
+    k1_mosi_letter: { text: 'Bíddu nú við… Ég þekki þetta merki! Fannar skildi þetta eftir hérna síðast þegar hann kom.', audio: 'k1_mosi_letter' },
     k1_mosi_fannar: { text: 'Ég hef ekki séð manneskju á þessum slóðum mjög lengi, ekki síðan Fannar var hér. Hann sendi mér skilaboð um að núna væri Egill að koma.', audio: 'k1_mosi_fannar' },
     welcome: { text: 'Halló, Egill! Velkominn heim til mín! Ég heiti Mosi. Eigum við að skoða okkur aðeins um saman?', audio: 'welcome' },
     k1_mosi_tickle: { text: 'Hí, hí, það kitlar!', audio: 'k1_mosi_tickle' },
@@ -1289,7 +1443,14 @@ export const chapter = {
     const mosi = world.actors.get('mosi');
     const ground = (x, z) => [x, world.heightAt(x, z), z];
     const flower = createGlowFlower(world, { name: 'warm-up', position: ground(0, 0) });
+    const from = new THREE.Vector3(...ground(0, 0));
+    const leaves = shedLeaves(world, from, new THREE.Vector3(1, 0, 0), 0.12, 1);
+    leaves.step(0.1, 0.06);
+    const star = createFirstStar({ from, camera: world.camera });
+    star.at(1.2);
+    world.scene.add(star.object);
     const critters = createCritters(world, {
+      fill: PATH_FILL,
       spots: ['frog', 'snail', 'beetle'].map((kind, i) => ({ name: `warm-up-${kind}`, kind, position: ground(i, 1), heading: 0 })),
       birds: [{ name: 'warm-up-bird', position: ground(0, 2), heading: 0 }],
     });
@@ -1301,12 +1462,15 @@ export const chapter = {
     ];
     return {
       objects: [
-        ...[...world.actors.values()].map(actor => actor.root), flower.group, critters.group, prints.mesh,
+        ...[...world.actors.values()].map(actor => actor.root), flower.group, critters.group, prints.mesh, star.object, leaves.object,
         ...(world.forest?.butterflies?.hero ? [world.forest.butterflies.hero.group] : []),
       ],
       shots: ['dawn', 'egillWaves', 'mountHigh', 'rideFeet'],
       tray: TRAY,
       dispose() {
+        star.object.removeFromParent();
+        star.dispose();
+        leaves.end();
         flower.dispose();
         critters.dispose();
         prints.dispose();
@@ -1324,17 +1488,37 @@ export const chapter = {
     const world = mosi.raw.world;
     world.chapterTimeline = [];
     egill.raw.footprintScale = EGILL_FOOTPRINT;
-    const c = { s, world, mosi, egill, kambedla, talking: false };
+    const reduced = world.reduced ?? (world.params?.get('motion') === '0' || world.params?.get('reduced') === '1' ||
+      Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches));
+    const c = { s, world, mosi, egill, kambedla, reduced, talking: false };
     // Mosi is far down the path in the forest, to trot in from the first frame (MOSI_FAR); Kambeðla is in her glade, not in the clearing.
     kambedla.raw.root.visible = false;
     c.saddle = createSaddle(mosi.raw); // hidden until it pops on in scene 5
-    c.glow = world.effects.add(addPlateGlow(kambedla.raw)); // her plates are grey until the flowers light them
+    c.glow = world.effects.add(addPlateGlow(kambedla.raw, { colour: '#ba7be5', base: 1.18, sweep: !reduced }));
+    c.glow.setPulse({ hz: 0.42, swing: reduced ? 0 : 0.16 });
     c.rjodur = setUpClearing(s, c);
-    yield s.camera.cut('dawn');
-    yield s.ready(); // the start button; immediate in captures
-    s.sfx('forest');
-    const steps = s.after(0, () => footfalls(s, c));
-    yield* story(s, c);
-    steps.cancel();
+    c.magic = magic(c);
+    c.clearBank = undergrowth(c);
+    const stopTouches = bringClearingToLife(c);
+    const head = (...offset) => onBone(mosi.raw, 'Head', offset);
+    c.friend = befriend(c, {
+      horn: onBone(mosi.raw, ...POINTS.mosiHorn), other: head(-0.113, 0.331, 0.889),
+      nose: onBone(mosi.raw, ...POINTS.mosiNose), brow: head(0.16, 0.39, 0.32),
+      tail: onBone(mosi.raw, 'Tail5', [0, 0, 0]),
+    });
+    let steps;
+    try {
+      yield s.camera.cut('dawn');
+      yield s.ready(); // the start button; immediate in captures
+      s.sfx('forest');
+      steps = s.after(0, () => footfalls(s, c));
+      yield* story(s, c);
+    } finally {
+      c.friend.stop();
+      stopTouches();
+      c.magic.stop();
+      c.clearBank();
+      steps?.cancel();
+    }
   },
 };

@@ -14,6 +14,7 @@
 import { FEN_GAPS, fenCall, fenSounds } from './fen-sounds.js';
 
 const MAX_SOUNDS = 48; // sources sounding at once: a child tapping fast cannot pile up more than this
+const BLOOM_NOTES = [0, 2, 3]; // same three notes for collecting, giving, lighting and playing the plates
 // Recorded sounds, by name, beside the made ones: Grameðla's roar and breath, far off from chapter 2's lookout. Both from
 // tunetank.com, free for non-commercial use with credit (the owner, 2026-10-27): "Sound Effect: Dinosaur creature moan" and
 // "Sound Effect: T-rex exhale", download from https://tunetank.com (assets/audio/kafli2/CREDITS.md). `level` is the gain into the
@@ -417,8 +418,78 @@ export function createSfx({ context = null, theme = null, output, random = Math.
       tone({ frequency: between(105, 125), end: 65, duration: 0.11, level: 0.15 * level, pan });
       noise({ duration: 0.18, level: 0.34 * level, frequency: 850, end: 350, pan, attack: 0.008 });
     },
-    // A call heard (chapter 4: Egill taps a group of animals and she calls it): two soft, high bells of the key, mi and la an octave
-    // up, close together, from where the group is (`pan`). Quiet: her call and their answer come after it.
+    // The paper unfolds, with the high notes that also accompany the field stamp.
+    letter() {
+      noise({ type: 'bandpass', frequency: 1400, end: 3200, duration: 0.31, attack: 0.038, level: 0.055 });
+      [key[0], key[2], key[3], 2 * key[0]].forEach((hz, i) => bell(hz, { delay: i * 0.087, duration: 0.82, level: 0.039 }));
+    },
+    stamp() {
+      tone({ frequency: 170, end: 65, duration: 0.14, level: 0.09 });
+      noise({ type: 'lowpass', frequency: 1150, end: 380, duration: 0.16, level: 0.135 });
+      for (const hz of [key[0], key[2], key[4]]) bell(hz, { delay: 0.15, level: 0.045, duration: 0.82 });
+    },
+    friend({ part, pan = 0 } = {}) {
+      if (part === 'horn' || part === 'horn2') {
+        const hz = key[part === 'horn' ? 1 : 4];
+        tone({ type: 'triangle', frequency: hz * 0.45, end: hz / 2, duration: 0.31, level: 0.04, pan });
+        bell(hz, { duration: 0.8, level: 0.047, pan });
+      } else if (part === 'tail') {
+        noise({ type: 'bandpass', frequency: 900, end: 320, attack: 0.08, duration: 0.44, level: 0.07, pan });
+        tone({ frequency: 148, end: 270, level: 0.04, duration: 0.2, pan });
+      } else {
+        const laugh = part === 'belly';
+        for (let i = 0; i < (laugh ? 3 : 6); i++) {
+          const hz = laugh ? 255 - 26 * i : 97 + 5 * Math.sin(i);
+          tone({ type: 'triangle', frequency: hz, end: hz * (laugh ? 1.24 : 0.88), duration: laugh ? 0.13 : 0.18,
+            delay: i * (laugh ? 0.15 : 0.078), attack: 0.035, level: 0.054, pan });
+        }
+      }
+    },
+    whooshIn() {
+      noise({ type: 'bandpass', frequency: 400, end: 2100, attack: 0.54, duration: 0.82, level: 0.063 });
+    },
+    liftOff() {
+      [0, 2, 1, 3, 2, 4, 3, 4].forEach((n, i) => bell(key[n] * (i > 4 ? 2 : 1), {
+        delay: 0.2 * i, duration: 0.93, level: 0.028, pan: 0.42 * Math.sin(i),
+      }));
+    },
+    bloom() {
+      noise({ type: 'bandpass', frequency: 450, end: 3600, level: 0.094, attack: 0.57, duration: 1.4 });
+      [0, 1, 2, 3, 4, 0].forEach((n, i) => bell(key[n] * (i === 5 ? 2 : 1), {
+        level: 0.038, delay: 0.134 * i, duration: 1.24, pan: i * 0.15 - 0.4,
+      }));
+    },
+    sunHello({ pan = 0, index = 0 } = {}) {
+      tone({ frequency: key[index] / 2, end: key[index], duration: 0.16, level: 0.048, pan });
+      bell(key[index + 1], { delay: 0.055, duration: 0.42, level: 0.045, pan });
+      bell(key[index + 2] * 2, { delay: 0.16, duration: 0.59, level: 0.031, pan });
+    },
+    cloudPuff({ pan = 0, side = 1 } = {}) {
+      noise({ type: 'bandpass', frequency: 620, end: 1750, q: 0.65, duration: 0.55, level: 0.075, attack: 0.09, pan });
+      tone({ frequency: 370, end: 510 + side * 55, duration: 0.26, level: 0.027, attack: 0.055, pan });
+      noise({ kind: 'white', type: 'bandpass', frequency: 2400, end: 1050, delay: 0.15, duration: 0.54, level: 0.022, pan });
+    },
+    treeRustle({ pan = 0, drops = false } = {}) {
+      tone({ type: 'triangle', frequency: 238, end: 135, duration: 0.105, level: 0.081, pan });
+      noise({ type: 'lowpass', frequency: 950, end: 440, attack: 0.004, duration: 0.16, level: 0.15, pan });
+      for (let i = 0; i < (drops ? 5 : 3); i++) {
+        noise({ type: 'bandpass', frequency: i % 2 ? 3650 : 1850, end: 2250, q: 0.83, delay: 0.03 + i * 0.129,
+          attack: 0.038, duration: 0.28, level: 0.075 / (1 + 0.5 * i), pan });
+      }
+    },
+    grassSwish({ pan = 0, side = 1 } = {}) {
+      noise({ type: 'bandpass', frequency: 1360, end: 3860 + side * 350, duration: 0.24, level: 0.073, attack: 0.028, pan });
+      noise({ kind: 'white', type: 'bandpass', frequency: 4600, end: 1800, delay: 0.11, duration: 0.26, level: 0.037, pan });
+    },
+    soilPuff({ pan = 0, side = 1 } = {}) {
+      noise({ frequency: 1270, end: 320, duration: 0.24, level: 0.21, attack: 0.006, pan });
+      tone({ frequency: 166 + 16 * side, end: 76, duration: 0.14, level: 0.088, pan });
+      for (let i = 0; i < 4; i++) {
+        noise({ type: 'bandpass', frequency: 1540 + i * 480, end: 730, delay: 0.04 * i, duration: 0.055,
+          q: 1.4, level: 0.055 / (1 + 0.35 * i), attack: 0.002, pan });
+      }
+    },
+    // Two soft high bells from the direction of the call.
     callChime({ pan = 0 } = {}) {
       bell(key[2] * 2, { level: 0.03, pan, duration: 0.5 });
       bell(key[4] * 2, { level: 0.026, pan, delay: 0.09, duration: 0.6 });
@@ -474,17 +545,72 @@ export function createSfx({ context = null, theme = null, output, random = Math.
       for (let i = 0; i < 5; i++) tone({ frequency: key[(i * 2 + 1) % 5] * 4, duration: 0.09, level: 0.06, delay: i * 0.055, pan });
       noise({ kind: 'white', type: 'bandpass', frequency: 4500, end: 3000, q: 1, duration: 0.3, level: 0.05, attack: 0.1, pan });
     },
-    // A glimmer picked up: four bright bells climbing the key.
-    flower() {
+    // The three glow flowers answer one another, then the plates sing the same notes
+    // an octave lower. Other uses of 'flower' keep the original four-bell flourish.
+    bloomHint({ index, pan = 0 } = {}) {
+      const hz = key[BLOOM_NOTES[index] ?? 0];
+      bell(hz, { level: 0.026, duration: 0.69, pan });
+      bell(hz * 2, { delay: 0.14, level: 0.021, duration: 0.83, pan });
+    },
+    flower({ index } = {}) {
+      if (Number.isInteger(index) && BLOOM_NOTES[index] !== undefined) {
+        const note = BLOOM_NOTES[index];
+        bell(key[note] * 2, { level: 0.065, duration: 0.71 });
+        bell(key[note + 1] * 2, { delay: 0.085, level: 0.032, duration: 0.47 });
+        if (index === 2) bell(key[0] * 4, { delay: 0.21, level: 0.028, duration: 0.92 });
+        return;
+      }
       [0, 1, 2, 4].forEach((n, i) => bell(key[n] * 2, { delay: i * 0.07, level: 0.07, duration: 0.5 }));
     },
+    // A soft pluck at the child's finger, even when Kambeðla is still chewing.
+    petal({ index = 0 } = {}) {
+      const hz = key[BLOOM_NOTES[index] ?? 0];
+      tone({ frequency: hz / 2, end: hz, duration: 0.11, level: 0.042, attack: 0.008 });
+      bell(hz * 2, { delay: 0.06, level: 0.028, duration: 0.31 });
+    },
+    // The plate itself is a little marimba. Each still rings when the next is struck.
+    plateNote({ index = 0, level = 1 } = {}) {
+      const hz = key[BLOOM_NOTES[index] ?? 0];
+      const pan = (1 - index) * 0.2;
+      tone({ frequency: hz / 2, duration: 0.46, level: 0.048 * level, attack: 0.006, pan });
+      bell(hz, { duration: 0.87, level: 0.082 * level, pan });
+      bell(hz * 2, { delay: 0.018, duration: 0.33, level: 0.028 * level, pan });
+    },
     // A row of plates lights: a glow swells under a little chord that rolls upward.
-    plate() {
+    plate({ index } = {}) {
+      if (Number.isInteger(index) && BLOOM_NOTES[index] !== undefined) {
+        const notes = [...key, key[0] * 2, key[2] * 2];
+        const chord = [[0, 2, 3], [2, 3, 5], [3, 5, 6]][index];
+        tone({ frequency: key[0] / 2, duration: 1.46, level: 0.044, attack: 0.18, body: 0.5, sustain: 0.6 });
+        chord.forEach((n, i) => bell(notes[n], { delay: 0.18 + i * 0.2, level: 0.054 - i * 0.006, duration: 1.06 }));
+        return;
+      }
       tone({ frequency: key[0], duration: 1.3, level: 0.05, attack: 0.25, body: 0.5, sustain: 0.6 });
       tone({ frequency: key[0] * 2, duration: 1.2, level: 0.03, attack: 0.3, body: 0.5, sustain: 0.6 });
       [2, 3, 4].forEach((n, i) => bell(key[n], { delay: 0.25 + i * 0.12, level: 0.07, duration: 0.9 }));
     },
     // The star rises: one bell for each note of the key, climbing, a high one to finish, and a glitter of air.
+    firstStarRise({ tune = [] } = {}) {
+      // Start low at the plates, spiral upwards, strike the glass as the
+      // bevel faces the camera. Leave space for Mosi at 1.4 seconds.
+      tone({ frequency: key[0] / 4, end: key[0] / 2, level: 0.1, duration: 0.46, attack: 0.025 });
+      noise({ type: 'bandpass', frequency: 410, end: 4300, level: 0.082, attack: 0.35, duration: 1.04 });
+      const climb = [key[0] / 2, key[2] / 2, key[4] / 2, key[1], key[2], key[4], key[3], key[0] * 2];
+      // Answer the player's last notes, keeping the final resolution.
+      tune.slice(-5).forEach((index, i) => { climb[2 + i] = key[BLOOM_NOTES[index] ?? 0]; });
+      climb.forEach((hz, i) => bell(hz, {
+        delay: 0.05 + i * 0.11, level: 0.047 + i * 0.002, duration: 0.53, pan: 0.38 * Math.sin(i * 1.25),
+      }));
+      for (const hz of [key[0], key[3], key[2] * 2]) bell(hz, { delay: 1.04, level: 0.045, duration: 1.03 });
+      noise({ kind: 'white', type: 'bandpass', frequency: 5500, end: 2000, delay: 1.04, duration: 0.55, level: 0.026 });
+    },
+    starClaim() {
+      tone({ frequency: key[0] / 2, end: key[0] / 4, type: 'triangle', duration: 0.15, level: 0.095 });
+      [key[3], key[0] * 2, key[4], key[2] * 2].forEach((hz, i) => {
+        bell(hz, { delay: i * 0.081, pan: 0.1 * i, level: 0.064, duration: 0.72 });
+      });
+      noise({ type: 'bandpass', frequency: 680, end: 3500, delay: 0.22, level: 0.042, attack: 0.19, duration: 0.72, pan: 0.38 });
+    },
     star() {
       const notes = [...key, key[0] * 2];
       notes.forEach((hz, i) => bell(hz, { delay: i * 0.15, level: 0.055 + i * 0.005, duration: i === notes.length - 1 ? 1.4 : 0.6 }));

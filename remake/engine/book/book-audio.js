@@ -25,7 +25,7 @@ const DIP_SECONDS = 0.08; // how quickly the effects dip under the narrator and 
  *   sfx(name)        plays a sound in BOOK_SFX; says whether it did (not muted, sound allowed, not too soon after the last)
  *   muted            silences both, and ends the narration
  */
-export function createBookAudio({ context = null, output = null, theme = null, lines = {} } = {}) {
+export function createBookAudio({ context = null, output = null, theme = null, lines = {}, onSpeaking = null } = {}) {
   let muted = false;
   let line = null; // the narration going on: { handle }
   const warned = new Set();
@@ -53,6 +53,7 @@ export function createBookAudio({ context = null, output = null, theme = null, l
   const voice = createVoice({
     onSpeaking: on => {
       dip(on);
+      onSpeaking?.(on);
       if (!on) end(false); // the recording ended, or the browser would not play it: either way the line is done
     },
   });

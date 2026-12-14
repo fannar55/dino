@@ -7228,5 +7228,15 @@
   "src": "assets/audio/book/book_formali_7.mp3",
   "duration": 3.371,
   "mouth": "00adddcdeeeeffdc400000007bcdcbdffffb50005acda00880009633000000000000"
+ },
+ "k1_mosi_letter": {
+  "src": "assets/audio/kafli1/k1_mosi_letter.mp3",
+  "duration": 6.89,
+  "mouth": "0db00bfffdcfe8600000000000aed5000d96007f9fe3ffed65008a60000000000000fccbcd74409bb40caef3dcc800e9cfb8dd005bcb79700008dcdeed85db540000000000"
+ },
+ "book_k1_letter": {
+  "src": "assets/audio/book/book_k1_letter.mp3",
+  "duration": 8.01,
+  "mouth": "09fd9effda70000000000000fe20000cbcdeeb000bcdc9a3003b976040000000000000000005f5000c99deb006baa55a8aba40ad95800440000000000000000efd9fee8000000000bb853000000000000"
  }
 }

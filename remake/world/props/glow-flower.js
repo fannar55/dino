@@ -66,7 +66,7 @@ const colour = hex => new THREE.Color(hex);
 // The flower in its own frame: the stem stands on the origin and the hub of the bloom is at (0, STEM * SCALE, 0).
 // One mesh of triangles with a colour per vertex, wound so that lighting reads them (the material draws
 // both sides, so a petal is lit from either).
-function buildBody(random) {
+function buildBody(random, tint) {
   const positions = [];
   const colours = [];
   const indices = [];
@@ -143,7 +143,10 @@ function buildBody(random) {
   const lean = [THREE.MathUtils.degToRad(15), THREE.MathUtils.degToRad(55)]; // above the horizontal, at the hub and at the tip
   const turned = random() * TAU;
   const share = u => (u < 0.62 ? 0.5 + (0.5 * u) / 0.62 : Math.sqrt(Math.max(0, 1 - ((u - 0.62) / 0.38) ** 2)));
-  const petalShade = u => (u < 0.5 ? colour(PETAL_BASE).lerp(colour(PETAL_MID), u / 0.5) : colour(PETAL_MID).lerp(colour(PETAL_TIP), (u - 0.5) / 0.5));
+  const petalShade = u => {
+    const base = u < 0.5 ? colour(PETAL_BASE).lerp(colour(PETAL_MID), u / 0.5) : colour(PETAL_MID).lerp(colour(PETAL_TIP), (u - 0.5) / 0.5);
+    return tint ? base.lerp(tint, 0.68 * Math.sin(Math.PI * u)) : base;
+  };
   for (let p = 0; p < 5; p++) {
     const turn = turned + (p / 5) * TAU;
     const out = new THREE.Vector3(Math.cos(turn), 0, Math.sin(turn));
@@ -311,7 +314,9 @@ void main() {
   float len = 0.4 + 0.55 * uPulse;
   vec2 d = vec2( vQuad.x + vQuad.y, vQuad.x - vQuad.y ) * 0.70711;
   float rays = ray( vQuad, len ) + ray( vQuad.yx, len ) + 0.6 * ( ray( d, len * 0.55 ) + ray( d.yx, len * 0.55 ) );
-  float a = clamp( 1.6 * halo + 0.8 * core + 0.9 * rays, 0.0, 1.0 ) * uLevel * vNear * smoothstep( uFloor - 0.05, uFloor + 0.4, vHeight );
+  // Give the petals room in the centre. The brightest light is just outside the cup.
+  float rim = mix( 0.19, 1.0, smoothstep( 0.055, 0.145, r ) );
+  float a = clamp( 1.15 * halo + 0.8 * core + 0.9 * rays, 0.0, 1.0 ) * rim * uLevel * vNear * smoothstep( uFloor - 0.05, uFloor + 0.4, vHeight );
   if ( a < 0.003 ) discard;
   gl_FragColor = vec4( mix( uGlow, uCore, clamp( core + 0.7 * rays, 0.0, 1.0 ) ), a );
   #include <tonemapping_fragment>
@@ -380,7 +385,7 @@ function buildGlow() {
  *   update(t)    pose it for game time t, in seconds (the registered effect does this every frame)
  *   dispose()
  */
-export function createGlowFlower(world, { name, position } = {}) {
+export function createGlowFlower(world, { name, position, tint } = {}) {
   if (typeof name !== 'string' || !name) throw new TypeError('A glow flower needs a name, the one its search target has ("stone", "ferns", "tree")');
   if (!Array.isArray(position) || position.length !== 3 || !position.every(Number.isFinite)) {
     throw new TypeError(`A glow flower stands at a position [x, y, z] in metres, not ${JSON.stringify(position)}`);
@@ -395,10 +400,14 @@ export function createGlowFlower(world, { name, position } = {}) {
   material.name = 'glow flower';
   material.onBeforeCompile = giveOutOwnColour;
   material.customProgramCacheKey = () => 'glow-flower';
-  const body = new THREE.Mesh(buildBody(random), material);
+  const body = new THREE.Mesh(buildBody(random, tint && new THREE.Color(tint)), material);
+  const petals = body.geometry.attributes.position;
+  const rest = tint && petals.array.slice();
+  let attention = -Infinity, opening = 0;
   body.name = 'Flower';
   body.receiveShadow = true;
   const halo = buildGlow();
+  if (tint) halo.material.uniforms.uGlow.value.lerp(new THREE.Color(tint), 0.64);
   halo.position.y = BLOOM;
   // The glow fades out toward the ground under the flower (not toward a branch it stands on), so the ground
   // does not cut it off in a straight line.
@@ -432,6 +441,19 @@ export function createGlowFlower(world, { name, position } = {}) {
   function shine() {
     const wave = 0.5 + 0.5 * Math.sin(TAU * (GLIMMER_HZ * time + phase));
     level = glimmering && !disposed ? (LEVEL_FLOOR + (1 - LEVEL_FLOOR) * wave) * fade : 0;
+    if (rest && (opening || attention > time)) {
+      const open = holding || picking ? 0 : THREE.MathUtils.smoothstep(attention - time, 0, 0.65);
+      if (open !== opening) {
+        opening = open;
+        for (let j = 0; j < rest.length; j += 3) {
+          if (rest[j + 1] < BLOOM) continue;
+          const reach = open * Math.min(1, Math.hypot(rest[j], rest[j + 2]) * 8);
+          petals.setXYZ(j / 3, rest[j] * (1 + reach * 0.46), rest[j + 1] - reach * 0.038, rest[j + 2] * (1 + reach * 0.46));
+        }
+        petals.needsUpdate = true;
+      }
+      level *= 1 + opening * 0.52;
+    }
     halo.visible = level > 0.002;
     halo.material.uniforms.uLevel.value = level;
     halo.material.uniforms.uPulse.value = wave;
@@ -563,6 +585,7 @@ export function createGlowFlower(world, { name, position } = {}) {
 
   return {
     group, point, glimmer, pick, hold, update, dispose,
+    beckon() { attention = time + 0.96; },
     get glow() { return level; },
   };
 }

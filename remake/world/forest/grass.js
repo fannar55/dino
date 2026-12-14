@@ -140,6 +140,7 @@ export function* createGrassSteps(world, { terrain, layout, seed, shared, actorU
     vertexHead: `
 attribute vec4 aBlade;
 attribute vec4 aInfo;
+uniform vec4 uGrassTap;
 uniform sampler2D uNoise;
 uniform float uDapple;
 uniform float uWindTime;
@@ -211,6 +212,12 @@ ${ACTOR_GLSL}`,
   // its own bend as a crest passes it, once a beat, so the field ripples instead of pulsing as one (materials.js: forestWave)
   gWind *= 1.0 + ${GRASS_BEAT_SHARE.toFixed(3)} * forestWave( gAlong / ${RIPPLE.toFixed(3)}, ${FOREST.wind.beatPeriods.grass.toFixed(1)} );
   vec2 gBend = gLeanDir * ( aInfo.w * uGrassLean ) + uWindDirection * gWind + gPush;
+  if (uGrassTap.w != 0.0) {
+    vec2 away = gBase.xz - uGrassTap.xy;
+    float d = length(away);
+    float wave = 1.0 - smoothstep(0.0, 0.57, abs(d - uGrassTap.z));
+    gBend += away / max(0.075, d) * wave * uGrassTap.w;
+  }
   float gTT = gT * gT;
   vec3 grassPos = gBase;
   grassPos.y += gH * gT * ( 1.0 - 0.3 * min( dot( gBend, gBend ), 1.5 ) * gTT );
@@ -412,6 +419,20 @@ ${LEAF_SHADOW_GLSL}`,
 
   return {
     group, meshes: [mesh], material, update, blades: n, triangles: n * 3,
+    // Test roots only in visible cells under a tap, keeping the dirt trail
+    // clear even where a few stray blades grow through it.
+    hasGrass(x, z) {
+      if (terrain.pathMask(x, z) > 0.52) return false;
+      const reach = terrain.soilMask(x, z) > 0.6 ? 0.1 : 0.22;
+      for (const { start, count, box } of visibleCells) {
+        if (x < box.min.x - reach || x > box.max.x + reach || z < box.min.z - reach || z > box.max.z + reach) continue;
+        const stride = VERTS * 3;
+        for (let i = start * stride; i < (start + count) * stride; i += stride) {
+          if ((pos[i] - x) ** 2 + (pos[i + 2] - z) ** 2 < reach * reach) return true;
+        }
+      }
+      return false;
+    },
     get submitted() { return submitted; },
     dispose() { g.dispose(); material.dispose(); },
   };

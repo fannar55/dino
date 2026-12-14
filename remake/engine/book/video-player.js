@@ -22,7 +22,7 @@ export function formatVideoTime(seconds) {
   return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
 }
 
-export function createVideoPlayer(doc, root, { audio = null, win = globalThis.window, onClose = null } = {}) {
+export function createVideoPlayer(doc, root, { audio = null, win = globalThis.window, onOpen = null, onClose = null } = {}) {
   const make = (tag, className) => {
     const element = doc.createElement(tag);
     element.className = className;
@@ -303,6 +303,7 @@ export function createVideoPlayer(doc, root, { audio = null, win = globalThis.wi
     current = video;
     origin = fromRect;
     isOpen = true;
+    onOpen?.();
     player.setAttribute('data-video', video.id);
     player.setAttribute('aria-label', video.title ?? video.name ?? 'Myndband');
     frame.style.setProperty('--hue', video.hue ?? '#868862');

@@ -192,9 +192,10 @@ test('the flight has its own song (the owner\'s pick of 2026-11-05): it begins w
   assert.ok(c.song, 'the flight has a song');
   assert.ok(Math.abs(full.seen.songCue - SONG.at) < 1e-6, `${SONG.at} s into the song as the flight starts: ${full.seen.songCue}`);
   assert.ok(full.seen.songDrift < 1e-6, `and on the flight's clock to its end: at most ${full.seen.songDrift} s off`);
-  // the song's file, beside the chapter's sounds: the cut take the owner heard, made smaller (96 kb/s, as the themes are)
+  // Mix B (2026-11-28) runs at 192 kb/s. Allow for tags and MP3 frame padding.
   const file = fs.statSync(new URL(`../assets/audio/kafli4/${SONG.src}`, import.meta.url));
-  assert.ok(file.size > 1.5e6 && file.size < 3e6, `${SONG.src} is ${file.size} bytes`);
+  const expectedBytes = SONG.seconds * 192000 / 8;
+  assert.ok(Math.abs(file.size - expectedBytes) < 16 * 1024, `${SONG.src} is ${file.size} bytes, expected about ${expectedBytes}`);
   assert.ok(SONG.seconds > BEATS.END + SONG.at + 10, 'it plays on past the flight, into her landing');
 });
 

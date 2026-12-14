@@ -1,6 +1,13 @@
-// What holds the game's sound. The sound follows the game clock, which stands still while the child's book is open and while the
-// tab is hidden (a hidden tab draws no frames), so each of those holds the voice, the music and the effects, and the sound goes on
-// only when none of them does: a tab that comes back must not start the sound under a book that is still open.
+// The story waits for the child's book. The theme can continue quietly, except under other audio or a hidden page.
+export function createStoryHold(parts, music) {
+  const story = createHold(parts);
+  const theme = createHold([music]);
+  return (reason, on) => {
+    story(reason, on);
+    if (reason === 'book') music.setReading(on);
+    else theme(reason, on);
+  };
+}
 
 /**
  * `parts` are what has setPaused(paused). Returns hold(reason, on): `on` says whether `reason` holds the sound now. A part is

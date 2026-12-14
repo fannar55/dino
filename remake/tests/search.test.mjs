@@ -262,7 +262,24 @@ test('a new hint takes over from the one before', () => {
   assert.equal(captions[1].cleared, false);
 });
 
-test('the search waits for what onFound returns before it takes taps again', () => {
+test('a search can keep distinct taps in order while a flower is in flight', () => {
+  const { stage, pointer, director, found, hows, search, run } = rig();
+  const task = search({ queueTaps: true, onFound: () => stage.s.wait(0.6) });
+  run(0.2);
+  pointer.tap('tree');
+  pointer.tap('stone');
+  pointer.tap('stone');
+  run(0.2);
+  assert.deepEqual(found.map(f => f.name), ['tree']);
+  pointer.tap('ferns');
+  run(2);
+  assert.equal(task.done, true);
+  assert.deepEqual(hows, [['tree', 'tapped'], ['stone', 'tapped'], ['ferns', 'tapped']]);
+  assert.equal(pointer.targets.size, 0);
+  assert.equal(director.calls.hint.length, 0);
+});
+
+test('by default the search waits for what onFound returns before it takes taps again', () => {
   const { stage, director, pointer, found, search, run } = rig();
   search({ onFound: () => stage.s.wait(3) }); // Egill picks the flower and Mosi counts
   run(1);

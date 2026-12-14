@@ -143,6 +143,8 @@ export const WIND_GLSL = /* glsl */`
 uniform float uWindTime;
 uniform float uWindStrength;
 uniform vec2 uWindDirection;
+uniform vec4 uTreeTap;
+uniform vec2 uTreeSide;
 ${BEAT_GLSL}
 vec3 forestWind(vec3 wp, vec4 w, float tree) {
   float phase = w.x * 6.2831853;
@@ -158,6 +160,11 @@ vec3 forestWind(vec3 wp, vec4 w, float tree) {
   // a gust (strength over 1: chapter 4's wind task) leans every part as far as full wind's strongest swing does, and no further
   float lean = min(strength * (0.55 + 0.45 * osc), ${WIND_PEAK.along.toFixed(4)}) + ${BEAT_SHARE.toFixed(3)} * beat; // the beat comes on top, whatever the gust is doing
   vec2 bend = uWindDirection * (sway * lean);
+  // Each plant in a batch has one wind phase. Keep the impulse local in case
+  // another tree has the same byte. Use the same bend in the shadow pass.
+  if (uTreeTap.w != 0.0 && abs(w.x - uTreeTap.z) < 0.001 && distance(wp.xz, uTreeTap.xy) < 12.0) {
+    bend += uTreeSide * uTreeTap.w * min(1.0, 3.6 * sway);
+  }
   bend += side * sway * min(strength, 1.0) * 0.22 * sin(t * 1.27 + phase * 2.3);
   vec3 off = vec3(bend.x, -0.08 * dot(bend, bend), bend.y);
   float f = flutter * strength;
@@ -350,6 +357,9 @@ export function createSharedUniforms(world, noiseTexture, leafTexture, leafShado
   const w = world.wind.uniforms;
   return {
     uWindTime: w.uWindTime,
+    uTreeTap: { value: new THREE.Vector4(0, 0, 0, 0) },
+    uTreeSide: { value: new THREE.Vector2() },
+    uGrassTap: { value: new THREE.Vector4(0, 0, 0, 0) },
     uWindStrength: w.uWindStrength,
     uWindDirection: w.uWindDirection,
     uBeats: w.uBeats,

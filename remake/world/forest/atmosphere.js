@@ -43,6 +43,7 @@ attribute vec3 aStart;
 attribute vec3 aEnd;
 attribute vec4 aShaft;
 attribute float aGlade;
+uniform float uBreeze;
 uniform vec2 uGladeNear;
 uniform float uStrength;
 uniform float uWindTime;
@@ -63,6 +64,7 @@ void main() {
   float sideLen = length( sideRaw );
   vec3 side = sideLen > 1e-4 ? sideRaw / sideLen : normalize( cross( axisDir, abs( axisDir.y ) < 0.9 ? vec3( 0.0, 1.0, 0.0 ) : vec3( 1.0, 0.0, 0.0 ) ) );
   p += side * ( aShaft.x - 0.5 ) * aShaft.z * mix( 0.75, 1.35, aShaft.y );
+  p += side * uBreeze * 0.24 * sin( uWindTime * 0.35 + aShaft.w * 19.0 ) * aShaft.y;
   vec4 mvPosition = viewMatrix * vec4( p, 1.0 );
   gl_Position = projectionMatrix * mvPosition;
   float nearDist = length( cameraPosition - p );
@@ -98,6 +100,7 @@ ${ADDITIVE_FOG_GLSL}
 
 const MOTE_VERT = /* glsl */`
 attribute vec4 aMote;
+uniform float uBreeze;
 uniform float uWindTime;
 uniform vec2 uWindDirection;
 uniform float uPixelScale;
@@ -113,6 +116,10 @@ void main() {
   p.xz += uWindDirection * ( drift - 0.5 ) * 3.0 * ( 1.0 - 0.6 * aMote.w ); // w = 1: a mote of a glade's shaft, which stays in it
   p.x += sin( t * 0.23 + s ) * 0.55;
   p.y += sin( t * 0.31 + s * 1.7 ) * 0.3;
+  if ( uBreeze > 0.0 && fract( s * 31.7 ) < 0.092 ) {
+    float flight = smoothstep( 0.1, 0.9, sin( 0.67 * t + s ) );
+    p.xy += flight * vec2( sin( 3.7 * t + s ), cos( 4.8 * t - s ) ) * 0.19;
+  }
   p.z += cos( t * 0.19 + s * 1.3 ) * 0.55;
   vec4 mvPosition = viewMatrix * vec4( p, 1.0 );
   gl_Position = projectionMatrix * mvPosition;
@@ -145,6 +152,7 @@ ${ADDITIVE_FOG_GLSL}
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
 
 export function createAtmosphere(world, { layout, seed, terrain, shared, sun, q }) {
+  const breeze = { value: layout.breeze && !world.reduced ? 1 : 0 };
   const [cx, cz] = layout.clearing.center;
   const clearR = layout.clearing.radius;
   const edgeR = layout.forestEdge;
@@ -211,6 +219,7 @@ export function createAtmosphere(world, { layout, seed, terrain, shared, sun, q 
       uniforms: {
         ...fogUniforms(),
         uShaftColor: { value: new THREE.Color(PALETTE.shaft) },
+        uBreeze: breeze,
         uStrength: { value: FOREST.shafts.strength },
         uWindTime: shared.uWindTime,
         uSunDir: { value: sunDir },
@@ -231,6 +240,7 @@ export function createAtmosphere(world, { layout, seed, terrain, shared, sun, q 
   // ---- motes drifting in the sunny clearing and, in a glade, floating in its shafts -------------
   const moteUniforms = {
     ...fogUniforms(),
+    uBreeze: breeze,
     uMoteColor: { value: new THREE.Color('#fff4d6') },
     uStrength: { value: 0.9 },
     uWindTime: shared.uWindTime,
@@ -287,7 +297,7 @@ export function createAtmosphere(world, { layout, seed, terrain, shared, sun, q 
   }
 
   // ---- a few pale butterflies looping over the clearing ----------------------------------------
-  const butterflies = createButterflies(world, { seed, clearing: [cx, cz], terrain, shared, q });
+  const butterflies = createButterflies(world, { seed, clearing: [cx, cz], heroLoop: layout.heroLoop, terrain, shared, q });
   group.add(butterflies.mesh);
 
   const size = new THREE.Vector2();

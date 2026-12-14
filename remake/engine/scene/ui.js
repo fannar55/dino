@@ -25,6 +25,7 @@ const ICONS = {
 
 /** Egill's basket as a picture (the memory game's HUD shows it, filling with what the leaves hide). */
 export const BASKET_ICON = ICONS.basket;
+export const FLOWER_ICON = ICONS.glowFlower;
 
 /**
  * The tray: pockets along the edge of the screen, each holding an item the child can pick up and carry
@@ -36,7 +37,7 @@ export const BASKET_ICON = ICONS.basket;
  *   prepare([{ id, icon }]) build the pockets for these items now and keep the tray put away: a show of the same items later
  *                          builds nothing (main.js does it behind the start button, so the first show is not a long frame)
  *   hide()                 put it away; an item that is being carried goes home, with no drop
- *   onDrop(fn)             fn({ id, x, y }) where the item was let go; returns the function that stops listening
+ *   onDrop(fn)             fn({ id, x, y, tap? }) where the item was let go; returns the function that stops listening
  */
 export function createTray(doc = document) {
   const trayEl = doc.getElementById('tray');
@@ -45,7 +46,7 @@ export function createTray(doc = document) {
   const entries = new Map(); // id -> { id, slotEl, itemEl, state: 'home' | 'carried' | 'dropped' | 'gone' }
   let builtFor = []; // the items the pockets were built for, [{ id, icon }], in order
   const listeners = [];
-  let carried = null; // the grip on the item being carried: { entry, pointerId, startX, startY, homeX, homeY, dx, dy }
+  let carried = null; // the grip on the item being carried: { entry, pointerId, startX, startY, homeX, homeY, dragged, dx, dy }
 
   function emit(drop) {
     for (const fn of [...listeners]) {
@@ -110,6 +111,7 @@ export function createTray(doc = document) {
       startY: event.clientY,
       homeX: pocket.left + pocket.width / 2,
       homeY: pocket.top + pocket.height / 2,
+      dragged: false,
       dx: 0,
       dy: 0,
     };
@@ -130,6 +132,7 @@ export function createTray(doc = document) {
     if (event.pointerId !== carried?.pointerId) return;
     carried.dx = event.clientX - carried.startX;
     carried.dy = event.clientY - carried.startY;
+    if (Math.hypot(carried.dx, carried.dy) >= 12) carried.dragged = true;
     follow(carried.entry, carried.dx, carried.dy);
   }
 
@@ -138,9 +141,18 @@ export function createTray(doc = document) {
     onMove(event);
     const grip = carried;
     const { entry } = grip;
+    if (grip.dragged) {
+      // The animal can be behind the tray on small screens. Bringing the item back always cancels a drag.
+      const { left, right, top, bottom } = trayEl.getBoundingClientRect();
+      if (event.clientX >= left && event.clientX < right && event.clientY >= top && event.clientY < bottom) {
+        putBack(entry.id);
+        return;
+      }
+    }
     const origin = canvasEl?.getBoundingClientRect();
     const drop = {
       id: entry.id,
+      ...(!grip.dragged && { tap: true }),
       x: grip.homeX + grip.dx - (origin?.left ?? 0),
       y: grip.homeY + grip.dy - DRAG_LIFT - (origin?.top ?? 0),
     };
@@ -240,7 +252,18 @@ export function createStageUI(doc = document) {
   // sight meanwhile and back again without taking it from its line: the child's book, which holds the line and its voice (main.js).
   let captionUp = false;
   let captionCovered = false;
-  const drawCaption = () => { captionEl.hidden = !captionUp || captionCovered; };
+  let captionsOn = true;
+  const toggle = doc.getElementById('caption-toggle');
+  const drawCaption = () => {
+    const phrase = captionEl.classList?.contains('phrase');
+    captionEl.hidden = !captionUp || captionCovered || Boolean(phrase && !captionsOn);
+    if (toggle) toggle.hidden = !phrase || !captionUp || captionCovered;
+  };
+  toggle?.addEventListener('click', () => {
+    captionsOn = !captionsOn;
+    toggle.setAttribute('aria-pressed', String(captionsOn));
+    drawCaption();
+  });
 
   /**
    * Show a line (speaker name in their colour) and return its id for clearCaption, or hide
@@ -248,6 +271,7 @@ export function createStageUI(doc = document) {
    */
   function caption(speaker, text, colour) {
     captionId++;
+    captionEl.classList?.remove('phrase', 'above');
     if (speaker == null && text == null) {
       captionUp = false;
       drawCaption();
@@ -312,6 +336,13 @@ export function createStageUI(doc = document) {
 
   return {
     caption,
+    pageCaption(id, text, top) {
+      if (captionId !== id) return;
+      textEl.textContent = text;
+      captionEl.classList?.add('phrase');
+      captionEl.classList?.toggle('above', top);
+      drawCaption();
+    },
     clearCaption,
     coverCaption,
     choose,

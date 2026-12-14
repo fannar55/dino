@@ -1,4 +1,5 @@
 import { pressable, reducedMotion } from './fx.js';
+import { createKeepsakes } from './keepsakes.js';
 import { ICONS } from './icons.js';
 import { createZoom } from './zoom.js';
 import { createCardViewer } from './card-viewer.js';
@@ -210,7 +211,7 @@ export function halsOpen(save) {
  *   cardViewer, zoom   the card and the zoom, for the lab and for probes
  *   mapAsk             the map's question card (map-ask.js), for the lab and for probes
  */
-export function createBook(doc, { cards = [], media = new Map(), models = new Map(), save, audio = null, onPause = null, onPlay = null, isGameOpen = null, onShow = null, onTab = null, chapterId = null, onChapter = null, win = globalThis.window, liveMap = null } = {}) {
+export function createBook(doc, { cards = [], media = new Map(), models = new Map(), save, audio = null, onPause = null, onPlay = null, isGameOpen = null, onShow = null, onVideo = null, onTab = null, chapterId = null, onChapter = null, win = globalThis.window, liveMap = null } = {}) {
   const root = doc.getElementById('book');
   if (!root) throw new Error('The book needs #book on the page (see index.html)');
   const make = (tag, className) => {
@@ -330,6 +331,10 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
   root.setAttribute('aria-modal', 'true');
   root.setAttribute('aria-label', 'Landkönnuðabók Egils');
   root.replaceChildren(spread);
+  const keepsakes = createKeepsakes(doc, {
+    root, spread, save, audio, claim,
+    press: (button, onTap) => pressable(button, { audio, win, sound: null, onTap }),
+  });
   root.hidden = true;
 
   // Registered before child players so Escape always closes the topmost active layer cleanly (zoom → show → video → card → book).
@@ -345,7 +350,8 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     if (tutorialTarget !== null && tutorialTarget !== 'close') return;
     event._bookHandled = true;
     event.preventDefault?.();
-    if (zoom?.isOpen) zoom.close();
+    if (keepsakes.isOpen) keepsakes.close();
+    else if (zoom?.isOpen) zoom.close();
     else if (mapAsk?.isOpen) mapAsk.close();
     else if (showPlayer?.isOpen) showPlayer.close();
     else if (videoPlayer?.isOpen) videoPlayer.close();
@@ -374,7 +380,11 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     onWatch: onWatchVideo,
     onClose: () => { animals.render(); dinosaurs.render(); renderRibbonNew(); },
   });
-  videoPlayer = createVideoPlayer(doc, root, { audio, win, onClose: () => { videosPage?.render(); renderRibbonNew(); } });
+  videoPlayer = createVideoPlayer(doc, root, {
+    audio, win,
+    onOpen: () => onVideo?.(true),
+    onClose: () => { onVideo?.(false); videosPage?.render(); renderRibbonNew(); },
+  });
   // A "3D myndbönd" show plays in a frame of its own chapter over the open book (show-player.js); closing it is the Myndbönd page again.
   showPlayer = createShowPlayer(doc, root, {
     audio,
@@ -445,6 +455,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
   /** Shows what the save holds: the dinosaurs met and the animals found and new, the games that are open and their stickers, the fossils, the videos. */
   function render() {
     const state = bookState(save);
+    keepsakes.render();
     dinosaurs.render();
     animals.render();
     renderCorners(state);
@@ -586,6 +597,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
   let tutorialTarget = null;
   function lockTutorial(target = null) {
     tutorialTarget = target;
+    root.classList.toggle('guiding', target !== null);
     if (target?.startsWith('tab:')) ribbons.get(target.slice(4))?.scrollIntoView?.({ inline: 'center', block: 'nearest' });
     root._tutorialAllow = target === null ? null : el => {
       if (target === 'close') return el === closeEl;
@@ -597,6 +609,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
 
   /** The card, the video player and what is zoomed are put away at once, as the book is shut or turns to another page. */
   function putCardAway() {
+    keepsakes.close();
     mapAsk.close();
     zoom.close(true);
     videoPlayer.close(true);

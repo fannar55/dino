@@ -463,6 +463,12 @@
    "duration": 9.45,
    "model": "eleven_v4"
   },
+  "book/book_k1_letter": {
+   "key": "24c11bf4c8c41e72edff6b42c09c184be48d30771e2575734603dbcc7539e95f",
+   "mp3": "cf843b1f4a648b79241a602b0e8b82bd4ff702ae200758321c45b3b4fb34efd2",
+   "duration": 8.01,
+   "model": "eleven_v4"
+  },
   "book/book_kalligrammatid_1": {
    "key": "be05d87d90d36f0033de08adce880904b42b37bf5de0663c37296b428bb6835d",
    "mp3": "5de0069fb8d4583794777efcc506a6a0f9a90271d94d66bceb1c3d761ea3d657",
@@ -6293,6 +6299,12 @@
    "key": "71e7baf605dc04c8c0c348b74dbd6cdc49460b8d4717a6c73e615389825b4e6c",
    "mp3": "619cb9f129fa0f0f3edcb876bc7742d78c5c92173411f2db7c182cf2aefe5871",
    "duration": 3.53,
+   "model": "eleven_v4"
+  },
+  "kafli1/k1_mosi_letter": {
+   "key": "3e9b26a7d61fb0603369b0298022a6943b8b4e371d7ec07e76d3601dc9a1e292",
+   "mp3": "42e4c19569e2ff7d0ee96bd73d71f2aa3b3f7591584ead89ccfa1143346d87f2",
+   "duration": 6.89,
    "model": "eleven_v4"
   },
   "kafli1/k1_mosi_look": {

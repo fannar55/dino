@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createBook, halsOpen, MINNISSPIL_STAR } from '../engine/book/book.js';
+import { LETTER, STAMP, NARRATION as GIFT_LINE } from '../engine/book/keepsakes.js';
 import { renderMap, MAP_PLACES } from '../engine/book/map-page.js';
 import { TREES, FALL, FOAM, treeBox, lifeClock, createLiveMap, timeLiveMaps, noiseData } from '../engine/book/map-life.js';
 import { createHash } from 'node:crypto';
@@ -28,12 +29,12 @@ import { createFakeContext, FakeAudio, withAudio } from './fake-audio.mjs';
 // The book's shell (engine/book/book.js): who holds the game while it is open, the ribbons, and a book that is shut saying nothing.
 
 /** The book on a page with its #book, a save in memory, and a record of the pauses it asks for and the sounds it plays. */
-function rig({ onPause, audio } = {}) {
+function rig({ onPause, audio, save = createSave(null) } = {}) {
   const doc = new FakeDocument(['book']);
   const pauses = [];
   const sounds = [];
   const book = createBook(doc, {
-    save: createSave(null),
+    save,
     audio: audio ?? { sfx: name => { sounds.push(name); return true; }, stop() {}, narrate: () => DONE },
     onPause: onPause ?? (paused => pauses.push(paused)),
   });
@@ -46,6 +47,32 @@ function rig({ onPause, audio } = {}) {
   };
   return { book, root, pauses, sounds, all, ribbon, tap, close: () => tap(all('book-close')[0]) };
 }
+
+test('Fannar’s letter and the trail stamp reappear only after being found, with narration and clean dismissal', () => {
+  const save = createSave(null);
+  const spoken = [];
+  const a = rig({ save, audio: { sfx() {}, stop() {}, narrate(id) { spoken.push(id); return DONE; } } });
+  a.book.open('animals', 'child');
+  assert.equal(a.all('egill-token').length, 0);
+  save.addSeen(LETTER);
+  a.book.refresh();
+  assert.equal(a.all('egill-token').length, 1);
+  a.tap(a.all('egill-token')[0]);
+  assert.ok(a.all('egill-letter-backdrop').length);
+  a.all('egill-letter-read')[0].dispatchEvent(new Event('click'));
+  assert.deepEqual(spoken.slice(-2), [GIFT_LINE, GIFT_LINE]);
+  a.book.close();
+  assert.equal(a.all('egill-letter-backdrop').length, 0);
+  save.addSeen(STAMP);
+  const b = rig({ save });
+  b.book.open('animals', 'child');
+  assert.deepEqual(b.all('egill-token').map(el => el.getAttribute('data-keepsake')), [LETTER, STAMP]);
+  b.tap(b.all('egill-token')[1]);
+  assert.equal(b.all('egill-letter-read').length, 0);
+  b.all('egill-letter-close')[0].dispatchEvent(new Event('click'));
+  assert.equal(b.all('egill-letter-backdrop').length, 0);
+  b.book.close();
+});
 
 test('a child\'s open holds the game and closing lets it go', () => {
   const { book, root, pauses, close } = rig();

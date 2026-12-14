@@ -543,6 +543,23 @@ export function createSunFace({ scene, lighting, texture = drawSunFrames(), shee
   const material = farPlaneDepth(new THREE.SpriteMaterial({
     map: texture, transparent: true, depthWrite: false, fog: false, toneMapped: false,
   }), 'sun-face-far');
+  // The face atlas has three lid positions. Offset the ink around each
+  // eye only, leaving the cheeks and the separate mouth in place.
+  const gaze = new THREE.Vector3();
+  const far = material.onBeforeCompile;
+  material.onBeforeCompile = shader => {
+    far(shader);
+    if (!texture) return;
+    shader.uniforms.uGlance = { value: gaze };
+    shader.fragmentShader = 'uniform vec3 uGlance;\n' + shader.fragmentShader.replace('#include <map_fragment>', `
+      vec2 uvEye = vMapUv;
+      vec2 local = vec2(fract(uvEye.x * 3.0) - 0.5, uvEye.y - 0.536);
+      float edge = length((vec2(abs(local.x) - 0.1485, local.y)) * vec2(1.0, 0.8));
+      uvEye -= uGlance.xy * vec2(0.007, 0.017) * (1.0 - smoothstep(0.062, 0.108, edge));
+      if (local.x > 0.0 && edge < 0.116) uvEye.x -= uGlance.z;
+      diffuseColor *= texture2D(map, uvEye);
+    `);
+  };
   const sprite = new THREE.Sprite(material);
   sprite.name = 'SunFace';
   sprite.renderOrder = -2; // the farthest thing there is: before everything else that blends
@@ -608,6 +625,9 @@ export function createSunFace({ scene, lighting, texture = drawSunFrames(), shee
   // What scripts have asked for. Calls wait for the next update and begin at its time (`asked`).
   const pending = [];
   let winkStart = -Infinity;
+  let cheerStart = -Infinity;
+  let reaction = '', glanceAt = -Infinity;
+  const look = new THREE.Vector2();
   const gestures = []; // { kind, asked, start, end, handle }, in order, never overlapping
   // The mouth: the mouth() calls that have begun (and the smile a cancelled one asks for), each tagged with when it began, `from`.
   // What the mouth shows is worked out from them and the hugs' grins by replanMouth: each plan takes over from where it begins.
@@ -835,6 +855,11 @@ export function createSunFace({ scene, lighting, texture = drawSunFrames(), shee
     sprite,
     overlay,
     wink() { pending.push({ kind: 'wink' }); },
+    cheer(kind) { cheerStart = lastT; reaction = kind; },
+    glance(x, y) {
+      glanceAt = lastT;
+      look.set(x, y).clampLength(0, 1);
+    },
     wave() { return ask('wave'); },
     hug() { return ask('hug'); },
     waveBoth() { return ask('waveBoth'); },
@@ -885,7 +910,33 @@ export function createSunFace({ scene, lighting, texture = drawSunFrames(), shee
         shownMouth = state.mouth;
       }
       handsAt(t);
-      sprite.scale.set(size * state.squash.x, size * state.squash.y, 1);
+      const age = t - cheerStart;
+      const near = clamp((glanceAt + 1.65 - t) * 2, 0, 1);
+      gaze.set(look.x * near, look.y * near, reaction === 'wink' && age < 0.5 ? FRAME_OF[state.eyes] / FRAMES : 0);
+      if (age >= 0 && age < 1.24 && reaction) {
+        const k = smoother(Math.min(1, age * 5, (1.24 - age) * 3));
+        const ripple = Math.sin(age * 17);
+        const [left, right] = state.hands;
+        if (reaction === 'hello' || reaction === 'laugh') {
+          mixPose(right, { x: 1.02, y: 0.34 + 0.08 * ripple, angle: 26 + 32 * ripple }, k, right);
+        } else if (reaction === 'peek' || reaction === 'push') {
+          const hide = reaction === 'peek';
+          mixPose(left, { x: hide ? -0.39 : -1.02, y: -0.1, angle: hide ? 12 : -74 }, k, left);
+          if (hide) mixPose(right, { x: 0.39, y: -0.1, angle: -12 }, k, right);
+        } else if (reaction === 'dizzy') {
+          gaze.set(Math.sin(13 * age) * k, Math.cos(13 * age) * k, 0);
+          left.angle += 32 * k * ripple;
+          right.angle += 32 * k * ripple;
+        } else if (reaction === 'heart') {
+          for (const [i, h] of state.hands.entries()) {
+            const side = i === 0 ? -1 : 1;
+            mixPose(h, { x: 0.42 * side, y: -0.8, angle: -55 * side }, k, h);
+          }
+        }
+      }
+      const beat = age >= 0 && age < 0.84 ? 1 + 0.26 * Math.sin(age * 11) * (1 - age / 0.84) ** 2 : 1;
+      sprite.scale.set(size * state.squash.x * beat, size * state.squash.y * beat, 1);
+      overlay.scale.setScalar(beat);
       lay(camera);
       // the cap, along the camera's right and up as the overlay is laid: down onto the head as it comes
       if (state.cap > 0) {
@@ -1028,16 +1079,23 @@ export function addMosiCloud({ scene, lighting, look = pickLook('morning'), text
   scene.add(sprite);
 
   const direction = new THREE.Vector3();
+  let blown = -Infinity, side = 1, visit = false;
   function hang(t, origin) {
-    const a = azimuth - rad(CLOUD_OFFSET_DEG) + rad(CLOUD_DRIFT_DEG_PER_MIN) * (t / 60);
-    const c = Math.cos(elevation);
-    direction.set(c * Math.cos(a), Math.sin(elevation), c * Math.sin(a));
+    const age = t - blown;
+    const gust = age >= 0 && age < 1.65 ? side * Math.sin(age * 4.7) * (1 - age / 1.65) ** 2 : 0;
+    const across = visit ? smoother(clamp(Math.min(age / 0.88, (2.1 - age) / 0.93), 0, 1)) : 0;
+    const a = azimuth + (rad(CLOUD_DRIFT_DEG_PER_MIN) * (t / 60) - rad(CLOUD_OFFSET_DEG)) * (1 - 0.96 * across) + gust * 0.095;
+    const h = elevation + Math.abs(gust) * 0.027;
+    const c = Math.cos(h);
+    direction.set(c * Math.cos(a), Math.sin(h), c * Math.sin(a));
+    sprite.material.rotation = -gust * 0.16;
     sprite.position.copy(origin).addScaledVector(direction, SUN_DISTANCE);
   }
   hang(0, ORIGIN); // until the first update, as seen from the world's origin
 
   return {
     sprite,
+    nudge(t, sign, play = false) { blown = t; side = sign; visit = play; },
     update(t, camera) { hang(t, camera.position); },
   };
 }

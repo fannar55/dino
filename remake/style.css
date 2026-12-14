@@ -25,6 +25,29 @@
 [hidden] { display: none !important; } /* a rule that sets display would otherwise show what the page hid */
 html, body { margin: 0; height: 100%; overflow: hidden; background: #15110c; font-family: "Nunito", ui-rounded, "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif; }
 canvas#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.egill-keepsakes { position:absolute; z-index:6; bottom:-9px; left:50%; transform:translateX(-50%); display:flex; gap:5px; }
+.book.guiding .egill-keepsakes { display:none; }
+.egill-token { width:clamp(47px,9vmin,68px); aspect-ratio:1; background:#fff0bf; border:3px solid #7e4523; border-radius:50%; padding:4px; box-shadow:0 3px 4px #41243160; cursor:pointer; }
+.egill-token svg { width:100%; height:100%; }
+.egill-letter-backdrop { position:absolute; inset:0; z-index:40; background:#18112c99; display:grid; place-items:center; }
+.egill-note { width:min(530px,85vw); box-sizing:border-box; position:relative; padding:clamp(12px,4vmin,34px); text-align:center;
+  background:radial-gradient(ellipse at 50% 37%,#fffef2,#ffedb9); color:#5f361e; border:3px solid #c67919; border-radius:24px;
+  box-shadow:inset 0 0 0 5px #fff3c9,inset 0 0 0 7px #dda63eaa,0 12px 40px #27142464;
+  font-weight:700; font-size:clamp(17px,3.8vmin,28px); line-height:1.23; max-height:94vh; overflow:auto; }
+.egill-note > svg { width:clamp(54px,13vmin,100px); transform:rotate(-7deg); }
+.egill-note p { margin:0 0 .45em; font-size:clamp(17px,3.8vmin,28px); line-height:1.24; font-weight:700; }
+.egill-note p:last-child { color:#905018; font-style:italic; }
+.egill-letter-close,.egill-letter-read { cursor:pointer; border:2px solid #603e2a; background:#146861; border-radius:2em; color:white; font:inherit; }
+.egill-letter-close { position:absolute; top:10px; right:10px; height:48px; width:48px; font-size:28px; }
+.egill-letter-read { padding:9px 22px; font-size:19px; }
+.egill-gift { position:fixed; z-index:3; inset:0; pointer-events:none; display:grid; place-items:center; background:radial-gradient(#5f275233,#210d3c73); }
+.egill-gift .egill-note { pointer-events:auto; cursor:pointer; }
+.egill-gift .egill-note::after { content:'✓'; display:grid; place-items:center; width:48px; height:48px; margin:auto; border-radius:50%; color:white; background:#146861; font-size:26px; }
+.egill-gift.small { background:none; align-items:start; padding-top:7vh; }
+.egill-gift.small .egill-note { width:auto; padding:12px 24px; display:flex; gap:12px; align-items:center; pointer-events:none; }
+.egill-gift.small .egill-note p { font-size:clamp(16px,3vh,22px); margin:0; }
+.egill-gift.small .egill-note p:nth-child(2),.egill-gift.small .egill-note::after { display:none; }
+.egill-gift.small .egill-note > svg { width:55px; }
 .formali {
   position: fixed; inset: 0; z-index: 8; touch-action: manipulation;
   background: linear-gradient(transparent 77%, #08163438);
@@ -58,6 +81,42 @@ body:has(.formali) #journal-button { visibility: hidden; }
 }
 .caption-speaker { display: block; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); margin-bottom: 4px; }
 .caption-text { margin: 0; font-size: clamp(24px, 2vw, 26px); line-height: 1.35; }
+.caption.phrase {
+  width: fit-content;
+  max-width: min(710px, calc(100% - 30px));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  padding: .62rem 1.28rem .73rem;
+  background: #fff8e9f7;
+  border: 1.5px solid #69391780;
+  border-radius: 18px;
+  text-align: center;
+}
+.phrase .caption-text { text-wrap: balance; font-size: clamp(18px, 3.4vmin, 25px); }
+.phrase .caption-speaker { font-size: clamp(11px, 1.8vmin, 14px); }
+.caption.phrase.above { top: max(16px, env(safe-area-inset-top)); bottom: auto; }
+body:has(.journal-button:not([hidden])) .caption.phrase.above { top: max(80px, env(safe-area-inset-top)); }
+.journal-button.cinematic:not(:hover,:focus-visible) { opacity: .1; transition: opacity .6s; }
+#caption-toggle {
+  position: fixed;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  left: max(10px, env(safe-area-inset-left));
+  width: 48px;
+  height: 48px;
+  background: #312414b0;
+  border: 2px solid #fff3d599;
+  border-radius: 15px;
+  color: #fff3d5;
+  font: inherit;
+  font-weight: 800;
+  font-size: 17px;
+  z-index: 3;
+  cursor: pointer;
+}
+#caption-toggle[aria-pressed="false"] { text-decoration: line-through; }
+body:has(#book:not([hidden])) #caption-toggle, body:has(#tray:not([hidden])) #caption-toggle { display: none; }
+@media (max-width: 840px) {
+  .caption.phrase:not(.above) { left: calc(50% + 24px); max-width: calc(100% - 86px); }
+}
 body:has(#book.child-open) .caption { display: none; }
 
 /* The row of choices spans the screen and centres its buttons, so two of them stay side by side, each on one line, on a tablet
@@ -235,6 +294,30 @@ body.byrjun:has(#book:not([hidden])) :is(#start, #byrjun-dyr, #byrjun-stef, #for
   color: var(--ink); background: rgba(246, 239, 223, .95); box-shadow: var(--shadow);
 }
 
+/* A sprig for each glow flower in the glade. Even the empty buds show what to look for. */
+.k1-flowers {
+  position: fixed; top: max(12px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left));
+  display: flex; align-items: center; gap: 5px; padding: 6px 12px; pointer-events: none;
+  background: var(--card); border: 3px solid var(--ink); box-shadow: var(--shadow);
+  border-radius: 22px 26px 23px 27px / 26px 20px 26px 21px;
+}
+.k1-total { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.k1-bud {
+  display: grid; place-items: center; width: clamp(36px, 7vh, 46px); aspect-ratio: 1;
+  border: 1.5px dashed #b5a2bd; border-radius: 50%; background: #f2ebee;
+}
+.k1-bud svg { width: 82%; display: block; opacity: .46; }
+.k1-bud:not(.k1-bloom) .tray-sparkle { opacity: 0; }
+.k1-bud:not(.k1-bloom) circle { fill: #fffaf0; stroke: #9a72b8; }
+.k1-bloom { border: 2px solid #d69737; background: radial-gradient(circle, #fff5bb 42%, #f6c66f); box-shadow: 0 0 8px #f4b73eb3; }
+.k1-bloom svg { opacity: 1; width: 95%; overflow: visible; }
+@media (max-width: 500px), (max-height: 480px) {
+  .k1-flowers { padding: 5px 7px; gap: 2px; }
+  .k1-bud { width: 31px; }
+}
+@media (max-width: 370px) {
+  .k1-flowers { top: max(76px, calc(env(safe-area-inset-top) + 64px)); }
+}
 /* The tray: pockets along the left edge with the things the child carries to a place in the world. */
 .tray {
   --item: clamp(64px, 18vh, 88px); /* an item is never under the 64 px a finger needs */
@@ -359,6 +442,15 @@ body.byrjun:has(#book:not([hidden])) :is(#start, #byrjun-dyr, #byrjun-stef, #for
 }
 .flying-star svg { width: 100%; height: 100%; display: block; overflow: visible; }
 .flying-star path { fill: var(--star); stroke: var(--ink); stroke-width: 1.4; stroke-linejoin: round; }
+.flying-star.comet { filter: drop-shadow(0 0 7px #ffae26) drop-shadow(0 0 14px #ffe987ad); }
+.flying-star.comet path { fill: #ffda38; stroke: #e48a13; stroke-width: 1; }
+.flying-star.comet::after, .flying-star.comet i {
+  content: ""; position: absolute; top: 50%; left: 50%; background: #fffdd2;
+  width: 24px; height: 24px; margin: -12px;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+}
+.flying-star.comet i { z-index: -1; }
+.flying-star.comet i:nth-child(even) { background: #ffbf22; }
 /* The festival's six stars out of the book (journal.js launchStars): the book swells in the middle of the screen, each star flies
    up in its friend's hue (--hue) with a rocket's short tail turned behind it (--way, its heading on the screen). */
 .flying-book {
@@ -620,3 +712,17 @@ body.ferdin-i-gangi .journal-button { opacity: var(--ferdin-bok, 0); pointer-eve
 .ferdin-ord.hvisl { color: rgba(214, 224, 248, 0.74); letter-spacing: 0.02em; text-shadow: 0 0.04em 0.12em rgba(10, 14, 40, 0.7); }
 .ferdin-ord.hlyr { color: #ffb066; text-shadow: 0 0.05em 0.13em rgba(10, 14, 40, 0.85), 0 0 0.5em rgba(255, 140, 60, 0.5); }
 .ferdin-ord.hlyr .ferdin-ljomi { color: #ffe6c8; text-shadow: 0 0 0.22em rgba(255, 190, 120, 0.95), 0 0 0.7em rgba(255, 120, 40, 0.8); }
+.flying-find > span {
+  position: absolute;
+  top: 94%;
+  left: 50%;
+  transform: translateX(-50%) rotate(-3deg);
+  padding: .18em .75em;
+  color: #562f18;
+  font-size: clamp(16px, 2.5vmin, 25px);
+  font-weight: 800;
+  background: #fff3c9;
+  border: 2px solid #eead43;
+  box-shadow: 0 .18em .4em #4021114a;
+  border-radius: 2em;
+}

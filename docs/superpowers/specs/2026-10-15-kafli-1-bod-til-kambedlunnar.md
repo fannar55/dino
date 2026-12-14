@@ -35,6 +35,7 @@ T-rexinn er ekki í þessum kafla; hann kemur síðar.
 - **Skot:** vítt yfir trjátoppana í sólarupprás og brosandi sólin á himninum. Hæg ferð niður og inn í rjóðrið í gegnum sólargeisla. Tré og strá sveiflast í takt við stefið. Þegar myndin birtist veifar sólin barninu halló með annarri af tveimur litlum teiknimyndahöndum sínum og brosir breitt; þess á milli brosir hún rólega og deplar augunum annað slagið. (bætt við eftir prufuspilun 17. október)
 - **Línur:** engar. Tónlist, fuglasöngur og skrjáf.
 - **Barnið:** getur dregið fingur til að líta aðeins í kringum sig og pikkað á glitrandi fiðrildi sem flögrar upp.
+- Pikki barnið á gullna hjartað á trénu fær það bréf frá Fannari í landkönnuðabókina. Í þriðju senu segir Mosi frá bréfinu og sögukonan les það upp. Annars heldur sagan áfram eins og venjulega.
 
 ### 2. Mosi kemur (um 20 s)
 
@@ -49,6 +50,7 @@ T-rexinn er ekki í þessum kafla; hann kemur síðar.
 - **Skot:** Egill gengur nokkur skref til Mosa. Skot yfir vinstri öxl Egils og Mosi beygir höfuðið niður að honum.
 - **Línur:**
     - Mosi: „Ég hef ekki séð manneskju á þessum slóðum mjög lengi, ekki síðan Fannar var hér. Hann sendi mér skilaboð um að núna væri Egill að koma.“ (bætt við eftir prufuspilun 25. október)
+    - Mosi ef barnið fann hjartað: „Bíddu nú við… Ég þekki þetta merki! Fannar skildi þetta eftir hérna síðast þegar hann kom.“ Þá opnast gullna umslagið. Barnið getur hlustað á bréfið aftur í bókinni.
     - Mosi: „Halló, Egill! Velkominn heim til mín! Ég heiti Mosi. Eigum við að skoða okkur aðeins um saman?“ (til í upptöku)
 - **Barnið:** getur pikkað á nefið á Mosa. Mosi: „Hí, hí, það kitlar!“ Í annað skiptið hnerrar hann, „A… a… atsjú!“, og frjókornin þyrlast upp.
 

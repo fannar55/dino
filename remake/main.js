@@ -34,7 +34,7 @@ import { createAudioContext, createOutput, panElement } from './engine/audio/out
 import { createMusic } from './engine/audio/music.js';
 import { createSfx } from './engine/audio/sfx.js';
 import { loadTheme } from './engine/audio/theme.js';
-import { createHold, holdLater } from './engine/audio/hold.js';
+import { createStoryHold, holdLater } from './engine/audio/hold.js';
 import { guard } from './engine/guard.js';
 import { warmUp, warmParts } from './engine/warm-up.js';
 import { installConsoleLog } from './engine/console-log.js';
@@ -152,7 +152,7 @@ const mosiCloud = addMosiCloud({ scene, lighting, look }); // and one cloud shap
 const wind = createWind();
 
 const world = {
-  THREE, renderer, scene, camera, clock, q, params, look, lighting, sky, wind, chapter,
+  THREE, renderer, scene, camera, clock, q, params, look, lighting, sky, mosiCloud, wind, chapter,
   heightAt: () => 0,
   actors: new Map(),
   effects: createEffects(), // sparkles and the like, on the game clock (engine/effects.js)
@@ -266,7 +266,7 @@ const music = createMusic({ context: audio, theme, clock, base: themeUrl, output
 const sfx = createSfx({ context: audio, theme, output, recorded: true }); // recorded: Grameðla's roar and breath (sfx.js SAMPLES)
 // The book's narrator and effects (engine/book/book-audio.js): outside the hold below, so they sound while the game stands still
 // behind the child's book, and muted wherever the game's sound is silent (captures and review shots).
-const bookAudio = createBookAudio({ context: audio, output, theme, lines });
+const bookAudio = createBookAudio({ context: audio, output, theme, lines, onSpeaking: music.narrate });
 // The one place the beat reads its time: the music's playhead. It is the game clock's time folded into the theme's loop (and
 // the clock's own time while the music is not sounding), so the forest dances to what is heard, and a seek or a capture lands
 // on the same beat every time.
@@ -284,12 +284,11 @@ const voice = createVoice({ onSpeaking: on => { lineSounding = on; music.duck(on
 // network a recording asked for at its cue starts late, and the mouth ran ahead of the voice (the owner's reports of 2026-10-25).
 // The scene keeps time with the sound either way (scene.js sayTask); this makes the wait a few milliseconds instead of seconds.
 if (playing) voice.preload(Object.values(chapter.lines ?? {}).map(line => lines[line.audio]?.src).filter(Boolean));
-// The sound follows the game clock: the voice, the music and the effects hold while the book is open and while the tab is
-// hidden (a hidden tab draws no frames, so the clock stands still too), and go on from where the clock is.
+// The child's book holds the dialogue and action while the theme continues at reading volume.
 // A chapter's own sound (chapter 4's wind bed, engine/audio/flight-sounds.js) is made on the page's output and held with the rest,
 // and the chapter may raise the theme (music.setLevel: the flight plays it louder). A capture has no audio context: neither sounds.
 const chapterSound = holdLater();
-const hold = createHold([voice, music, sfx, chapterSound]);
+const hold = createStoryHold([voice, sfx, chapterSound], music);
 world.sound = { context: audio, output, hold: chapterSound.add, get speaking() { return lineSounding; } };
 world.music = music;
 // Seconds of game time round a change of place in which a long frame moves the music's playhead to the sound instead of seeking
@@ -318,10 +317,12 @@ const book = createBook(document, {
   }, // the Leikir page's games
   // A "3D myndbönd" show on the Myndbönd page (videos.js BOOK_3D) plays in a frame of its own chapter over the open book
   // (engine/book/show-player.js), and the child's place here is kept. Meanwhile this page draws nothing and its sound sleeps.
+  onVideo: open => hold('video', open),
   onShow: open => {
     showOpen = open;
     if (open) audio?.suspend?.().catch(() => {});
     else if (!document.hidden) audio?.resume?.().catch(() => {});
+    hold('show', open);
   },
   // On the Leikir page, prefetch the minigame JS modules, and prewarm Háls og hali once unlocked.
   onTab: tab => {
@@ -331,7 +332,7 @@ const book = createBook(document, {
     }
     if (tab === 'games' && halsOpen(save)) setTimeout(() => hals.prewarm(), 900);
   },
-  // A book the child opens holds the whole game, the sound included, until the child shuts it. A book a script opens
+  // A book the child opens holds the whole game except the background theme. A book a script opens
   // (s.journal.open) does not, until the child taps inside it: the last scene fades into the book while Mosi speaks.
   // The caption of a line the book cuts is out of sight under it and back when it is shut: the voice goes on from there too.
   onPause: paused => {

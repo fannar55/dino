@@ -6,11 +6,11 @@
 //
 // The music has a playhead, `position`, and the playhead belongs to the game clock, not to the speakers: it is the clock's time since
 // the theme first sounded, folded into the file's length. The forest dances to it, so what it dances to is what is heard, and since
-// nothing visual reads the audio's own time, a capture (?t=) sees the same beat on every run. The sound follows the playhead, never
-// the other way round:
+// nothing visual reads the audio's own time, a capture (?t=) sees the same beat on every run. While the child explores the book
+// the story waits, and the playhead follows the quiet loop. Back in the story, the sound follows the playhead:
 //   - the first touch wakes the audio context and starts the element, silent (a browser lets an element start from a touch only);
 //     once the element is really playing, a frame brings the sound up, and the playhead starts where the theme is, at its beginning;
-//   - a pause (the book is open, the tab is hidden) or a mute fades the sound out and stops the element. A frame starts it again,
+//   - a pause (a video, a hidden tab) or a mute fades the sound out and stops the element. A frame starts it again,
 //     puts it where the clock says if it is not there, and brings the sound up only when it is on the playhead, so it never starts
 //     behind a clock that was late: the audio context takes a moment to wake, a seek and a start take a moment, and a hidden tab's
 //     first frame comes late and the clock counts at most 0.1 s of it;
@@ -87,6 +87,8 @@ export function createMusic({ context = null, theme = null, clock, base, output,
   let paused = false; // held with the clock
   let muted = false; // a capture's replay
   let ducked = false;
+  let reading = false; // the child is exploring the book while the story clock stands still
+  let narrating = false;
   let raised = 1; // setLevel: the theme's level against its place in the mix (chapter 4 plays it louder through the flight)
   let blocked = false; // the browser refused to play the element: it wants a touch first
   let followed = false; // the element cannot be moved, so the playhead follows it
@@ -109,6 +111,11 @@ export function createMusic({ context = null, theme = null, clock, base, output,
   const fade = context ? context.createGain() : null; // the music's own fader: a pause, a mute, a jump
   const volume = level && createFader(level.gain, LEVEL, context.currentTime);
   const fader = fade && createFader(fade.gain, 0, context.currentTime);
+  function mix(seconds = DUCK_SECONDS) {
+    const speaking = narrating || (!reading && ducked);
+    const baseLevel = reading ? 0.62 : raised;
+    volume?.to(LEVEL * baseLevel * (speaking ? 10 ** (DUCK_DB / 20) : 1), context.currentTime, seconds);
+  }
   fade?.connect(level);
   level?.connect(output ?? context.destination);
 
@@ -212,7 +219,7 @@ export function createMusic({ context = null, theme = null, clock, base, output,
     tries = 0;
     mark = null;
     // Wait until metadata has loaded before seeking: before HAVE_METADATA, seekable is empty and seek() would falsely set followed = true.
-    if (anchor !== null && element.readyState >= HAVE_METADATA && length() > 0 && Math.abs(behind()) > ALIGN) seek();
+    if (!reading && anchor !== null && element.readyState >= HAVE_METADATA && length() > 0 && Math.abs(behind()) > ALIGN) seek();
     play();
   }
 
@@ -243,7 +250,7 @@ export function createMusic({ context = null, theme = null, clock, base, output,
       return;
     }
     if (!pacing(now)) return;
-    if (anchor === null) {
+    if (anchor === null || reading) {
       anchor = clock.time - element.currentTime; // the playhead starts where the theme is
     } else {
       const gap = behind();
@@ -289,7 +296,7 @@ export function createMusic({ context = null, theme = null, clock, base, output,
         element.preload = 'auto';
         element.loop = loop;
         element.addEventListener('loadedmetadata', () => {
-          if (state === 'starting' && anchor !== null && length() > 0 && Math.abs(behind()) > ALIGN) seek();
+          if (!reading && state === 'starting' && anchor !== null && length() > 0 && Math.abs(behind()) > ALIGN) seek();
           resolve(true);
         }, { once: true });
         element.addEventListener('error', () => {
@@ -319,13 +326,28 @@ export function createMusic({ context = null, theme = null, clock, base, output,
     duck(on) {
       if (Boolean(on) === ducked) return;
       ducked = Boolean(on);
-      volume?.to(LEVEL * raised * (ducked ? 10 ** (DUCK_DB / 20) : 1), context.currentTime, DUCK_SECONDS);
+      mix();
+    },
+    // Let the same loop run quietly while the child reads. The game picks up on the new beat on close.
+    setReading(on) {
+      if (reading === Boolean(on)) return;
+      reading = Boolean(on);
+      if (element && anchor !== null) anchor = clock.time - element.currentTime;
+      if (reading && state === 'jumping') {
+        state = 'live';
+        fader.to(1, context.currentTime, FADE);
+      }
+      mix();
+    },
+    narrate(on) {
+      narrating = Boolean(on);
+      mix();
     },
     /** Sets the theme's level against its place in the mix (1, as it was) over `seconds`; a duck under a line still works on top. */
     setLevel(value, seconds = 1) {
       if (!Number.isFinite(value) || value < 0) throw new TypeError(`The music's level is a number from 0 up, not ${value}`);
       raised = value;
-      volume?.to(LEVEL * raised * (ducked ? 10 ** (DUCK_DB / 20) : 1), context.currentTime, Math.max(0, seconds));
+      mix(Math.max(0, seconds));
     },
     /**
      * For the next `seconds` of game time a frame that loses time moves the playhead to the sound instead of the sound to the playhead:
@@ -347,7 +369,7 @@ export function createMusic({ context = null, theme = null, clock, base, output,
       lenientUntil = -Infinity;
       lastJump = -Infinity;
     },
-    /** Holds the sound with the game clock (the book is open, the tab is hidden): it fades out at once. Letting go starts it again with the next frame. */
+    /** Holds the sound for a video, game or hidden tab. Letting go starts it again with the next frame. */
     setPaused(value) {
       paused = Boolean(value);
       if (!context) return;
@@ -386,7 +408,10 @@ export function createMusic({ context = null, theme = null, clock, base, output,
         seek();
       }
       if (state === 'starting') settle(now);
-      else if (state === 'live') watch(now);
+      else if (state === 'live') {
+        if (reading) anchor = clock.time - element.currentTime;
+        watch(now);
+      }
     },
     get muted() { return muted; },
     set muted(value) {

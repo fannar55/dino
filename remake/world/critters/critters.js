@@ -361,7 +361,7 @@ const FEN_LIFE = {
  *   update(dt, t)     pose everything for game time t (the registered effect does this every frame)
  *   dispose()
  */
-export function createCritters(world, { spots = [], birds = [], onReact, ripple, heightAt: groundAt = null } = {}) {
+export function createCritters(world, { spots = [], birds = [], onReact, ripple, heightAt: groundAt = null, fill = 0, playful = false } = {}) {
   validate(world, { spots, birds, onReact, ripple });
 
   const group = new THREE.Group();
@@ -427,6 +427,20 @@ export function createCritters(world, { spots = [], birds = [], onReact, ripple,
     const c = { name: spot.name, kind: spot.kind, root, mesh, model, heading, leg: 0, reaction: null, point: new THREE.Vector3(), tap: new THREE.Vector3(...model.tap) };
     c.life = FEN_LIFE[spot.kind] ?? null;
     c.scale = spot.scale ?? 1;
+    if (playful && c.kind === 'beetle') {
+      const wing = new THREE.SphereGeometry(1, 10, 5);
+      const glass = new THREE.MeshBasicMaterial({ color: '#fff3b1', transparent: true, opacity: 0.62, depthWrite: false });
+      materials.push(glass);
+      geometries.push(wing);
+      c.wings = [-1, 1].map(side => {
+        const m = new THREE.Mesh(wing, glass);
+        m.scale.set(0.047, 0.005, 0.092);
+        m.visible = false;
+        m.rotation.y = -side * 0.42;
+        mesh.add(m);
+        return m;
+      });
+    }
     if (c.life) {
       c.phase = seededRandom(`${spot.name} life`)() * TAU; // no two of a kind live in step, and a name always lives the same way
       c.flight = flight;
@@ -463,6 +477,7 @@ export function createCritters(world, { spots = [], birds = [], onReact, ripple,
 
   /** The way the critter is when it has no reaction going (a Fen animal: its idle, as it is now). */
   function rest(c) {
+    if (c.wings) for (const wing of c.wings) wing.visible = false;
     c.mesh.scale.set(1, 1, 1);
     c.mesh.rotation.set(0, 0, 0);
     c.mesh.position.set(0, c.model.pivot, 0);
@@ -499,7 +514,7 @@ export function createCritters(world, { spots = [], birds = [], onReact, ripple,
   const durations = {
     frog: c => (c.leg === 0 ? 0 : HOP.turn) + HOP.crouch + HOP.air + HOP.land,
     snail: () => HIDE.in + HIDE.hold + HIDE.out,
-    beetle: () => ROLL.over + ROLL.lie + ROLL.back + ROLL.settle,
+    beetle: () => ROLL.over + ROLL.lie + ROLL.back + ROLL.settle + (playful ? 1.18 : 0),
     ...Object.fromEntries(Object.entries(FEN_LIFE).map(([kind, life]) => [kind, () => life.seconds])),
   };
 
@@ -542,6 +557,10 @@ export function createCritters(world, { spots = [], birds = [], onReact, ripple,
       c.mesh.morphTargetInfluences[dict.hide] = hide;
       if (dict.sway !== undefined) c.mesh.morphTargetInfluences[dict.sway] = (1 - hide) * (0.5 + 0.5 * Math.sin((TAU * time) / 4.2 + (c.phase ?? 0)));
       c.mesh.rotation.z = -0.07 * hide; // the shell dips forward as it ducks in
+      if (playful) {
+        const peek = Math.max(0, tau - HIDE.in - HIDE.hold) / HIDE.out;
+        c.mesh.rotation.y = Math.sin(peek * 8) * Math.sin(peek * Math.PI) * 0.28;
+      }
     },
     beetle(c, tau) {
       const mesh = c.mesh;
@@ -562,6 +581,20 @@ export function createCritters(world, { spots = [], birds = [], onReact, ripple,
       const a = 0.5 + 0.5 * Math.sin(TAU * ROLL.kick * lying);
       mesh.morphTargetInfluences[mesh.morphTargetDictionary.kickA] = kick * a;
       mesh.morphTargetInfluences[mesh.morphTargetDictionary.kickB] = kick * (1 - a);
+      if (c.wings) {
+        const t = Math.max(0, Math.min(1, (lying - ROLL.lie - ROLL.back) / 1.18));
+        const air = Math.sin(Math.PI * t);
+        mesh.position.y += 0.36 * air;
+        mesh.position.x = 0.19 * Math.sin(TAU * t);
+        mesh.rotation.y = 0.32 * Math.sin(TAU * t);
+        c.wings.forEach((wing, i) => {
+          const side = i ? 1 : -1;
+          const flap = 0.64 * Math.sin(89 * tau);
+          wing.visible = air > 0.05;
+          wing.rotation.x = side * flap;
+          wing.position.set(-0.04, 0.046 - 0.077 * Math.sin(flap), side * 0.11 * Math.cos(flap));
+        });
+      }
     },
   };
 
@@ -740,6 +773,13 @@ export function createCritters(world, { spots = [], birds = [], onReact, ripple,
       const mat = baked.material.map
         ? new THREE.MeshLambertMaterial({ map: baked.material.map, color: baked.material.color })
         : groundMaterial;
+      // Reuse the colour texture for soft fill, so a nearby dinosaur's shadow still
+      // leaves the frog's markings and the beetle's spots readable.
+      if (fill > 0 && mat.map) {
+        mat.emissive.copy(mat.color);
+        mat.emissiveMap = mat.map;
+        mat.emissiveIntensity = fill;
+      }
       geometries.push(geo);
       if (mat !== groundMaterial) materials.push(mat);
       for (const c of groupOfKind) {
@@ -801,6 +841,12 @@ export function createCritters(world, { spots = [], birds = [], onReact, ripple,
       return launch(c, world.camera?.position ?? goal.set(c.perch.x - Math.cos(rad(c.heading)), c.perch.y, c.perch.z - Math.sin(rad(c.heading))));
     }
     if (c.reaction) return c.reaction.handle; // one reaction a tap: a tap while it goes on is part of it
+    if (playful && c.kind === 'frog' && c.leg === 0 && world.camera) {
+      ahead.subVectors(world.camera.position, c.home).setY(0).setLength(HOP.distance);
+      c.heading = THREE.MathUtils.radToDeg(Math.atan2(ahead.z, ahead.x));
+      c.far.copy(c.home).add(ahead);
+      c.far.y += heightAt(c.far.x, c.far.z) - heightAt(c.home.x, c.home.z);
+    }
     const handle = new Handle(`${name} reacts`, () => finish(c));
     c.reaction = { start: now(), handle };
     c.life?.start?.(c);

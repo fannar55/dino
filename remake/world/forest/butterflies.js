@@ -201,9 +201,10 @@ function createHero(world, { tint = null } = {}) {
 
 /**
  * The clearing's butterflies: the mesh (for the atmosphere's group; the hero's group is under it) and the controller. `clearing`
- * is [x, z] of its centre. Returns { mesh, targets, hero, flutter, land, update, dispose }; hero is { name, group, loaded }.
+ * is [x, z] of its centre. Optional heroLoop is the [x, z] centre for the large butterfly only.
+ * Returns { mesh, targets, hero, flutter, land, update, dispose }; hero is { name, group, loaded }.
  */
-export function createButterflies(world, { seed, clearing: [cx, cz], terrain, shared, q }) {
+export function createButterflies(world, { seed, clearing: [cx, cz], heroLoop, terrain, shared, q }) {
   const B = FOREST.butterflies;
   const rng = createRng(seed, 'butterflies');
   const count = Math.min(MAX, q.name === 'low' ? 2 : B.count);
@@ -273,7 +274,8 @@ export function createButterflies(world, { seed, clearing: [cx, cz], terrain, sh
   // and its model under the mesh, so it goes where the butterflies go and the atmosphere stays three objects.
   const hrng = createRng(seed, 'butterfly-hero');
   const heroAngle = hrng.angle(), heroRadius = hrng.range(3.5, 7.5);
-  const heroCentre = new THREE.Vector3(cx + Math.cos(heroAngle) * heroRadius, 0, cz + Math.sin(heroAngle) * heroRadius);
+  const [hx, hz] = heroLoop ?? [cx + Math.cos(heroAngle) * heroRadius, cz + Math.sin(heroAngle) * heroRadius];
+  const heroCentre = new THREE.Vector3(hx, 0, hz);
   heroCentre.y = terrain.heightAt(heroCentre.x, heroCentre.z);
   const heroFlyer = {
     centre: heroCentre, loop: new THREE.Vector3(hrng.range(1.4, 2.6), hrng.range(1.2, 2.2), hrng.range(0.7, 1.6)),

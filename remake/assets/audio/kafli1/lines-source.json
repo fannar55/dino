@@ -49,5 +49,6 @@
  { "id": "k1_kambedla_accept", "speaker": "kambedla", "text": "Já! Ég skal lýsa upp alla hátíðina!", "kept": "the owner's pick on the A/B page of 2026-10-23: the earlier (Eleven v3) take, kept over the v4 lexicon take" },
  { "id": "k1_mosi_star", "speaker": "mosi", "text": "Sjáðu, Egill! Fyrsta stjarnan!", "seed": 1 },
  { "id": "k1_mosi_fannar", "speaker": "mosi", "text": "Ég hef ekki séð manneskju á þessum slóðum mjög lengi, ekki síðan Fannar var hér. Hann sendi mér skilaboð um að núna væri Egill að koma." },
- { "id": "k1_mosi_next", "speaker": "mosi", "text": "Ein komin. Hver ætli sé næst?" }
+ { "id": "k1_mosi_next", "speaker": "mosi", "text": "Ein komin. Hver ætli sé næst?" },
+ { "id": "k1_mosi_letter", "speaker": "mosi", "text": "Bíddu nú við… Ég þekki þetta merki! Fannar skildi þetta eftir hérna síðast þegar hann kom." }
 ]

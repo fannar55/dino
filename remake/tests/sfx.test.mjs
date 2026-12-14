@@ -9,7 +9,9 @@ import { DONE } from '../engine/handle.js';
 import { centsFromKey, createFakeContext, peakThrough, pitchesOf } from './fake-audio.mjs';
 
 const THEME = JSON.parse(fs.readFileSync(new URL('../assets/audio/theme.json', import.meta.url), 'utf8'));
-const NAMES = ['forest', 'step', 'frog', 'snail', 'beetle', 'birds', 'butterfly', 'flower', 'plate', 'star', 'journal', 'saddle', 'float', 'mapOpen', 'mapPen', 'sloedlaHorn', 'littleRoar', 'starBell', 'blower', 'stageRise', 'fishGulp', 'starShimmer', 'fireworkWhistle'];
+const NAMES = ['forest', 'step', 'frog', 'snail', 'beetle', 'birds', 'butterfly', 'flower', 'petal', 'plate', 'plateNote', 'star', 'journal', 'saddle', 'float', 'mapOpen', 'mapPen', 'sloedlaHorn', 'littleRoar', 'starBell', 'blower', 'stageRise', 'fishGulp', 'starShimmer', 'fireworkWhistle'];
+NAMES.push('sunHello', 'cloudPuff', 'grassSwish', 'treeRustle', 'soilPuff', 'firstStarRise', 'starClaim');
+NAMES.push('letter', 'stamp', 'friend', 'whooshIn', 'liftOff', 'bloom', 'bloomHint');
 const ONE_SHOTS = NAMES.filter(name => name !== 'forest');
 const MELODIC = ['plate', 'star', 'flower', 'journal', 'saddle', 'float']; // the sounds made of bells
 
@@ -147,6 +149,29 @@ test('the plate and the star, and the other bell sounds, are tuned to theme.json
   const sfx = createSfx({ context, theme: null });
   sfx.play('star');
   assert.ok(context.oscillators.length >= 2);
+});
+
+test('finding, offering, lighting and playing share the same three rising notes', () => {
+  for (const [name, voice, octave] of [['flower', 0, 2], ['petal', 0, 0.5], ['plate', 1, 1], ['plateNote', 1, 1]]) {
+    const notes = [0, 1, 2].map(index => {
+      const { context, sfx } = setup();
+      assert.equal(sfx.play(name, { index }), true);
+      return pitchesOf(context.oscillators[voice])[0] / octave;
+    });
+    assert.deepEqual(notes, [0, 2, 3].map(i => THEME.key[i]), name);
+  }
+});
+
+test('the first star sings back the last five plate taps in order and always resolves', () => {
+  const { context, sfx } = setup();
+  sfx.play('firstStarRise', { tune: [2, 1, 0, 2, 2, 1] });
+  const notes = new Map();
+  for (const note of context.oscillators) {
+    const t = note.starts[0].when;
+    if (t < 0.26 || t > 0.9) continue;
+    notes.set(t, Math.min(notes.get(t) ?? Infinity, pitchesOf(note)[0]));
+  }
+  assert.deepEqual([...notes.values()], [2, 0, 3, 3, 2].map(i => THEME.key[i]).concat(THEME.key[0] * 2));
 });
 
 test('the star climbs up the scale as it rises, and a plate lights with more than one note', () => {

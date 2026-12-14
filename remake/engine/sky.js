@@ -64,6 +64,7 @@ uniform vec3 uSunDir;
 uniform float uCover;
 uniform float uFogSunStrength;
 uniform float uTime;
+uniform vec4 uBreeze;
 uniform sampler2D uNoise;
 varying vec3 vDir;
 
@@ -83,6 +84,9 @@ void main() {
   col = mix(col, uGlow * 1.5, smoothstep(0.99935, 0.9997, sd));
   if (h > 0.0) {
     vec2 uv = d.xz / (h + 0.2) * 0.16 + vec2(uTime * 0.0016, uTime * 0.0007);
+    if (uBreeze.w != 0.0) {
+      uv += vec2(1.0, -0.38) * uBreeze.w * smoothstep(0.94, 1.0, dot(uBreeze.xyz, d));
+    }
     float n = texture2D(uNoise, uv).r * 0.62 + texture2D(uNoise, uv * 2.7 + 0.31).r * 0.38;
     float m = smoothstep(uCover, uCover + 0.2, n) * smoothstep(0.015, 0.22, h);
     vec2 sunStep = normalize(uSunDir.xz + vec2(1e-4, 0.0)) * 0.018;
@@ -119,6 +123,7 @@ export function createSky({ renderer, scene, look, sunDir, environment = true })
     uCover: { value: look.sky.cloudCover },
     uFogSunStrength: { value: look.fog.sunStrength },
     uTime: { value: 0 },
+    uBreeze: { value: new THREE.Vector4(0, 0, 0, 0) },
     uNoise: { value: noise },
   };
   const material = new THREE.ShaderMaterial({
@@ -151,13 +156,21 @@ export function createSky({ renderer, scene, look, sunDir, environment = true })
   let cloudTime = null;
   let lastTime = 0;
   let cloudSpeed = 1;
+  let blown = -Infinity, side = 1;
   return {
     dome,
+    nudge(direction, sign) {
+      blown = lastTime;
+      side = sign;
+      uniforms.uBreeze.value.set(direction.x, direction.y, direction.z, 0);
+    },
     environment: env?.texture ?? null,
     update(time, camera) {
       cloudTime = cloudTime === null || time < lastTime ? time : cloudTime + (time - lastTime) * cloudSpeed;
       lastTime = time;
       uniforms.uTime.value = cloudTime;
+      const age = time - blown;
+      uniforms.uBreeze.value.w = age >= 0 && age < 1.35 ? 0.027 * side * Math.sin(age * 4.4) * (1 - age / 1.35) ** 2 : 0;
       dome.position.copy(camera.position);
     },
     /** The clouds drift `speed` times as fast as they do (1: their own pace). */

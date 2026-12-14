@@ -163,13 +163,28 @@ export function createJournal(doc, save, { book = null, audio = null, win = glob
   }
 
   function place(flight, to = arrival(flight)) {
-    const e = ease(Math.min(1, flight.age / FLIGHT_SECONDS));
+    const e = ease(Math.max(0, Math.min(1, flight.age / FLIGHT_SECONDS)));
     const arc = Math.min(ARC_PX, 0.25 * Math.hypot(to.x - flight.from.x, to.y - flight.from.y));
-    const x = flight.from.x + (to.x - flight.from.x) * e;
-    const line = flight.from.y + (to.y - flight.from.y) * e;
+    const stepAside = flight.label ? ease(Math.max(0, Math.min(1, (flight.age + 0.65) / 0.27))) * (1 - e) : 0;
+    const x = flight.from.x + (to.x - flight.from.x) * e + (flight.label?.x ?? 0) * stepAside;
+    const line = flight.from.y + (to.y - flight.from.y) * e + (flight.label?.y ?? 0) * stepAside;
     const y = Math.max(Math.min(line, TOP_MARGIN_PX), line - arc * Math.sin(Math.PI * e)); // the bow stays on the screen
     const turn = flight.kind === 'star' ? e * 360 : 12 * Math.sin(e * 2 * Math.PI); // a star spins, a picture rocks
-    const scale = flight.start + (to.scale - flight.start) * e;
+    const scale = (flight.start + (to.scale - flight.start) * e) * (flight.label ? Math.min(1, stepAside + e) : 1);
+    if (flight.trail) {
+      // Draw the last quarter second on the very same arc. Children of the
+      // flying token pause, resize and disappear with it, even on a skip.
+      flight.trail.forEach((spark, i) => {
+        const t = ease(Math.max(0, (flight.age - (i + 1) * 0.023) / FLIGHT_SECONDS));
+        const dx = (to.x - flight.from.x) * (t - e);
+        const sy = flight.from.y + (to.y - flight.from.y) * t;
+        const dy = Math.max(Math.min(sy, TOP_MARGIN_PX), sy - arc * Math.sin(Math.PI * t)) - y;
+        const radius = 1 - i / flight.trail.length;
+        const flicker = Math.sin(i * 3.9 + e * 14);
+        spark.style.opacity = String(Math.min(1, (e - t) * 22) * radius);
+        spark.style.transform = `rotate(${-turn}deg) scale(${1 / scale}) translate(${dx}px,${dy + 9 * flicker}px) scale(${radius})`;
+      });
+    }
     flight.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%) rotate(${turn.toFixed(0)}deg) scale(${scale.toFixed(3)})`;
   }
 
@@ -191,6 +206,11 @@ export function createJournal(doc, save, { book = null, audio = null, win = glob
     }
     save.addStar(flight.id);
     render();
+    if (flight.trail) button.animate?.([
+      { filter: 'drop-shadow(0 0 0 #ffd15a00)' },
+      { filter: 'drop-shadow(0 0 24px #ffca40) brightness(1.28)', offset: 0.33 },
+      { filter: 'drop-shadow(0 0 0 #ffd15a00)' },
+    ], { duration: 820 });
     if (slotOf(flight.id) >= 0) swell(slots[slotOf(flight.id)], POP_SECONDS, 0.7);
     book?.refresh?.();
     flight.handle.finish();
@@ -208,7 +228,7 @@ export function createJournal(doc, save, { book = null, audio = null, win = glob
     place(flight);
   }
 
-  function addStar(id, from) {
+  function addStar(id, from, { trail = false } = {}) {
     needId(id, 'journal.addStar');
     if (!Number.isFinite(from?.x) || !Number.isFinite(from?.y)) {
       throw new TypeError('journal.addStar needs where the star starts: { x, y } in screen pixels');
@@ -219,12 +239,21 @@ export function createJournal(doc, save, { book = null, audio = null, win = glob
     const flight = { key: `star:${id}`, kind: 'star', id, age: 0, start: 1.1, from: { x: from.x, y: from.y }, el: doc.createElement('div'), handle: null };
     flight.el.className = 'flying-star';
     flight.el.innerHTML = STAR_SVG;
+    if (trail) {
+      flight.start = 1.65;
+      flight.el.classList.add('comet');
+      flight.trail = Array.from({ length: 11 }, () => {
+        const spark = doc.createElement('i');
+        flight.el.append(spark);
+        return spark;
+      });
+    }
     flight.handle = new Handle('star', () => land(flight));
     fly(flight);
     return flight.handle;
   }
 
-  function addFinding(id, from = null, { again = false } = {}) {
+  function addFinding(id, from = null, { again = false, label = '' } = {}) {
     needId(id, 'journal.addFinding');
     const isNew = save.addFinding(id);
     if (!isNew && (!again || foundAgain.has(id))) return false;
@@ -249,6 +278,16 @@ export function createJournal(doc, save, { book = null, audio = null, win = glob
     image.src = picture;
     image.alt = '';
     flight.el.append(image);
+    if (label) {
+      const ribbon = doc.createElement('span');
+      ribbon.textContent = label;
+      flight.el.append(ribbon);
+      flight.label = {
+        x: (start.x < screen.left + screen.width / 2 ? 1 : -1) * Math.min(screen.width * 0.21, 127),
+        y: start.y - screen.top < 155 ? 44 : -83,
+      };
+      flight.age = -0.65;
+    }
     fly(flight);
     return true;
   }
@@ -429,6 +468,7 @@ export function createJournal(doc, save, { book = null, audio = null, win = glob
     get tab() { return book?.tab ?? 'animals'; },
     get stars() { return save.get().stars; },
     get findings() { return save.get().findings; },
+    hasSeen: id => save.get().seen?.includes(id) ?? false,
     get places() { return save.get().places ?? []; },
   };
 }

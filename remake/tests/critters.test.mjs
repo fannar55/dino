@@ -262,6 +262,24 @@ test('flutter sends one butterfly up and away for 3 s, and it comes back to its 
 });
 
 // ---- the hero butterfly: a model of its own, flown as the pale ones are -------------------------------
+test('the large butterfly in the fern glade stays clear of the search lens and can still be tapped', async () => {
+  const { chapter } = await import('../chapters/kafli1.js');
+  const { layout, shots } = chapter.locations.burknalaut;
+  const stage = butterflyStage({ layout });
+  const camera = new THREE.Vector3(...shots.search.position);
+  const target = stage.targets.find(t => t.name === HERO);
+  for (let frame = 0; frame < 600; frame++) {
+    stage.frame(0.1);
+    assert.ok(target.point.distanceTo(camera) > 3);
+    assert.equal(stage.butterflies.hero.group.position.x, target.point.x);
+    assert.equal(stage.butterflies.hero.group.position.z, target.point.z);
+  }
+  const flutter = stage.butterflies.flutter(HERO);
+  stage.run(4);
+  assert.ok(flutter.done);
+  stage.air.dispose();
+});
+
 test('the hero butterfly is one more, under the mesh, on a loop of its own, and sent to a point only by name', async () => {
   const stage = butterflyStage();
   const hero = stage.butterflies.hero;

@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as THREE from 'three';
 import * as kafli1 from '../chapters/kafli1.js';
+import { LETTER, STAMP, MESSAGE, NARRATION as LETTER_AUDIO } from '../engine/book/keepsakes.js';
+import { captionPages } from '../engine/scene/caption-pages.js';
 import { updateActors } from '../engine/actor.js';
 import { createScene } from '../engine/scene/scene.js';
 import { createGlowFlower } from '../world/props/glow-flower.js';
@@ -197,6 +199,9 @@ test('every required wait has an auto option for seeking: the chapter plays to i
   for (let i = 1; i < timeline.length; i++) assert.ok(timeline[i].at > timeline[i - 1].at + 5, `scene ${i + 1} comes well after scene ${i}`);
   assert.equal(world.location, 'burknalaut');
   assert.equal(seen.kambedlaInClearing, false, 'Kambeðla never shows in the clearing');
+  assert.equal(journal.hasSeen(LETTER), false);
+  assert.equal(journal.hasSeen(STAMP), false);
+  assert.equal(seen.spoken.has('k1_mosi_letter'), false);
   assert.equal(world.actors.get('kambedla').root.visible, true);
   // The flowers were all found and picked, her plates all lit, the star is in the book and the book is open.
   const flowers = world.scene.children.filter(o => /^Glow flower (stone|ferns|tree)$/.test(o.name));
@@ -273,7 +278,8 @@ test('the map comes up as the ride begins: piece a drawn before "Haltu þér fas
     // The line is drawn on the map, and kept as seen.
     assert.equal(moment.drawMs, 3250, `${how}: the slide up and the one piece`);
     assert.deepEqual(moment.states, { a: ['drawing'] }, `${how}: piece a draws itself, in the overlay`);
-    assert.deepEqual(moment.seenAfter, ['map-route-a'], `${how}: and the save has it as seen`);
+    assert.deepEqual(moment.seenAfter.filter(id => id.startsWith('map-route-')), ['map-route-a'], `${how}: only the first route is drawn`);
+    assert.equal(moment.seenAfter.includes('k1-letter'), seen.spoken.has('k1_mosi_letter'));
     assert.ok(save.get().seen.includes('map-route-a'), `${how}: for good`);
     // Nothing is cut: the game goes on under the map.
     assert.ok(moment.goneAt !== null, `${how}: the overlay was taken off the page`);
@@ -353,6 +359,7 @@ test('the chapter draws once, behind the black, everything that would build its 
   assert.ok(glowing, 'Kambeðla with her plate glow, out of sight in the clearing');
   // Throwaways of what comes later: a glimmering flower, one of each critter and a bird, a print, sparkles and pollen.
   const names = warm.objects.flatMap(under);
+  assert.ok(names.includes('FirstStar') && names.includes('FallingLeaves'));
   assert.ok(names.some(name => name.startsWith('Glow flower ')), 'a glow flower');
   for (const kind of ['frog', 'snail', 'beetle']) assert.ok(names.includes(kind), `a ${kind}`);
   assert.ok(warm.objects.some(o => o.name === 'Critters' && o.children.some(c => c.isInstancedMesh)), 'and a bird');
@@ -379,9 +386,9 @@ test('the chapter draws once, behind the black, everything that would build its 
 });
 
 test('a child who finds Mosi\'s nose late still has time to make him sneeze: the window grows after the tickle', async () => {
-  // The first tap comes near the end of the nose's 1.6 s window, so the giggle ends past it; the second comes 2.5 s after the giggle.
+  // The first tap comes near the end of the extended welcome window, the second 2.5 s after the giggle.
   const giggle = RECORDED.k1_mosi_tickle.duration + 0.5; // the line and its hold
-  const { world, captions, added } = await playUnattended(kafli1, { seeking: false, limit: 100, noseAt: [1.3, 1.3 + giggle + 2.5] });
+  const { world, captions, added } = await playUnattended(kafli1, { seeking: false, limit: 100, noseAt: [3.5, 3.5 + giggle + 2.5] });
   const said = id => captions.filter(c => c.text === chapter.lines[id].text);
   assert.equal(said('k1_mosi_tickle').length, 1, 'the first tap tickles');
   assert.equal(said('k1_mosi_sneeze').length, 1, 'and the second, after the tickle, makes him sneeze');
@@ -405,8 +412,101 @@ test('the "atsjú!" is the last burst of the sneeze\'s mouth track, 1.5 s in whe
   assert.equal(s.lineMouth('nowhere'), null, 'a line the chapter does not have');
 });
 
+test('a double tap during the welcome queues both reactions, never two voices at once', async () => {
+  const { captions } = await playUnattended(kafli1, { seeking: false, limit: 100, noseAt: [0.1, 0.2] });
+  const said = captions.filter(c => ['welcome', 'k1_mosi_tickle', 'k1_mosi_sneeze'].some(id => c.text === chapter.lines[id].text));
+  assert.deepEqual(said.map(c => c.text), ['welcome', 'k1_mosi_tickle', 'k1_mosi_sneeze'].map(id => chapter.lines[id].text));
+  assert.ok(said[1].at >= said[0].at + RECORDED[chapter.lines.welcome.audio].duration);
+  assert.ok(said[2].at >= said[1].at + RECORDED.k1_mosi_tickle.duration);
+});
+
+test('a swipe up lifts Egill even when the spell has barely started', async () => {
+  let swipe = null;
+  const run = await playUnattended(kafli1, {
+    seeking: false, limit: 180,
+    onFrame({ pointer, t }) {
+      if (swipe === null && pointer.targets.has('saddle')) {
+        swipe = t;
+        pointer.drag(542, 693, 11, -258);
+      }
+    },
+  });
+  const cue = run.soundLog.find(e => e.name === 'liftOff');
+  assert.ok(swipe !== null && cue && cue.at - swipe < 0.12, 'the swipe alone was enough');
+  assert.equal(run.pointer.targets.has('saddle'), false);
+  assert.equal(run.journal.hasSeen(LETTER), false);
+});
+
+test('the short captions preserve every word and advance at the recorded pauses', () => {
+  const take = RECORDED.k1_mosi_fannar;
+  const text = chapter.lines.k1_mosi_fannar.text;
+  const pages = captionPages(text, take.duration, take.mouth);
+  assert.equal(pages.map(p => p.text).join(' '), text);
+  assert.ok(pages.length >= 3);
+  assert.equal(pages[0].at, 0);
+  for (const [i, p] of pages.entries()) {
+    assert.ok(p.text.length <= 58);
+    assert.ok(p.at < take.duration);
+    if (i) assert.ok(p.at - pages[i - 1].at > 0.9);
+  }
+});
+
+test('quick finds fill three buds once, then the child can play the plates without delaying the star', async () => {
+  const counts = new Set();
+  let first = null;
+  const keys = [2, 0, 1];
+  let next = 0, answered = false;
+  const run = await playUnattended(kafli1, {
+    seeking: false, eager: true, limit: 900,
+    onFrame({ t, pointer, world }) {
+      if (!answered && t > 3 && pointer.targets.has('morning-sun')) {
+        pointer.tap('morning-sun');
+        answered = true;
+      }
+      if (first === null && pointer.targets.has('stone')) {
+        first = t;
+        pointer.tap('tree');
+        pointer.tap('stone');
+        pointer.tap('stone');
+      }
+      if (first !== null && t - first > 0.15 && pointer.targets.has('ferns')) pointer.tap('ferns');
+      const strip = world.page.body.querySelector('.k1-flowers');
+      if (strip) counts.add(strip.querySelectorAll('.k1-bloom').length);
+      if (keys.length && t >= next && pointer.targets.has('k1-plate-2-1')) {
+        pointer.tap('k1-plate-' + keys.shift() + '-1');
+        next = t + 0.24;
+      }
+    },
+  });
+  assert.ok(run.task.done && !run.task.failed, String(run.task.error?.stack));
+  assert.deepEqual([...counts], [0, 1, 2, 3]);
+  assert.equal(run.world.page.body.querySelector('.k1-flowers'), null);
+  const sounds = name => run.soundLog.filter(e => e.name === name);
+  assert.deepEqual(sounds('sunHello').map(e => e.detail.index), [0, 1], 'the sun answers again after the eager first tap');
+  assert.equal(run.pointer.targets.has('morning-sun'), false);
+  const cues = run.soundLog.filter(e => ['firstStarRise', 'starClaim', 'journal'].includes(e.name));
+  assert.deepEqual(cues.map(e => e.name), ['firstStarRise', 'starClaim', 'journal']);
+  assert.ok(Math.abs(cues[2].at - cues[1].at - 1.2) < 0.08, 'the chime is tied to landing, independent of the line');
+  assert.equal(run.world.scene.getObjectByName('FirstStar'), undefined);
+  for (const name of ['flower', 'petal', 'plate']) assert.deepEqual(sounds(name).map(e => e.detail.index), [0, 1, 2]);
+  assert.ok(sounds('flower')[2].at - sounds('flower')[0].at < 1.6, 'the second and third taps were retained');
+  assert.deepEqual(sounds('plateNote').slice(0, 3).map(e => e.detail.index), [2, 0, 1]);
+  assert.deepEqual(sounds('firstStarRise')[0].detail.tune, sounds('plateNote').map(e => e.detail.index).slice(-5));
+  assert.equal(sounds('bloom').length, 1);
+  assert.equal(run.world.scene.getObjectByName('Kafli1Glow'), undefined);
+  assert.equal(run.world.actors.get('kambedla').mixer.timeScale, 1);
+  assert.ok(sounds('plateNote').every(e => e.detail.level === 1), 'no automatic echo over the child');
+  assert.ok(![...run.pointer.targets.keys()].some(n => n.startsWith('k1-plate-')));
+  assert.deepEqual(run.journal.stars, ['k1_kambedla']);
+});
+
 test('an eager child who taps everything: each tap does its one thing once, and the optional ones never get in the way', async () => {
   const { task, stage, journal, captions, added, lines, director, seen } = await playedByAnEagerChild();
+  assert.ok(journal.hasSeen(LETTER));
+  assert.ok(journal.hasSeen(STAMP));
+  assert.equal(MESSAGE, 'Til Egils, besta landkönnuðar skógarins. Haltu áfram að vera forvitinn. Kveðja, Fannar');
+  assert.ok(RECORDED[LETTER_AUDIO].duration > 2);
+  assert.equal(captions.filter(c => c.text === chapter.lines.k1_mosi_letter.text).length, 1);
   assert.equal(task.done, true, `still going at ${stage.s.time.toFixed(1)} s`);
   assert.equal(task.failed, false, String(task.error?.stack ?? task.error));
   const said = id => captions.filter(c => c.text === chapter.lines[id].text);
@@ -894,7 +994,7 @@ test('at the end of the book tutorial the player is left free inside the open bo
     seeking: false,
     eager: true,
     bookExploreSeconds: 22,
-    limit: 255,
+    limit: 278, // includes finding and hearing Fannar's letter
     onFrame({ stage, book, seen }) {
       if (book.isChildOpen) {
         exploreFrames.push({

@@ -76,6 +76,18 @@ function runDrag({ stage, s }, ...args) {
   return outcome;
 }
 
+test('a tap on a tray item counts only when the scene invites it', () => {
+  for (const allowTap of [false, true]) {
+    const rig = dragRig();
+    const outcome = runDrag(rig, 'a', MOUTH, { allowTap });
+    rig.step(0.1);
+    rig.tray.listeners[0]({ id: 'a', x: 64, y: 34, tap: true });
+    rig.step(0.1);
+    assert.equal(outcome.done, allowTap);
+    assert.equal(rig.tray.calls(allowTap ? 'remove' : 'putBack').length, 1);
+  }
+});
+
 test('a drop outside the radius returns the item and a drop inside resolves', () => {
   const rig = dragRig();
   const { tray, step } = rig;
@@ -373,6 +385,31 @@ function trayRig() {
   const cancel = options => doc.dispatchEvent(pointerEvent('pointercancel', { ...options }));
   return { doc, tray, element, drops, a, b, items, move, lift, cancel };
 }
+
+test('a finger wobble is a tap, a drag is still a drag after it doubles back', () => {
+  const { a, drops, move, lift } = trayRig();
+  a.press();
+  lift(72, 249);
+  a.press();
+  move(100, 250);
+  lift(70, 250);
+  a.press();
+  lift(210, 250);
+  assert.deepEqual(drops.map(drop => !!drop.tap), [true, false, false]);
+});
+
+test('bringing an item back over the tray cancels even with a target right behind it', () => {
+  const { a, drops, element, move, lift } = trayRig();
+  element.rect = { left: 10, top: 180, width: 130, height: 240 };
+  a.press();
+  move(210, 230);
+  lift(70, 251);
+  assert.deepEqual(drops, []);
+  assert.ok(!a.classList.contains('dragging'));
+  a.press();
+  lift(71, 251);
+  assert.equal(drops[0].tap, true);
+});
 
 test('the tray shows its items, and hides', () => {
   const { tray, element, items } = trayRig();
