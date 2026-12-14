@@ -19,11 +19,11 @@ export const MEDIA_CACHE = 'public, max-age=86400';
 export const MISSING_CACHE = 'no-store';
 
 /** The kinds of file that keep for a day: every kind in remake/assets but its lists (.json) and notes (.md, .txt). */
-export const MEDIA_FILES = ['mp3', 'wav', 'jpg', 'jpeg', 'png', 'webp', 'svg', 'glb', 'woff2'];
+export const MEDIA_FILES = ['mp3', 'wav', 'mp4', 'jpg', 'jpeg', 'png', 'webp', 'svg', 'glb', 'woff2'];
 
-/** Whether an answer of the Worker's is a sound to keep: a whole one (200) or a range of one (206). */
-export const isKeptSound = response => (response.status === 200 || response.status === 206)
-  && (response.headers.get('content-type') ?? '').startsWith('audio/');
+/** Keep successful audio and video responses, including byte ranges. */
+export const isKeptMedia = response => (response.status === 200 || response.status === 206)
+  && /^(?:audio|video)\//i.test(response.headers.get('content-type') ?? '');
 
 /** site/_headers: one rule per kind of media file, anywhere in the site (a splat matches across folders). */
 export function headersFile() {

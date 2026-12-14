@@ -2,13 +2,12 @@
 // (docs/superpowers/specs/2026-10-31-kafli-2-bod-til-uggedlu-design.md): this one is the way to Uggeðla, the Fen part is chapter 3
 // (kafli3.js). Scenes 1 and 2 of the old chapter are kept as they were (docs/superpowers/specs/2026-10-21-kafli-2-bod-til-thorsedlu-
 // design.md): from Kambeðla's fern glade Mosi and Egill ride out of the forest and down the Fenjaslóð, and count Þórseðla's ten
-// water-filled footprints in the mud, one to ten. The trail leads on to Síkið, a channel flooded over its end, where Uggeðla lies
-// hidden in the reed, and the rest is there:
-//   3. the channel: the path is flooded, a big colourful sail rises out of the reed ("a boat!"), and her head comes up with a fish: it is
-//      Uggeðla, fishing. Her place goes onto the book's map from her head.
+// water-filled footprints in the mud, one to ten. They follow the trail to a great lake.
+//   3. Mosi spots the island. A colourful sail rises out of the reed ("a boat!"), and a head comes up with a fish.
+//      It is Uggeðla, fishing. Her place goes onto the book's map from her head.
 //   4. the fishing (kafli2-fishing.js): the child taps five big fish, and leaves the small ones.
 //   5. the invitation to the Star Festival, and her star, rising from the top of her sail.
-//   6. the ferry: Egill floats from Mosi's saddle onto her back, she swims him along the channel and Mosi wades beside them, with the
+//   6. the ferry: Egill floats from the bank onto her back while Mosi swims with just his head above the surface,
 //      owner's chat on the way (the tail splash, Þórseðla's head over the trees).
 //   7. the hummocks: Egill floats back into Mosi's saddle, she tells of the berries and swims off, and the picture goes into the book,
 //      which opens on her new card and turns to the map. The script ends there, and the page shows "Áfram" into chapter 3.
@@ -20,13 +19,12 @@
 //   burknalaut  Kambeðla's fern glade, chapter 1's own (its layout and its shots, so it grows as the child left it), where chapter 1
 //               ended: Mosi on its north-east side facing her across it, Egill in the saddle on his back, her plates alight.
 //   fenjaslod   the trail out of the forest and down into the Fen, with Þórseðla's ten footprints in the mud.
-//   siki        the flooded channel in the Fen's look: the path goes under the water, Uggeðla's reed bed across it, the channel 50 m to
-//               the hummocks, and Þórseðla far off beyond them, her head over the trees. Uggeðla and Þórseðla are chapter actors, made
-//               with the others before the start button and hidden until the scene comes there.
-// The trail's pieces are in kafli2-trail.js (the prints and the counting), Síkið's in kafli2-siki.js. The Fen the channel leads to is
-// chapter 3's.
+//   siki        the lake, Uggeðla's reed bed, and the island with its berry bushes.
+// The trail's pieces live in kafli2-trail.js and the lake in kafli2-siki.js. The Fen continues in chapter 3.
 import * as THREE from 'three';
-import { chapter as kafli1 } from './kafli1.js';
+import { chapter as kafli1, onBone, POINTS } from './kafli1.js';
+import { bringClearingToLife } from './kafli1-touch.js';
+import { befriend } from './kafli1-friend.js';
 import { createSaddle, ride, floatTo, floatDown } from '../engine/riding.js';
 import { createMudPrints } from '../world/props/mud-prints.js'; // (the warm-up's throwaways)
 import { createCritters } from '../world/critters/critters.js';
@@ -35,7 +33,7 @@ import {
   printFollow, arriveOnTheTrail, countPrints,
 } from './kafli2-trail.js';
 import {
-  SIKI_LAYOUT, SIKI_SHOTS, SIKI_WALK, MOSI_BANK, EGILL_BANK, UGGEDLA_REED, THORSEDLA_FAR, FERRY_LINE, MOSI_WADE_LINE, HUMMOCK, arriveInSiki,
+  SIKI_LAYOUT, SIKI_SHOTS, SIKI_WALK, MOSI_BANK, EGILL_BANK, UGGEDLA_REED, THORSEDLA_FAR, FERRY_LINE, HUMMOCK, arriveInSiki,
 } from './kafli2-siki.js';
 import { fishing } from './kafli2-fishing.js';
 import { riseSail, headUpWithFish, swimAlong, tailSplash, createBackSeat, SINK } from './kafli2-uggedla.js';
@@ -44,6 +42,9 @@ import { createBerryBushes } from '../world/props/berries.js'; // (the warm-up's
 import { addPlateGlow } from '../engine/plate-glow.js';
 import { mapMoment } from '../engine/scene/map-moment-scene.js';
 import { ringsFor } from '../engine/neck-ride.js';
+import { swimAcross, underWater, passenger, wet, bigStep, aboveTheTrees } from './kafli2-swim.js';
+import { lightSail, waterStar, goldTrail, dragonfly } from './kafli2-lights.js';
+import { fenTouch, shoal } from './kafli2-touch.js';
 
 // ---------------------------------------------------------------------------------------------
 // Burknalautin, the fern glade: chapter 1's
@@ -124,14 +125,15 @@ const WORDS = {
   k2_mosi_tenprints: 'Tíu fótspor! Hún hlýtur að vera rétt hjá.',
   k2_mosi_hint_print: 'Hvað með næsta spor? Pikkaðu á það!',
   k2_mosi_nextprint: 'Næsta er þarna!',
-  // 3. The channel: the path flooded, a sail rises out of the reed, "a boat", and it is Uggeðla
-  k2_mosi_flooded: 'Ó nei! Síkið hefur flætt yfir stíginn.',
+  // 3. The island, the sail, and Uggeðla
+  k2_mosi_flooded: 'Sjáðu eyjuna þarna úti, Egill! Þangað þurfum við að komast!',
   k2_egill_across: 'Hvernig komumst við yfir?',
+  k2_mosi_deep: 'Hér er svo djúpt að ég þarf að synda. Þá fer hnakkurinn á kaf!',
   k2_mosi_boat: 'Sjáðu, Egill! Bátur! Með stóru, litríku segli!',
   k2_egill_helloboat: 'Halló, bátur!',
   k2_mosi_notboat: 'Þetta er enginn bátur… þetta er Uggeðla!',
   k2_uggedla_hello: 'Bátur? Ha ha ha! Halló, Mosi. Ég er að veiða.',
-  // 4. The fishing: Uggeðla asks, Mosi counts the big fish in the masculine (fiskur is masculine), five (k2_mosi_5) as the prints' five
+// 4. Fishing at the lake. Egill
   k2_uggedla_help: 'En fiskarnir eru svo snöggir í dag. Viltu hjálpa mér, Egill? Pikkaðu á stóru fiskana þegar þeir stökkva!',
   k2_mosi_einn: 'Einn!',
   k2_mosi_tveir: 'Tveir!',
@@ -142,10 +144,10 @@ const WORDS = {
   k2_uggedla_thanks: 'Fimm fiskar! Takk, Egill. Þú ert frábær veiðimaður!',
   // 5. The invitation and her star
   k2_mosi_invite_ugg: 'Uggeðla, viltu koma á Stjörnuhátíðina í kvöld?',
-  k2_uggedla_accept: 'Stjörnuhátíð! Já, ég kem! Og ég veit hvað ég geri: ég ferja alla gestina yfir ána.',
+  k2_uggedla_accept: 'Stjörnuhátíð! Já, ég kem! Og ég skal ferja alla gestina yfir vatnið!',
   k2_mosi_second: 'Sjáðu, Egill! Önnur stjarnan!',
   // 6. The ferry: Egill on her back, the chat on the way
-  k2_uggedla_aboard: 'Og ég byrja strax. Upp á bakið, Egill! Ég ferja ykkur til Þórseðlu.',
+  k2_uggedla_aboard: 'Og ég byrja á þér, Egill! Upp á bakið! Hér siturðu hátt og þurrt.',
   k2_mosi_brrr: 'Brrr! Vatnið er svo blautt!',
   k2_uggedla_wet: 'Vatn er alltaf blautt, Mosi!',
   k2_egill_sail: 'Af hverju ertu með svona stórt segl?',
@@ -174,14 +176,14 @@ function* story(s, c) {
   yield* leaving(s, c);
   yield* footprints(s, c);
   yield* intoSiki(s, c);
-  yield* theChannel(s, c);
+  yield* theLake(s, c);
   yield* fishingScene(s, c);
   yield* theInvitation(s, c);
   yield* theFerry(s, c);
   yield* theHummocks(s, c);
 }
 
-// The way into Síkið: on down the trail the picture fades to black and comes up on the path at the channel. Scenes 3 to 7 are there.
+// The trail fades to black and opens on the headland overlooking the lake (scenes 3–7).
 function* intoSiki(s, c) {
   yield* goTo(s, c, 'siki', () => arriveInSiki(s, c));
   s.releaseLocation?.('fenjaslod');
@@ -193,21 +195,25 @@ const SAIL_TAP = { actor: 'uggedla', part: 'feet', offset: [-0.6, 6.4, 0], local
 const SAIL_TOP = { actor: 'uggedla', part: 'feet', offset: [0.2, 7.35, 0], local: true }; // just over the top of her sail (7.27 m over her feet)
 const SAIL_SECONDS = 4.5; // the sail takes its time: it is the "boat" joke
 
-// 3. The channel: Mosi walks down the path to the water, which has flooded it ("Ó nei!"), and Egill asks how they are to get across. A big,
+// 3. Mosi shows Egill the island they must reach. Egill asks how they are to get across. A big,
 // colourful sail rises out of the reed on the other side, slowly, like a boat's: "Bátur!" Egill says hello to it. It turns, and her
 // head comes up out of the water with a fish in her jaws, which she swallows: no boat, but Uggeðla, who is fishing. Her place goes onto the
-// book's map from where her head is on the screen. While the sail stands in the reed it can be tapped: it glitters, and nothing else.
-function* theChannel(s, c) {
+// book's map from where her head is on the screen. A tap on the sail in the reed is a discovery for the ferry ticket.
+function* theLake(s, c) {
   mark(c, 3);
   const { mosi, egill, world } = c;
   yield mosi.walkTo(SIKI_WALK.slice(1), { speed: 1.2 });
   yield mosi.turnTo(MOSI_BANK.heading, { rate: 40 });
-  yield s.camera.cut('siki_flooded');
+  yield s.camera.cut('siki_lake');
+  if (!c.reduced) {
+    const view = SIKI_SHOTS.siki_lake;
+    s.camera.move({ ...view, label: 'siki_lake', target: [20.1, 0, 19.8], fov: 54 }, { duration: 4.7 });
+  }
   yield* say(s, c, 'mosi', 'k2_mosi_flooded');
+  yield s.camera.cut('siki_flooded');
   yield* say(s, c, 'egill', 'k2_egill_across');
-  // across the channel to the reed, close on the sail, and on her head as it comes up (the tall screen's shot, kept for the whole of the
-  // reveal: siki_sail, over Mosi's shoulder with her whole length in it, is 273k triangles on a tablet while she lies broadside, and the
-  // two-shot 6 to 7 ms; this is 226k and 4.5 to 5.6 ms): the sail rises, and Mosi sees a boat
+  yield* say(s, c, 'mosi', 'k2_mosi_deep');
+  // Stay close to the reeds as the sail rises. The same framing works in landscape and portrait.
   yield s.camera.cut('siki_portrait');
   yield mosi.lookAt(SAIL_TAP, { weight: 0.7, maxPitch: 40 });
   yield egill.lookAt(SAIL_TAP, { weight: 0.7, maxPitch: 40 });
@@ -221,6 +227,15 @@ function* theChannel(s, c) {
   } finally {
     stopTaps();
   }
+  s.sfx('sailCall');
+  yield s.wait(0.54);
+  yield s.camera.cut('siki_hello');
+  s.after(1.43, () => {
+    const p = c.uggedla.raw.headPosition(new THREE.Vector3());
+    wet(c, p, 1.24);
+    c.mosi.raw.blink();
+    c.startled = s.time;
+  });
   const head = s.after(0, () => headUpWithFish(s, c));
   yield s.wait(HEAD_UP_SEES);
   yield mosi.lookAt('uggedla.head', { weight: 0.8, maxPitch: 45 });
@@ -235,13 +250,14 @@ function* theChannel(s, c) {
 }
 const HEAD_UP_SEES = 2.2; // s into her head coming up (it breaks the water at about 1.4 s) that Mosi sees who it is
 
-/** The sail can be tapped while it stands in the reed: it glitters, nothing more. Returns what stops it. */
+/** The mysterious sail is already a find before the ferryman reveals herself. */
 function sailTaps(s, c) {
   const { world } = c;
   let n = 0;
   s.target('sail', { point: SAIL_TAP, radius: 2.4 });
   const unhear = s.onTap('sail', () => {
     s.sfx('flower');
+    c.discover?.('sail', world.resolvePoint(SAIL_TAP, new THREE.Vector3()));
     sparkleBurst(world, world.resolvePoint(SAIL_TAP, new THREE.Vector3()), { count: 40, size: 0.32, spread: 2.4, duration: 1.4, seed: `sail ${n++}` });
   });
   return () => { unhear(); s.target('sail', null); };
@@ -264,6 +280,8 @@ function* fishingScene(s, c) {
   mark(c, 4);
   const { mosi, egill } = c;
   yield s.camera.cut('siki_fishing');
+  c.sail = lightSail(c);
+  c.shoal = shoal(c);
   yield mosi.lookAt('uggedla.head', { weight: 0.7 });
   const down = floatDown(egill.raw, c.saddle, [EGILL_BANK.position[0], EGILL_BANK.position[2]], { duration: 1.8, heading: EGILL_BANK.heading });
   c.riding = null;
@@ -271,6 +289,8 @@ function* fishingScene(s, c) {
   yield down;
   yield egill.lookAt('uggedla.head', { weight: 0.7, maxPitch: 40 });
   yield* fishing(s, c);
+  c.shoal?.stop();
+  c.shoal = null;
   yield* say(s, c, 'uggedla', 'k2_uggedla_thanks');
   yield mosi.lookAt(null);
   yield egill.lookAt(null);
@@ -280,7 +300,7 @@ function* fishingScene(s, c) {
 // river, and a star rises from the top of her sail and waits for a tap (8 s at most, as in chapters 1 and 3), "the second star".
 function* theInvitation(s, c) {
   mark(c, 5);
-  const { mosi, egill } = c;
+  const { mosi, egill, world } = c;
   yield s.camera.cut('siki_two_shot');
   yield mosi.lookAt('uggedla.head', { weight: 0.8, maxPitch: 40 });
   yield egill.lookAt('uggedla.head', { weight: 0.8, maxPitch: 40 });
@@ -290,12 +310,17 @@ function* theInvitation(s, c) {
   yield s.camera.cut('siki_star');
   yield mosi.lookAt(SAIL_TOP, { weight: 0.7, maxAngle: 60, maxPitch: 45 });
   yield egill.lookAt(SAIL_TOP, { weight: 0.8, maxAngle: 60, maxPitch: 50 });
-  s.sfx('star');
-  const star = s.star('k2_uggedla', SAIL_TOP);
-  yield s.wait(1.4);
+  world.music?.setLevel?.(0.38, 0.32);
+  yield s.wait(0.38);
+  s.sfx('waterStar');
+  c.sail?.pulse();
+  yield s.wait(0.27);
+  const star = s.star('k2_uggedla', SAIL_TOP, waterStar(c));
+  yield s.wait(1.75);
+  world.music?.setLevel?.(1, 1.24);
   yield* say(s, c, 'mosi', 'k2_mosi_second');
   yield star;
-  s.sfx('journal');
+  c.sail?.clear();
   if (!s.seeking) {
     s.journal.open('games');
     yield s.journal.playGame('veiddu', { tutorial: true });
@@ -305,130 +330,104 @@ function* theInvitation(s, c) {
   yield egill.lookAt(null);
 }
 
-// 6. The ferry: "Up on my back, Egill!" He floats from Mosi's saddle onto her back, in front of her sail with his hands on its front edge
-// (her back seat: making it has her lower her neck for him), and she swims him along the channel to the hummocks while Mosi sinks deep
-// into the water beside them and swims with only his head and frill above the surface (his back and saddle submerged). The chat on the
-// way is the owner's: the water is wet, why such a big sail, "boat", the tail splash, Þórseðla's head over the trees. Three of the ferry's
-// shots (kafli2-siki.js) cut in as it suits what is said; a ferry shot is never within 2.5 s of another.
-const FERRY_SPEED = 1.25; // m/s she swims
-const MOSI_WADE_SPEED = 1.55; // m/s Mosi swims along the channel edge: his line is a third longer than hers
-const MOSI_SWIM_SINK = 3.00; // m below the water surface Mosi's root sinks while swimming beside her (his back and saddle under water)
-const MOSI_SWIM_SHIFT = 0.55; // m to his right (into the channel, away from the near bank's edge)
-const MOSI_SWIM_TILT = 24; // degrees his body pitches up in the water so his head stays out while his back and saddle sink
+// The bank is his last foothold. Watch the saddle disappear before the dry rider and the
+// swimming Mosi share a shot. The passage and the conversation must both finish before landfall.
 function* theFerry(s, c) {
   mark(c, 6);
   const { mosi, egill, uggedla } = c;
   yield s.camera.cut('siki_two_shot');
   yield* say(s, c, 'uggedla', 'k2_uggedla_aboard');
-  // Egill floats across onto her back: her neck comes down for him as it begins
   const seat = c.backSeat = createBackSeat(uggedla);
   yield mosi.lookAt(null);
   yield egill.lookAt(null);
   yield floatTo(egill.raw, seat, { duration: 3 });
   c.riding = ride(egill.raw, seat, { settle: 0 });
-  // off they go: she swims the channel to the pool at the hummocks, and Mosi plunges deep into the water to swim beside her
-  const swim = s.after(0, () => swimAlong(s, c, FERRY_LINE, { speed: FERRY_SPEED }));
-  let lastRingAt = s.time + 1.2;
-  const ringPos = new THREE.Vector3();
-  c.mosiSink = 0;
-  mosi.raw.setOverlay((dt, { pitchNeck, pitchHead }) => {
-    const pos = mosi.raw.root.position;
-    const fromBank = Math.hypot(pos.x - MOSI_BANK.position[0], pos.z - MOSI_BANK.position[2]);
-    const toHummock = Math.hypot(pos.x - HUMMOCK.position[0], pos.z - HUMMOCK.position[2]);
-    const w = THREE.MathUtils.smoothstep(fromBank, 0.35, 3.8) * THREE.MathUtils.smoothstep(toHummock, 0.5, 4.4);
-    c.mosiSink = w * MOSI_SWIM_SINK;
-    if (w <= 0) return;
-    const level = c.world.forest?.water?.surfaceAt?.(pos.x, pos.z) ?? -0.18;
-    const bob = 0.05 * Math.sin(s.time * 3.0);
-    const targetY = level - MOSI_SWIM_SINK + bob;
-    mosi.raw.model.position.y = (targetY - pos.y) * w;
-    mosi.raw.model.position.z = MOSI_SWIM_SHIFT * w;
-    mosi.raw.model.rotation.z = THREE.MathUtils.degToRad(MOSI_SWIM_TILT * w);
-    mosi.raw.model.rotation.x = THREE.MathUtils.degToRad(1.5 * w * Math.sin(s.time * 2.2));
-    pitchNeck(10 * w);
-    pitchHead(-18 * w);
-    if (w > 0.6 && s.time - lastRingAt >= 2.6) {
-      lastRingAt = s.time;
-      mosi.raw.headPosition(ringPos);
-      c.ring?.([ringPos.x, 0, ringPos.z], 0.42);
-    }
-  });
-  s.after(1.4, () => {
-    s.sfx('splash');
-    mosi.raw.headPosition(ringPos);
-    c.world.forest?.water?.rippleAt?.([ringPos.x, 0, ringPos.z], 0.75);
-  });
-  c.wade = mosi.walkTo([...MOSI_WADE_LINE, [HUMMOCK.position[0], HUMMOCK.position[2]]], { speed: MOSI_WADE_SPEED });
+  // Ease off the saddle and follow his snout as he swims past the bank. A
+  // fixed aim would lose him at the left edge half way through his line.
+  const entry = SIKI_SHOTS.ferry_dive, from = new THREE.Vector3(...entry.target);
+  yield s.camera.cut({ ...entry, label: 'ferry_dive', target: out => {
+    mosi.raw.headPosition(out);
+    if (c.reduced) return out.set(7.45, 1.17, 1.86);
+    const follow = THREE.MathUtils.smoothstep(c.mosiSink ?? 0, 0.09, 3.84);
+    out.x += 0.76;
+    out.y = 1.12;
+    return out.lerp(from, 1 - follow);
+  } });
+  c.friend?.stop();
+  c.friend = null;
+  const swim = s.after(0, () => swimAlong(s, c, FERRY_LINE, { speed: 1.25 }));
+  c.crossing = s.after(0, () => swimAcross(c));
   yield* ferryChat(s, c);
   yield swim;
 }
 
-/**
- * What is said on the way, with the cameras that go with it: a short pause between the lines, so that the chat fills the swim. The cameras
- * are chosen by the triangles of a tablet's frame and by what is in the lens (the ferry's shots are not planted around, so each was measured
- * at each stretch of the swim, 250k at the most): the two-shot from the crossing for the first seconds (a camera in Mosi's frame swings round
- * with him as he turns into the water, and the far bank's reed is in the lens), then the front shot for the long middle, the side one (from
- * behind and above, over the open channel: the bank's trees have their crowns over any camera on it) as the tail splashes and the back one
- * for Þórseðla's head.
- */
-const CHAT_PAUSE = 0.9;
-// The side shot was measured for the swim's stretch from 27.5 s on (before it the bank's swamp conifers put their crowns over the camera),
-// and the chat's lines took that long when they were timed by their words. With the recordings the lines before it are 2 s shorter, so
-// the cut waits for the swim to have gone that far: the chat may run shorter or longer with a new take, the shot stays where it is clear.
-const SIDE_SHOT_FROM = 27.5; // s after the swim begins
 function* ferryChat(s, c) {
   const { mosi } = c;
-  const sideShotMayCut = s.after(0, () => s.wait(SIDE_SHOT_FROM));
-  yield s.wait(3); // the two-shot from the crossing holds while Mosi turns and wades in: a camera in his frame swings round with him then
-  yield mosi.lookAt('uggedla.head', { weight: 0.6, maxPitch: 30 });
+  const tailReady = s.after(0, () => s.wait(27.5));
+  yield s.wait(4.55);
+  yield mosi.lookAt('uggedla.head', { weight: 0.35, maxPitch: 18 });
   yield* say(s, c, 'mosi', 'k2_mosi_brrr');
   yield s.camera.cut('ferry_front');
   yield* say(s, c, 'uggedla', 'k2_uggedla_wet');
-  yield s.wait(CHAT_PAUSE);
+  if (!c.reduced && c.world.forest?.water) {
+    yield s.camera.cut('ferry_below');
+    const lift = underWater(c);
+    try { yield s.wait(3.1); } finally { lift(); }
+    yield s.camera.cut('ferry_pair');
+  } else yield s.wait(1.1);
   yield* say(s, c, 'egill', 'k2_egill_sail');
-  yield s.wait(CHAT_PAUSE);
+  yield s.wait(0.52);
+  if (!c.reduced) yield s.camera.cut('ferry_lake');
   yield* say(s, c, 'uggedla', 'k2_uggedla_sail');
-  yield s.wait(CHAT_PAUSE);
+  yield s.wait(0.48);
+  if (!c.reduced) yield s.camera.cut('ferry_pair');
   yield* say(s, c, 'mosi', 'k2_mosi_onlyabit');
-  // side by side again: the tail comes down in the water as she says "like a fish", and Mosi gets the splash
-  yield sideShotMayCut;
+  yield tailReady;
   yield s.camera.cut('ferry_side');
-  yield s.wait(CHAT_PAUSE);
   const saying = s.after(0, () => say(s, c, 'uggedla', 'k2_uggedla_tail'));
-  yield s.wait(Math.max(0.3, s.lineDuration('k2_uggedla_tail') - TAIL_LANDS));
-  const splash = s.after(0, () => tailSplash(s, c, mosi));
+  yield s.wait(Math.max(0.3, s.lineDuration('k2_uggedla_tail') - 0.85));
+  const splash = s.after(0, () => tailSplash(s, c, 'mosi.head'));
   yield saying;
-  yield* say(s, c, 'mosi', 'k2_mosi_wetter');
-  // and from behind and above her, over her sail, where she is going: Þórseðla's head over the trees
-  yield s.camera.cut('ferry_back');
-  yield s.wait(CHAT_PAUSE);
-  yield* say(s, c, 'egill', 'k2_egill_head');
-  yield splash;
   yield mosi.lookAt(null);
+  yield s.camera.cut('ferry_guest');
+  const visitor = passenger(c);
+  try {
+    yield s.wait(0.38);
+    yield* say(s, c, 'mosi', 'k2_mosi_wetter');
+    yield s.wait(0.23);
+    visitor.croak();
+    yield s.wait(0.55);
+    yield* say(s, c, 'egill', { text: 'Hí hí hí!', audio: 'k4_egill_laugh2' }, { caption: false, hold: 0.1 });
+    yield s.wait(0.84);
+    yield splash;
+  } finally { visitor.stop(); }
+  c.crossed?.();
+  c.thorsedla.raw.root.visible = true;
+  bigStep(c, true);
+  yield s.camera.cut('ferry_back');
+  aboveTheTrees(c);
+  yield s.wait(1.12);
+  yield* say(s, c, 'egill', 'k2_egill_head');
 }
-const TAIL_LANDS = 0.85; // s from the start of tailSplash to the tail's hit on the water (kafli2-uggedla.js: winds back 0.6 s, sweeps 0.22 s)
 
-// 7. The hummocks: the channel ends in a pool by dry moss mounds with berry bushes behind them, where Mosi comes up out of the water. Egill
-// floats from her back into his saddle, she tells them Þórseðla cannot hear small voices but loves red berries, and Mosi thanks her;
-// she swims off along the channel, the sail low like a boat's, and is hidden as soon as she is out of view. The picture goes into the
-// book, which opens on the dinosaurs, where her card is new and nods, and turns to the map: the red line to her ring is drawn with her
-// star. "Two are in."
-const OFF_SPEED = 1.7; // m/s she swims off
-const TO_THE_MAP = 1.2; // seconds the book shows its dinosaurs (her card nodding) before it turns to the map
-const OFF = [[40.1, 21.8], [39.3, 17.9], [38.2, 14.2], [36.9, 11.2], [35.4, 8.3], [33.6, 5.5]]; // the way back along the channel (the ferry line's end, reversed)
+// 7. He climbs out first. Only then can Egill sit in the saddle again.
+const OFF_SPEED = 1.7;
+const TO_THE_MAP = 1.2;
+const OFF = [[40.1, 21.8], [39.3, 17.9], [38.2, 14.2], [36.9, 11.2], [35.4, 8.3], [33.6, 5.5]];
 function* theHummocks(s, c) {
   mark(c, 7);
   const { mosi, egill, uggedla, world } = c;
   yield s.camera.cut('siki_hummocks');
-  yield c.wade; // Mosi comes up out of the water onto the hummock
-  mosi.raw.setOverlay(null);
-  c.mosiSink = 0;
+  c.sail?.stop();
+  c.sail = null;
+  c.land = true;
+  yield c.crossing;
   mosi.turnTo(HUMMOCK.heading, { rate: 60 }); // to face her across the pool, as Egill floats to him and she speaks
   yield floatTo(egill.raw, c.saddle, { duration: 2.6 });
   c.riding = ride(egill.raw, c.saddle, { settle: 0 });
   c.backSeat = null;
   yield* say(s, c, 'uggedla', 'k2_uggedla_berries');
-  // she goes as Mosi thanks her: back along the channel with her sail low like a boat's, until she is out of the picture (or swim ends)
+  // As Mosi thanks her she sets off across the lake with her sail low.
   const off = s.after(0, () => swimAlong(s, c, OFF, { speed: OFF_SPEED, sink: SINK.low, then: 'idle' }));
   yield* say(s, c, 'mosi', 'k2_mosi_thanks_ugg');
   yield s.until(() => off.done || outOfView(world, uggedla.raw));
@@ -538,6 +537,8 @@ function* footprints(s, c) {
   yield egill.lookAt(c.prints.targets[0].point, { weight: 0.7, maxPitch: 45 });
   yield* say(s, c, 'mosi', 'k2_mosi_count');
   yield* countPrints(s, c);
+  yield s.camera.cut({ label: 'Sporin tíu', aerial: true, position: [12, 19, 16], target: [14.5, 0, 7.6], fov: 53 });
+  goldTrail(c);
   yield mosi.lookAt(null);
   yield egill.lookAt(null);
   yield* say(s, c, 'mosi', 'k2_mosi_tenprints');
@@ -576,6 +577,7 @@ function* say(s, c, speaker, id, options) {
 
 /** Note when a scene starts (world.chapterTimeline, for captures and probes). */
 function mark(c, scene) {
+  c.scene = scene;
   c.world.chapterTimeline?.push({ scene, at: c.s.time });
 }
 
@@ -618,7 +620,7 @@ export const chapter = {
     siki: {
       layout: SIKI_LAYOUT,
       shots: SIKI_SHOTS,
-      warmUp: ['siki_arrive', 'siki_sail', 'siki_hummocks'],
+      warmUp: ['siki_arrive', 'siki_lake', 'siki_sail', 'siki_hummocks'],
     },
   },
   // The order they are made in is the order they are updated in (main.js's updateActors puts those that something else moves after the
@@ -707,6 +709,12 @@ export const chapter = {
     const c = { s, world, mosi, egill, kambedla, uggedla, thorsedla, talking: false, saying: 0, printLog: [] };
     c.say = (speaker, id, options) => say(s, c, speaker, id, options); // for the trail's pieces
     c.ring = ringsFor(world, { most: 3 }); // the script's rings on the water (Þórseðla's falling leaves, in Síkið)
+    c.counted = k => {
+      s.sfx('pearl', { index: k, pan: (k % 2 ? 1 : -1) * 0.3 });
+      if (k === 2) dragonfly(c);
+      if (k === 4) bigStep(c);
+      if (k === 9) { mosi.raw.blink(); egill.raw.blink(); }
+    };
     world.chapterState = c; // what the scenes share, for captures and probes
     // As chapter 1 ended: Egill in the saddle on Mosi's back and Kambeðla's plates all alight.
     c.saddle = createSaddle(mosi.raw);
@@ -723,8 +731,25 @@ export const chapter = {
       // a trail whose build failed: main.js has said so, and the change of place to it builds it again (locations.js drops it)
       yield s.prepare('fenjaslod').catch(() => {});
     }
-    s.sfx('forest');
-    yield s.fade(0, 0.8); // the scene opens from black (main.js): the glade comes up out of it
-    yield* story(s, c);
+    c.reduced = world.reduced ?? (world.params?.get('motion') === '0' || world.params?.get('reduced') === '1' ||
+      Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches));
+    const stopTouches = bringClearingToLife(c);
+    const stopFen = fenTouch(c);
+    c.friend = befriend(c, {
+      horn: onBone(mosi.raw, ...POINTS.mosiHorn), other: onBone(mosi.raw, 'Head', [-0.113, 0.331, 0.889]),
+      nose: onBone(mosi.raw, ...POINTS.mosiNose), brow: onBone(mosi.raw, 'Head', [0.16, 0.39, 0.32]),
+      tail: onBone(mosi.raw, 'Tail5', [0, 0, 0]),
+    });
+    try {
+      s.sfx('forest');
+      yield s.fade(0, 0.8);
+      yield* story(s, c);
+    } finally {
+      c.friend?.stop();
+      c.sail?.stop();
+      stopFen();
+      world.music?.setLevel?.(1, 0.4);
+      stopTouches();
+    }
   },
 };

@@ -73,6 +73,28 @@ function assetsAnswering(answer) {
 const whole = () => new Response(THEME, { status: 200, headers: { 'content-type': 'audio/mpeg', 'content-length': String(total) } });
 const get = (path, headers = {}, method = 'GET') => new Request(`https://mosi.example${path}`, { method, headers });
 
+test('the ferry ticket plays and seeks from the staged game without an R2 binding', async () => {
+  const path = '/remake/assets/book/videos/ferjumidi.mp4';
+  const clip = Uint8Array.of(0, 1, 2, 3, 4, 5);
+  const env = assetsAnswering(() => new Response(clip, {
+    headers: { 'content-type': 'video/mp4', 'content-length': String(clip.length) },
+  }));
+  const whole = await worker.fetch(get(path), env);
+  assert.equal(whole.status, 200);
+  assert.equal(whole.headers.get('cache-control'), 'public, max-age=86400');
+  assert.deepEqual(new Uint8Array(await whole.arrayBuffer()), clip);
+  for (const method of ['GET', 'HEAD']) {
+    const cut = await worker.fetch(get(path, { range: 'bytes=2-4' }, method), env);
+    assert.equal(cut.status, 206);
+    assert.equal(cut.headers.get('content-type'), 'video/mp4');
+    assert.equal(cut.headers.get('content-range'), 'bytes 2-4/6');
+    assert.equal(cut.headers.get('cache-control'), 'public, max-age=86400');
+    if (method === 'HEAD') assert.equal(cut.body, null);
+    else assert.deepEqual(new Uint8Array(await cut.arrayBuffer()), clip.slice(2, 5));
+  }
+  assert.equal((await worker.fetch(get(path, { range: 'bytes=6-' }), env)).status, 416);
+});
+
 test('the Worker cuts the audio paths\' 200s into 206s, and passes everything else through', async () => {
   const env = assetsAnswering(whole);
   let response = await worker.fetch(get('/remake/assets/audio/theme.mp3', { range: 'bytes=0-99' }), env);

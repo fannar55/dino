@@ -1931,13 +1931,13 @@
  },
  "k2_uggedla_accept": {
   "src": "assets/audio/kafli2/k2_uggedla_accept.mp3",
-  "duration": 8.17,
-  "mouth": "00000bffca00fe88d6000400000000000008bfffc800000cdd000ded720000000000000ab7c643fcd000ebba03c600000000000000b3000db99bd80cc0007b30b60009ba9309b89b7bdcc730000000000000"
+  "duration": 7.13,
+  "mouth": "000008efec00ffb8d90006000000000000007befffeb6000007ee0000ffdb400000000000009b58ca007b0006dc89beb00dd0006da09c0000ccc834cbacab630050000000000000"
  },
  "k2_uggedla_aboard": {
   "src": "assets/audio/kafli2/k2_uggedla_aboard.mp3",
   "duration": 5.77,
-  "mouth": "4eacf00aebdeb000cb0000000000000000000cc09f25ffc00bb5ab880000000000006ad700df9aeca00572007800bc3004530000000000000000"
+  "mouth": "9b9d00adcfecfc009ffb000004bc95000000000000cd03facfb003000000000000009bb0089059b3006f00000000090006c00000000000000000"
  },
  "k2_uggedla_wet": {
   "src": "assets/audio/kafli2/k2_uggedla_wet.mp3",
@@ -1986,8 +1986,8 @@
  },
  "k2_mosi_flooded": {
   "src": "assets/audio/kafli2/k2_mosi_flooded.mp3",
-  "duration": 3.85,
-  "mouth": "6effffffddddb85000000000000adc009eb5ecca40079c60005cbc85009baab96400000000000"
+  "duration": 4.81,
+  "mouth": "006ddcacd00bed9bfeffaed8fbbdb0bc4000beda6030000000000000dddc09fd0afaceddddb06bffea830000000000000"
  },
  "k2_egill_across": {
   "src": "assets/audio/kafli2/k2_egill_across.mp3",
@@ -6521,8 +6521,8 @@
  },
  "h_uggedla_river": {
   "src": "assets/audio/hatid/h_uggedla_river.mp3",
-  "duration": 2.25,
-  "mouth": "5fe0009e8048fffec759ac7edbfda6300000000000000"
+  "duration": 2.17,
+  "mouth": "9ed0007c7004feffd9897984f5206850000000000000"
  },
  "h_thorsedla_late": {
   "src": "assets/audio/hatid/h_thorsedla_late.mp3",
@@ -7238,5 +7238,10 @@
   "src": "assets/audio/book/book_k1_letter.mp3",
   "duration": 8.01,
   "mouth": "09fd9effda70000000000000fe20000cbcdeeb000bcdc9a3003b976040000000000000000005f5000c99deb006baa55a8aba40ad95800440000000000000000efd9fee8000000000bb853000000000000"
+ },
+ "k2_mosi_deep": {
+  "src": "assets/audio/kafli2/k2_mosi_deep.mp3",
+  "duration": 4.73,
+  "mouth": "008fdadb546acc000cde900000acdd6cecc9005feb300789000000000bfc5e906efa905effedc0bbeeb300000000000"
  }
 }

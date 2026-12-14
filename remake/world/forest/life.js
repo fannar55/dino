@@ -676,6 +676,13 @@ export function createForestLife(world, { layout, seed = 1, terrain, placements 
         f.pose.pitch = 0;
         f.pose.squash[0] = 1; f.pose.squash[1] = 1;
       }
+      const leap = (time - (f.touchedAt ?? -10)) / 0.82;
+      if (leap >= 0 && leap < 1) {
+        const arc = 4 * leap * (1 - leap);
+        f.pos.y += 0.66 * arc;
+        f.pose.morphs.leap = arc;
+        f.pose.pitch = 0.42 * (1 - 2 * leap) * arc;
+      }
       crowds.place(placeKind, f.pos, yaw, f.scale, f.pose);
     }
   }
@@ -697,6 +704,12 @@ export function createForestLife(world, { layout, seed = 1, terrain, placements 
       d.pose.wings[0] = 0.12 + 0.65 * Math.sin(TAU * 11 * time + d.phase);
       d.pose.wings[1] = 1;
       const yaw = headingOf(to.x - from.x, to.z - from.z) + 18 * Math.sin(time * 0.7 + d.phase);
+      const flight = (time - (d.touchedAt ?? -10)) / 1.65;
+      if (flight >= 0 && flight < 1) {
+        d.pos.y += 1.05 * Math.sin(flight * Math.PI);
+        d.pos.x += 0.74 * Math.sin(flight * TAU);
+        d.pos.z += 0.6 * (1 - Math.cos(flight * TAU));
+      }
       crowds.place('dragonfly', d.pos, yaw, d.scale, d.pose);
     }
   }
@@ -830,6 +843,11 @@ export function createForestLife(world, { layout, seed = 1, terrain, placements 
     update,
     dispose,
     get crowds() { return crowds; },
+    visitors: [...frogs, ...dragonflies].map((animal, i) => ({
+      kind: i < frogs.length ? 'frog' : 'wing',
+      point: animal.pos,
+      react() { animal.touchedAt = lastTime; },
+    })),
     counts: Object.fromEntries(counts),
   };
 }

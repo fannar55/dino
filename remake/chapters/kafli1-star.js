@@ -73,6 +73,7 @@ const vertex = `
 const halo = `
   uniform float uAge;
   uniform float uMotion;
+  uniform float uWater;
   varying vec2 vPoint;
   void main() {
     vec2 p = vPoint;
@@ -84,6 +85,7 @@ const halo = `
     float fog = 1. - smoothstep(.44, 2.45, r);
     float light = 1. - smoothstep(.48, 1.58, r);
     vec3 col = mix(vec3(.29,.15,.61), vec3(1.,.46,.036), light);
+    col = mix(col, mix(vec3(.12,.43,.77), vec3(.45,.94,1.), light), uWater);
     float alpha = fog * (.42 + .48 * light);
     float shine = ray * (1. - smoothstep(.66, 2.14, r)) * .78;
     float ring = 1.18 + .066 * sin(t * 3.2);
@@ -101,19 +103,19 @@ const halo = `
       stars += 1. - smoothstep(.012,size+.02,length(q)+5.*min(q.x,q.y));
     }
     shine = clamp(shine + stars,0.,1.);
-    col = mix(col, vec3(1.,.93,.48), shine);
+    col = mix(col, mix(vec3(1.,.93,.48), vec3(.83,1.,1.), uWater), shine);
     gl_FragColor = vec4(col, max(alpha,shine));
     #include <colorspace_fragment>
   }`;
 
-export function createFirstStar({ from, camera, reduced = false }) {
+export function createFirstStar({ from, camera, reduced = false, water = false }) {
   const object = new THREE.Group();
   object.name = 'FirstStar';
   const origin = from.clone();
   const gem = new THREE.Mesh(jewel(), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, toneMapped: false }));
   const time = { value: 0 };
   const glow = new THREE.Mesh(new THREE.PlaneGeometry(5, 5), new THREE.ShaderMaterial({
-    uniforms: { uAge: time, uMotion: { value: reduced ? 0 : 1 } },
+    uniforms: { uAge: time, uMotion: { value: reduced ? 0 : 1 }, uWater: { value: water ? 1 : 0 } },
     vertexShader: vertex, fragmentShader: halo, depthWrite: false, transparent: true, toneMapped: false,
   }));
   glow.position.z = -0.55;

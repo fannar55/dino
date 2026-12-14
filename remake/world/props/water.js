@@ -1,4 +1,4 @@
-// The Fen's water: pools and one slow channel, drawn as one smooth surface with no reflection and no post-processing
+// The Fen’s pools, the channel and the lake with its islands share a surface shader without reflection passes or post-processing
 // (STYLE.md 11). Teal where it is deep, the bed's mud through the shallows, sky-coloured toward the horizon, a warm sheen
 // and a glitter toward the look's sun, rings where something touches it, and a few bubbles rising out of the mud.
 //
@@ -11,14 +11,17 @@
 //                                water drawn somewhere else in the same look (world/props/mud-prints.js: the water in
 //                                Þórseðla's footprints); `prints` adds what a print's water does (aState: still and gold, glimmer)
 //
-// spec = { pools: [{ center: [x, z], radius, depth }], channel: { line: [[x, z], ...], width, depth } } (a place's
-// layout.water). All the water lies at one level, `level` metres from the place's clearing centre (FEN.waterLevel): the
+// spec = { pools: [{ center: [x, z], radius, depth }], islands?: [{ center, radius }], bankWidth?, channel?: { line: [[x, z], ...], width, depth } } (a place's
+// layout.water). Islands cut dry land out of the surface and the bed together. A pool can give depth as a function of x,z
+// for submerged shelves. bankWidth sets how far the bed slopes away from the shore (by default 2.5 times its depth).
+//
+// All the water lies at one level, `level` metres from the place's clearing centre (FEN.waterLevel): the
 // forest digs each pool and the channel out of a calm floor to its depth below it (forest.js: the lift), so the bed under the
 // surface is what heightAt says and the actors who stand in the water stand on it. A pool's edge wobbles a little round its
 // circle; the channel is the line smoothed into a curve, its width breathing along it. signedAt is the distance to the
 // nearest edge, negative inside the water.
 //
-// One mesh: a grid laid over the water, a metre a cell near the middle of the place and 2.5 m far out, each vertex carrying
+// One mesh. Grid spacing is 2 m across the lake, or 1 m near the centre and 2.5 m far out for smaller pools. Each vertex carries
 // its distance to the shore and its depth. The surface fades out over the last FADE metres inside the edge, where the bank
 // meets it, so no line shows where the water meets the ground; and shallow water is clearer, so the mud of the bank shows
 // through. It is teal where it is deep and reflects the look's sky (its horizon to its zenith, and the far treeline low down) by
@@ -135,21 +138,27 @@ export function waterShape(spec = {}, { level = FEN.waterLevel, reach = 26 } = {
     let best = FAR;
     for (const p of pools) {
       const s = poolS(p, x, z);
-      if (s < best.s) best = { s, depth: p.depth, flow: [0, 0] };
+      if (s < best.s) best = { s, depth: typeof p.depth === 'function' ? p.depth(x, z) : p.depth, flow: [0, 0] };
     }
     const c = channelNear(x, z);
     if (c) {
       const s = c.d - halfWidth(c.s);
       if (s < best.s) best = { s, depth: channel.depth, flow: [(c.seg.dx / c.seg.len) * FLOW, (c.seg.dz / c.seg.len) * FLOW] };
     }
+    if (spec.islands && best !== FAR) {
+      for (const { center: [ix, iz], radius } of spec.islands) {
+        best.s = Math.max(best.s, radius - Math.hypot(x - ix, z - iz));
+      }
+    }
     return best;
   }
   const signedAt = (x, z) => nearest(x, z).s;
+  const bedHeight = (s, depth) => level - (EDGE_DROP + (depth - EDGE_DROP) * smoothstep(0, spec.bankWidth ?? 2.5 * depth, -s));
   /** The bed's height under the water (null on dry land): EDGE_DROP below the surface at the edge, `depth` in the middle. */
   function bedAt(x, z) {
     const { s, depth } = nearest(x, z);
     if (!(s < 0)) return null;
-    return level - (EDGE_DROP + (depth - EDGE_DROP) * smoothstep(0, 2.5 * depth, -s));
+    return bedHeight(s, depth);
   }
   // the ground the water covers, as rectangles to lay the grid over
   const bounds = pools.map(p => [p.x - p.radius * 1.2 - 1, p.z - p.radius * 1.2 - 1, p.x + p.radius * 1.2 + 1, p.z + p.radius * 1.2 + 1]);
@@ -157,7 +166,7 @@ export function waterShape(spec = {}, { level = FEN.waterLevel, reach = 26 } = {
     const w = channel.width * 0.75 + 1;
     bounds.push([Math.min(g.ax, g.ax + g.dx) - w, Math.min(g.az, g.az + g.dz) - w, Math.max(g.ax, g.ax + g.dx) + w, Math.max(g.az, g.az + g.dz) + w]);
   }
-  return { level, edgeDrop: EDGE_DROP, fade: FADE, pools, line, signedAt, nearest, bedAt, bounds };
+  return { level, edgeDrop: EDGE_DROP, fade: FADE, pools, line, signedAt, nearest, bedAt, bedHeight, bounds };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -283,6 +292,9 @@ void main() {
   #endif
   // the small waves fade out with distance, so far water lies smooth and reflects the sky
   float detail = 1.0 - smoothstep( 12.0, 35.0, length( cameraPosition - vWorld ) );
+  #ifdef LAKE_WATER
+  detail = max( detail, 0.64 * ( 1.0 - smoothstep( 28.0, 106.0, length( cameraPosition - vWorld ) ) ) );
+  #endif
   #ifdef PRINT_WATER
   detail *= 1.0 - 0.85 * vState.x; // a counted print's water lies still
   #endif
@@ -353,6 +365,17 @@ void main() {
   float deep = smoothstep( 0.03, 0.25, vWater.y );
   float shallowBand = smoothstep( 0.01, 0.09, vWater.y ) * ( 1.0 - smoothstep( 0.10, 0.28, vWater.y ) );
   vec3 body = mix( uBed, uDeep, deep ) + vec3( 0.035, 0.028, 0.008 ) * shallowBand;
+  #ifdef LAKE_WATER
+  // Jade in the lee of the island, blue in open water. Small broken streaks of sky behind the ripples
+  // keep the lake alive in the high establishing shot, where the sun itself is out of frame.
+  float shoal = 1.0 - smoothstep( 0.0, 7.0, -vWater.x + (h0 - 0.5) * 1.8 );
+  vec2 wind = vec2( dot(p,vec2(.21,-.23)), dot(p,vec2(.89,.72)) );
+  float chop = texture2D( uNoise, wind + vec2(.024,-.086) * uTime + vec2(.4,.21) * h0 ).g;
+  float streak = smoothstep( .62, .79, .56 * chop + .44 * h0 );
+  body = mix( body, vec3(.025,.18,.235) + vec3(.041,.138,.058) * shoal, deep );
+  body += (h0 - .5) * detail * vec3(.033,.095,.092);
+  body += vec3(.43,.62,.61) * (streak * detail * .32 + shoal * .06);
+  #endif
   // a pond in reeds reflects less than open water, so the teal shows through
   col = mix( body, sky, fresnel * 0.6 );
   col += uGlint * ( sheen + glint + glitter );
@@ -470,13 +493,16 @@ export function* createWaterSteps(world, spec, heightAt, { spots = [], seed = 12
   };
   const cells = new Set();
   const [cx, cz] = centre;
+  // A continuous lake spans the entire LOD boundary, where switching grid sizes by cell centre
+  // leaves gaps. Use one watertight grid for the lake, including the water behind the island.
+  const steps = spec.islands?.length ? [2] : [CELL.near, CELL.far];
   for (const [x0, z0, x1, z1] of shape.bounds) {
-    for (const step of [CELL.near, CELL.far]) {
+    for (const step of steps) {
       for (let j = Math.floor(z0 / step); j <= Math.ceil(z1 / step); j++) {
         for (let i = Math.floor(x0 / step); i <= Math.ceil(x1 / step); i++) {
           const mx = (i + 0.5) * step, mz = (j + 0.5) * step;
           // a fine cell near the middle, a coarse one far out: every point of the water is in one of the two
-          if ((Math.hypot(mx - cx, mz - cz) < NEAR) !== (step === CELL.near)) continue;
+          if (steps.length > 1 && (Math.hypot(mx - cx, mz - cz) < NEAR) !== (step === CELL.near)) continue;
           const key = `${step}:${i}:${j}`;
           if (cells.has(key)) continue;
           // a cell is drawn when the water reaches into it: one of its corners, or its middle, is inside
@@ -500,6 +526,7 @@ export function* createWaterSteps(world, spec, heightAt, { spots = [], seed = 12
   const ownNoise = !given;
   const noise = given ?? (yield* createNoiseTextureSteps((seed ^ 0x77a7e) >>> 0)); // shared if passed, else made a row at a time
   const { material, uniforms, dispose: disposeMaterial } = createWaterMaterial(world, { seed, noise });
+  if (spec.islands?.length) material.defines.LAKE_WATER = '';
   const ripples = uniforms.uRipples.value;
   const surface = new THREE.Mesh(geometry, material);
   surface.name = 'Water surface';

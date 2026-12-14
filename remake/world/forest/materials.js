@@ -167,6 +167,10 @@ vec3 forestWind(vec3 wp, vec4 w, float tree) {
   }
   bend += side * sway * min(strength, 1.0) * 0.22 * sin(t * 1.27 + phase * 2.3);
   vec3 off = vec3(bend.x, -0.08 * dot(bend, bend), bend.y);
+  // A floating pad moves as one piece, including the flower. Negative tags are reserved for these.
+  if (uTreeTap.z < 0.0 && abs(w.x + uTreeTap.z + 1.0) < 0.001 && distance(wp.xz, uTreeTap.xy) < 1.6) {
+    off.y -= uTreeTap.w;
+  }
   float f = flutter * strength;
   off += f * vec3(sin(t * 5.1 + phase * 7.0 + wp.y * 1.9), 0.5 * sin(t * 6.3 + phase * 3.0 + wp.x * 1.3), sin(t * 5.7 + phase * 5.0 + wp.z * 2.1));
   return off;

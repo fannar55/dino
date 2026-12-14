@@ -787,7 +787,9 @@ export function* planForestSteps({ world, layout, seed, terrain, library, q }) {
     const water = layout.water ?? null;
     const signed = water?.shape?.signedAt ?? null;
     const wetness = (x, z) => (signed ? signed(x, z) : Infinity); // distance to the nearest water (negative in it)
-    const pools = (water?.pools ?? []).filter(pool => Math.hypot(pool.center[0] - cx, pool.center[1] - cz) < reach);
+    const nearby = pool => Math.hypot(pool.center[0] - cx, pool.center[1] - cz) < reach;
+    const pools = (water?.pools ?? []).filter(nearby);
+    const shores = [...pools, ...(water?.islands ?? []).filter(nearby).map(p => ({ ...p, island: true }))];
     const line = (water?.shape?.line ?? []).filter(([x, z]) => Math.hypot(x - cx, z - cz) < reach);
     const T2 = (rng, r0, r1) => {
       const a = rng.angle(), rr = Math.sqrt(r0 * r0 + rng.next() * (r1 * r1 - r0 * r0));
@@ -804,9 +806,9 @@ export function* planForestSteps({ world, layout, seed, terrain, library, q }) {
     const shoreSpot = (rng, from = 0.3, to = 3) => {
       for (let tries = 0; tries < 16; tries++) {
         let x, z;
-        if (pools.length && (!line.length || rng.chance(0.5))) {
-          const pool = rng.pick(pools);
-          const a = rng.angle(), d = pool.radius + rng.range(-0.6, to + 1);
+        if (shores.length && (!line.length || rng.chance(0.5))) {
+          const pool = rng.pick(shores);
+          const a = rng.angle(), d = pool.radius + (pool.island ? -1 : 1) * rng.range(-0.6, to + 1);
           x = pool.center[0] + Math.cos(a) * d; z = pool.center[1] + Math.sin(a) * d;
         } else if (line.length > 1) {
           const i = rng.int(0, line.length - 2);
@@ -1045,7 +1047,9 @@ export function* planForestSteps({ world, layout, seed, terrain, library, q }) {
           const pool = rng.pick(pools);
           at = near(rng, pool.center, pool.radius * 0.25, pool.radius * 0.92);
         } else at = T2(rng, 0, Math.min(reach, 60));
-        if (!(wetness(...at) < -0.8) || water.depthAt(...at) <= 0.08) continue;
+        // Leave the lake crossing open. Lilies grow in the shallows around the island.
+        const shore = wetness(...at);
+        if (!(shore < -0.8) || (water.islands?.length && shore < -3) || water.depthAt(...at) <= 0.08) continue;
         const p = yield* fenPlace('waterLily', at, rng, {
           scale: rng.range(0.8, 1.2), spacing: 0.9, inWater: true, pathClear: 0, actorClear: 2.6, y: water.surfaceAt(...at) + 0.012, lod: lodAt(...at),
         });

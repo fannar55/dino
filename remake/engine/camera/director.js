@@ -161,7 +161,9 @@ export function createDirector({ camera, world, shots = {}, lint = true }) {
     if (fov < minLens || fov > maxLens) warn(`shot "${label}" uses a ${fov.toFixed(0)} degree lens (keep it between ${minLens} and ${maxLens})`);
     // `aerial` (a shot spec's own word): this one cut may stand high and look down (the festival's last look at the top from over
     // Egill as the seventh star lifts him, spec 4: "Fjallstoppurinn ljómar lítill fyrir neðan")
-    const height = position.y - world.heightAt(position.x, position.z);
+    // On a boat shot the visible floor is the waterline. A submerged lens still needs clearance above the bed.
+    const surface = world.forest?.water?.surfaceAt?.(position.x, position.z);
+    const height = position.y - (surface != null && position.y >= surface ? surface : world.heightAt(position.x, position.z));
     if (height > LIMITS.maxHeight && !s.aerial) warn(`shot "${label}" puts the camera ${height.toFixed(1)} m up (wide shots stay under ${LIMITS.maxHeight} m)`);
     if (height < 0.2) warn(`shot "${label}" puts the camera ${height.toFixed(2)} m above the ground`);
     const down = -deg(aim(position, target).pitch);

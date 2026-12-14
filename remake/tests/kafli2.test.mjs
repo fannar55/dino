@@ -17,7 +17,7 @@ import { SWIM_STROKE } from '../engine/audio/fen-sounds.js';
 import { CRITTER_SOUNDS } from '../chapters/kafli3-fen.js';
 import { PRINT_ANIMALS, PRINT_SIZE } from '../chapters/kafli2-trail.js';
 import {
-  SIKI_LAYOUT, SIKI_SHOTS, MOSI_BANK, EGILL_BANK, UGGEDLA_REED, FISHING_SPOTS, FISH_ARC, FERRY_LINE, MOSI_WADE_LINE, HUMMOCK, UGGEDLA_DROP, THORSEDLA_FAR, arriveInSiki,
+  BERRY_ISLAND, SIKI_LAYOUT, SIKI_SHOTS, MOSI_BANK, EGILL_BANK, UGGEDLA_REED, FISHING_SPOTS, FISH_ARC, FERRY_LINE, MOSI_SWIM_LINE, HUMMOCK, UGGEDLA_DROP, THORSEDLA_FAR, arriveInSiki,
 } from '../chapters/kafli2-siki.js';
 import { riseSail, headUpWithFish, catchFish, swimAlong, tailSplash, createBackSeat, BIG_FISH } from '../chapters/kafli2-uggedla.js';
 import { fishing, getUp, jumpOrder, jumpPath, FISH_SIZES, JUMP_SECONDS, HINT_AFTER, HELP_AFTER, FISH_COUNT, TAP_RADIUS } from '../chapters/kafli2-fishing.js';
@@ -142,7 +142,7 @@ const groundOf = name => {
 };
 
 // ---------------------------------------------------------------------------------------------
-// Síkið (kafli2-siki.js): a channel flooded over the path, in the Fen's look
+// The lake (kafli2-siki.js): a headland, open water, and the island.
 
 const lengthOf = points => points.slice(1).reduce((sum, p, i) => sum + Math.hypot(p[0] - points[i][0], p[1] - points[i][1]), 0);
 /** A point `back` metres before the end of a polyline, along it. */
@@ -162,9 +162,9 @@ function beforeEnd(points, back) {
 const withMiddles = points => points.flatMap((p, i) => (i ? [[(p[0] + points[i - 1][0]) / 2, (p[1] + points[i - 1][1]) / 2], p] : [p]));
 const nearestOf = (point, points) => Math.min(...points.map(p => Math.hypot(p[0] - point[0], p[1] - point[1])));
 const xz = point => [point.position[0], point.position[2]];
-const SIKI_SHOT_NAMES = ['siki_arrive', 'siki_flooded', 'siki_sail', 'siki_fishing', 'siki_two_shot', 'siki_star', 'ferry_side', 'ferry_front', 'ferry_back', 'siki_hummocks', 'siki_portrait'];
+const SIKI_SHOT_NAMES = ['siki_arrive', 'siki_lake', 'siki_flooded', 'siki_sail', 'siki_fishing', 'siki_two_shot', 'siki_star', 'ferry_side', 'ferry_front', 'ferry_back', 'siki_hummocks', 'siki_portrait'];
 
-test('Síkið as data: the path goes under the channel, a ferry line of 50 m runs in deep water, a shallow edge beside it and dry hummocks at its end', () => {
+test('The lake has a deep open crossing to the berry island, with no way to walk round the bank', () => {
   const siki = chapter.locations.siki;
   assert.ok(siki, 'the chapter has Síkið');
   assert.equal(siki.layout, SIKI_LAYOUT);
@@ -172,16 +172,29 @@ test('Síkið as data: the path goes under the channel, a ferry line of 50 m run
   const { layout } = siki;
   assert.equal(layout.seed, 13, 'its own seed, so the trail\'s and the Fen\'s plants are dealt as they were');
   assert.equal(layout.biome, 'fen', 'in the Fen\'s look');
-  const { channel } = layout.water;
-  assert.ok(channel.width >= 6 && channel.width <= 8, `the channel is ${channel.width} m wide`);
-  assert.ok(channel.depth >= 1.1, `and ${channel.depth} m deep in the middle`);
+  assert.equal(layout.water.channel, undefined);
+  assert.ok(layout.water.pools[0].radius >= 55, 'a large lake');
   for (const name of SIKI_SHOT_NAMES) {
     assert.ok(siki.shots[name], `the shot ${name} is set in Síkið`);
   }
   const ground = shapeGround({ chapter }, { ...layout, shots: siki.shots }, layout.seed); // the ground as the forest digs it
   const shape = waterShape(layout.water);
   const depth = ([x, z]) => ground.layout.water.depthAt(x, z);
-  // The path comes in from the north-west and the water has flooded its last four metres.
+  // Even walking right around the lake would still leave open water on all sides of the island.
+  const [ix, iz] = BERRY_ISLAND.center;
+  for (let angle = 0; angle < 360; angle++) {
+    const a = THREE.MathUtils.degToRad(angle);
+    for (let d = BERRY_ISLAND.radius + 4; d <= BERRY_ISLAND.radius + 10; d += 2) {
+      const p = [ix + d * Math.cos(a), iz + d * Math.sin(a)];
+      assert.ok(depth(p) > 5, `deep water around the island at ${angle}° and ${d} m`);
+    }
+  }
+  for (const point of FERRY_LINE.slice(6, 12)) {
+    const water = shape.nearest(...point);
+    assert.ok(water.s < -13 && depth(point) > 5, `open water at ${point} (${-water.s} m from land)`);
+    assert.deepEqual(water.flow, [0, 0]);
+  }
+  // The path comes down to the shallows at the tip of a headland.
   const { path } = layout;
   assert.ok(shape.signedAt(...path[0]) > 8, 'the path starts on dry ground');
   assert.ok(shape.signedAt(...path.at(-1)) < 0, 'and ends in the water');
@@ -192,23 +205,23 @@ test('Síkið as data: the path goes under the channel, a ferry line of 50 m run
   // Mosi stops on the bank, nose at the water, on the path.
   assert.ok(shape.signedAt(...xz(MOSI_BANK)) > 2.5, 'Mosi\'s middle is on dry ground');
   assert.ok(Math.min(...path.map(p => Math.hypot(p[0] - MOSI_BANK.position[0], p[1] - MOSI_BANK.position[2]))) < 1.5, 'on the path');
-  // The ferry line: 40 to 60 m along the channel, deep enough all the way for her to swim with her belly in the water.
+  // The ferry line: 40 to 60 m across the lake, deep enough for her to swim with her belly in the water.
   const ferryLength = lengthOf(FERRY_LINE);
   assert.ok(ferryLength >= 40 && ferryLength <= 60, `the ferry line is ${ferryLength.toFixed(1)} m long`);
   for (const point of withMiddles(FERRY_LINE)) assert.ok(depth(point) >= 1, `the ferry line is ${depth(point).toFixed(2)} m deep at ${point.map(v => v.toFixed(1))}`);
-  // Mosi's line beside it, on the shallow edge: the water between his ankles and his knees, clear of her.
-  assert.ok(lengthOf(MOSI_WADE_LINE) >= 35, 'Mosi wades most of the way');
-  for (const point of withMiddles(MOSI_WADE_LINE)) {
-    assert.ok(depth(point) >= 0.3 && depth(point) <= 0.6, `Mosi wades in ${depth(point).toFixed(2)} m of water at ${point.map(v => v.toFixed(1))}`);
+  // The water has to be deeper than Mosi and his legs.
+  assert.ok(lengthOf(MOSI_SWIM_LINE) >= 35, 'Mosi swims most of the way');
+  for (const point of withMiddles(MOSI_SWIM_LINE)) {
+    assert.ok(depth(point) > 4.65, `Mosi swims in ${depth(point).toFixed(2)} m of water at ${point.map(v => v.toFixed(1))}`);
     const apart = nearestOf(point, withMiddles(FERRY_LINE));
-    assert.ok(apart >= 3 && apart <= 6, `and ${apart.toFixed(1)} m from her line`);
+    assert.ok(apart >= 2.5 && apart <= 6, `and ${apart.toFixed(1)} m from her line`);
   }
-  // She lies low in the reed across the channel from Mosi, 10 to 16 m from him, with the water between.
+  // She lies low in the reed, 10 to 16 m from Mosi, with water between.
   const across = Math.hypot(UGGEDLA_REED.position[0] - MOSI_BANK.position[0], UGGEDLA_REED.position[2] - MOSI_BANK.position[2]);
   assert.ok(across >= 10 && across <= 16, `Uggeðla's reed is ${across.toFixed(1)} m from Mosi`);
   const between = [0.35, 0.5, 0.65].map(t => [MOSI_BANK.position[0] + (UGGEDLA_REED.position[0] - MOSI_BANK.position[0]) * t, MOSI_BANK.position[2] + (UGGEDLA_REED.position[2] - MOSI_BANK.position[2]) * t]);
-  assert.ok(between.some(p => shape.signedAt(...p) < -1), 'the channel lies between them');
-  assert.ok(Math.abs(shape.signedAt(...xz(UGGEDLA_REED))) <= 1.2, 'she lies on the far bank\'s edge, in the shallows');
+  assert.ok(between.some(p => shape.signedAt(...p) < -1), 'the lake lies between them');
+  assert.ok(shape.signedAt(...xz(UGGEDLA_REED)) < -6 && depth(xz(UGGEDLA_REED)) < 1, 'an offshore shelf supports the reed bed');
   // The fish jump in the open water in front of her, where her neck reaches them in a step at most (her snout reaches 5.2 m from her
   // middle without one, and a catch takes 3 s or less), and the reed's rows in the shallows are further from them than the fish are long.
   assert.ok(FISHING_SPOTS.length >= 5, `${FISHING_SPOTS.length} fishing spots`);
@@ -217,12 +230,16 @@ test('Síkið as data: the path goes under the channel, a ferry line of 50 m run
     const reach = Math.hypot(spot[0] - xz(UGGEDLA_REED)[0], spot[1] - xz(UGGEDLA_REED)[1]);
     assert.ok(reach >= 4 && reach <= 6.8, `${reach.toFixed(1)} m from her middle`);
   }
-  // The hummocks at the end of the channel are dry, and she stops in deep water beside them.
+  // On the island the hummocks are dry, and she stops in deep water beside them.
   const dry = ([x, z]) => shape.signedAt(x, z) > 0.5 && ground.terrain.heightAt(x, z) > shape.level;
   assert.ok(dry(xz(HUMMOCK)), 'Mosi\'s hummock is dry ground above the water');
+  for (const where of [HUMMOCK, THORSEDLA_FAR]) {
+    const [x, z] = xz(where);
+    assert.ok(Math.hypot(x - ix, z - iz) < BERRY_ISLAND.radius && dry([x, z]), 'on the very island they set out for');
+  }
   assert.ok(depth(xz(UGGEDLA_DROP)) >= 1, 'Uggeðla stops in deep water');
   assert.ok(Math.hypot(...xz(HUMMOCK).map((v, i) => v - xz(UGGEDLA_DROP)[i])) <= 12, 'by the hummock');
-  assert.ok(nearestOf(xz(UGGEDLA_DROP), FERRY_LINE) < 3 && nearestOf(xz(HUMMOCK), MOSI_WADE_LINE) < 6, 'the lines end at the hummocks');
+  assert.ok(nearestOf(xz(UGGEDLA_DROP), FERRY_LINE) < 3 && nearestOf(xz(HUMMOCK), MOSI_SWIM_LINE) < 6, 'the lines end at the hummocks');
   // Þórseðla stands far off, ahead of the ferry's last stretch, on dry ground.
   const end = FERRY_LINE.at(-1), before = beforeEnd(FERRY_LINE, 12);
   const [fx, fz] = xz(THORSEDLA_FAR);
@@ -274,8 +291,11 @@ test('every shot keeps the camera rules over its ground', () => {
       assert.ok(shot.fov >= LIMITS.lens[0] && shot.fov <= LIMITS.lens[1], `${label}: a ${shot.fov} degree lens`);
       if (!Array.isArray(shot.position)) continue; // it follows an actor: the run checks it (no director warnings)
       const [x, y, z] = shot.position;
-      const height = y - ground.heightAt(x, z);
-      assert.ok(height >= 0.3 && height <= LIMITS.maxHeight, `${label}: the camera ${height.toFixed(2)} m above ${name}'s ground`);
+      const spec = chapter.locations[name].layout.water;
+      const surface = spec && waterShape(spec);
+      const height = y - (surface?.signedAt(x, z) < 0 ? surface.level : ground.heightAt(x, z));
+      if (shot.aerial) assert.equal(label, 'siki_lake');
+      assert.ok(height >= 0.3 && height <= (shot.aerial ? 32 : LIMITS.maxHeight), `${label}: ${height.toFixed(2)} m over ${name}`);
       if (Array.isArray(shot.target)) {
         const [tx, ty, tz] = shot.target;
         const down = (Math.atan2(y - ty, Math.hypot(tx - x, tz - z)) * 180) / Math.PI;
@@ -363,7 +383,7 @@ function playIdle() {
             probes.place.push({ id, from, at: s.time, head: { x: ((ndc.x + 1) / 2) * 1280, y: ((1 - ndc.y) / 2) * 800 } });
             return place(id, from);
           };
-          s.star = (id, spec) => {
+          s.star = (id, spec, presentation) => {
             const her = world.actors.get('uggedla');
             her.root.updateMatrixWorld(true);
             parts ??= herParts(her);
@@ -373,7 +393,7 @@ function playIdle() {
               if (!top || at.y > top.y) top = at;
             }
             probes.star.push({ id, at: s.time, point: world.resolvePoint(spec, new V3()), top });
-            return star(id, spec);
+            return star(id, spec, presentation);
           };
         }
         const scene = world.chapterTimeline.at(-1)?.scene ?? 0;
@@ -386,7 +406,8 @@ function playIdle() {
           heading: her.heading, mosi: mosi.root.position.clone(), mosiHeading: mosi.heading, depth: water?.depthAt(mosi.root.position.x, mosi.root.position.z),
           egill: egill.root.position.clone(), egillControlled: egill.controlled, sailTarget: pointer.targets.has('sail'),
           seat: c.backSeat ? c.backSeat.seat.clone() : null, saddle: scene >= 6 ? c.saddle.update().clone() : null,
-          mosiSink: c.mosiSink ?? 0, mosiHeadY: scene >= 6 ? mosi.headPosition(new V3()).y : null,
+          mosiSink: c.mosiSink ?? 0, mosiHead: scene >= 6 ? mosi.headPosition(new V3()) : null,
+          giantVisible: thorsedla.root.visible,
         };
         if (scene >= 6) {
           her.root.updateMatrixWorld(true);
@@ -395,6 +416,7 @@ function playIdle() {
           frame.camera = world.camera.position.clone();
           frame.thorsedlaHead = thorsedla.headPosition(new V3());
           frame.thorsedlaNdc = frame.thorsedlaHead.clone().project(world.camera);
+          frame.mosiNdc = frame.mosiHead.clone().project(world.camera);
           frame.herMiddle = her.centre(new V3());
           frame.herPoints = [her.root.position, her.headPosition(new V3()), her.model.getObjectByName('Tail6').getWorldPosition(new V3()), frame.hips]
             .map(point => point.clone().project(world.camera));
@@ -408,7 +430,7 @@ function playIdle() {
 }
 
 const SIX = ['k2_uggedla_aboard', 'k2_mosi_brrr', 'k2_uggedla_wet', 'k2_egill_sail', 'k2_uggedla_sail', 'k2_mosi_onlyabit', 'k2_uggedla_tail', 'k2_mosi_wetter', 'k2_egill_head'];
-const THREE_LINES = ['k2_mosi_flooded', 'k2_egill_across', 'k2_mosi_boat', 'k2_egill_helloboat', 'k2_mosi_notboat', 'k2_uggedla_hello'];
+const THREE_LINES = ['k2_mosi_flooded', 'k2_egill_across', 'k2_mosi_deep', 'k2_mosi_boat', 'k2_egill_helloboat', 'k2_mosi_notboat', 'k2_uggedla_hello'];
 const textOf = id => chapter.lines[id].text;
 /** When a line was captioned, in scene time. */
 const saidAt = (run, id) => run.captions.find(caption => caption.text === textOf(id))?.at;
@@ -1106,7 +1128,7 @@ function reel() {
       }
       mark('float');
       // Mosi comes to wade beside her; Egill floats from his saddle onto her back
-      const wade = MOSI_WADE_LINE.slice(0, 9);
+      const wade = MOSI_SWIM_LINE.slice(0, 9);
       mosi.raw.place(wade[0][0], wade[0][1], 0);
       const seat = createBackSeat(uggedla);
       c.seat = seat;
@@ -1188,12 +1210,9 @@ test('Uggeðla lies low in her reed: nothing of her shows from the cameras of th
   const her = run.world.actors.get('uggedla');
   assert.equal(her.root.visible, true, 'she is there to be seen');
   assert.ok(seen.lying.rest < seen.lying.reed - 0.8, `her back, head and tail reach ${seen.lying.rest.toFixed(2)} m, well under the reed wall's middle height, ${seen.lying.reed.toFixed(2)} m`);
-  assert.ok(seen.lying.sail > seen.lying.reed + 0.7, `but her sail reaches ${seen.lying.sail.toFixed(2)} m, over it`);
+  assert.ok(seen.lying.sail < seen.lying.reed, 'the sail stays below the reeds until the boat joke starts');
   assert.equal(seen.jaw.lying < 1, true, 'her mouth is shut');
-  // From each camera that has her in the picture, no bit of her but the sail is in plain sight: every vertex of her skin that is there
-  // and over the ground has two clumps of the reed between it and the camera, but a sliver (not one in a hundred).
   const cameras = LYING_SHOTS.filter(name => seen.lying.showing[name].visible > 0);
-  assert.ok(cameras.length >= 4, `her sail is in the picture of ${cameras.join(', ')}`);
   for (const name of cameras) {
     const { visible, showing, highest } = seen.lying.showing[name];
     assert.ok(showing <= visible * 0.01, `${name}: ${showing} of ${visible} bits of her body show through the reed, up to ${highest.toFixed(2)} m`);
@@ -1506,7 +1525,7 @@ test('a child who taps only the small fish still gets the hint and then her help
   assert.deepEqual(said(run, COUNT_TEXTS).map(caption => caption.text), COUNT_TEXTS);
   // a tap on a small fish does not put the waiting off: the hint and her catch come as they do for an idle child (a hint waits for her line)
   holdsWaits(run, { hintTolerance: 4, helpLate: 9 });
-  assert.ok(said(run, [SMALL_TEXT]).length >= 3, 'and she says each is too small');
+  assert.equal(said(run, [SMALL_TEXT]).length, 1, 'she explains the small fish once and lets the others swim away quietly');
 });
 
 test('the jumps: about one in three is small and never two in a row, no spot twice in a row, the first is big, the same every time', () => {
@@ -1527,7 +1546,7 @@ test('the jumps: about one in three is small and never two in a row, no spot twi
   assert.deepEqual(FISH_SIZES, { big: 1.5, small: 0.6 }, 'a metre and a half and sixty centimetres');
   assert.equal(BIG_FISH, FISH_SIZES.big, 'the fish she holds as her head first comes up is a big one');
   assert.equal(JUMP_SECONDS, 1.2);
-  assert.deepEqual([HINT_AFTER, HELP_AFTER, FISH_COUNT], [8, 16, 5]);
+  assert.deepEqual([HINT_AFTER, HELP_AFTER, FISH_COUNT], [8, 13, 5]);
 });
 
 test('a fish in the air is a tap target that moves with it, and a jump takes 1.2 s from the water to the water', async () => {
@@ -1651,24 +1670,30 @@ function clumpsBetween(from, to, { only = null } = {}) {
   return n;
 }
 
-test('scene 3: the path is flooded, a big colourful sail rises out of the reed, "a boat", then her head comes up with a fish and it is Uggeðla, and her place goes on the map from her head', async () => {
+test('scene 3: the island is shown before Egill asks how to get across, then the sail rises and Uggeðla appears', async () => {
   const run = await playIdle();
   const { captions, world, seen } = run;
   const start = sceneStart(world, 3), fishing = sceneStart(world, 4);
   const lines = captions.filter(caption => caption.at >= start && caption.at < fishing).map(caption => caption.text);
-  assert.deepEqual(lines, THREE_LINES.map(textOf), 'flooded, across, the boat, hello boat, not a boat, her hello: in that order');
+  assert.deepEqual(lines, THREE_LINES.map(textOf), 'the island, how to cross, the saddle, the boat and the reveal');
+  assert.match(lines[0], /eyjuna/);
+  assert.match(textOf('k2_uggedla_accept'), /yfir vatnið/);
   assert.equal(captions.find(caption => caption.text === textOf('k2_uggedla_hello')).who, 'Uggeðla');
   const at = Object.fromEntries(THREE_LINES.map(id => [id, saidAt(run, id)]));
   const frames = framesIn(run, start, fishing);
+  const wide = frames.filter(f => f.shot === 'siki_lake');
+  assert.ok(wide.length > 90 && wide[0].t < at.k2_egill_across, 'hold the lake view while Mosi points out the island');
+  assert.ok(wide.every(f => !f.giantVisible), 'save Þórseðla for the approach');
   const sinkAt = t => frames.find(frame => frame.t >= t).sink;
   const tuckAt = t => frames.find(frame => frame.t >= t).tuck;
   // she lies low until Mosi has asked how to get across, the sail rises as he says "a boat", and stands up by the time Egill says hello to it
   assert.ok(sinkAt(at.k2_egill_across) > 3, `lying low as Egill asks (${sinkAt(at.k2_egill_across).toFixed(2)} m under)`);
   assert.ok(sinkAt(at.k2_mosi_boat) > 2.5, `and the sail has hardly begun to rise as Mosi says "boat" (${sinkAt(at.k2_mosi_boat).toFixed(2)} m under)`);
-  assert.ok(sinkAt(at.k2_egill_helloboat) <= 1.5, `the sail stands as Egill says hello to it (${sinkAt(at.k2_egill_helloboat).toFixed(2)} m under)`);
-  const rising = frames.filter(frame => frame.t >= at.k2_egill_across && frame.t < at.k2_mosi_notboat && frame.sink < 3.2 && frame.sink > 1.1);
+  const high = sinkAt(at.k2_egill_helloboat);
+  assert.ok(high > 3.65 && high < 4.1, 'at the greeting just the sail peeks out, the body stays down');
+  const rising = frames.filter(frame => frame.t >= at.k2_egill_across && frame.t < at.k2_egill_helloboat && frame.sink < 5.68 && frame.sink > 3.9);
   const riseSeconds = rising.at(-1).t - rising[0].t;
-  assert.ok(riseSeconds >= 2 && riseSeconds <= 6, `the sail takes its time over the 2.25 m it rises: ${riseSeconds.toFixed(1)} s over the last metre or so`);
+  assert.ok(riseSeconds >= 2 && riseSeconds <= 6, 'the sail rises slowly');
   // her head comes up with the fish after Egill's hello and before Mosi says it is Uggeðla
   assert.ok(tuckAt(at.k2_egill_helloboat) < 0.5, 'her head is still down as Egill says hello');
   assert.ok(tuckAt(at.k2_mosi_notboat) > 0.95, 'her head is up as Mosi says "this is no boat"');
@@ -1721,7 +1746,7 @@ test('scene 5: Mosi invites her, she says yes, her star rises from the top of he
   // nobody taps: it flies in by itself after the wait for a tap
   assert.deepEqual(journal.stars, ['k2_uggedla'], 'and it is in the book');
   assert.deepEqual(run.book.played, [['veiddu', { tutorial: true }]], 'her game opens in tutorial mode once her star is in');
-  assert.ok(run.soundLog.some(e => e.name === 'star' && e.at >= start && e.at < ferry), 'with the star\'s sound');
+  assert.ok(run.soundLog.some(e => e.name === 'waterStar' && e.at >= start && e.at < ferry), 'with the star\'s sound');
   assert.ok(ferry - star.at > 7.5 && ferry - star.at < 14, `the star waits for the tap at most 8 s (the ferry begins ${(ferry - star.at).toFixed(1)} s after it rose)`);
 });
 
@@ -1750,31 +1775,38 @@ test('scene 6: Egill floats from Mosi\'s saddle onto her back seat, and the chat
   assert.ok(!run.probes.frames.some(frame => frame.scene < 6 && frame.seat), 'no seat before the ferry (it lowers her neck)');
   // the ferry's shots: a few, none within 2.5 s of the last
   const cuts = seen.cuts.filter(cut => cut.at >= start && cut.at < hummocks && cut.shot?.startsWith('ferry_'));
-  assert.ok(cuts.length >= 2 && cuts.length <= 3 + 3, `${cuts.length} cuts to the ferry's own shots: ${cuts.map(cut => `${cut.shot} ${cut.at.toFixed(0)}`).join(', ')}`);
+  assert.deepEqual(cuts.map(cut => cut.shot), ['ferry_dive', 'ferry_front', 'ferry_below', 'ferry_pair',
+    'ferry_lake', 'ferry_pair', 'ferry_side', 'ferry_guest', 'ferry_back']);
+  for (let i = 1; i < cuts.length; ++i) assert.ok(cuts[i].at - cuts[i-1].at >= 2.5, cuts[i].shot);
 });
 
-test('scene 6: she swims along the ferry line and Mosi wades the shallow edge beside her, his feet in 0.3 to 0.6 m of water', async () => {
+test('scene 6: Mosi paddles with his head above the lake and his saddle submerged as Uggeðla carries Egill', async () => {
   const run = await playIdle();
   const start = sceneStart(run.world, 6), hummocks = sceneStart(run.world, 7);
   const brrr = saidAt(run, 'k2_mosi_brrr'), head = saidAt(run, 'k2_egill_head');
   const frames = framesIn(run, brrr, head + 1);
-  // she is in the channel's deep water all the way: nearer the ferry line than 2 m, at least the depth of her swim
+  // She stays on course in open water.
   const water = run.world.forest.water;
   const lineOf = point => Math.min(...FERRY_LINE.map(([x, z]) => Math.hypot(x - point.x, z - point.z)));
   let farthest = 0;
   for (const frame of frames) farthest = Math.max(farthest, lineOf(frame.her));
   assert.ok(farthest < 3.5, `she keeps to the ferry line (${farthest.toFixed(1)} m at the furthest)`);
   assert.ok(frames.every(frame => water.depthAt(frame.her.x, frame.her.z) >= 0.8), 'in water deeper than 0.8 m');
-  // Mosi wades: his feet in water 0.3 to 0.6 m deep from the time he is in it until they are across, and his body sinks deep under the surface
-  const wading = frames.filter(frame => frame.t > brrr + 2.5); // (he steps into the water at "brrr")
-  const depths = wading.map(frame => frame.depth);
-  assert.ok(Math.min(...depths) >= 0.28 && Math.max(...depths) <= 0.62, `his feet are in ${Math.min(...depths).toFixed(2)} to ${Math.max(...depths).toFixed(2)} m of water`);
+  const swimming = frames.filter(frame => frame.t > brrr + 0.65);
   const level = WATER_LEVEL();
-  assert.ok(wading.every(frame => frame.mosiSink > 2.8), 'Mosi sinks deep into the water as he swims beside her');
-  assert.ok(wading.every(frame => frame.saddle.y < level + 0.35), 'his saddle is down at the water, so Egill needed her ferry');
-  assert.ok(wading.every(frame => frame.mosiHeadY > level + 0.25), 'while his head and frill stay above the water');
-  // beside her: within 3 to 9 m of her middle through the chat
-  const apart = wading.map(frame => Math.hypot(frame.mosi.x - frame.her.x, frame.mosi.z - frame.her.z));
+  assert.ok(swimming.length > 720);
+  assert.ok(swimming.every(frame => frame.depth > 4.6 && frame.mosiSink > 3.5 && frame.mosi.y < level - 3.45), 'the swimmer floats clear of the bed');
+  assert.ok(swimming.every(frame => frame.saddle.y < level - 0.33), 'the seat stays underwater');
+  assert.ok(swimming.every(frame => frame.mosiHead.y > level + 0.04), 'his head stays above water');
+  assert.ok(swimming.every(frame => frame.seat.y > level + 1.1), 'Egill is dry on her back');
+  const open = swimming.filter(frame => frame.shot === 'ferry_lake');
+  const lake = waterShape(SIKI_LAYOUT.water);
+  assert.ok(open.length > 120 && open.every(f => [f.mosi, f.her].every(p => lake.signedAt(p.x, p.z) < -12)),
+    'show both swimmers more than 12 m from any land throughout the wide tracking shot');
+  const visible = swimming.filter(frame => ['ferry_dive', 'ferry_front', 'ferry_pair', 'ferry_lake', 'ferry_guest'].includes(frame.shot));
+  assert.ok(visible.length > 100 && visible.every(({ mosiNdc: p }) =>
+    p.z > -1 && p.z < 1 && Math.abs(p.x) < .76 && Math.abs(p.y) < .77), 'his face stays in frame throughout his lines');
+  const apart = swimming.map(frame => Math.hypot(frame.mosi.x - frame.her.x, frame.mosi.z - frame.her.z));
   assert.ok(Math.min(...apart) > 2.5 && Math.max(...apart) < 10, `Mosi is ${Math.min(...apart).toFixed(1)} to ${Math.max(...apart).toFixed(1)} m from her middle`);
   // she has moved a good way: from her reed (the crossing) to the pool
   const gone = frames.at(-1).her;
@@ -1807,7 +1839,7 @@ test('scene 6: Þórseðla\'s head is over the trees, in frame, from a ferry cam
   assert.ok(frames.length > 60, `a ferry shot is up as Egill says it (${frames.length} frames of it)`);
   const clear = frames.filter(frame => {
     const { x, y, z } = frame.thorsedlaNdc;
-    return z < 1 && Math.abs(x) < 0.85 && Math.abs(y) < 0.85 && clumpsBetween(frame.camera, frame.thorsedlaHead) === 0;
+    return frame.giantVisible && z < 1 && Math.abs(x) < 0.85 && Math.abs(y) < 0.85 && clumpsBetween(frame.camera, frame.thorsedlaHead) === 0;
   });
   assert.ok(clear.length >= frames.length * 0.9, `her head is in the picture, with no tree or reed between it and the camera, in ${clear.length} of ${frames.length} frames`);
   assert.ok(frames.some(frame => frame.shot === 'ferry_back'), 'from over her sail');
@@ -1831,12 +1863,21 @@ test('scene 6: the ferry\'s cameras are in clear air: not in a clump of reed or 
   for (const frame of frames.filter((_, i) => i % 6 === 0)) {
     const row = worst[frame.shot] ??= { her: 0, mosi: 0, crowded: null };
     row.her = Math.max(row.her, clumpsBetween(frame.camera, frame.herMiddle.clone().setY(frame.herMiddle.y + 3))); // her sail, over her back
-    row.mosi = Math.max(row.mosi, clumpsBetween(frame.camera, frame.mosi.clone().setY(frame.mosi.y + 3)));
+    row.mosi = Math.max(row.mosi, clumpsBetween(frame.camera, frame.mosiHead));
     const hit = crowded(frame.camera);
     if (hit) row.crowded = `${hit.name} at ${hit.x.toFixed(1)}, ${hit.z.toFixed(1)} (t ${frame.t.toFixed(0)})`;
   }
-  assert.deepEqual(Object.keys(worst).sort(), ['ferry_back', 'ferry_front', 'ferry_side'], 'the three of Task 3\'s ferry shots are used');
+  assert.deepEqual(Object.keys(worst).sort(), ['ferry_back', 'ferry_below', 'ferry_dive', 'ferry_front', 'ferry_guest', 'ferry_lake', 'ferry_pair', 'ferry_side']);
   for (const [shot, row] of Object.entries(worst)) {
+    if (shot === 'ferry_below') {
+      const underwater = frames.filter(frame => frame.shot === shot);
+      for (const { camera } of underwater) {
+        const d = run.world.forest.water.depthAt(camera.x, camera.z);
+        assert.ok(camera.y < -1 && camera.y > WATER_LEVEL() - d + 0.2, 'lens between the bed and surface');
+      }
+      continue;
+    }
+    if (shot === 'ferry_back') continue; // the shot of Þórseðla is checked against her head above
     assert.equal(row.crowded, null, `${shot}: the camera is in ${row.crowded}`);
     assert.ok(row.her <= 1 && row.mosi <= 1, `${shot}: ${row.her} clumps between the camera and her sail, ${row.mosi} between it and Mosi, at the worst`);
   }

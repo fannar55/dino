@@ -10,7 +10,7 @@
 
 import { normalizeCode } from '../../remake/engine/fjolspil/protocol.js';
 import { folderName } from '../../remake/engine/villa/skyrsla.js';
-import { MEDIA_CACHE, MISSING_CACHE, isKeptSound } from './cache.mjs';
+import { MEDIA_CACHE, MISSING_CACHE, isKeptMedia } from './cache.mjs';
 import { isByteRange, parseRange, sliceRange } from './range.mjs';
 import { ROOM_PATH } from './room-object.mjs';
 
@@ -18,6 +18,8 @@ export { Room } from './room-object.mjs';
 
 /** The paths wrangler.toml runs the Worker first for: the game's sounds, the old game's voice lines, the book's videos, and /villa. */
 const AUDIO_PATH = /^\/(?:remake|dist)\/assets\/audio\//;
+// The short ferry clip ships with the game for offline playback. Full-length videos stay in R2.
+const FERRY_CLIP = '/remake/assets/book/videos/ferjumidi.mp4';
 const VIDEO_PATH = /^\/myndbond\/([a-z0-9-]+\.mp4)$/;
 const RANGE = /^bytes=(\d*)-(\d*)$/;
 const REPORT_LIMIT = 10 * 1024 * 1024;
@@ -44,10 +46,10 @@ function r2RangeOf(rangeHeader) {
 }
 
 /**
- * A sound from the assets, as a 206 of the range asked for when the assets answered 200 with the whole file. Without a byte
+ * Static media as a 206 of the range asked for when the assets answered 200 with the whole file. Without a byte
  * range, or when the assets answered anything else (a 206 of their own, a 304, a 404), their answer goes through as it is.
  */
-async function sound(request, env) {
+async function staticMedia(request, env) {
   const range = request.headers.get('range');
   if (!isByteRange(range)) return env.ASSETS.fetch(request);
   const head = request.method === 'HEAD';
@@ -150,9 +152,9 @@ async function video(request, env, key) {
   return new Response(head ? null : obj.body, { status: 200, headers });
 }
 
-/** The Worker's answer for a sound with the day of cache.mjs; a list (dj.json), a 304, a 404 or a 416 as it is. */
+/** Cache only successful media responses. Lists, redirects and errors keep their own headers. */
 function keep(response) {
-  if (!isKeptSound(response)) return response;
+  if (!isKeptMedia(response)) return response;
   const kept = new Response(response.body, response);
   kept.headers.set('cache-control', MEDIA_CACHE);
   return kept;
@@ -247,7 +249,7 @@ export default {
     const { pathname, search } = new URL(request.url);
     if (pathname === '/') return new Response(null, { status: 302, headers: { location: `/remake/${search}` } });
     if (pathname === '/villa') return villa(request, env);
-    if (AUDIO_PATH.test(pathname)) return sound(request, env).then(keep).then(missing);
+    if (AUDIO_PATH.test(pathname) || pathname === FERRY_CLIP) return staticMedia(request, env).then(keep).then(missing);
     const vid = VIDEO_PATH.exec(pathname);
     if (vid) return video(request, env, vid[1]).then(missing);
     const path = ROOM_PATH.exec(pathname);

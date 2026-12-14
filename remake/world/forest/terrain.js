@@ -81,7 +81,8 @@ export function createTerrain(world, layout, seed) {
     const h = naturalHeight(x, z);
     return layout.lift ? h + layout.lift(x, z, h - n0) : h;
   }
-  const h0 = rawHeight(cx, cz);
+  // A clearing centred over open water keeps its original datum when the lake bed is dug.
+  const h0 = layout.submergedCenter ? n0 : rawHeight(cx, cz);
   const heightAt = (x, z) => rawHeight(x, z) - h0;
 
   // ---- masks (CPU) ---------------------------------------------------------------------------

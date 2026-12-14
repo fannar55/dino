@@ -558,13 +558,13 @@ export function createMudPrints(world, { prints, heightAt = world.heightAt, seed
     return ground;
   }
 
-  function splash(k) {
+  function splash(k, strength = 1) {
     if (!watered[k]) return new Handle('print splash').finish(); // a dry print: no water to ring or splash
     const at = pointOf(k);
-    ring(k, 1.3);
+    ring(k, 1.3 * strength);
     ring(k, 0.6, now + 0.18);
     const drops = glints(world, {
-      count: 16, life: 0.7, spread: 0.5 * size, fall: 0.85, size: 0.085, colour: '#e3f1ec', seed: `print splash ${k}`,
+      count: 16, life: 0.7, spread: 0.5 * size * strength, fall: 0.85, size: 0.085 * strength, colour: '#e3f1ec', seed: `print splash ${k}`,
       look: { glow: 0.8, falloff: 2.2, star: 0, twinkle: 0, rim: 1, vary: 1, core: '#ffffff', blending: THREE.NormalBlending, floor: 0.5, span: 0.5 },
     });
     drops.points.name = 'Print splash';

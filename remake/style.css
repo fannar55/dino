@@ -37,6 +37,19 @@ canvas#view { position: fixed; inset: 0; width: 100%; height: 100%; display: blo
 .egill-note > svg { width:clamp(54px,13vmin,100px); transform:rotate(-7deg); }
 .egill-note p { margin:0 0 .45em; font-size:clamp(17px,3.8vmin,28px); line-height:1.24; font-weight:700; }
 .egill-note p:last-child { color:#905018; font-style:italic; }
+.egill-note.egill-ferry { width:min(840px,93vw,123vh); padding:clamp(12px,2.4vmin,22px); }
+.egill-ferry header { display:flex; gap:0.6em; align-items:center; justify-content:center; padding-right:1em; margin-bottom:.36em; }
+.egill-ferry header svg { width:clamp(46px,12vmin,94px); transform:rotate(-6deg); }
+.egill-ferry video { display:block; width:100%; aspect-ratio:8/5; background:#123b40; border-radius:14px; }
+.fen-found { position:fixed; z-index:12; left:3vmin; top:max(3vmin,env(safe-area-inset-top)); display:flex; align-items:center;
+  gap:.52em; padding:.46em .78em; border:2px solid #944511; border-radius:1.9em; box-shadow:0 3px 12px #29143c38;
+  color:#653413; font-weight:800; background:#fff0bd; font-size:clamp(15px,3vmin,23px); pointer-events:none; }
+.fen-found svg { width:3.3em; transform:rotate(-8deg); }
+body:has(#book:not([hidden])) .fen-found { display:none; }
+@media (max-width:620px) { .fen-found { top:max(78px,10vmin); } }
+.fen-found i { width:.86em; height:.86em; background:#ffbe34; border:2px solid #b96316; transform:rotate(45deg);
+  border-radius:100% 0 100% 100%; box-shadow:inset 2px 2px 0 #fffab6; }
+.fen-found i.empty { background:#fff8df; border-color:#ae9974; box-shadow:none; }
 .egill-letter-close,.egill-letter-read { cursor:pointer; border:2px solid #603e2a; background:#146861; border-radius:2em; color:white; font:inherit; }
 .egill-letter-close { position:absolute; top:10px; right:10px; height:48px; width:48px; font-size:28px; }
 .egill-letter-read { padding:9px 22px; font-size:19px; }

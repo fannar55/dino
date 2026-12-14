@@ -611,6 +611,39 @@ export function createSfx({ context = null, theme = null, output, random = Math.
       });
       noise({ type: 'bandpass', frequency: 680, end: 3500, delay: 0.22, level: 0.042, attack: 0.19, duration: 0.72, pan: 0.38 });
     },
+    // At the fen the ten prints, five catches and the sail use the same five pitches.
+    pearl({ index = 0, pan = 0 } = {}) {
+      const hz = key[index % 5];
+      tone({ frequency: hz * 0.54, end: hz * 1.2, duration: 0.103, level: 0.071, pan });
+      bell(hz, { delay: 0.027, level: 0.043, duration: 0.66, pan });
+    },
+    sailCall() {
+      for (const n of [1, 1.5, 2]) tone({ frequency: key[0] * n / 3.8, end: key[0] * n / 4,
+        type: 'triangle', duration: 0.86, level: 0.078 / n, attack: 0.09 });
+    },
+    giantStep() {
+      tone({ frequency: 148, end: 48, duration: 1.12, level: 0.19, attack: 0.023 });
+      tone({ frequency: 210, end: 93, duration: 0.56, type: 'triangle', level: 0.071 });
+      noise({ duration: 0.95, frequency: 510, end: 94, attack: 0.013, level: 0.125 });
+    },
+    below() {
+      noise({ frequency: 320, end: 170, duration: 3.2, level: 0.083, attack: 0.3 });
+      for (let i = 0; i < 13; i++) {
+        const f = key[i % 5] * between(0.35, 0.72);
+        tone({ frequency: f, end: 2 * f, duration: 0.13, delay: i * 0.225, pan: Math.cos(i * 5) * 0.55, level: 0.038 });
+      }
+    },
+    waterStar() {
+      const tick = 30 / 133.321;
+      key.forEach((f, i) => {
+        const pan = (i - 2) * 0.22, delay = i * tick;
+        tone({ frequency: f * 0.56, end: f * 1.23, delay, duration: 0.12, level: 0.068, pan });
+        bell(f, { delay: delay + 0.035, duration: 0.9, level: 0.054, pan });
+      });
+      noise({ frequency: 650, end: 4800, attack: 0.46, duration: 1.13, delay: 0.48, level: 0.058, type: 'bandpass' });
+      [key[0] / 2, key[3], key[0] * 2, key[2] * 2, key[3] * 2, key[0] * 4].forEach((f, i) =>
+        bell(f, { delay: 1.18 + i * 0.075, duration: 1.63, level: 0.067 - i * 0.006 }));
+    },
     star() {
       const notes = [...key, key[0] * 2];
       notes.forEach((hz, i) => bell(hz, { delay: i * 0.15, level: 0.055 + i * 0.005, duration: i === notes.length - 1 ? 1.4 : 0.6 }));

@@ -115,7 +115,7 @@ export function shapeGround(world, layout, seed = layout.seed ?? 1) {
         const { s, depth } = water.nearest(x, z);
         if (s < margin) {
           const bed = s < 0
-            ? water.level - (water.edgeDrop + (depth - water.edgeDrop) * smoothstep(0, 2.5 * depth, -s))
+            ? water.bedHeight(s, depth)
             : water.level + BANK - (BANK + water.edgeDrop + FAR_DROP) * smoothstep(34, 60, r);
           const eased = s <= 0 ? bed : bed + (h - bed) * smoothstep(margin * 0.25, margin, s);
           if (eased < h) h = eased;
@@ -125,6 +125,7 @@ export function shapeGround(world, layout, seed = layout.seed ?? 1) {
     };
     shaped = { ...layout, lift };
     if (water) {
+      shaped.submergedCenter = water.signedAt(cx, cz) < 0;
       const ownKeep = layout.keepOut;
       shaped.keepOut = (x, z) => {
         const s = water.signedAt(x, z);

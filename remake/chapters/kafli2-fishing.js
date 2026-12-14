@@ -3,7 +3,7 @@
 // (a metre and a half long, glittering) is the child's to tap, a small one (60 cm, not glittering) is to be left alone. A tapped big fish hangs in the air
 // for a moment, her head darts to it, her jaws snap shut on it and she swallows it (kafli2-uggedla.js: catchFish), and Mosi counts it in
 // the masculine, fiskur being masculine: Einn, tveir, þrír, fjórir, fimm. A tapped small fish is told it is too small by her and
-// swims off with a splash. A child who taps no big fish for 8 s is given a hint (Mosi), and at 16 s she catches the next big fish herself,
+// swims off with a splash. A child who taps no big fish for 8 s is given a hint (Mosi), and at 13 s she catches the next big fish herself,
 // and Mosi counts it. With the fifth fish counted the task ends (the scene says her thanks).
 //   fishing(s, c)         the whole task, a generator for the scheduler; it returns { caught: [{ at, how: 'tapped' | 'helped', doneAt }],
 //                         smallTaps }: when each fish was caught (the moment her jaws shut), how, and when she was back as she was
@@ -45,7 +45,7 @@ const TAU = Math.PI * 2;
 export const FISH_SIZES = { big: 1.5, small: 0.6 };
 export const JUMP_SECONDS = 1.2; // in the air, from the water to the water
 export const HINT_AFTER = 8; // seconds without a big catch before Mosi's hint
-export const HELP_AFTER = 16; // and before she catches the next big fish herself
+export const HELP_AFTER = 13; // and before she catches the next big fish herself
 export const FISH_COUNT = 5; // big fish to catch
 /** How far a tap may be from a fish's middle, in metres: the finger's, not the fish's (a big one is a metre and a half long). */
 export const TAP_RADIUS = { big: 2.2, small: 1.3 };
@@ -106,7 +106,7 @@ export function jumpPath(spot, kind, way = 1) {
 
 function makeView(world) {
   const model = createModel('fish');
-  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0 }); // as the fish she holds (one shader)
+  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.36, metalness: 0.08 });
   material.name = 'fishing fish';
   const mesh = new THREE.Mesh(model.geometry, material);
   mesh.name = 'fish';
@@ -218,21 +218,29 @@ function* hinting(s, c, state) {
 function* jump(s, c, state, view, ring, { kind, spot, way, seed }) {
   const { world } = c;
   const path = jumpPath(spot, kind, way);
+  const last = kind === 'big' && state.caught.length === FISH_COUNT - 1;
+  const seconds = JUMP_SECONDS * (last && !c.reduced ? 1.46 : 1);
+  if (c.sail) {
+    c.shoal?.warn(path.at(0), last ? 0.54 : 0.39);
+    c.sail.bubbles(path.at(0), last);
+    yield s.wait(last ? 0.54 : 0.39);
+  }
   const fish = { point: new V3(), size: FISH_SIZES[kind], kind, spot, phase: 'air', launched: s.time, tap: null, helped: false, caught: null };
   const heading = new V3();
   path.at(0, fish.point);
   state.fish = c.fish = fish;
   if (kind === 'big') {
-    sparkleTrail(world, () => fish.point, { duration: JUMP_SECONDS + 0.4, count: 40, life: 0.9, colour: '#fff0b0', size: 0.9, seed: `fishing glitter ${seed}` });
+    sparkleTrail(world, () => fish.point, { duration: seconds + 0.19, count: c.reduced ? 7 : 31, life: 0.61, colour: last ? '#ffe07a' : '#c7efff', size: last ? 0.38 : 0.26, seed: `fishing glitter ${seed}` });
   }
   s.target('fish', { point: fish.point, radius: TAP_RADIUS[kind] });
   s.sfx('fish', { part: 'out' });
   ring(fish.point.x, fish.point.z, 0.5);
-  const shine = kind === 'big' ? 0.9 : 0;
+  const shine = kind === 'big' ? 0.51 : 0;
+  c.sail?.launch(fish.point, last);
   // in the air
   let u = 0;
   while (fish.phase === 'air') {
-    u = (s.time - fish.launched) / JUMP_SECONDS;
+    u = (s.time - fish.launched) / seconds;
     if (fish.tap) {
       if (kind === 'big') break;
       fish.phase = 'shooed';
@@ -242,6 +250,10 @@ function* jump(s, c, state, view, ring, { kind, spot, way, seed }) {
     if (u >= 1) break;
     path.at(u, fish.point);
     path.velocity(u, heading);
+    if (last) {
+      fish.point.y += 0.82 * 4 * u * (1 - u);
+      heading.y += 0.82 * 4 * (1 - 2 * u);
+    }
     view.show(kind, fish.point, heading, { shine: shine * (0.8 + 0.2 * Math.sin(TAU * 3 * u)), beat: FLEX_BEATS * u * JUMP_SECONDS });
     yield;
   }
@@ -285,6 +297,7 @@ function* take(s, c, state, view, ring, fish, shine, heading) {
     state.since = s.time; // the child's waiting begins again from the catch
     state.hinted = false;
     const n = state.caught.length;
+    c.sail?.light(n - 1, fish.point);
     ring(hold.x, hold.z, 0.6);
     s.sfx('countTone', { index: n });
     state.count = s.after(0, () => c.say('mosi', COUNT_LINES[n - 1]));
@@ -311,7 +324,8 @@ function* take(s, c, state, view, ring, fish, shine, heading) {
 function* letGo(s, c, state, view, ring, fish, path, from) {
   state.smallTaps++;
   s.target('fish', null);
-  state.herLine = s.after(0, () => c.say('uggedla', 'k2_uggedla_small'));
+  s.sfx('pearl', { index: 4, pan: -0.46 });
+  if (state.smallTaps === 1 && !c.saying) state.herLine = s.after(0, () => c.say('uggedla', 'k2_uggedla_small'));
   const heading = new V3();
   const began = s.time;
   const left = Math.max(0.25, (1 - from) * JUMP_SECONDS * 0.7); // it falls faster than it rose

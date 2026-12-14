@@ -10,7 +10,7 @@ const local = (x, y, z = 0) => ({ actor: 'mosi', part: 'feet', offset: [x, y, z]
 // Local to Mosi in this chapter. His eyes and eyebrows are painted in the
 // skin. A very small displacement before skinning lets the brow lift and
 // the eyes converge on the leaf, without moving the eyelids or the jaw.
-function expression(actor, reduced) {
+export function expression(actor, reduced) {
   const face = eyesOf(actor.model);
   const pose = new THREE.Vector4();
   if (reduced || !actor.world.renderer || !face?.mesh.material?.isMeshStandardMaterial) return { pose, stop() {} };
@@ -119,7 +119,7 @@ export function befriend(c, { horn, other, brow, nose, tail }) {
     const k = arc(t / 1.09);
     const lift = arc((now - inhaleAt) / inhaleFor);
     const sneeze = arc((now - achoo) / 0.48);
-    const bob = arc((now - landed) / 0.66);
+    const bob = arc((now - landed) / 0.66) - 1.4 * arc((now - (c.startled ?? -10)) / 0.62);
     const laugh = response === 'belly' ? k * Math.abs(Math.sin(10 * t)) : 0;
     const follow = THREE.MathUtils.smoothstep(1.54 - (now - focus), 0, 1) * (c.tickling ? 0 : 1);
     const press = response === 'head' ? k : 0;

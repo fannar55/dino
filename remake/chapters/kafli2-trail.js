@@ -77,7 +77,7 @@ const PRINTS_LOW = { along: -3.2, out: 1.05, up: 1.2, aimAlong: 4, aimIn: 2.8, a
 const PRINT_ON = 1.0; // s after a count before Mosi and the camera go on to the next: the number is up first
 const PRINT_WALK = 1.2; // m/s Mosi walks to the next: her 3 m pace in about the time a quick child takes to count on
 // Seconds the child may be idle before the hint, and before Egill taps the print himself; the quick ones once he has.
-const PRINT_WAIT = { hint: 8, help: 16, quickHint: 4, quickHelp: 8 };
+const PRINT_WAIT = { hint: 8, help: 16, quickHint: 3.4, quickHelp: 6.7 };
 const NOD_DIP = { x: 0, y: -0.6, z: 0 };
 // The animals that live in four of her prints (critters.js), each where it lives in its print (metres along it from its middle and
 // to its right, as a real-size print's: mud-prints.js pointIn keeps them in their place in a larger one; on its floor, in the water,
@@ -211,7 +211,7 @@ function* waitingForPrint(s, c, k, quick, names, next) {
 /** A print splashes (a tap on it, the right one or not: a soft splash, never a buzzer), and the animal in it reacts and is found. */
 function splashPrint(s, c, k, by) {
   c.printLog.push({ what: 'splash', index: k, at: s.time, by });
-  c.prints.splash(k);
+  c.prints.splash(k, 0.89 + 0.045 * k + (k === 4 ? 0.38 : 0));
   s.sfx('splash');
   const animal = PRINT_ANIMALS.find(a => a.print === k);
   if (animal) {
@@ -230,6 +230,7 @@ function countPrint(s, c, k, by) {
   splashPrint(s, c, k, by);
   c.printLog.push({ what: 'count', index: k, at: s.time, by });
   c.prints.count(k);
+  c.counted?.(k);
   s.sfx('countTone', { index: k + 1 });
   s.sfx('ripple');
   s.after(0.5, () => { c.prints.done(k); });

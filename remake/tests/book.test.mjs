@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createBook, halsOpen, MINNISSPIL_STAR } from '../engine/book/book.js';
-import { LETTER, STAMP, NARRATION as GIFT_LINE } from '../engine/book/keepsakes.js';
+import { LETTER, STAMP, TICKET, NARRATION as GIFT_LINE } from '../engine/book/keepsakes.js';
+import { ferryTicket } from '../chapters/kafli2-touch.js';
 import { renderMap, MAP_PLACES } from '../engine/book/map-page.js';
 import { TREES, FALL, FOAM, treeBox, lifeClock, createLiveMap, timeLiveMaps, noiseData } from '../engine/book/map-life.js';
 import { createHash } from 'node:crypto';
@@ -72,6 +73,69 @@ test('Fannar’s letter and the trail stamp reappear only after being found, wit
   b.all('egill-letter-close')[0].dispatchEvent(new Event('click'));
   assert.equal(b.all('egill-letter-backdrop').length, 0);
   b.book.close();
+});
+
+test('three different discoveries earn the ferry ticket only after the frog, including across chapter replays', () => {
+  const save = createSave(null), sounds = [];
+  const journal = { hasSeen: id => save.get().seen.includes(id), seen: id => save.addSeen(id) };
+  const s = { journal, sfx: name => sounds.push(name) };
+  const c = { s, world: {}, reduced: true };
+  const a = ferryTicket(c);
+  s.seeking = true;
+  a.discover('fish');
+  s.seeking = false;
+  journal.isOpen = true;
+  a.discover('frog');
+  journal.isOpen = false;
+  a.discover('wing');
+  a.discover('wing');
+  a.discover('sail');
+  assert.equal(sounds.length, 2);
+  const b = ferryTicket(c);
+  b.discover('horn');
+  assert.ok(!journal.hasSeen(TICKET), 'a flash of the ticket would spoil the joke');
+  b.crossed();
+  assert.ok(journal.hasSeen(TICKET));
+  b.crossed();
+  b.discover('lily');
+  assert.equal(sounds.filter(x => x === 'stamp').length, 1);
+  const before = JSON.stringify(save.get());
+  const book = rig({ save });
+  book.book.open('animals', 'child');
+  const btn = book.all('egill-token')[0];
+  assert.equal(btn.getAttribute('aria-label'), 'Ferjumiði Egils');
+  const doc = btn.ownerDocument, element = doc.createElement.bind(doc), movies = [];
+  doc.createElement = tag => {
+    const node = element(tag);
+    if (tag === 'video') {
+      movies.push(node);
+      node.play = () => { node.played = true; };
+      node.pause = () => { node.stopped = true; };
+    }
+    return node;
+  };
+  book.tap(btn);
+  assert.ok(movies[0].played && movies[0].controls && movies[0].playsInline);
+  assert.ok(fs.existsSync(new URL('../' + movies[0].src, import.meta.url)));
+  book.all('egill-letter-close')[0].dispatchEvent(new Event('click'));
+  assert.ok(movies[0].stopped);
+  book.tap(btn);
+  book.book.close();
+  assert.ok(movies[1].stopped);
+  assert.equal(JSON.stringify(save.get()), before, 'a replay cannot progress the game');
+});
+
+test('unattended crossing unlocks no movie by itself, the next visit can earn it', () => {
+  const seen = new Set();
+  const journal = { hasSeen: id => seen.has(id), seen: id => seen.add(id) };
+  const c = { s: { journal, sfx() {} }, world: {}, reduced: true };
+  ferryTicket(c).crossed();
+  const next = ferryTicket(c);
+  next.discover('fish');
+  next.discover('frog');
+  assert.ok(!seen.has(TICKET));
+  next.discover('lily');
+  assert.ok(seen.has(TICKET));
 });
 
 test('a child\'s open holds the game and closing lets it go', () => {

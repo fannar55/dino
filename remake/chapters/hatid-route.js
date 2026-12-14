@@ -58,7 +58,7 @@ export const HEAD = {
 export const ARRIVALS = [
   { friend: 'flugedla', way: -20, seconds: 15, line: 'h_flugedla_forest' }, // „Allur skógurinn er á leiðinni!“
   { friend: 'kambedla', way: -60, seconds: 15, line: 'h_kambedla_light' }, // „Ég kom með ljósið!“
-  { friend: 'uggedla', way: 10, seconds: 15, line: 'h_uggedla_river' }, // „Allir komnir yfir ána!“
+  { friend: 'uggedla', way: 10, seconds: 15, line: 'h_uggedla_river' }, // „Allir komnir yfir vatnið!“
   { friend: 'thorsedla', way: -95, seconds: 15, line: 'h_thorsedla_late' }, // „Er ég of sein?“
   { friend: 'sloedla', way: 70, seconds: 15, line: 'h_sloedla_song' }, // „Ég man lagið!“
 ];

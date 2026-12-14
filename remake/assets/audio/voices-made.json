@@ -6074,9 +6074,9 @@
    "model": "eleven_v4"
   },
   "hatid/h_uggedla_river": {
-   "key": "379c35bf598fc0b9c39f2d873e39e0fd2516b6be881ddbef77c7fcd5495b2424",
-   "mp3": "2841b0a39647badbe1e67a9fb2f29fce7ce2cb7e2636e5ac745a62f36abd8e8c",
-   "duration": 2.25,
+   "key": "642c4e3174557501b416251f690333557e67ee5f422cc35690fc5b3b9c0e5c1d",
+   "mp3": "e8cd86eceb31460c3f641cfab37ddd0940b452e1007f2eab279972432456ece2",
+   "duration": 2.17,
    "model": "eleven_v4"
   },
   "kafli1/k1_egill_what": {
@@ -6541,6 +6541,12 @@
    "duration": 1.53,
    "model": "eleven_v4"
   },
+  "kafli2/k2_mosi_deep": {
+   "key": "c831b99adec88900ff6e46eb31074cff510fd20442975fd9185ac1655eb14901",
+   "mp3": "5495b1e308e17ebe190ac9c17ef74e7a0054d8abe70ada30da1d0ff1afb93a94",
+   "duration": 4.73,
+   "model": "eleven_v4"
+  },
   "kafli2/k2_mosi_einn": {
    "key": "f1b32f8ed9103f12628183cbf3e2fd541e0fa756561a122e002fc90e21500c17",
    "mp3": "bcc38068aa46daf3bbcb406efe809f357db2c5cf79c89611dbcbef55e3090f95",
@@ -6554,9 +6560,9 @@
    "model": "eleven_v4"
   },
   "kafli2/k2_mosi_flooded": {
-   "key": "7e14a2b609fa0cc30e34ad115f1a7c23a2e8d467019f7f415a6679652c17a82d",
-   "mp3": "5123b639b6fc3583003d40b86c799f3cdef1930a58e993a3fea296726e715748",
-   "duration": 3.85,
+   "key": "d5d662a62170b276c67380f491658381231226ce3e62a800d1135a8c859343d0",
+   "mp3": "62fd7d4daab89286f2ee87639a8bf9d4842abce7997f68bbe61255abf6813f83",
+   "duration": 4.81,
    "model": "eleven_v4"
   },
   "kafli2/k2_mosi_found_flugedla": {
@@ -6842,15 +6848,15 @@
    "model": "eleven_v4"
   },
   "kafli2/k2_uggedla_aboard": {
-   "key": "acdefa6de6afd72e2050b861b62e0ed87428438b41bc471facb684939b67e227",
-   "mp3": "3bd49f49ba627cde5338880ddbd89c41d7a2ddaef80019e43fffc8ad1fe15cfd",
+   "key": "c8fcd469a4522cf54f3d3b43e133773c51b6e01889447d5fe79b2cd1f384a12e",
+   "mp3": "d51d79aeac1aa1e0a8ba56729d1739eb848751a5a41a12766d924419cd4952cb",
    "duration": 5.77,
    "model": "eleven_v4"
   },
   "kafli2/k2_uggedla_accept": {
-   "key": "7ea30c65e526f5bf6ce59f20d6d5a741c3dcfe5fc884c98a0033f788ed2c69f7",
-   "mp3": "9baf400e87af41403340b5d65dd77295e7d377e9b3b77d006e979deee5a1fe2d",
-   "duration": 8.17,
+   "key": "54106e9b3dcecde9986104735b5e8500d866f83de9068dc6963936875150615d",
+   "mp3": "71ad49e1f0a83f64ae06a3151a06cb96b68fbc3872565ac86dbf0a5164f2a303",
+   "duration": 7.13,
    "model": "eleven_v4"
   },
   "kafli2/k2_uggedla_berries": {

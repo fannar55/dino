@@ -239,8 +239,10 @@ export function bringClearingToLife(c) {
     const { width, height } = renderer.domElement.getBoundingClientRect();
     if (!(width && height)) return;
     const nx = 2 * x / width - 1;
-    if (c.friend?.tap(nx, 1 - 2 * y / height)) return;
-    const hit = sceneryHit(world, nx, 1 - 2 * y / height);
+    const ny = 1 - 2 * y / height;
+    if (c.fenTap?.(nx, ny) || c.friend?.tap(nx, ny)) return;
+    const hit = sceneryHit(world, nx, ny);
+    if (c.fenGround?.(nx, ny, hit)) return;
     if (!hit) return;
     const { point, kind, distance, phase } = hit;
     const pan = nx * 0.65;

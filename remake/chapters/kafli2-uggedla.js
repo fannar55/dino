@@ -18,8 +18,7 @@
 //                                     on it: it is hers from then, whoever drew it hides it (hers appears where it was and goes to her snout)
 //   swimAlong(s, c, points, { speed, sink, sinkAtEnd, then })
 //                                     she swims low along the points ([x, z], from where she is), the sail up, the tail sweeping, rings
-//                                     in the water; speed in m/s (SWIM_SPEED = 1.1; her wade clip's own matched speed is 0.52 and the
-//                                     clip is played faster); resolves when she has stopped at the last point
+//                                     in the water. Speed in m/s. Resolves when she has stopped at the last point.
 //   tailSplash(s, c, target)          one tail stroke that throws a splash at `target` (an actor of the scene, or a point spec): the tail
 //                                     curls to the side the target is on and comes down in the water, drops fly to it. It reaches best
 //                                     when the target is level with her hips, 3 to 5 m off her side
@@ -65,20 +64,20 @@ const findBone = (model, name) => model.getObjectByName(name) ?? model.getObject
 // The numbers
 
 /**
- * How far her root is under the water's surface: lying low in the reed, the sail risen, her head up, swimming. Lying low is 3.25: her back
- * is then 1.7 m over the water and only the top of her sail (4 m) is over the reed (the tests hold that every bit of her but the sail is
- * behind two clumps of it from the cameras of the arrival, the sail, the star and the tall screen).
+ * The sail rises a first time without showing her back. Only after Egill greets the
+ * "boat" does she rise the rest of the way, bring up the fish and look at him.
  */
-export const SINK = { low: 3.25, sail: 1.0, up: 0.9, swim: 1.4 };
-/** The speed she swims at when a scene does not say, m/s; her wade clip's own matched speed is WADE_SPEED. */
+export const SINK = { low: 5.7, sail: 3.88, up: 0.9, swim: 1.93 };
+/** The speed she swims at when a scene does not say, m/s. */
 export const SWIM_SPEED = 1.1;
-export const WADE_SPEED = 0.52;
 /** The jaw opens at most this many degrees (her bake notes: at 10 degrees and more four tiny triangles turn over at her left mouth corner; 12 is the limit). */
 export const JAW_MAX = 9;
 /** The fish she holds when her head first comes up is a big fish's size (kafli2-fishing.js: FISH_SIZES.big). */
 export const BIG_FISH = 1.5;
 
-const BONES = ['Hips', 'Spine', 'Chest', 'Neck', 'Head', 'Jaw', 'Tail1', 'Tail2', 'Tail3', 'Tail4', 'Tail5', 'Tail6'];
+const SIDES = ['Left', 'Right'];
+const BONES = ['Hips', 'Spine', 'Chest', 'Neck', 'Head', 'Jaw', 'Tail1', 'Tail2', 'Tail3', 'Tail4', 'Tail5', 'Tail6',
+  ...SIDES.flatMap(side => ['UpperArm', 'LowerArm', 'Thigh', 'Shin'].map(name => side + name))];
 const TAIL = BONES.filter(name => name.startsWith('Tail'));
 const TAIL_WAVE = [0.5, 1, 2, 5.5, 8.5, 11];
 const TAIL_CURL = [0, 0.06, 0.1, 0.26, 0.29, 0.29];
@@ -101,7 +100,7 @@ export const LYING = { neck: { pitch: -58, yaw: -80 }, head: { pitch: 38, yaw: -
 // the turn about the vertical is shared between them
 const REACH_JOINTS = [{ name: 'Head', limit: 70, share: 0.45 }, { name: 'Neck', limit: 85, share: 0.55 }];
 // The seat on her back, on her Chest bone (in a frame kept level): [across, up, ahead], and where his wrists go, from there
-export const SEAT = { offset: [0, 0.62, 1.1], grips: { left: [-0.2, 0.65, -0.3], right: [0.2, 0.65, -0.3] }, legs: 0.5 };
+export const SEAT = { offset: [0, 0.635, 1.1], grips: { left: [-0.2, 0.65, -0.3], right: [0.2, 0.65, -0.3] }, legs: 0.5 };
 const CARRY_PACE = 0.3; // her wade clip's time scale while she wades in place with him on her
 const REACH = 5.2; // how far along the water the tip of her snout reaches from her root without her moving, for a fish a metre or two up
 const MAX_LUNGE = 6.5; // the most she moves her whole body toward a fish
@@ -224,7 +223,7 @@ function makeRig(c) {
     const x = rig.station.x + rig.lunge.x * rig.v.lunge;
     const z = rig.station.z + rig.lunge.z * rig.v.lunge;
     const heading = rig.station.heading + rig.v.yaw;
-    const bob = rig.v.swim * 0.04 * Math.sin(rig.beat * 0.5);
+    const bob = rig.v.swim * (0.073 * Math.sin(rig.beat * 0.5) - 0.49);
     root.position.set(x, baseAt(x, z) - rig.v.sink + bob, z);
     root.rotation.y = -rad(heading);
     rig.placed.x = x;
@@ -246,7 +245,19 @@ function makeRig(c) {
     const shiver = v.shiver * 1.3 * Math.sin(rad(360 * 7.3 * t));
     turn(bones.Hips, 0, 0, sway + shiver); // the sail follows the back below it, so the whole body rolls and the sail never folds
     // a slow look about, when she lies at ease
-    turn(bones.Head, v.life * 2.2 * Math.sin(rad(360 * 0.071 * t + 0.4)), v.life * 3.5 * Math.sin(rad(360 * 0.053 * t)));
+    turn(bones.Head, v.life * 2.2 * Math.sin(rad(360 * 0.071 * t + 0.4)) + v.swim * 7, v.life * 3.5 * Math.sin(rad(360 * 0.053 * t)));
+    // Glide low with the legs behind her. The tail drives the stroke. Her forearms scull just below the surface.
+    if (v.swim > 0) {
+      turn(bones.Head, 12.4 * v.swim);
+      for (const side of SIDES) {
+        const sign = side === 'Left' ? -1 : 1;
+        const stroke = sign * Math.sin(rig.beat);
+        turn(bones[side + 'UpperArm'], (-44 + 10 * stroke) * v.swim, 0, -sign * 11 * v.swim);
+        turn(bones[side + 'LowerArm'], (-33 + sign * 11 * Math.cos(rig.beat)) * v.swim);
+        turn(bones[side + 'Thigh'], (-41 - 5 * stroke) * v.swim, 0, -sign * 8 * v.swim);
+        turn(bones[side + 'Shin'], 12 * v.swim);
+      }
+    }
     // the tail: swimming (a wave down it), and curling to a side for the splash
     if (v.swim > 0 || v.curl !== 0) {
       const posCurl = Math.max(0, v.curl);
@@ -258,7 +269,9 @@ function makeRig(c) {
         // the tail points backward, so a turn about Z the other way than the neck's puts its end down: in the stroke it comes down to the
         // water (and rises a little as it winds back)
         const dip = TAIL_DIP_POS[i] * posCurl - TAIL_DIP_NEG[i] * negCurl;
-        turn(bones[TAIL[i]], v.swim * 1.2 + dip, wave + curl);
+        // Drive the tip into the water behind the sail. Release it for the big splash.
+        const stroke = i < 3 ? 1.2 : (19 + 2.5 * Math.sin(rig.beat - 0.65 * i)) * (1 - Math.abs(v.curl));
+        turn(bones[TAIL[i]], v.swim * stroke + dip, wave + curl);
       }
       // she tips her whole body back a little in the stroke, so that the end of her tail comes down to the water (the sail goes with it, whole)
       turn(bones.Hips, 7 * v.curl, v.swim * 1.4 * Math.sin(rig.beat + rad(40)));
@@ -611,7 +624,7 @@ export function createBackSeat(uggedla) {
 
 /**
  * She swims low along the points ([x, z]; from where she is) at `speed` m/s: her root `sink` metres under the water, the sail up, her
- * wade clip paddling under her, the tail sweeping from side to side and rings spreading from her. Resolves when she has stopped at the
+ * legs tucked back, the tail sweeping from side to side and rings spreading from her. Resolves when she has stopped at the
  * last point: at ease on her idle clip, or, with Egill on her back (createBackSeat) or `then: 'wade'`, treading water on her wade clip, her
  * neck as it was; `then: 'idle'` has her stand at ease anyway (only when nobody rides her). `sinkAtEnd` sinks her to that depth then.
  */
@@ -626,8 +639,8 @@ export function* swimAlong(s, c, points, { speed = SWIM_SPEED, sink = SINK.swim,
     if (list.length < 2) return;
     const curve = list.length > 2 ? new THREE.CatmullRomCurve3(list, false, 'centripetal') : new THREE.LineCurve3(list[0], list[1]);
     const length = curve.getLength();
-    const action = rig.actor.play('wade', { fade: 0.6, timeScale: clamp(speed / WADE_SPEED, 0.5, 3) });
-    const base = clamp(speed / WADE_SPEED, 0.5, 3);
+    // Ease the carrying pose to a standstill. No walking cycle in open water.
+    const action = rig.actor.play('wade', { fade: 0.6, timeScale: CARRY_PACE });
     const point = new V3();
     const tangent = new V3();
     const mover = {
@@ -637,7 +650,7 @@ export function* swimAlong(s, c, points, { speed = SWIM_SPEED, sink = SINK.swim,
         const left = length - mover.at;
         const factor = Math.min(1, 0.05 + 0.95 * smooth(mover.t / 1.6)) * Math.min(1, 0.25 + 0.75 * smooth(left / 2));
         mover.at = Math.min(length, mover.at + speed * factor * dt);
-        action?.setEffectiveTimeScale(base * Math.max(0.25, factor));
+        action?.setEffectiveTimeScale(CARRY_PACE * (1 - rig.v.swim));
         curve.getPointAt(mover.at / length, point);
         curve.getTangentAt(Math.min(mover.at / length, 0.999), tangent);
         rig.station.x = point.x;
@@ -718,9 +731,9 @@ export function* tailSplash(s, c, target) {
 }
 
 // The spray: drops of water thrown from `from` to land on `to`, small, pale and glinting like the drops off a wet neck (neck-ride.js).
-const SPRAY_LOOK = { glow: 1, falloff: 3.2, star: 0, twinkle: 0, rim: 1, vary: 1, core: '#ffffff', blending: THREE.AdditiveBlending };
+const SPRAY_LOOK = { glow: 0.78, falloff: 3.2, star: 0, twinkle: 0, rim: 1, vary: 1, core: '#ffffff', blending: THREE.NormalBlending };
 function spray(world, from, to, { count = 110, seed = 'spray', seconds = 1.2 } = {}) {
-  const set = glints(world, { count, life: 1.6, spread: 0, fall: 0, size: 0.6, colour: '#eefbfd', seed, look: SPRAY_LOOK });
+  const set = glints(world, { count, life: 1.6, spread: 0, fall: 0, size: 0.26, colour: '#78d5ed', seed, look: SPRAY_LOOK });
   set.birth.fill(1e6);
   const random = seededRandom(`${seed} ways`);
   // the first quarter go straight up where the tail struck the water; the rest fly to the target and land on it
