@@ -173,8 +173,8 @@ export const SHOWS = {
 
 const WORDS = {
   // 1. Goodbye at Þórseðla's pool
-  k4_mosi_next: 'Næst er það Flugeðla! Hann á heima uppi á hvíta trénu.',
-  k4_egill_fly: 'Getur hann flogið?',
+  k4_mosi_next: 'Næst er það Flugeðla! Hún á heima uppi á hvíta trénu.',
+  k4_egill_fly: 'Getur hún flogið?',
   k4_mosi_higher: 'Hærra en skýin!',
   k4_mosi_map_tree: 'Yfir Fenið, að hvíta trénu.',
   // 2. At the white tree

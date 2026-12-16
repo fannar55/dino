@@ -318,7 +318,7 @@ export function waterDrops(world, { seconds = 8, count = 24, seed = 'drops', rin
  * the metres he has slid down her neck so far and `handle.phase` where he is ('neck', 'arc', 'bounce', 'saddle'). The host's
  * neck may move while he slides: the curve follows it every frame.
  */
-export function slideDown(rider, host, saddle, { duration = 3.2, seed = 'slide', legs: given = null, ring = undefined } = {}) {
+export function slideDown(rider, host, saddle, { duration = 3.2, settle = 0, seed = 'slide', legs: given = null, ring = undefined } = {}) {
   const world = rider.world;
   if (!world?.effects) throw new Error('slideDown needs the rider\'s world.effects (engine/effects.js), which main.js updates');
   const handle = new Handle(`${rider.name} slides down ${host.name}'s neck`);
@@ -363,7 +363,9 @@ export function slideDown(rider, host, saddle, { duration = 3.2, seed = 'slide',
     pitch.setFromAxisAngle(SIDE, -Math.max(0, slope - SLIDE.legDrop));
     outTurn.copy(yaw).multiply(pitch);
     body.copy(UP).applyQuaternion(outTurn);
-    return outAt.copy(point).addScaledVector(normal, SLIDE.clearance).addScaledVector(body, -SIT_DEPTH);
+    // The leg clearance needed during the turn would leave a gap on the flatter part of the neck.
+    const clearance = SLIDE.clearance - settle * smooth(clamp01((along - startAlong - 1) / 1.15));
+    return outAt.copy(point).addScaledVector(normal, clearance).addScaledVector(body, -SIT_DEPTH);
   }
 
   const controller = {

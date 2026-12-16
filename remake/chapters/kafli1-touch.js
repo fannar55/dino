@@ -235,7 +235,7 @@ export function bringClearingToLife(c) {
   });
   const off = s.onTap(null, ({ x, y }) => {
     const { forest, camera, renderer } = world;
-    if (!forest?.touch || !renderer || !canPlay('ground')) return;
+    if (c.travelling || !forest?.touch || !renderer || !canPlay('ground')) return;
     const { width, height } = renderer.domElement.getBoundingClientRect();
     if (!(width && height)) return;
     const nx = 2 * x / width - 1;

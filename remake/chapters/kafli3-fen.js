@@ -6,6 +6,10 @@
 //   holdUpBasket(s, c)      the child drags the basket up over Egill (or taps him; after 6 s he holds it up himself)
 //   eatFromBasket(s, c)     she eats the berries out of it, chewing
 // `c` is the chapter's shared state; `c.say(speaker, id)` says a line one voice at a time (kafli3.js).
+import { Vector3 } from 'three';
+import { visitor } from './kafli1-visitors.js';
+import { light } from './kafli3-island.js';
+import { sparkleBurst } from '../world/props/sparkles.js';
 import { createCritters } from '../world/critters/critters.js';
 import { createBerryBushes } from '../world/props/berries.js';
 import { tapOrWait } from '../engine/scene/tap-or-wait.js';
@@ -85,29 +89,70 @@ export function fenAnimals(s, c) {
 
 /** The berry bushes round the bank, on the ground as it is there. */
 export function berryBushes(world) {
-  return createBerryBushes(world, { bushes: BERRY_BUSHES.map(b => ({ ...b, position: [b.position[0], world.heightAt(...b.position), b.position[1]] })) });
+  return createBerryBushes(world, { fruitSize: 1.81, bushes: BERRY_BUSHES.map(b => ({ ...b, position: [b.position[0], world.heightAt(...b.position), b.position[1]] })) });
 }
 
 /**
  * The search (scene 4): the child looks round the hummocks and taps the red bunches; each flies into the basket and Mosi counts
- * it. A blue one: "those are the birds'". Hints at 12, 24 and 36 s, each the one true of where the next bunch is (its bush's) and
+ * it. Each blue bunch feeds a bird. Hints at 12, 24 and 36 s, each the one true of where the next bunch is (its bush's) and
  * each turning the camera to it; at 48 s Egill picks it himself, and the next sooner.
  */
 export function* pickBerries(s, c) {
   const { egill } = c;
   c.berries.glimmer(true);
+  c.picking = true;
+  const { world } = c;
+  const doc = world.page ?? globalThis.document;
+  const basket = doc?.body?.append && doc.createElement('div');
+  if (basket) {
+    basket.className = 'k3-basket';
+    basket.setAttribute('role', 'status');
+    basket.setAttribute('aria-label', 'Finndu fimm rauð ber');
+    for (let i = 0; i < 5; i++) basket.append(doc.createElement('i'));
+    doc.body.append(basket);
+  }
+  const lamp = light(c, new Vector3(14.05, 1.77, -8.45), 6.3, 4.3, 600);
+  let rustle = -1;
+  c.brush = ray => {
+    const bush = BERRY_BUSHES.findIndex(({ position: [x,z], size = 1 }) =>
+      ray.distanceToPoint(new Vector3(x, world.heightAt(x,z) + .43 * size, z)) < .61 * size);
+    if (bush < 0) return false;
+    if (s.time - rustle < .33) return true;
+    rustle = s.time;
+    c.berries.shake(bush);
+    s.sfx('treeRustle', { drops: true });
+    const target = c.berries.targets.find(t => bushOf(t.name) === bush && !c.berries.picked.has(t.name));
+    if (target) sparkleBurst(world, target.point.clone(), { count: 8, size: .17, spread: .26, colour: '#fff5a8' });
+    return true;
+  };
   const blue = c.berries.targets.filter(t => t.kind === 'blue');
-  for (const t of blue) s.target(t.name, t);
+  // Leave the screen-space tap allowance to the picker so adjacent blue bunches stay distinct.
+  for (const t of blue) s.target(t.name, { ...t, radius: .15 });
   let telling = null;
+  c.fed = new Set();
   const unhear = blue.map(t => s.onTap(t.name, () => {
+    if (c.fed.has(t.name)) return;
+    c.fed.add(t.name);
+    s.target(t.name, null);
     c.berries.shake(bushOf(t.name));
-    if (!telling || telling.done) telling = s.after(0, function* birds() { yield s.until(() => !c.saying); yield* c.say('mosi', 'k2_mosi_blue'); });
+    const i = c.fed.size;
+    const perch = new Vector3(14.87 + .09 * i, .85, -8.22 + .27 * i);
+    const beak = perch.clone().add(new Vector3(-.14, .14, .04));
+    if (!c.reduced) c.animate(visitor(world, out => out.copy(perch), 1.48, i % 2 ? 1 : -1), 'guest' + i);
+    s.sfx('birds', { pan: .3 });
+    if (i === blue.length) c.discover('bird', beak);
+    const flight = c.berries.pick(t.name, beak);
+    s.after(0, function* feed() {
+      yield flight;
+      s.sfx('pearl', { index: i });
+    });
+    if (!telling) telling = s.after(0, function* birds() { yield s.until(() => !c.saying); yield* c.say('mosi', 'k2_mosi_blue'); });
   }));
   let counting = null;
   const red = c.berries.targets.filter(t => t.kind === 'red');
   try {
     yield s.search({
-      explore: PICK_LOOK,
+      explore: PICK_LOOK, queueTaps: true,
       targets: red.map(t => ({ name: t.name, point: t.point, radius: t.radius, hint: BERRY_BUSHES[bushOf(t.name)].hint })),
       quick: { hintAfter: 6, helpAfter: 1 },
       onFound: (name, index, how) => {
@@ -121,6 +166,10 @@ export function* pickBerries(s, c) {
         counting = s.after(0, function* count() {
           yield flight;
           yield c.basket.add('red');
+          if (basket) {
+            basket.children[index].classList.add('ripe');
+            basket.setAttribute('aria-label', (index + 1) + ' af 5 berjum');
+          }
           if (before) yield before;
           yield s.until(() => !c.saying);
           yield* c.say('mosi', `k2_mosi_${index + 1}`, { hold: 0.3 });
@@ -131,6 +180,10 @@ export function* pickBerries(s, c) {
     if (counting) yield counting;
   } finally {
     c.berries.glimmer(false);
+    c.picking = false;
+    c.brush = null;
+    lamp.cancel();
+    basket?.remove();
     for (const t of blue) s.target(t.name, null);
     for (const stop of unhear) stop();
   }

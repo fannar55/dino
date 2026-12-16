@@ -1,9 +1,9 @@
-import { defaultChapter } from '../save.js';
+import { defaultChapter, valleyUnfinished } from '../save.js';
 
 // The chapters on the book's map (the owner, 2026-11-23): once a chapter is finished the child can tap its place on the map to go
 // to that chapter again. A tap first asks ("Viltu fara í kafla 2?", map-ask.js) and only a yes starts the chapter.
 //
-// Each friend's slot on the map stands for her chapter, and her star in the book is what says the chapter is finished:
+// Each friend's star marks her chapter as finished. In chapter 3 the farewell must also have played.
 //   Kambeðla 1, Uggeðla 2, Þórseðla 3, Flugeðla 4, Slóeðla 5, Grameðla 6.
 // (A star's number is not its chapter's: Þórseðla's, k2_thorsedla, is from the days when hers was chapter 2.)
 //
@@ -40,12 +40,12 @@ export const askText = number => `Viltu fara í kafla ${number}?`;
 export const askLine = number => `book_mosi_kafli_${number}`;
 
 /**
- * The chapter the story has come to: the first whose friend has no star yet, or null once every chapter the save can be at is
+ * The chapter the story has come to: the first unfinished chapter, or null once every chapter the save can be at is
  * finished (the last one's star is won).
  */
 export function storyChapter(save) {
   const row = chapterRow(defaultChapter(save));
-  return row && !save.get().stars.includes(row.star) ? row.chapter : null;
+  return row && !chapterDone(row.chapter, save) ? row.chapter : null;
 }
 
 /**
@@ -55,7 +55,7 @@ export function storyChapter(save) {
 export function chapterAsked(place, save, playing = null) {
   const row = MAP_CHAPTERS.find(entry => entry.place === place);
   if (!row) return null;
-  if (save.get().stars.includes(row.star)) return row; // finished: it can be played again
+  if (chapterDone(row.chapter, save)) return row; // finished: it can be played again
   const story = storyChapter(save);
   return row.chapter === story && chapterRow(playing) && playing !== story ? row : null; // the way back to where the story is
 }
@@ -73,7 +73,7 @@ export function onwardChapter({ playing, next = null, again = false, save }) {
 /** Whether the chapter `id` is finished in the save (its friend's star is there): false for a page that is no chapter of the story. */
 export function chapterDone(id, save) {
   const row = chapterRow(id);
-  return Boolean(row) && save.get().stars.includes(row.star);
+  return Boolean(row) && save.get().stars.includes(row.star) && !(id === 'kafli3' && valleyUnfinished(save));
 }
 
 /** The address of a chapter's page from this one: `search` (location.search) with its chapter changed, and nothing kept but the quality and the debug switch. */

@@ -274,6 +274,28 @@ export function renderMap(leaf, { save, onTap = null, asks = null, audio = null,
   const mapNumber = mapsMade;
   halves.forEach((el, half) => {
     const svg = svgEl('svg', { class: 'map-route', viewBox: `${half * HALF} 0 ${HALF} ${VIEW.height}`, preserveAspectRatio: 'none', 'aria-hidden': 'true' });
+    if (half) {
+      const lake = svgEl('g', { transform: 'scale(' + VIEW.width / PICTURE.width + ' ' + VIEW.height / PICTURE.height + ')' });
+      lake.append(svgEl('path', {
+        d: 'M1335 587Q1338 559 1356 546T1394 522Q1406 510 1428 518T1474 493Q1480 472 1528 476Q1550 476 1571 452T1626 450Q1659 465 1663 497T1644 543Q1641 565 1604 573T1563 608Q1532 644 1490 636T1447 649Q1429 665 1389 638T1335 587Z',
+        fill: '#68c6d9', opacity: .85, stroke: '#76a697', 'stroke-width': 4,
+      }));
+      lake.append(svgEl('path', {
+        d: 'M1350 582Q1374 545 1420 541T1500 504Q1514 490 1545 490T1600 461Q1633 450 1648 499T1607 545Q1562 557 1545 584T1480 605Q1430 602 1410 622T1350 582Z',
+        fill: '#298eb9', opacity: .39,
+      }));
+      // A broken wash of shallow water with reeds and a few small lilies along the two coves.
+      for (const [x, y] of [[1363,564],[1410,527],[1502,487],[1637,546],[1580,588],[1516,627],[1402,636]]) {
+        lake.append(svgEl('path', { d: 'M' + (x-15) + ' ' + y + 'q15 5 31 0', fill: 'none', stroke: '#c4f6df', 'stroke-width': 2.7 }));
+        lake.append(svgEl('path', { d: 'M' + x + ' ' + y + 'q-15-22-17-21l14 22q-5-27 1-41l4 38q3-15 17-28l-14 30Z', fill: '#739342', stroke: '#817338', 'stroke-width': 1.4 }));
+        lake.append(svgEl('ellipse', { cx: x-11, cy: y+4, rx: 9, ry: 4, fill: '#a5be4c', stroke: '#69804c', 'stroke-width': 1.4 }));
+        lake.append(svgEl('path', { d: 'M' + (x-11) + ' ' + (y+3) + 'l-8-7 6 2 2-6 3 6 5-2Z', fill: '#ffd7be', stroke: '#cd866c', 'stroke-width': 1.2 }));
+      }
+      for (const [x, y] of [[1394,562],[1472,520],[1576,556],[1414,612],[1590,480]]) {
+        lake.append(svgEl('path', { d: 'M' + x + ' ' + y + 'q8 6 16 0q8 6 16 0', fill: 'none', stroke: '#fffce1', 'stroke-width': 3, 'stroke-linecap': 'round' }));
+      }
+      svg.append(lake);
+    }
     for (const piece of pieces) {
       const maskId = `${seenOf(piece.id)}-${half ? 'right' : 'left'}-${mapNumber}`;
       const group = svgEl('g', { class: 'map-route-piece', 'data-piece': piece.id, 'data-state': 'hidden' });
@@ -285,6 +307,11 @@ export function renderMap(leaf, { save, onTap = null, asks = null, audio = null,
       // the dotted way ahead, under the line that will cover it, which the style shows for a piece that is next or being drawn in
       const ahead = svgEl('path', { class: 'map-route-ahead', d: piece.d });
       const line = svgEl('path', { class: 'map-route-line', d: piece.d, mask: `url(#${maskId})` });
+      if (piece.id === 'c' && line.style) {
+        line.style.strokeDasharray = '5 14';
+        line.style.stroke = '#fff6db';
+        line.style.filter = 'drop-shadow(0 2px 2px #285b73)';
+      }
       group.append(mask, ahead, line);
       svg.append(group);
       piece.groups.push(group);

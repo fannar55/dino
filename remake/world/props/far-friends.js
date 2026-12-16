@@ -267,7 +267,7 @@ export function createFarFriends(world, { friends, sun = null, defer = false } =
     actor.model.traverse(o => { if (o.isMesh) entry.skins.push({ mesh: o, geometry: o.geometry, material: o.material }); });
     const startClip = entry.spec.clip === 'wade' && !actor.clips.has('wade') ? 'idle' : entry.spec.clip ?? 'idle';
     if (actor.clips.has(startClip)) actor.play(startClip, { fade: 0.4 });
-    await lod.add(actor, { levels: LIGHT_ONLY, ...(entry.spec.tint ? { tint: entry.spec.tint } : {}) });
+    await lod.add(actor, { levels: entry.spec.levels ?? LIGHT_ONLY, ...(entry.spec.tint ? { tint: entry.spec.tint } : {}) });
     if (disposed) {
       entry.actor = actor;
       disposeEntry(entry, new Set(), new Set(), new Set(), typeof lod?.dispose !== 'function');

@@ -17,7 +17,7 @@ import { playUnattended } from './chapter-harness.mjs';
 import { createFakeContext } from './fake-audio.mjs';
 import { WAITING_FOR_VOICE } from './waiting-for-voice.mjs';
 
-// Chapter 3 (remake/chapters/kafli3.js), "Boð til Þórseðlu": the Fen part of the old chapter 2 since the split of 31 October 2026
+// Chapter 3 (remake/chapters/kafli3.js), "Þórseðla og minnsta ljósið": the Fen and Þokudalur
 // (kafli2.test.mjs has the chapter before it): its lines, its place as data, the camera rules of its shots, and its script played
 // through by nobody (tests/chapter-harness.mjs).
 
@@ -28,7 +28,9 @@ const SOURCE = readJson('../assets/audio/kafli2/lines-source.json'); // the kafl
 const RECORDED = readJson('../assets/audio/lines.json');
 // The script, with its pieces: Þórseðla's part (kafli3-thorsedla.js), the Fen's (kafli3-fen.js) and the lookout's (kafli3-lookout.js),
 // which speak lines of their own.
-const CHAPTER_TEXT = ['kafli3', 'kafli3-thorsedla', 'kafli3-fen', 'kafli3-lookout'].map(name => fs.readFileSync(file(`../chapters/${name}.js`), 'utf8')).join(''); // each ends in a newline
+const CHAPTER_TEXT = ['kafli3', 'kafli3-thorsedla', 'kafli3-fen', 'kafli3-lookout', 'kafli3-island',
+  'kafli3-valley', 'kafli3-land', 'kafli3-play', 'kafli3-fireflies']
+  .map(name => fs.readFileSync(file(`../chapters/${name}.js`), 'utf8')).join('\n');
 
 // Every line has its recording (the kafli2 set). A line added before the controller records it fails here, named, unless it is
 // in WAITING_FOR_VOICE (tests/waiting-for-voice.mjs: the lines new to this chapter, timed by their words until the plan's seventh
@@ -38,7 +40,10 @@ const RECORDINGS_REQUIRED = true;
 // Lines in the kafli2 set that neither chapter says: the old lookout's search for Uggeðla, which the wave replaced (the recordings
 // stay). Chapter 2's "Önnur stjarnan!" and "Tvær komnar" were here until its star was built (the plan's sixth task): both chapters
 // say every other line of the set.
-const RETIRED = new Set(['k2_mosi_hint_far3', 'k2_mosi_found_uggedla']);
+const RETIRED = new Set(['k2_mosi_hint_far3', 'k2_mosi_found_uggedla',
+  'k3_thorsedla_play', 'k3_thorsedla_hide', 'k3_mosi_hide', 'k3_thorsedla_bush', 'k3_mosi_splash', 'k3_thorsedla_scratch',
+  'k3_egill_gold', // now heard only from the keepsake in the book
+]);
 
 const words = text => text.replace(/\[[^\]]*\]\s*/g, '').trim(); // what is said, without the voice's tags
 
@@ -61,6 +66,9 @@ test('every chapter line has a recording, or waits for its voice, and the source
   // Whatever the script names as a line is one of them.
   for (const [, id] of CHAPTER_TEXT.matchAll(/'(k[23]_(?:mosi|egill|thorsedla|kambedla)_[a-z0-9_]+)'/g)) {
     assert.ok(chapter.lines[id], `the script names '${id}', which is not one of its lines`);
+  }
+  for (const [, id] of CHAPTER_TEXT.matchAll(/line\(c,\s*'((?:mosi|egill|thorsedla)_[a-z0-9_]+)'/g)) {
+    assert.ok(chapter.lines['k3_' + id], `missing recorded valley line ${id}`);
   }
   // Each recording there is is the set's own; a line not recorded yet is named: one that waits for its voice is told, any other fails.
   const unrecorded = [], waiting = [];
@@ -106,16 +114,16 @@ test('the kafli2 set\'s lines are the two chapters\': each said by one of them, 
 
 test('locations as data: the Fen, who stands where in it, and the start in front of its reveal', () => {
   assert.equal(chapter.id, 'kafli3');
-  assert.equal(chapter.title, 'Boð til Þórseðlu');
+  assert.equal(chapter.title, 'Þórseðla og minnsta ljósið');
   assert.equal(chapter.next, 'kafli4', 'Boð til Flugeðlu follows');
   assert.equal(chapter.look, 'lateMorning');
   assert.ok(LOOKS[chapter.look], 'a look engine/looks.js has, not the morning an unknown name falls back to');
   assert.equal(LOOKS[chapter.look].sun.azimuth, 150, "the sun a little further round than chapter 1's");
   assert.equal(LOOKS[chapter.look].sun.elevation, 26, 'and a little lower');
-  assert.equal(chapter.theme, 'kafli2/theme.json', 'it plays chapter 2\'s song, Dino Trail');
+  assert.equal(chapter.theme, 'kafli3/theme.json', 'Þórseðla has her own score');
   assert.equal(chapter.start, 'fen');
-  assert.deepEqual(Object.keys(chapter.locations), ['fen']);
-  assert.deepEqual(chapter.prepare, [], 'the Fen is the start place, built before the start button: nothing to prepare');
+  assert.deepEqual(Object.keys(chapter.locations), ['fen','dalur']);
+  assert.deepEqual(chapter.prepare, ['dalur'], 'the second location can grow while the child meets Þórseðla');
   assert.equal(chapter.startShot, 'fen_reveal', 'the start button waits in front of the reveal');
   // Three actors, all made at load: Þórseðla is the real Brontosaurus, and Kambeðla stayed in her glade (chapter 2).
   assert.deepEqual(Object.keys(chapter.actors).sort(), ['egill', 'mosi', 'thorsedla']);
@@ -189,7 +197,7 @@ function posedSkin(mesh) {
   }
   return out;
 }
-function skinsMeet(her, egill) {
+function skinsMeet(her, egill, reach = 1.6) {
   her.root.updateMatrixWorld(true);
   egill.root.updateMatrixWorld(true);
   const mesh = skinOf(her);
@@ -199,7 +207,7 @@ function skinsMeet(her, egill) {
     const [a, b, d] = [index[t] * 3, index[t + 1] * 3, index[t + 2] * 3];
     const x0 = Math.min(skin[a], skin[b], skin[d]), x1 = Math.max(skin[a], skin[b], skin[d]);
     const z0 = Math.min(skin[a + 2], skin[b + 2], skin[d + 2]), z1 = Math.max(skin[a + 2], skin[b + 2], skin[d + 2]);
-    if (x1 < near.x - 1.6 || x0 > near.x + 1.6 || z1 < near.z - 1.6 || z0 > near.z + 1.6) continue;
+    if (x1 < near.x - reach || x0 > near.x + reach || z1 < near.z - reach || z0 > near.z + reach) continue;
     const k = tris.push([a, b, d]) - 1;
     for (let i = Math.floor(x0 / cell); i <= Math.floor(x1 / cell); i++) {
       for (let j = Math.floor(z0 / cell); j <= Math.floor(z1 / cell); j++) {
@@ -315,11 +323,58 @@ function playTheFen() {
   return played;
 }
 
-test('the chapter plays its six scenes in order through the harness, from the start in the Fen', async () => {
+test('an old meadow save restores the lake passenger, skips the walk, and returns with one star', async () => {
+  let passenger = false;
+  const run = await playUnattended(kafli3, {
+    seeking: false, reduced: true, shaped: true, limit: 660,
+    savedWith(save) { save.setValley('meadow'); },
+    onFrame({world}) {
+      const c = world.chapterState, choices = world.page.getElementById('choices');
+      if (c.trek?.action === 'reflection') passenger = c.passenger?.mode === 'nose' && world.location === 'dalur';
+      if (!choices.hidden && choices.children.length) {
+        assert.ok(!choices.classList.contains('k3-games'));
+        choices.children[c.scene === 7 ? choices.children.length-1 : 0].dispatchEvent(new Event('click'));
+      }
+    },
+  });
+  const {world, task, save, director} = run;
+  assert.ok(task.done && !task.failed, String(task.error?.stack ?? world.chapterState.phase));
+  assert.deepEqual(director.warnings, []);
+  assert.ok(passenger);
+  assert.deepEqual(world.chapterState.trek.visits, ['lake','lookout']);
+  assert.deepEqual(world.chapterTimeline.map(mark => mark.scene), ['dalur','lookout',7,8]);
+  assert.deepEqual(save.get().stars, ['k2_thorsedla']);
+  assert.equal(save.getValley(), null);
+  assert.equal(world.location, 'fen');
+});
+
+test('a reload after earning the star resumes at the lookout and never asks for the star again', async () => {
+  let played = false;
+  const { world, task, save, director } = await playUnattended(kafli3, {
+    seeking: false, shaped: true, limit: 490,
+    savedWith(save) {
+      for (const star of ['k1_kambedla', 'k2_uggedla', 'k2_thorsedla']) save.addStar(star);
+      save.setValley('lookout');
+    },
+    onFrame({ world, pointer }) {
+      const choices = world.page.getElementById('choices');
+      if (!choices.hidden && choices.children.length) choices.children[world.chapterState.scene === 7 ? 1 : 0].dispatchEvent(new Event('click'));
+      if (pointer.targets.has('star:k2_thorsedla')) played = true;
+    },
+  });
+  assert.ok(task.done && !task.failed, String(task.error?.stack ?? world.chapterState.phase));
+  assert.deepEqual(director.warnings, []);
+  assert.equal(played, false);
+  assert.deepEqual(world.chapterState.trek.visits, ['lookout']);
+  assert.equal(world.chapterState.rides, 1);
+  assert.equal(save.getValley(), null);
+});
+
+test('the chapter returns from Þokudalur before the lookout and slide', async () => {
   const { task, stage, world, director, added } = await playTheFen();
   assert.equal(task.done, true, `the chapter was still going at ${stage.s.time.toFixed(1)} s`);
   assert.equal(task.failed, false, String(task.error?.stack ?? task.error));
-  assert.deepEqual(world.chapterTimeline.map(mark => mark.scene), [3, 4, 5, 6, 7, 8], 'scenes 3 to 8 of the old chapter 2');
+  assert.deepEqual(world.chapterTimeline.map(mark => mark.scene), [3, 4, 5, 6, 'dalur', 'lookout', 7, 8]);
   assert.equal(world.location, 'fen');
   const actor = name => world.actors.get(name);
   assert.equal(actor('thorsedla').root.visible, true, 'Þórseðla stands in the Fen');
@@ -409,8 +464,8 @@ const FAR = ['sloedla', 'flugedla', 'uggedla'];
 const FIND = ['sloedla', 'flugedla']; // the two friends the child finds (Uggeðla waves; Grameðla is only seen)
 const COUNTS = ['Eitt!', 'Tvö!', 'Þrjú!', 'Fjögur!', 'Fimm!'];
 const sceneStart = (world, n) => world.chapterTimeline.find(mark => mark.scene === n)?.at;
-// The seconds the chapter may take for a child who taps nothing: seven and a half minutes (the spec's own limit, section 1).
-const IDLE_LIMIT = 450;
+// Includes waiting for every walking, forest, water and neck hint in the new valley.
+const IDLE_LIMIT = 1240;
 let idled = null;
 function playIdle() {
   idled ??= (async () => {
@@ -476,6 +531,7 @@ function playIdle() {
           seen.frames++;
           const shown = FAR.filter(name => far.actorOf(name)?.root.visible && far.group.visible && far.group.parent);
           if (world.camera.position.y <= 6 && shown.length) seen.shownLow.push({ at: stage.s.time, y: world.camera.position.y, shown });
+          if (c.teaser?.roar && !c.teaser.gone) assert.ok(!shown.includes('sloedla'), 'the near pond stays clear during the roar');
           if (shown.includes('uggedla') && !seen.uggedlaFirst) seen.uggedlaFirst = { at: stage.s.time, finds: c.farFinds?.length ?? 0 };
           if (shown.includes('uggedla') && c.farFinds?.length === 2) {
             world.camera.updateMatrixWorld();
@@ -485,7 +541,7 @@ function playIdle() {
           const ugg = far.actorOf('uggedla'), kink = ugg?.clips.get('kink');
           if (kink && seen.kinkAt === null && ugg.mixer.existingAction(kink)?.isRunning()) seen.kinkAt = stage.s.time;
           // where each friend to be found is on the 1280 by 800 screen in the first frame of each of the lookout's two searches
-          const exploring = world.director.mode === 'explore' && world.chapterTimeline.at(-1)?.scene === 6;
+          const exploring = world.director.mode === 'explore' && world.chapterTimeline.at(-1)?.scene === 'lookout';
           if (exploring && !seen.wasExploring) {
             world.camera.updateMatrixWorld();
             seen.openings.push(Object.fromEntries(shown.filter(name => !c.farFinds?.some(found => found.name === name)).map(name => {
@@ -529,7 +585,10 @@ function playIdle() {
           const d = world.scene.fog.density, f = (seen.fog[scene] ??= { min: d, max: d, last: d });
           f.min = Math.min(f.min, d); f.max = Math.max(f.max, d); f.last = d;
         }
-        if (world.chapterTimeline?.at(-1)?.scene === 7 && pointer.targets.has('egill') && seen.slideTarget === null) seen.slideTarget = stage.s.time;
+        if (world.chapterTimeline?.at(-1)?.scene === 7 && pointer.targets.has('egill') && seen.slideTarget === null) {
+          seen.slideTarget = stage.s.time;
+          seen.rider = world.resolvePoint('egill.head').clone().project(world.camera);
+        }
       },
     });
     return { ...run, seen, watched: run.seen }; // watched: what the harness saw (the sun, the cuts)
@@ -542,10 +601,13 @@ test('the chapter plays to its end unattended with no director warnings', async 
   assert.equal(task.done, true, `the chapter was still going at ${stage.s.time.toFixed(1)} s`);
   assert.equal(task.failed, false, String(task.error?.stack ?? task.error));
   assert.ok(stage.s.time < IDLE_LIMIT, `it took ${stage.s.time.toFixed(1)} s`);
-  assert.deepEqual(world.chapterTimeline.map(mark => mark.scene), [3, 4, 5, 6, 7, 8]);
+  assert.deepEqual(world.chapterTimeline.map(mark => mark.scene), [3, 4, 5, 6, 'dalur','lookout',7,8]);
   assert.equal(world.location, 'fen');
   assert.deepEqual(journal.stars, ['k2_thorsedla'], 'Þórseðla\'s star is in the book');
-  assert.deepEqual(book.played, [['hals', { tutorial: true }]], 'and her game opens in tutorial mode once her star is in');
+  assert.ok(journal.hasSeen('k3-golden-leaf'), 'the story earns the gold leaf even without any optional finds');
+  assert.equal(world.chapterState.rides, 1, 'repeating the slide is optional');
+  assert.equal(world.camera.zoom, 1, 'the telescope has closed');
+  assert.deepEqual(book.played, [], 'no game interrupts the story');
   assert.deepEqual([...journal.places].sort(), ['fen', 'flugedla', 'sloedla'], 'and the Fen and the two friends found are on its map (Uggeðla was on it already)');
   assert.deepEqual(book.opened.map(([tab]) => tab).slice(-2), ['dinosaurs', 'map'], 'the book opens on the dinosaurs and turns to the map');
   assert.deepEqual(book.nods.slice(-2), ['thorsedla', null], 'Þórseðla, new on the Risaeðlur page, nods as it opens');
@@ -581,7 +643,7 @@ test('no fail states: the two far friends are hinted and found for a child who t
   const finds = world.chapterState.farFinds;
   assert.deepEqual(finds.map(f => f.name), FIND, 'in the order of the hints, and Uggeðla is not one of them');
   assert.ok(finds.every(f => f.how === 'helped'), 'each found for the child');
-  assert.ok(finds[0].at - sceneStart(world, 6) < 120, 'the first within two minutes of the lookout');
+  assert.ok(finds[0].at - sceneStart(world, 'lookout') < 120, 'the first within two minutes of the lookout');
   assert.ok(seen.floating - seen.floatTarget >= 6 - 1e-6, `he floated up onto her head by himself after ${(seen.floating - seen.floatTarget).toFixed(1)} s`);
   assert.ok(seen.sliding - seen.slideTarget >= 5 - 1e-6, `and slid down by himself after ${(seen.sliding - seen.slideTarget).toFixed(1)} s`);
   const now = captions.find(c => c.text === lines.k2_thorsedla_now.text);
@@ -622,7 +684,7 @@ test('the far friends only show from above', async () => {
   assert.ok(seen.frames > 1000, 'they were there to look at');
   assert.deepEqual(seen.shownLow.slice(0, 3), [], 'never with the camera at 6 m or lower');
   assert.ok(seen.shownHigh > 30 * 60, `they show in ${(seen.shownHigh / 30).toFixed(0)} s of frames from her head`);
-  assert.ok(seen.heaviest <= 2200 && seen.lightest > 200, `each draws ${seen.lightest} to ${seen.heaviest} triangles (the light levels)`);
+  assert.ok(seen.heaviest <= 41000 && seen.lightest > 200, `each draws ${seen.lightest} to ${seen.heaviest} triangles (including close telescope views)`);
   assert.equal(seen.casters, 0, 'and casts no shadow');
   // In the first frame of the search every friend to find is on the screen, and clear of the star counter and of the place pin that
   // lands on it (style.css .journal-button, 12 px in from the top right, about 305 by 64 px, its badge 11 px above it; .flying-place
@@ -636,7 +698,7 @@ test('the far friends only show from above', async () => {
     }
   }
   // Uggeðla is kept back until the camera has turned away from her to the first two: not at the edge of the lift or the look down
-  assert.ok(seen.uggedlaFirst && seen.uggedlaFirst.finds === 2, `Uggeðla first shows after the first two are found (${JSON.stringify(seen.uggedlaFirst)})`);
+  assert.ok(seen.uggedlaFirst && seen.uggedlaFirst.finds === 0 && seen.uggedlaFirst.at < 5, 'Uggeðla swims back to her reed in the opening');
   // and once Egill is down in the saddle they let go of what they hold, and leave the scene
   assert.ok(seen.disposed && seen.disposed.scene === 7 && seen.disposed.phase === 'in the saddle' && !seen.disposed.inScene, `disposed of ${JSON.stringify(seen.disposed)}`);
 });
@@ -698,7 +760,7 @@ function assertInView(views, why) {
   }
 }
 
-test('when the star has landed the sun hugs itself with a big grin and winks, where the child sees it, with nobody in front', async () => {
+test('after the promise the sun hugs itself with a big grin and winks, where the child sees it, with nobody in front', async () => {
   for (const [how, run] of [['a capture', playTheFen], ['a child who taps nothing', playIdle]]) {
     const { sunCalls, captions, watched: seen } = await run();
     const hug = sunCalls.find(c => c.call === 'hug');
@@ -710,9 +772,9 @@ test('when the star has landed the sun hugs itself with a big grin and winks, wh
     assert.ok(held.every(f => f.mouth === 'grin'), `${how}: with a big grin`);
     assert.ok(held.some(f => f.squash > 1.03), `${how}: and a squeeze`);
     const cuts = seen.cuts;
-    const star = cuts.findLastIndex(cut => cut.shot === 'fen_star_rise' && cut.at < hug.at);
-    assert.ok(star >= 0 && cuts[star + 1]?.shot === 'fen_sun_hug' && Math.abs(cuts[star + 1].at - hug.at) < 1e-6, `${how}: the star in its own shot, then the sun's, on whose cut it hugs`);
-    assert.ok(hug.at - cuts[star].at >= 2.5, `${how}: the star's shot held ${(hug.at - cuts[star].at).toFixed(1)} s`);
+    const promise = cuts.findLastIndex(cut => cut.shot === 'fen_star_rise' && cut.at < hug.at);
+    assert.ok(promise >= 0 && cuts[promise + 1]?.shot === 'fen_sun_hug' && Math.abs(cuts[promise + 1].at - hug.at) < 1e-6, `${how}: the promise, then the sun's hug`);
+    assert.ok(hug.at - cuts[promise].at >= 2.5, `${how}: the promise gets its own shot`);
     // and the sun's own shot is held too, until the book opens over it as Mosi says "Þrjár komnar…"
     assert.equal(cuts.filter(cut => cut.at > hug.at + 1e-6 && cut.at < hug.at + 2.5).length, 0, `${how}: no cut in the sun's first 2.5 s`);
     const book = captions.find(caption => caption.text === kafli3.chapter.lines.k3_mosi_three.text && caption.at > hug.at);
@@ -778,13 +840,13 @@ const TAP_LIMIT = 60;
 const BLUE_LIMIT = 120;
 const SWISH_LIMIT = 100;
 
-test('a blue berry is the birds\': Mosi says so, and it stays on its bush', async () => {
+test('a blue berry feeds a bird and never enters the basket', async () => {
   const blue = `berry_${chapter.locations.fen.layout.berries.findIndex(b => b.kind === 'blue')}_0`;
   const run = await playUnattended(kafli3, { seeking: false, limit: BLUE_LIMIT, shaped: true, earlyTap: { name: blue, after: 1 } });
   assert.ok(run.seen.earlyTap, `the blue berry ${blue} could be tapped`);
-  assert.ok(run.captions.some(c => c.text === 'Nei, bláu berin eru fyrir fuglana. Þau rauðu!' && c.at > run.seen.earlyTap.at), 'Mosi: the blue ones are for the birds');
+  assert.ok(run.captions.some(c => c.text === chapter.lines.k2_mosi_blue.text && c.at > run.seen.earlyTap.at), 'Mosi: the blue ones are for the birds');
   const c = run.world.chapterState;
-  assert.equal(c.berries.picked.has(blue), false, 'it is not picked');
+  assert.ok(c.berries.picked.has(blue) && c.fed.has(blue), 'the bird ate it');
   assert.ok(c.picks.every(p => p.kind === 'red'), 'only red ones go in the basket');
 });
 
@@ -897,7 +959,8 @@ test('every sound the script asks for exists', () => {
   assert.deepEqual([...new Set(calls.filter(a => !/^'[^']*'$/.test(a)))], ['sound'], 'a sound not written out is an animal\'s, looked up in CRITTER_SOUNDS');
   for (const name of new Set([...literal, ...Object.values(CRITTER_SOUNDS)])) assert.equal(known(name), true, `"${name}" is a sound of the set`);
   // the brief's sounds are all asked for, and the forest not at all: it is chapter 2's, in the glade
-  for (const name of ['fen', 'berryPop', 'sniff', 'breathHuge', 'chew', 'liftTone', 'windHigh', 'slide', 'landSaddle', 'mapMark', 'flower']) {
+  for (const name of ['fen', 'berryPop', 'sniff', 'breathHuge', 'chew', 'liftTone', 'windHigh', 'slide', 'landSaddle', 'mapMark', 'flower',
+    'thorsedlaCall', 'littleLight', 'fireflyChoir', 'valleyStep']) {
     assert.ok(literal.includes(name), `the script asks for ${name}`);
   }
   assert.equal(literal.includes('forest'), false);
@@ -927,20 +990,24 @@ test('the sounds come where the script has them: the Fen\'s water, the berries, 
   const [lift] = named('liftTone', 6), [wind] = named('windHigh', 6);
   assert.ok(lift && lift.detail.seconds > 5 && lift.detail.seconds <= 8.01, `the lift's tone for ${lift?.detail?.seconds?.toFixed(2)} s`);
   assert.ok(wind && Math.abs(wind.at - lift.at - lift.detail.seconds) < 0.2, 'the wind as he reaches the top');
-  assert.equal(named('mapMark', 6).length, 2, 'two places on the map (the Fen\'s marker flies in scene 3)');
-  assert.equal(named('flower', 6).length, 3, 'two friends found, and Uggeðla\'s wave');
+  assert.equal(named('mapMark', 'lookout').length, 2, 'two places on the map (the Fen\'s marker flies in scene 3)');
+  assert.equal(named('flower', 'lookout').length, 3, 'two friends found, and Uggeðla\'s wave');
   // the slide down her neck, and the landing in the saddle as he lands
   const [slide] = named('slide', 7), [land] = named('landSaddle', 7);
-  assert.ok(slide && land && land.at - slide.at > 2.4 && land.at - slide.at < 3.3, `the landing ${(land?.at - slide?.at).toFixed(2)} s into the slide`);
+  assert.ok(slide && land && land.at - slide.at > 5.85 && land.at - slide.at < 6.25, `the landing ${(land?.at - slide?.at).toFixed(2)} s into the slide`);
   // the star and the book, as chapter 1's
-  assert.ok(named('star', 8).length === 1 && named('journal', 8).length === 1);
+  assert.deepEqual(named('leafStar').map(e => e.scene), ['dalur']);
+  assert.deepEqual(named('starClaim').map(e => e.scene), ['dalur']);
+  assert.deepEqual(named('journal').map(e => e.scene), ['dalur']);
 });
 
 test('the lookout\'s haze: 1.6 times the look\'s fog at the top, eased back for the slide, and the star in the look\'s own', async () => {
   const { seen } = await playIdle();
   const density = LOOKS.lateMorning.fog.density;
   const near = (a, b) => Math.abs(a - b) < 1e-9;
-  for (const scene of [3, 4, 5]) assert.ok(near(seen.fog[scene].min, density) && near(seen.fog[scene].max, density), `scene ${scene} in the look's fog`);
+  assert.ok(near(seen.fog[3].min, .53 * density) && near(seen.fog[3].last, density), 'clear air over the lake, then morning mist');
+  assert.ok(near(seen.fog.lookout.min, .39 * density), 'the lens brings the distant trees into focus');
+  for (const scene of [4, 5]) assert.ok(near(seen.fog[scene].min, density) && near(seen.fog[scene].max, density), `scene ${scene} in the look's fog`);
   assert.ok(near(seen.fog[6].max, 1.6 * density), `the lookout at ${(seen.fog[6].max / density).toFixed(2)} times it`);
   assert.ok(near(seen.fog[7].last, density), 'back by the slide\'s end');
   assert.ok(near(seen.fog[8].min, density) && near(seen.fog[8].max, density), 'and scene 8 runs at the look\'s density');
@@ -980,6 +1047,217 @@ test('the Fen goes onto the book\'s map as it opens: its marker flies in after "
 
 test('while the slide waits for a tap on Egill he glitters, as the seat does before the lift', async () => {
   const { seen, added } = await playIdle();
+  assert.ok(seen.rider.z < 1 && Math.abs(seen.rider.x) < .68 && Math.abs(seen.rider.y) < .62, 'Egill is clear of the star counter before the swipe');
   const glints = added.filter(o => o.name === 'Sparkles' && o.at >= seen.slideTarget - 1e-6 && o.at < seen.sliding);
   assert.ok(glints.length >= 3, `${glints.length} glints in the ${(seen.sliding - seen.slideTarget).toFixed(1)} s he waited`);
+});
+
+test('six high steps send waves to the selected frogs, then Mosi stays clear at the trees and on the bank', async () => {
+  const order = [2, 0, 1, 0, 2, 1], stamps = [], checks = new Set();
+  let paw, stroke, pond, turnFrames = 0, bankFrames = 0;
+  const run = await playUnattended(kafli3, {
+    seeking: false, shaped: true, limit: 180,
+    savedWith(save) { save.setValley('frogs'); },
+    onFrame({t, world, pointer, shot}) {
+      const c = world.chapterState, trek = c?.trek, menu = world.page.getElementById('choices');
+      if (!trek) return;
+      if (!menu.hidden && menu.children.length) menu.children[0].dispatchEvent(new Event('click'));
+      const her = c.thorsedla.raw, mosi = c.mosi.raw;
+      if (trek.action && t - trek.log.at(-1).at > .6) {
+        if (trek.action === 'wave') {
+          const i = order[stamps.length];
+          pond ??= world.scene.getObjectByName('Froskafjölskyldan');
+          paw ??= her.model.getObjectByName('FrontFootR');
+          const leaf = pond.children[2 * i + 1];
+          stroke = { leaf, x: leaf.position.x, foot: paw.getWorldPosition(new V3()), rise: 0 };
+          pointer.tap('dal-frog' + i);
+        } else pointer.tap('dal-' + trek.targets[0].id);
+      }
+      if (stroke) {
+        const p = paw.getWorldPosition(new V3());
+        stroke.rise = Math.max(stroke.rise, p.y - stroke.foot.y);
+        if (trek.stampAt !== stamps.at(-1)) {
+          assert.ok(stroke.rise > 1.6, 'the whole front leg rose clear of the water');
+          assert.ok(p.distanceTo(stroke.foot) < .02, 'the ankle landed where it started');
+          assert.ok(pond.getObjectByName('Vatnskóróna').visible);
+          stamps.push(trek.stampAt);
+          stroke.hit = true;
+        }
+        if (stroke.leaf.position.x > stroke.x + .01) {
+          assert.ok(stroke.hit && t > trek.stampAt + .1, 'no moving leaf until the wave arrives');
+          const crest = pond.getObjectByName('Froskaalda');
+          assert.ok(crest.visible && crest.scale.y > .7 && Math.abs(crest.position.z - stroke.leaf.position.z) < .1);
+          stroke = null;
+        }
+      }
+      if (trek.place !== 'forest') return;
+      assert.equal(pond.parent, null);
+      const mid = her.root.position, bank = mosi.root.position;
+      const check = name => {
+        if (checks.has(name)) return;
+        checks.add(name);
+        assert.equal(skinsMeet(her, mosi, 5).inside, 0, name);
+      };
+      if (shot === 'Mosi ýtir' && !mosi.walking && bank.z < 4.7) check('push');
+      if (her.heading > 5 && mid.z > 0) {
+        turnFrames++;
+        const tail = mosi.model.getObjectByName('Tail5').getWorldPosition(new V3());
+        for (const name of ['Neck', 'Neck2', 'Neck3', 'Neck4', 'Neck5', 'Head']) {
+          const neck = her.model.getObjectByName(name).getWorldPosition(new V3());
+          assert.ok(tail.distanceTo(neck) > 2 && bank.distanceTo(neck) > 3, name + ' clears Mosi on the bend');
+        }
+        if (mid.x > -11) check('turn');
+      }
+      if (trek.view && her.walking) {
+        bankFrames++;
+        assert.ok(bank.z - mid.z > 4.5, 'Mosi follows the bank throughout each step');
+        if (mid.x > -.5) check('bank');
+      }
+    },
+  });
+  assert.ok(!run.task.failed, run.task.error?.stack);
+  assert.deepEqual(run.director.warnings, []);
+  assert.equal(stamps.length, 6);
+  assert.ok(!stroke && turnFrames > 60 && bankFrames > 60);
+  assert.deepEqual([...checks], ['push', 'turn', 'bank']);
+  for (const at of stamps) {
+    for (const name of ['giantStep', 'splash']) assert.equal(run.soundLog.filter(e => e.name === name && e.at === at).length, 1);
+  }
+  assert.ok(run.world.chapterState.trek.visits.includes('lake'));
+});
+
+test('one tap turns the fireflies into a gem, then the lookout and a second slide without another star or game', async () => {
+  const gestures = new Set(), waits = new Map(), framed = new Set();
+  const angles = new Set();
+  let minBranchGap = Infinity;
+  let tapTime, origin, held = 0, arrived = false;
+  let slides = 0, lastPhase, lastChoice = null, zoom = 1;
+  const run = await playUnattended(kafli3, {
+    seeking: false, reduced: true, aspect: .625, shaped: true, limit: 1350,
+    onFrame({ t, world, stage, pointer, director }) {
+      const c = world.chapterState, scene = c.scene;
+      if (!scene) return;
+      const trek = c.trek, action = trek?.action;
+      if (trek.view && c.thorsedla.raw.walking) {
+        angles.add(trek.view);
+        if (trek.view === 'ahead') assert.ok(world.camera.getWorldDirection(new THREE.Vector3()).x > .85);
+      }
+      if (trek.place === 'branch' && c.passenger) {
+        // Check the actual bent branch against the rider, snout and passenger while lifting and walking past.
+        const wood = world.scene.getObjectByName('Grein Mosa').children[0];
+        const head = c.thorsedla.raw.model.getObjectByName('Head');
+        const points = [
+          [head.getWorldPosition(new THREE.Vector3()), .89],
+          [head.localToWorld(new THREE.Vector3(.98, 0, 0)), .56],
+          [c.passenger.root.position, .24],
+          [c.egill.raw.headPosition(new THREE.Vector3()), .28],
+        ];
+        wood.updateWorldMatrix(true, false);
+        const attr = wood.geometry.attributes.position, p = new THREE.Vector3();
+        for (let i = 0; i < attr.count; i++) {
+          p.fromBufferAttribute(attr, i).applyMatrix4(wood.matrixWorld);
+          for (const [point, radius] of points) minBranchGap = Math.min(minBranchGap, p.distanceTo(point) - radius);
+        }
+      }
+      const gem = world.scene.getObjectByName('Laufstjarnan');
+      if (gem?.parent.visible) {
+        assert.ok(tapTime && c.scene === 'dalur' && trek.place === 'lake');
+        assert.ok(!pointer.targets.has('star:k2_thorsedla'));
+        assert.ok(gem.position.distanceTo(origin) < .001);
+        assert.ok(gem.scale.x > 1);
+        held = t - tapTime;
+      }
+      if (!arrived && stage.s.journal.stars.includes('k2_thorsedla')) {
+        assert.equal(c.scene, 'dalur');
+        assert.ok(held > 2);
+        arrived = true;
+      }
+      const turn = 'dal-' + trek?.log.length;
+      if (action && !gestures.has(turn) && t - trek.log.at(-1).at > .86) {
+        gestures.add(turn);
+        if (['over','lift-branch','rise'].includes(action)) pointer.drag(600, 600, 0, -610);
+        else if (action === 'duck') pointer.drag(600, 145, 0, 610);
+        else pointer.tap('dal-' + trek.targets[0].id);
+      }
+      if (scene === 4 && c.life.headDown && c.saying && !gestures.has('nose')) {
+        const p = c.thorsedla.raw.headPosition(new THREE.Vector3()).project(world.camera);
+        c.fenTap(p.x, p.y);
+        gestures.add('nose');
+      }
+      if (scene === 'lookout' && director.mode === 'explore' && !c.glass.canLook()) pointer.drag(260, 70, 32, 13);
+      const buttons = world.page.getElementById('choices');
+      if (!buttons.hidden && buttons.children.length && buttons.children[0] !== lastChoice) {
+        lastChoice = buttons.children[0];
+        buttons.children[scene === 7 && slides >= 2 ? 1 : 0].dispatchEvent(new Event('click'));
+      }
+      if (c.phase === 'sliding' && lastPhase !== c.phase) slides++;
+      lastPhase = c.phase;
+      if (scene === 'lookout' && director.mode === 'explore' && !gestures.has('bonus')) {
+        gestures.add('bonus');
+        for (const o of c.glass.finds) {
+          const p = o.point.clone().project(world.camera);
+          c.glass.tap(p.x, p.y);
+        }
+      }
+      if (scene === 'lookout' && director.mode === 'explore' && world.camera.zoom > 3.5) {
+        zoom = Math.max(zoom, world.camera.zoom);
+        const id = c.farFinds.at(-1)?.name;
+        const p = c.farFriends.targets.find(o => o.name === id)?.point.clone().project(world.camera);
+        if (p && Math.abs(p.x) < .44 && Math.abs(p.y) < .44) framed.add(id);
+      }
+      for (const name of pointer.targets.keys()) {
+        const key = name + '-' + scene + '-' + slides;
+        if (gestures.has(key)) continue;
+        if (!waits.has(key)) waits.set(key, t);
+        const elapsed = t - waits.get(key);
+        if (name.startsWith('berry_') || name === 'seat' || name.startsWith('star:')) {
+          if (elapsed < .46) continue;
+          if (name.startsWith('star:')) {
+            assert.ok(trek.reunited && !tapTime && !gem.parent.visible);
+            origin = gem.position.clone();
+            tapTime = t;
+          }
+          pointer.tap(name);
+        } else if (['sloedla','flugedla'].includes(name)) {
+          if (c.farFinds.length && t - c.farFinds.at(-1).at < 10) continue;
+          if (elapsed < 2) continue;
+          pointer.tap(name);
+        } else if (scene === 7 && name === 'egill') {
+          if (elapsed < 2.2) continue;
+          pointer.drag(468, 233, 3, 106);
+        } else continue;
+        gestures.add(key);
+      }
+    },
+  });
+  const { world, task, journal, book, director, save } = run;
+  assert.ok(task.done && !task.failed, String(task.error?.stack ?? world.chapterState.phase));
+  assert.equal(world.chapterState.fed.size, 3);
+  const {trek} = world.chapterState;
+  assert.ok(trek.steps > 0);
+  assert.deepEqual(trek.pads, [2,2,2]);
+  assert.equal(trek.helped, 0);
+  assert.deepEqual(trek.log.filter(turn => ['over','duck','lift-branch','rise'].includes(turn.action)).map(turn=>turn.action),
+    ['over','duck','lift-branch','rise']);
+  assert.ok(arrived);
+  assert.ok(Number.isFinite(minBranchGap) && minBranchGap > .08, `branch clearance ${minBranchGap.toFixed(2)} m`);
+  for (const view of ['shoulder','water','faces','ahead']) assert.ok(angles.has(view), view);
+  assert.deepEqual(trek.visits, ['reeds','frogs','forest','branch','lake','lookout']);
+  assert.ok(trek.reunited);
+  assert.ok(journal.hasSeen('k3-find-firefly'));
+  assert.equal(save.getValley(), null);
+  const tickles = run.captions.filter(x => x.at < sceneStart(world,5) && x.text === kafli3.chapter.lines.k3_thorsedla_tickle.text);
+  assert.equal(tickles.length, 1);
+  assert.ok(tickles[0].at > world.chapterState.headDownAt);
+  assert.deepEqual(world.chapterState.picks.map(p => p.by), Array(5).fill('child'));
+  for (const id of ['bird','eggs','butterfly','baby']) assert.ok(save.get().seen.includes('k3-find-' + id), id);
+  assert.ok(zoom > 4);
+  assert.deepEqual([...framed].sort(), ['flugedla','sloedla']);
+  assert.equal(slides, 2);
+  assert.equal(world.chapterState.rides, 2);
+  assert.deepEqual(journal.stars, ['k2_thorsedla']);
+  assert.deepEqual(book.played, []);
+  assert.ok(journal.hasSeen('k3-golden-leaf'));
+  assert.equal(world.camera.zoom, 1);
+  assert.deepEqual(director.warnings, []);
 });

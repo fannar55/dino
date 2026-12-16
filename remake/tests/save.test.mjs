@@ -9,6 +9,27 @@ function memoryStorage(initial = {}) {
   return { getItem: key => map.get(key) ?? null, setItem: (key, value) => map.set(key, String(value)), removeItem: key => map.delete(key), get size() { return map.size; } };
 }
 
+test('a visit to Þokudalur survives a reload, concurrent book writes, a restart and an old save', () => {
+  const storage = memoryStorage();
+  const game = createSave(storage), book = createSave(storage);
+  assert.equal(game.getValley(), null);
+  game.addStar('k1_kambedla');
+  game.addStar('k2_uggedla');
+  game.setValley('lake');
+  book.addSeen('k3-find-bird');
+  assert.equal(createSave(storage).getValley(), 'lake');
+  assert.equal(defaultChapter(createSave(storage)), 'kafli3');
+  game.addStar('k2_thorsedla');
+  assert.equal(defaultChapter(createSave(storage)), 'kafli3', 'even on the frame the third star lands');
+  game.setValley('lookout');
+  assert.equal(defaultChapter(createSave(storage)), 'kafli3', 'there is still the lookout and slide');
+  game.setValley(null);
+  assert.equal(defaultChapter(createSave(storage)), 'kafli4');
+  assert.equal(book.getValley(), null);
+  assert.deepEqual(game.get().seen, ['k3-find-bird']);
+  assert.equal(createSave(storage).getValley(), null);
+});
+
 test('forgetSave takes the save away, and the next save starts from the first chapter', () => {
   const storage = memoryStorage({ 'mosi-remake-v1': JSON.stringify({ stars: ['k1_kambedla'], findings: ['beetle'], seen: [], places: [] }), other: 'kept' });
   assert.equal(defaultChapter(createSave(storage)), 'kafli2', 'with Kambeðla\'s star the save is at chapter 2');

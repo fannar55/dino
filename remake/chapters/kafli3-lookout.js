@@ -2,7 +2,7 @@
 // glittering where she is, and each goes onto the book's map (the fifth task of the plan); Uggeðla, who is on the map already with
 // her star, waves from her reed. The pieces the scene calls, with their constants and helpers:
 //   farFriends(s, c, spots)  the three of them and Grameðla (world/props/far-friends.js), made after the start button shows
-//                            (kafli3.js: later), or under the chapter's first black; shown from the Fen on, and only from above 6 m
+//                            (kafli3.js: later), or before the first frame of the Fen
 //   haze(c, factor, seconds) the air thickens round the lookout (the fog's density, eased): the Fen far below reads far below
 //   lookDown(s, c)           at the top, the camera looks down past Egill at Mosi: "Vá… Mosi er pínulítill!", and Mosi's answer
 //   findFriends(s, c)        "Horfðu vel, Egill…", the camera turns out over the Fen to the north-west and the child looks round for
@@ -16,6 +16,7 @@
 // `c` is the chapter's shared state; the finds are kept in c.farFinds ({ name, how, at }) for captures and probes, and when each
 // beat of the look at Grameðla began in c.teaser.
 import * as THREE from 'three';
+import { spyglass, greeting, scatter } from './kafli3-glass.js';
 import { createFarFriends } from '../world/props/far-friends.js';
 import { LOOKOUT_CAMERA, LOOKOUT_HEAD, MOSI_HEAD, downToMosi } from './kafli3-thorsedla.js';
 
@@ -25,10 +26,10 @@ import { LOOKOUT_CAMERA, LOOKOUT_HEAD, MOSI_HEAD, downToMosi } from './kafli3-th
 // lookout's side: the Fen's own reed is culled 64 m from the camera, and the authored reed round her would not show from her head.
 const FRIENDS = {
   sloedla: { heading: 64, clip: 'wade', y: 0 }, // wading in the far pool (p5): a few slow steps now and then
-  flugedla: { heading: 55, clip: 'idle', y: 0, perch: 'snag' }, // on top of the white snag, facing the lookout
+  flugedla: { heading: 55, clip: 'idle', y: -.63, perch: 'snag' }, // on top of the white snag, facing the lookout
   // lying low in the reed, her back and sail up out of it: 2 m into the ground, in a bed of 16 tall tufts, three quarters of them on
   // the lookout's side (1,400 triangles)
-  uggedla: { heading: -64, clip: 'idle', y: 0, sink: 2.0, reed: { clumps: 16, near: 0.75, radius: [1.3, 3.6], height: [2.7, 3.9] } },
+  uggedla: { heading: -64, clip: 'idle', y: 0, heightAt: () => -2.37, reed: { heightAt: () => -0.22, clumps: 16, near: 0.75, radius: [1.3, 3.6], height: [2.7, 3.9] } },
   // Grameðla, the sixth friend, at the forest's edge beyond the Fen to the west, where the book's map has her beyond the mountains
   // (kafli3.js: GRAMEDLA_FAR): side-on to the search camera, facing north along the trees, so that 144 m off in the haze her shape
   // reads as hers, the big head, the two legs and the long tail. Only seen, never found (find: false).
@@ -47,33 +48,24 @@ const FOUND = { sloedla: 'k2_mosi_found_sloedla', flugedla: 'k2_mosi_found_fluge
 // the bottom left: he is nine metres up, on her. On a tall screen it looks TALL_DOWN degrees further down, or the top third is sky.
 // The lens is a little long (44 degrees), so they read from
 // 80 to 100 m (a longer one would lose her tail, which lies 25 to 40 degrees under the level from here). The free look turns as far as each
-// of them and 12 degrees more, 30 down and 10 up. Then the camera turns round (TURN_SPEED) to Uggeðla in the east-south-east, past
+// of them and 12 degrees more, 30 down and 22 up. The lens closes and opens on Uggeðla past
 // her conifers, and holds on her while she waves. From here the line to Uggeðla passes 4.8 m clear of the south-east conifer's
 // crown, which hides her from his head (the layout's sight line from it passes 1.3 m from its axis at 9.3 m): she is seen from
 // here, not from his eyes.
 const SEARCH_CAMERA = { offset: [-3.2, 2.0, 2.4], local: true, stiffness: 1.6, fov: 44, maxSpeed: 2.4 };
-const SEARCH_PITCH = [-30, 10]; // degrees the free look tilts down and up
+const SEARCH_PITCH = [-30, 22]; // degrees the free look tilts down and up
 const SEARCH_MARGIN = 12; // degrees the free look turns past the friend furthest round on each side
 const SEARCH_DOWN = 6; // degrees under the level the view looks as it turns out over the Fen
 const TALL_DOWN = 8; // and this much more on a screen taller than it is wide
 const SEARCH_LEAN = -2; // degrees the view turns out to the left of the first two friends' middle, toward her tail
-const LAST_DOWN = 6; // degrees the view of her looks under her: she sits a little above the middle, the reed and the channel below
-const TURN_SPEED = 10; // degrees a second, on average, the camera turns round to Uggeðla: eased, its peak is the style's 15 (STYLE.md 8)
 const WAVE_GLIMMER = 1.5; // seconds she glitters in her reed before she lifts her head and waves
 // Hints at 12, 24 and 36 s and a find at 48 s (STYLE.md 10) for the first friend; once one was found for the child the next
 // ones come sooner (hints every 6 s, found at 24 s), so a child who taps nothing is through the lookout in about two minutes.
 const PACE = { hintAfter: 12, helpAfter: 3 };
 const QUICK = { hintAfter: 6, helpAfter: 3 };
 const SETTLE = 1.6; // seconds the camera turning out over the Fen has to come to rest before the free look starts from it
-// The look at Grameðla: the camera turns from where the child left the view to her, the short way round (from Uggeðla's view about
-// 175 degrees), `down` degrees under her, at `speed` degrees a second between `ease`-second sine ramps that start and stop it: the
-// style's peak (STYLE.md 8), held between the ramps, so that the half turn takes 14 s where TURN_SPEED's smooth curve would take 18
-// (a child who taps nothing is through the chapter within ten minutes: spec section 11). Its lens narrows over the turn from the
-// search's 44 degrees to `fov` (1.6 degrees a second at the most), so that she reads 144 m off: about 130 by 55 px on a 1280 by 800
-// screen. As it turns, the lookout's haze eases back to the look's own over `clear` s: through 1.6 times the fog her terracotta was
-// a pale ghost against the far trees, and through the look's own she reads as the friends read 80 to 100 m off through the thicker.
-// Once she is gone the lens opens to 44 again in `back` s (7.3 degrees a second at the most).
-const TEASE = { down: 2, speed: 15, ease: 1.5, fov: 30, clear: 6, back: 3 };
+// The glass closes between opposite shores instead of panning across empty forest.
+const TEASE = { fov: 30, back: 3 };
 // As the camera settles on her she roars, and Mosi's line comes `line` s into her roar; as the roar ends (`walk` s before its last
 // frame, the walk blending out of its last head shake) she turns away and walks into the trees at `speed` m/s (her walk clip's own is
 // 1.12: a brisk walk), `ahead` m on along the tree line and `out` m away from the lookout, past the conifers on her right and behind
@@ -84,7 +76,6 @@ const TEASE = { down: 2, speed: 15, ease: 1.5, fov: 30, clear: 6, back: 3 };
 const ROAR = { line: 1.8, exhale: 2.3, walk: 0.5, speed: 2.0, ahead: 6, out: 10 };
 const HAZE = { up: 1.6, rise: 4 }; // the fog 1.6 times as thick at the lookout (twice washed the friends out), eased in over the lift's first 4 s
 const SCRATCH_FEET = new THREE.Vector3();
-const SCRATCH_DIR = new THREE.Vector3();
 const SCRATCH_PROJ = new THREE.Vector3();
 const smooth = t => t * t * (3 - 2 * t);
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
@@ -94,7 +85,7 @@ const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
  * and keeps them updated on world.effects until they are disposed of. Call it as the chapter starts. Their models are not made yet
  * (defer): parsing four models and making their light levels are long frames, so main.js has them made once the start button
  * shows and the places are built (chapter.later), and if the child has started by then the script makes them under its first
- * black (kafli3.js). Uggeðla is kept back until the camera has turned away from her (findFriends): from the lift and the look down
+ * black (kafli3.js). After the opening swim Uggeðla stays hidden until the telescope turns to her. From the lift and the look down
  * at Mosi she would show at the edge of the frame before the child is asked to look. Grameðla is kept back until the camera turns
  * to her (farOff): she stands where the first search's free look reaches.
  */
@@ -103,7 +94,7 @@ export function farFriends(s, c, spots) {
   const friends = Object.fromEntries(Object.entries(FRIENDS).map(([name, { y, ...spec }]) => {
     const [x, z] = spots[name];
     const reed = spec.reed && { ...spec.reed, toward: Math.atan2(LOOKOUT_HEAD[2] - z, LOOKOUT_HEAD[0] - x) }; // thickest on the lookout's side
-    return [name, { ...spec, ...(reed && { reed }), position: [x, y, z] }];
+    return [name, { ...spec, levels: [174, 122, 91, 63], ...(reed && { reed }), position: [name === 'flugedla' ? x - .38 : x, y, z] }];
   }));
   const far = createFarFriends(world, { friends, sun: world.lighting?.sun, defer: true });
   far.withhold(LAST, true);
@@ -163,7 +154,6 @@ export function* findFriends(s, c) {
   const { egill, mosi, world } = c;
   const far = c.farFriends;
   const first = far.targets.filter(t => FIRST.includes(t.name));
-  const last = far.targets.filter(t => t.name === LAST);
   const onFound = (name, index, how) => found(s, c, name, how);
   c.farFinds = [];
   yield mosi.lookAt(null);
@@ -172,30 +162,37 @@ export function* findFriends(s, c) {
   s.camera.follow('egill', { ...SEARCH_CAMERA, look: view.look });
   yield* c.say('thorsedla', 'k2_thorsedla_look');
   yield s.wait(SETTLE);
-  // Egill looks where the child looks, and the friends glitter until each is found.
-  yield egill.lookAt(alongTheView(world), { weight: 0.8, maxAngle: 70, maxPitch: 30 });
-  for (const target of first) far.glimmer(target.name, true);
+  haze(c, .57, 2.4);
+  const glass = c.glass = spyglass(c);
   try {
-    yield s.search({ explore: { yaw: view.yaw, pitch: SEARCH_PITCH }, targets: first.map(withHint), ...PACE, quick: QUICK, onFound });
+    yield* c.say('mosi', 'k3_mosi_glass');
+    // Egill looks where the child looks, and the friends glitter until each is found.
+    yield egill.lookAt(alongTheView(world), { weight: 0.8, maxAngle: 70, maxPitch: 30 });
+    for (const target of first) far.glimmer(target.name, true);
+    try {
+      yield s.search({ explore: { yaw: view.yaw, pitch: SEARCH_PITCH }, canLook: glass.canLook, targets: first.map(withHint), ...PACE, quick: QUICK, onFound });
+    } finally {
+      for (const target of first) far.glimmer(target.name, false);
+    }
+    // Uggeðla: round to the east-south-east, past her conifers. She is there now (behind the camera, unseen till it turns). Nothing to
+    // search for: she glitters in her reed, then lifts her head and sail out of it, and Mosi and Egill say hello.
+    far.withhold(LAST, false);
+    yield* glass.turn(new THREE.Vector3(77, 1.77, 41), 2.69, 44);
+    glass.wave();
+    s.sfx('flower');
+    far.glimmer(LAST, true);
+    try {
+      yield s.wait(WAVE_GLIMMER);
+    } finally {
+      far.glimmer(LAST, false);
+    }
+    yield s.all(far.react(LAST), s.after(0.3, () => c.say('mosi', 'k3_mosi_wave')));
+    yield* c.say('egill', 'k3_egill_hi');
+    // and far off at the edge of the forest beyond the Fen, Grameðla: seen, not found
+    yield* farOff(s, c);
   } finally {
-    for (const target of first) far.glimmer(target.name, false);
+    glass.close();
   }
-  // Uggeðla: round to the east-south-east, past her conifers. She is there now (behind the camera, unseen till it turns). Nothing to
-  // search for: she glitters in her reed, then lifts her head and sail out of it, and Mosi and Egill say hello.
-  far.withhold(LAST, false);
-  yield* turnRound(s, c, last[0].point);
-  s.sfx('flower');
-  far.glimmer(LAST, true);
-  try {
-    yield s.wait(WAVE_GLIMMER);
-  } finally {
-    far.glimmer(LAST, false);
-  }
-  yield s.all(far.react(LAST), s.after(0.3, () => c.say('mosi', 'k3_mosi_wave')));
-  yield* c.say('egill', 'k3_egill_hi');
-  // and far off at the edge of the forest beyond the Fen, Grameðla: seen, not found
-  yield* farOff(s, c);
-  // her last words up here over the Fen as the child left the view
   yield egill.lookAt(null);
   yield* c.say('thorsedla', 'k2_thorsedla_now');
 }
@@ -209,12 +206,15 @@ function* found(s, c, name, how) {
   const target = far.targets.find(t => t.name === name);
   c.farFinds.push({ name, how, at: s.time });
   far.glimmer(name, false);
-  if (how !== 'tapped' && !inView(world, target.point)) yield world.director.hint(target.point.clone(), { duration: 1.5 });
+  yield* c.glass.focus(target, name === 'flugedla' ? 4.23 : 3.78);
+  greeting(c, name);
   s.sfx('flower');
   const reaction = far.react(name);
   s.place(name, screenOf(world, target.point));
   s.sfx('mapMark'); // a swish as her marker flies, and a tick and two bells as it lands on the map
   yield s.all(reaction, s.after(0.3, () => c.say('mosi', FOUND[name])));
+  c.glass.release();
+  yield s.wait(.63);
 }
 
 /** Where the search's camera stands: his feet and SEARCH_CAMERA's offset (he faces +X at the top). */
@@ -235,7 +235,7 @@ function along(eye, bearing, tilt, out = new THREE.Vector3()) {
 }
 
 /**
- * The first search's view: `look`, the point it looks at as it comes round, out between the two friends (SEARCH_LEAN to the left)
+ * The telescope search's view: `look`, the point it looks at as it comes round, out between the two friends (SEARCH_LEAN to the left)
  * and SEARCH_DOWN degrees down; and `yaw`, how far the free look turns from there each way, to each friend and SEARCH_MARGIN more.
  */
 function searchView(c, targets) {
@@ -259,14 +259,21 @@ function* farOff(s, c) {
   const far = c.farFriends;
   const her = far.actorOf(FAR_OFF);
   if (!her) return;
-  c.teaser = { turn: s.time };
-  far.withhold(FAR_OFF, false); // out of the frame until the camera has turned to her
-  haze(c, 1, TEASE.clear);
-  yield* turnToHer(s, c, her.centre(new THREE.Vector3()));
+  c.world.music?.setLevel?.(.25, .6);
+  haze(c, .39, .87);
+  yield* c.glass.turn(new THREE.Vector3(-126.1, 2.59, -71.56), 3.03, TEASE.fov, () => {
+    c.teaser = { turn: s.time };
+    // The line across the clearing grazes the near pond. Keep its tail out of the lens.
+    far.withhold('sloedla', true);
+    far.withhold(FAR_OFF, false);
+  });
+  yield s.wait(.15);
   c.teaser.roar = s.time;
   her.play('roar', { fade: 0.3, once: true });
   s.sfx('gramedlaRoar');
   s.after(ROAR.exhale, () => s.sfx('gramedlaExhale'));
+  s.after(.63, () => scatter(c));
+  s.after(2.4, () => c.world.music?.setLevel?.(.93, 2.3));
   const roaring = her.clips.get('roar')?.duration ?? 3.6;
   const line = s.after(ROAR.line, () => c.say('mosi', 'k2_mosi_gramedla'));
   yield s.wait(roaring - ROAR.walk);
@@ -276,74 +283,18 @@ function* farOff(s, c) {
   const away = new THREE.Vector2(at.x - LOOKOUT_HEAD[0], at.z - LOOKOUT_HEAD[2]).normalize();
   const ahead = new THREE.Vector2(Math.cos(h), Math.sin(h));
   const point = (a, o) => [at.x + ahead.x * a + away.x * o, at.z + ahead.y * a + away.y * o];
+  c.glass.zoom(1.38, 5.2);
   yield her.walkTo([point(ROAR.ahead * 0.6, ROAR.out * 0.15), point(ROAR.ahead, ROAR.out * 0.55), point(ROAR.ahead, ROAR.out)], { speed: ROAR.speed, turnRate: 45 });
   far.withhold(FAR_OFF, true); // behind the trees: not seen again
   c.teaser.gone = s.time;
   yield line;
   // the lens opens to the search's again, over the trees she went into
+  c.glass.zoom(1, .83);
+  yield s.wait(.9);
   const view = c.world.camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(60).add(c.world.camera.position);
   s.camera.follow('egill', { ...SEARCH_CAMERA, look: view.toArray(), fovSeconds: TEASE.back });
   c.teaser.done = s.time;
 }
-
-/** Where the camera looks from (the search camera's place), and its turn from the view it has now to `point`, `down` degrees under it. */
-function turnFrom(c, point, down) {
-  const eye = searchEye(c);
-  const dir = c.world.camera.getWorldDirection(SCRATCH_DIR);
-  const fromYaw = Math.atan2(dir.z, dir.x), fromTilt = Math.asin(THREE.MathUtils.clamp(dir.y, -1, 1));
-  const toYaw = Math.atan2(point.z - eye.z, point.x - eye.x);
-  const toTilt = Math.atan2(point.y - eye.y, Math.hypot(point.x - eye.x, point.z - eye.z)) - THREE.MathUtils.degToRad(down);
-  return { eye, fromYaw, fromTilt, turn: wrap(toYaw - fromYaw), toTilt };
-}
-
-/**
- * The camera turns where it stands to Grameðla (TEASE): the short way round, at TEASE.speed between sine ramps, its lens narrowing
- * to TEASE.fov over the turn; the follow's look runs round a 60 m circle, as turnRound's does, and its place does not move.
- */
-function* turnToHer(s, c, point) {
-  const { eye, fromYaw, fromTilt, turn, toTilt } = turnFrom(c, point, TEASE.down);
-  const degrees = THREE.MathUtils.radToDeg(Math.max(Math.abs(turn), Math.abs(toTilt - fromTilt)));
-  const { seconds, at } = cruise(degrees, TEASE.speed, TEASE.ease);
-  const start = s.time;
-  const look = out => {
-    const k = at(s.time - start);
-    return along(eye, fromYaw + turn * k, fromTilt + (toTilt - fromTilt) * k, out);
-  };
-  s.camera.follow('egill', { ...SEARCH_CAMERA, look, maxSpeed: 24, fov: TEASE.fov, fovSeconds: seconds });
-  yield s.wait(seconds + 0.2);
-}
-
-/**
- * A turn of `degrees` at `speed` degrees a second, eased in and out by sine ramps of `ramp` s (2.5 s at the least in all): its length
- * in seconds, and at(t), how far through it is t s in (0 to 1). The ramps take it from rest to its speed and back, so it never turns
- * faster than `speed`.
- */
-function cruise(degrees, speed, ramp) {
-  const seconds = Math.max(2.5, degrees / speed + ramp);
-  const r = Math.min(ramp, seconds / 2);
-  const v = degrees / (seconds - r); // the speed between the ramps: `speed`, or less for a short turn
-  const ramped = t => v * (t / 2 - (r / (2 * Math.PI)) * Math.sin((Math.PI * t) / r)); // the way gone t s into the first ramp
-  const gone = t => (t <= 0 ? 0 : t < r ? ramped(t) : t <= seconds - r ? v * (r / 2 + t - r) : t < seconds ? degrees - ramped(seconds - t) : degrees);
-  return { seconds, at: t => (degrees > 0 ? gone(t) / degrees : 1) };
-}
-
-/**
- * The camera turns round where it stands, from the view the child left to Uggeðla (LAST_DOWN degrees under her), the short way
- * round, at TURN_SPEED degrees a second on average, eased in and out: the follow's look runs round a 60 m circle (its target may
- * move fast enough for that), and its place does not move.
- */
-function* turnRound(s, c, point) {
-  const { eye, fromYaw, fromTilt, turn, toTilt } = turnFrom(c, point, LAST_DOWN);
-  const seconds = Math.max(2.5, THREE.MathUtils.radToDeg(Math.abs(turn)) / TURN_SPEED);
-  const start = s.time;
-  const look = out => {
-    const k = smooth(Math.min(1, (s.time - start) / seconds));
-    return along(eye, fromYaw + turn * k, fromTilt + (toTilt - fromTilt) * k, out);
-  };
-  s.camera.follow('egill', { ...SEARCH_CAMERA, look, maxSpeed: 24 });
-  yield s.wait(seconds + 0.4);
-}
-
 /** A point 40 m out along the camera's view: what Egill looks at while the child looks round. */
 function alongTheView(world) {
   const dir = new THREE.Vector3();
@@ -352,13 +303,6 @@ function alongTheView(world) {
     if (dir.y < -0.4) dir.y = -0.4;
     return out.copy(world.camera.position).addScaledVector(dir.normalize(), 40);
   };
-}
-
-/** Is a point in the camera's view now (inside the middle 80 % of the frame)? */
-function inView(world, point) {
-  world.camera.updateMatrixWorld();
-  const p = SCRATCH_PROJ.copy(point).project(world.camera);
-  return p.z < 1 && Math.abs(p.x) < 0.8 && Math.abs(p.y) < 0.8;
 }
 
 /** Where a point is on the screen, in CSS pixels ({ x, y }), for the marker to fly from; the middle of the screen when it is behind. */

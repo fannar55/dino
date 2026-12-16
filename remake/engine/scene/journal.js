@@ -469,6 +469,8 @@ export function createJournal(doc, save, { book = null, audio = null, win = glob
     get stars() { return save.get().stars; },
     get findings() { return save.get().findings; },
     hasSeen: id => save.get().seen?.includes(id) ?? false,
+    get valley() { return save.getValley?.(); },
+    setValley: point => save.setValley?.(point),
     get places() { return save.get().places ?? []; },
   };
 }

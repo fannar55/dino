@@ -493,16 +493,23 @@ export function* createWaterSteps(world, spec, heightAt, { spots = [], seed = 12
   };
   const cells = new Set();
   const [cx, cz] = centre;
-  // A continuous lake spans the entire LOD boundary, where switching grid sizes by cell centre
-  // leaves gaps. Use one watertight grid for the lake, including the water behind the island.
-  const steps = spec.islands?.length ? [2] : [CELL.near, CELL.far];
+  // The headland and the narrow feeder need fine banks. Align the changes in resolution on
+  // multiples of four metres so the entire flat lake stays covered, also along the seams.
+  const steps = spec.lake ? [1, 2, 4] : spec.islands?.length ? [2] : [CELL.near, CELL.far];
+  function stepAt(x, z) {
+    const radius = Math.max(Math.abs(x - cx), Math.abs(z - cz));
+    if (radius < 20) return 1;
+    return radius < 32 || (x < cx && z < cz) ? 2 : 4;
+  }
   for (const [x0, z0, x1, z1] of shape.bounds) {
     for (const step of steps) {
       for (let j = Math.floor(z0 / step); j <= Math.ceil(z1 / step); j++) {
         for (let i = Math.floor(x0 / step); i <= Math.ceil(x1 / step); i++) {
           const mx = (i + 0.5) * step, mz = (j + 0.5) * step;
           // a fine cell near the middle, a coarse one far out: every point of the water is in one of the two
-          if (steps.length > 1 && (Math.hypot(mx - cx, mz - cz) < NEAR) !== (step === CELL.near)) continue;
+          if (spec.lake) {
+            if (stepAt(mx, mz) !== step) continue;
+          } else if (steps.length > 1 && (Math.hypot(mx - cx, mz - cz) < NEAR) !== (step === CELL.near)) continue;
           const key = `${step}:${i}:${j}`;
           if (cells.has(key)) continue;
           // a cell is drawn when the water reaches into it: one of its corners, or its middle, is inside
@@ -526,7 +533,7 @@ export function* createWaterSteps(world, spec, heightAt, { spots = [], seed = 12
   const ownNoise = !given;
   const noise = given ?? (yield* createNoiseTextureSteps((seed ^ 0x77a7e) >>> 0)); // shared if passed, else made a row at a time
   const { material, uniforms, dispose: disposeMaterial } = createWaterMaterial(world, { seed, noise });
-  if (spec.islands?.length) material.defines.LAKE_WATER = '';
+  if (spec.lake || spec.islands?.length) material.defines.LAKE_WATER = '';
   const ripples = uniforms.uRipples.value;
   const surface = new THREE.Mesh(geometry, material);
   surface.name = 'Water surface';

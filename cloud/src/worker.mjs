@@ -18,8 +18,8 @@ export { Room } from './room-object.mjs';
 
 /** The paths wrangler.toml runs the Worker first for: the game's sounds, the old game's voice lines, the book's videos, and /villa. */
 const AUDIO_PATH = /^\/(?:remake|dist)\/assets\/audio\//;
-// The short ferry clip ships with the game for offline playback. Full-length videos stay in R2.
-const FERRY_CLIP = '/remake/assets/book/videos/ferjumidi.mp4';
+// The ferry ticket and golden leaf clips ship with the game for offline playback. Full-length videos stay in R2.
+const BOOK_CLIPS = new Set(['/remake/assets/book/videos/ferjumidi.mp4', '/remake/assets/book/videos/gulllauf.mp4']);
 const VIDEO_PATH = /^\/myndbond\/([a-z0-9-]+\.mp4)$/;
 const RANGE = /^bytes=(\d*)-(\d*)$/;
 const REPORT_LIMIT = 10 * 1024 * 1024;
@@ -249,7 +249,7 @@ export default {
     const { pathname, search } = new URL(request.url);
     if (pathname === '/') return new Response(null, { status: 302, headers: { location: `/remake/${search}` } });
     if (pathname === '/villa') return villa(request, env);
-    if (AUDIO_PATH.test(pathname) || pathname === FERRY_CLIP) return staticMedia(request, env).then(keep).then(missing);
+    if (AUDIO_PATH.test(pathname) || BOOK_CLIPS.has(pathname)) return staticMedia(request, env).then(keep).then(missing);
     const vid = VIDEO_PATH.exec(pathname);
     if (vid) return video(request, env, vid[1]).then(missing);
     const path = ROOM_PATH.exec(pathname);

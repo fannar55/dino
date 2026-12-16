@@ -253,7 +253,7 @@ export function createThorsedlaLod(sun, renderer = null) {
       camera.updateMatrixWorld();
       camPos.setFromMatrixPosition(camera.matrixWorld);
       frustum.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-      const pxPerUnit = height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
+      const pxPerUnit = height * (camera.zoom ?? 1) / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
       for (const e of entries) {
         if (!e.levels) continue;
         e.actor.centre(centre);

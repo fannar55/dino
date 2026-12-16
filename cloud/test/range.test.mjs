@@ -73,8 +73,8 @@ function assetsAnswering(answer) {
 const whole = () => new Response(THEME, { status: 200, headers: { 'content-type': 'audio/mpeg', 'content-length': String(total) } });
 const get = (path, headers = {}, method = 'GET') => new Request(`https://mosi.example${path}`, { method, headers });
 
-test('the ferry ticket plays and seeks from the staged game without an R2 binding', async () => {
-  const path = '/remake/assets/book/videos/ferjumidi.mp4';
+for (const movie of ['ferjumidi', 'gulllauf']) test(movie + ' plays and seeks from the staged game without an R2 binding', async () => {
+  const path = '/remake/assets/book/videos/' + movie + '.mp4';
   const clip = Uint8Array.of(0, 1, 2, 3, 4, 5);
   const env = assetsAnswering(() => new Response(clip, {
     headers: { 'content-type': 'video/mp4', 'content-length': String(clip.length) },

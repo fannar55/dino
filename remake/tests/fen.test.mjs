@@ -234,7 +234,15 @@ test('the trail\'s low mist and the Fen\'s from its ground shots are as they wer
   // the Fen: the reveal's end, 3.8 m up, the slide's end and the low shots; and from her head none of it
   const fen = await createForest(nodeWorld(), layoutOf(FEN_PLACE));
   const fenCards = cardsOf(fen);
-  for (const name of ['fen_reveal', 'fen_reveal_end', 'fen_slide_end', 'fen_shore', 'fen_two_shot', 'fen_thorsedla_low']) keep(name, fenCards, new THREE.Vector3(...FEN_PLACE.shots[name].position));
+  const opening = new THREE.Vector3(...FEN_PLACE.shots.fen_reveal.position);
+  assert.ok(opening.y > 6, 'the establishing view looks back over the mist to Uggeðla on the lake');
+  // At this intermediate height the nearer cards fade while the distant, low-angle haze may remain.
+  const establishing = fenCards.map(({ foot, height }) => ({
+    before: mistBefore(opening, foot, height), after: mistStrength(opening, foot, height),
+  }));
+  assert.ok(establishing.every(({ before, after }) => after <= before + 1e-9));
+  assert.ok(establishing.some(({ before, after }) => before > .1 && after < before * .5), 'mist fades on the steep view from the lake');
+  for (const name of ['fen_drops', 'fen_step', 'fen_reveal_end', 'fen_slide_end', 'fen_shore', 'fen_two_shot', 'fen_thorsedla_low']) keep(name, fenCards, new THREE.Vector3(...FEN_PLACE.shots[name].position));
   const head = new THREE.Vector3(...LOOKOUT_HEAD).add(new THREE.Vector3(-4.76, 0, -2.75)); // the lookout's camera, beside his head
   const seen = fenCards.map(({ foot, height }) => mistStrength(head, foot, height));
   assert.ok(seen.every(v => v < 0.05), `from her head: ${seen.map(v => v.toFixed(2)).join(' ')}`);

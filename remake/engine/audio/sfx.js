@@ -73,7 +73,7 @@ export const SAMPLES = {
 const SAMPLE_VARY = 0.06; // a recorded sample plays up to 6 % higher or lower each time (a play's detail.rate sets it instead)
 const DEFAULT_KEY = [523.25, 587.33, 659.25, 783.99, 880]; // C major pentatonic, for a page with no theme.json
 // The least time, in audio seconds, between two plays of the same sound, for the ones a child can tap again and again.
-const GAPS = { frog: 0.45, snail: 0.4, beetle: 0.4, birds: 0.5, butterfly: 0.25, flower: 0.15 };
+const GAPS = { frog: 0.45, snail: 0.4, beetle: 0.4, birds: 0.5, butterfly: 0.25, flower: 0.15, thorsedlaCall: 1.4 };
 const BEDS = ['forest', 'fen'];
 const CROSS_FADE = 0.8; // the time constant (s) of a bed fading out as the other comes in: about three seconds
 // Slóeðla's horn (the horn sound): its note (D3, Hz), how long it lasts, where it slips to (of the note: flatter than a semitone, short
@@ -620,6 +620,63 @@ export function createSfx({ context = null, theme = null, output, random = Math.
     sailCall() {
       for (const n of [1, 1.5, 2]) tone({ frequency: key[0] * n / 3.8, end: key[0] * n / 4,
         type: 'triangle', duration: 0.86, level: 0.078 / n, attack: 0.09 });
+    },
+    leafStar() {
+      key.forEach((f, i) => {
+        const delay = i * .15625, pan = Math.sin(i * 2.4) * .44;
+        bell(f, { delay, duration: 1.14, pan, level: .052 });
+        noise({ frequency: 1160, end: 4400, duration: .44, attack: .13, delay, level: .031, pan, type: 'bandpass' });
+      });
+      [key[0] / 2, key[3], 2 * key[0], 2 * key[2], 2 * key[3], 4 * key[0]].forEach((frequency, i) =>
+        bell(frequency, { delay: 1.07 + .063 * i, level: .067 - .006 * i, duration: 2.08 }));
+    },
+    spyglass() {
+      [180, 310, 540].forEach((frequency, i) => {
+        noise({ frequency: 2200, end: frequency, duration: .11, delay: i * .105, level: .055 });
+        tone({ frequency, end: frequency * .83, type: 'triangle', duration: .08, delay: i * .105, level: .059 });
+      });
+      bell(key[3] * 2, { delay: .32, duration: .64, level: .034 });
+    },
+    canopy({ seconds = 4 } = {}) {
+      [0, 2, 1, 3, 2, 4, 3, 0].forEach((n, i) =>
+        bell(key[n] * (i === 7 ? 2 : 1), { delay: i * seconds / 8, level: .038, duration: 1.42, pan: (i - 4) * .12 }));
+      noise({ frequency: 320, end: 2300, type: 'bandpass', attack: seconds * .71, duration: seconds, level: .051 });
+    },
+    // A soft low call with the same two intervals as the little light, four octaves down.
+    thorsedlaCall({ pan = 0 } = {}) {
+      const lo = key[2] / 8, hi = key[3] / 8;
+      for (const n of [1, 2, 3, 5]) {
+        const level = .127 / n;
+        const type = n === 1 ? 'triangle' : 'sine';
+        tone({ frequency: lo*n*.97, end: hi*n, duration: .72, attack: .18, level, pan, type });
+        tone({ frequency: hi*n, end: lo*n*.88, delay: .49, duration: 1.08, attack: .17, level, pan, type });
+      }
+      noise({ frequency: 580, end: 175, type: 'bandpass', duration: 1.54, attack: .4, level: .052, pan });
+    },
+    // Footfalls play a bass response to the cello in Hátt yfir trjánum.
+    valleyStep({ index = 0, pan = 0 } = {}) {
+      const f = key[[0, 0, 3, 1, 0, 2, 1, 3][index % 8]] / 8;
+      tone({ frequency: f * 1.95, end: f * .72, duration: .39, level: .133, attack: .018, pan });
+      tone({ frequency: f, duration: .89, type: 'triangle', level: .11, attack: .066, pan });
+      tone({ frequency: f * 2, duration: .68, level: .049, attack: .042, pan });
+      noise({ duration: .42, frequency: 530, end: 119, attack: .018, level: .098, pan });
+    },
+    littleLight({ pan = 0 } = {}) {
+      bell(key[2] * 2, { level: .042, duration: .64, pan });
+      bell(key[3] * 2, { level: .039, duration: 1.3, delay: .216, pan });
+    },
+    fireflyChoir() {
+      // The flock answers the two short flashes, spreading from left to right.
+      [0, 2, 3, 4, 3, 1, 2, 0].forEach((n, i) => {
+        const delay = i * .625;
+        const pan = Math.sin(i * 1.7) * .55;
+        for (const h of [1, 2, 3, 4]) {
+          tone({ frequency: key[n] * h / 4, duration: 2.45, delay, level: .049 / h, type: 'triangle', attack: .44, pan });
+        }
+        bell(key[n], { duration: 2.4, delay, level: .042, pan });
+        bell(key[(n + 2) % 5] * 2, { duration: 1.4, delay: delay + .3125, level: .029, pan: -pan });
+      });
+      noise({ frequency: 490, end: 3100, duration: 5.2, attack: 3.7, level: .048, type: 'bandpass' });
     },
     giantStep() {
       tone({ frequency: 148, end: 48, duration: 1.12, level: 0.19, attack: 0.023 });

@@ -58,18 +58,20 @@ async function warned(run) {
 // ---------------------------------------------------------------------------------------------
 // Which theme a page reads
 
-test('chapter 2\'s and chapter 3\'s pages ask for kafli2/theme.json, Dino Trail, and chapter 1\'s for theme.json, as before', async () => {
-  assert.equal(kafli2.theme, 'kafli2/theme.json', 'chapter 2 names its own theme');
-  assert.equal(kafli3.theme, 'kafli2/theme.json', 'and chapter 3 plays the same song');
+test('chapters two and three stream their own themes, including when selected by the save', async () => {
+  assert.equal(kafli2.theme, 'kafli2/theme.json');
+  assert.equal(kafli3.theme, 'kafli3/theme.json');
   assert.equal(kafli1.theme, undefined, 'chapter 1 names none: it plays the default');
   const pages = [['?chapter=kafli2', []], ['', ['k1_kambedla']], ['?chapter=kafli3', []], ['', ['k1_kambedla', 'k2_uggedla']]];
   for (const [search, stars] of pages) {
     const { told, result } = await warned(() => pageTheme(search, stars));
-    assert.deepEqual(result.asked, [new URL('kafli2/theme.json', AUDIO).href], `${search || `a save with ${stars.join(' and ')}`} asks for Dino Trail only`);
-    assert.equal(result.url.href, new URL('kafli2/theme.json', AUDIO).href, 'its song is read against its own theme.json');
-    assert.deepEqual(result.theme, TRAIL);
-    assert.equal(result.theme.name, 'Dino Trail');
-    assert.equal(new URL(result.theme.src, result.url).href, new URL('kafli2/theme.mp3', AUDIO).href, 'so the music streams kafli2/theme.mp3');
+    const set = search.includes('kafli3') || stars.length === 2 ? 'kafli3' : 'kafli2';
+    const file = new URL(set + '/theme.json', AUDIO);
+    assert.deepEqual(result.asked, [file.href]);
+    assert.equal(result.url.href, file.href);
+    assert.deepEqual(result.theme, readJson(file));
+    assert.equal(result.theme.name, set === 'kafli3' ? 'Hátt yfir trjánum' : 'Dino Trail');
+    assert.equal(new URL(result.theme.src, result.url).href, new URL(set + '/theme.mp3', AUDIO).href);
     assert.deepEqual(told, [], 'and says nothing');
   }
   for (const [search, stars] of [['?chapter=kafli1', []], ['', []]]) {

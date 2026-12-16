@@ -60,7 +60,7 @@ export function createScene({ world, director, ui, voice, lines = {}, cast = {},
     const entry = resolveLine(line);
     const recording = entry.audio ? lines[entry.audio] : null;
     const caption = captioned ? ui.caption(who.name, entry.text, who.colour) : null;
-    const paged = captioned && ['kafli1', 'kafli2'].includes(world.chapter?.id) && ui.pageCaption;
+    const paged = captioned && ['kafli1', 'kafli2', 'kafli3'].includes(world.chapter?.id) && ui.pageCaption;
     const pages = paged ? captionPages(entry.text, lineDuration(entry), recording?.mouth) : [];
     const top = entry.audio === 'k1_mosi_hocus' || entry.audio === 'k1_mosi_give';
     let page = 0;
@@ -265,9 +265,11 @@ export function createScene({ world, director, ui, voice, lines = {}, cast = {},
 
   // The camera turns free within `limits` (director.explore) and what the finger drags looks around.
   // Returns what puts both back; the view then holds where the child left it.
-  function freeLook(limits) {
+  function freeLook(limits, canLook) {
     const exploring = director.explore(limits);
-    const unwire = pointer.on('drag', ({ dx, dy }) => director.look(dx, dy));
+    const unwire = pointer.on('drag', ({ dx, dy }) => {
+      if (!canLook || canLook()) director.look(dx, dy);
+    });
     return () => {
       unwire();
       exploring.cancel(); // holds the view
@@ -277,7 +279,8 @@ export function createScene({ world, director, ui, voice, lines = {}, cast = {},
   // The camera turns free for the search. The flow (search.js) does the rest, and everything is put
   // back when it ends or is cancelled.
   function* searchTask(spec) {
-    const putBack = freeLook(spec.explore);
+    // A close-up can temporarily hold the framing during a find.
+    const putBack = freeLook(spec.explore, spec.canLook);
     try {
       yield* searchFlow({ s, director }, spec);
     } finally {
@@ -397,7 +400,7 @@ export function createScene({ world, director, ui, voice, lines = {}, cast = {},
     if (!journal) throw new Error(`${call} needs the journal: pass \`journal\` (createJournal) to createScene`);
   }
 
-  function* starTask(id, fromSpec, { create = createStarSprite, radius = STAR_RADIUS, collect, land, trail } = {}) {
+  function* starTask(id, fromSpec, { create = createStarSprite, radius = STAR_RADIUS, collect, land, trail, idle = STAR_IDLE } = {}) {
     const name = `star:${id}`;
     const sprite = create({ from: world.resolvePoint(fromSpec) });
     const born = scheduler.now;
@@ -416,16 +419,18 @@ export function createScene({ world, director, ui, voice, lines = {}, cast = {},
         yield race(rise(), wait(STAR_SEEKING));
         tapped = true;
       } else {
-        tapped = (yield race(rise(), tapTask([name]), wait(STAR_IDLE))) !== undefined;
+        tapped = (yield race(rise(), tapTask([name]), wait(idle))) !== undefined;
       }
-      // It leaves from where the child sees it. One tap is all it takes: the target goes in this same step.
+      // An optional transformation plays after the only tap, before sampling the flight's origin.
+      target(name, null);
+      if (sprite.reveal) yield* sprite.reveal();
       const at = screenOf(sprite.point);
       if (!seeking) collect?.(sprite.point);
       from = at.inFront
         ? { x: at.box.left + at.x, y: at.box.top + at.y }
         : { x: at.box.left + at.box.width / 2, y: at.box.top + at.box.height / 2 };
     } finally {
-      target(name, null);
+      if (ownTargets.has(name)) target(name, null);
       world.scene.remove(sprite.object);
       sprite.dispose();
     }
@@ -559,8 +564,9 @@ export function createScene({ world, director, ui, voice, lines = {}, cast = {},
     drag,
     /**
      * Raise the star `id` (such as 'k1_kambedla') from a point (a point spec) and wait for the child to tap it. It goes to
-     * the journal when tapped, or by itself after 8 s (1.5 s seeking), and resolves 'tapped' or 'idle' once it has landed.
-     * The optional presentation can replace the sprite factory and radius, request a trail and play collect/land cues.
+     * the journal when tapped, or by itself after idle (default 8 s, 1.5 s seeking), and resolves 'tapped' or 'idle' once it has landed.
+     * A presentation can replace the sprite factory and radius, request a trail and play collect/land cues.
+     * A sprite's optional reveal() generator runs with its target removed, before collect and the flight.
      */
     star,
     /**
@@ -590,6 +596,8 @@ export function createScene({ world, director, ui, voice, lines = {}, cast = {},
       /** The animals the book has (their ids), for a scene that asks whether one is in it yet. */
       get findings() { return journal?.findings ?? []; },
       hasSeen: id => journal?.hasSeen?.(id) ?? false,
+      get valley() { return journal?.valley; },
+      setValley: point => journal?.setValley?.(point),
       /** Stars already earned by the player, independent of the festival's animated stars. */
       get stars() { return journal?.stars ?? []; },
       /** The book's close beckons (on) while a script waits for the child to shut it, or stops (off). */

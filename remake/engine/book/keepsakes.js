@@ -3,6 +3,28 @@
 export const LETTER = 'k1-letter';
 export const STAMP = 'k1-trail-stamp';
 export const TICKET = 'k2-ferry-ticket';
+export const LEAF = 'k3-golden-leaf';
+export const FIREFLY = 'k3-find-firefly';
+export const MARKS = { bird: 'Bláberjavinur', eggs: 'Hreiður', baby: 'Sofandi ungi', butterfly: 'Gullfiðrildi', firefly: 'Gullna ljósflugan' };
+export const firefly = `<svg viewBox="0 0 96 96" aria-hidden="true">
+  <g stroke="#74381d" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M37 53Q-5 11 19 9Q41 6 46 45Q39 0 65 9Q83 20 57 53" fill="#bef8ff"/>
+    <circle cx="32" cy="61" r="22" fill="#ffc028"/>
+    <path d="M16 62Q18 47 31 47" fill="none" stroke="#fffad5" stroke-width="7"/>
+    <path d="M61 39L59 24M72 39L80 26" fill="none"/>
+    <circle cx="63" cy="55" r="22" fill="#ad5426"/>
+  </g>
+  <g fill="#fffdf2"><ellipse cx="57" cy="52" rx="7" ry="9"/><ellipse cx="74" cy="52" rx="7" ry="9"/></g>
+  <path d="M59 51V54M75 51V54" stroke="#231536" stroke-linecap="round" stroke-width="7"/>
+  <path d="M61 65Q66 70 72 65" fill="none" stroke="#42161a" stroke-linecap="round" stroke-width="3"/>
+  <path d="M14 25L17 35L27 38L17 41L14 51L11 41L1 38L11 35ZM50 71L53 79L61 82L53 85L50 93L47 85L39 82L47 79Z" fill="#ffffcd"/>
+</svg>`;
+export const leaf = `<svg viewBox="0 0 96 96" aria-hidden="true">
+  <path fill="#f3a320" stroke="#874623" stroke-width="4" d="M22 73Q1 23 81 10Q91 79 31 79Z"/>
+  <path fill="#ffdd52" d="M23 70Q6 29 77 14Q46 42 23 70"/>
+  <path fill="none" stroke="#995018" stroke-linecap="round" stroke-width="4" d="M12 88Q37 52 68 27M30 63L25 49M43 50L43 32M34 59L58 59M50 43L68 42"/>
+  <path fill="#fff9bd" d="M26 2L30 15L43 19L30 23L26 36L22 23L9 19L22 15Z"/>
+</svg>`;
 export const ticket = `<svg viewBox="0 0 124 86" aria-hidden="true">
   <g stroke-linejoin="round" stroke-linecap="round">
   <path d="M5 10H119V31Q101 43 119 55V76H5V55Q23 43 5 31Z" fill="#ffcc47" stroke="#743c18" stroke-width="4"/>
@@ -16,6 +38,15 @@ export const ticket = `<svg viewBox="0 0 124 86" aria-hidden="true">
   <g stroke="#245745" stroke-width="2.5" fill="#9ad655">
   <ellipse cx="96" cy="47" rx="12" ry="9"/><circle cx="89" cy="39" r="5"/><circle cx="102" cy="39" r="5"/>
   <path d="M90 47Q96 54 102 47M89 39h.1M102 39h.1" fill="none"/></g></g></svg>`;
+const LEAF_CAPTIONS = [
+  [.53, 5.94, '[Bjöllur óma hærra og hærra]'],
+  [7.92, 11.77, 'Egill – Vá… Mosi er pínulítill!'],
+  [12.25, 15.86, 'Mosi – Ég er ekki lítill, ég er langt í burtu!'],
+  [18.25, 19.78, 'Egill – Vúúú!'],
+  [20.67, 22.12, '[Egill hlær]'],
+  [23.04, 24.33, 'Mosi – Úff!'],
+  [24.96, 27.1, '[Laufstjarnan glitrar]'],
+];
 export const MESSAGE = 'Til Egils, besta landkönnuðar skógarins. Haltu áfram að vera forvitinn. Kveðja, Fannar';
 export const NARRATION = 'book_k1_letter';
 export const envelope = `<svg viewBox="0 0 96 76" aria-hidden="true">
@@ -71,28 +102,48 @@ export function createKeepsakes(doc, { root, spread, save, audio, claim, press }
     dialog.setAttribute('role', 'dialog');
     dialog.setAttribute('aria-modal', 'true');
     dialog.setAttribute('aria-label', btn.getAttribute('aria-label'));
-    const card = id === TICKET ? doc.createElement('section') : note(doc, id === STAMP);
-    if (id === TICKET) {
-      card.className = 'egill-note egill-ferry';
-      card.innerHTML = '<header>' + ticket + '<span>Ferjumiði Egils</span></header>';
+    const golden = id === LEAF;
+    const card = id === LETTER || id === STAMP ? note(doc, id === STAMP) : doc.createElement('section');
+    if (id === FIREFLY) {
+      card.className = 'egill-note egill-firefly';
+      card.innerHTML = firefly + '<p>Gullna ljósflugan</p><p>Egill og Þórseðla hjálpuðu mér heim til hinna ljósfluganna við Spegilvatn.</p>';
+    }
+    if (golden || id === TICKET) {
+      card.className = 'egill-note egill-ferry' + (golden ? ' egill-leaf' : '');
+      card.innerHTML = golden ? '<header>' + leaf + '<span>Hátt yfir trjánum</span></header>' : '<header>' + ticket + '<span>Ferjumiði Egils</span></header>';
       movie = doc.createElement('video');
-      movie.setAttribute('aria-label', 'Laumufarþeginn á horni Mosa');
+      movie.setAttribute('aria-label', golden ? 'Egill á hálsi Þórseðlu' : 'Laumufarþeginn á horni Mosa');
       movie.controls = true;
       movie.playsInline = true;
       movie.muted = Boolean(audio?.muted);
-      movie.src = 'assets/book/videos/ferjumidi.mp4';
+      movie.src = golden ? 'assets/book/videos/gulllauf.mp4' : 'assets/book/videos/ferjumidi.mp4';
       // Native CC follows the system video preferences. No extra request
       // or caption timer is needed when the film pauses or is scrubbed.
       const Cue = doc.defaultView?.VTTCue;
       if (movie.addTextTrack && Cue) {
         const cc = movie.addTextTrack('captions', 'Íslenska', 'is');
-        cc.addCue(new Cue(1.79, 2.55, '[Skvamp!]'));
-        cc.addCue(new Cue(2.7, 5.69, 'Mosi – Hei! Nú er ég ennþá blautari!'));
-        cc.addCue(new Cue(6.2, 6.8, '[Kvakk!]'));
-        cc.addCue(new Cue(6.81, 8.38, '[Egill hlær]'));
+        if (golden) {
+          for (const cue of LEAF_CAPTIONS) cc.addCue(new Cue(...cue));
+        } else {
+          cc.addCue(new Cue(1.79, 2.55, '[Skvamp!]'));
+          cc.addCue(new Cue(2.7, 5.69, 'Mosi – Hei! Nú er ég ennþá blautari!'));
+          cc.addCue(new Cue(6.2, 6.8, '[Kvakk!]'));
+          cc.addCue(new Cue(6.81, 8.38, '[Egill hlær]'));
+        }
       }
       doc.addEventListener?.('visibilitychange', hold);
       card.append(movie);
+      if (golden) {
+        const words = doc.createElement('p');
+        words.textContent = '„Stundum þarf maður að fara svolítið hátt upp til að sjá hvað heimurinn er stór og fallegur.“ — Þórseðla';
+        card.append(words);
+        const marks = Object.entries(MARKS).filter(([key]) => save.get().seen?.includes('k3-find-' + key));
+        if (marks.length) {
+          const finds = doc.createElement('small');
+          finds.textContent = marks.map(([, title]) => '✦ ' + title).join('   ');
+          card.append(finds);
+        }
+      }
     }
     const x = doc.createElement('button');
     x.type = 'button';
@@ -101,12 +152,12 @@ export function createKeepsakes(doc, { root, spread, save, audio, claim, press }
     x.setAttribute('aria-label', 'Loka');
     x.addEventListener('click', close);
     card.append(x);
-    if (id === LETTER) {
+    if (id === LETTER || id === FIREFLY) {
       const read = doc.createElement('button');
       read.type = 'button';
       read.className = 'egill-letter-read';
-      read.textContent = 'Lesa aftur';
-      const speak = () => audio?.narrate?.(NARRATION);
+      read.textContent = id === LETTER ? 'Lesa aftur' : 'Hlusta aftur';
+      const speak = () => audio?.narrate?.(id === LETTER ? NARRATION : 'k3_egill_gold');
       read.addEventListener('click', speak);
       card.append(read);
       speak();
@@ -120,7 +171,11 @@ export function createKeepsakes(doc, { root, spread, save, audio, claim, press }
   }
   function render() {
     const seen = save.get().seen ?? [];
-    for (const id of [LETTER, STAMP, TICKET]) {
+    for (const [id, label, icon] of [
+      [LETTER, 'Bréf frá Fannari', envelope], [STAMP, 'Gullstimpill', seal],
+      [TICKET, 'Ferjumiði Egils', ticket], [LEAF, 'Gulllauf Þórseðlu', leaf],
+      [FIREFLY, MARKS.firefly, firefly],
+    ]) {
       if (!seen.includes(id)) {
         items.get(id)?.remove();
         items.delete(id);
@@ -131,8 +186,8 @@ export function createKeepsakes(doc, { root, spread, save, audio, claim, press }
       btn.type = 'button';
       btn.className = 'egill-token';
       btn.setAttribute('data-keepsake', id);
-      btn.setAttribute('aria-label', id === TICKET ? 'Ferjumiði Egils' : id === STAMP ? 'Gullstimpill' : 'Bréf frá Fannari');
-      btn.innerHTML = id === TICKET ? ticket : id === STAMP ? seal : envelope;
+      btn.setAttribute('aria-label', label);
+      btn.innerHTML = icon;
       press(btn, () => show(btn, id));
       bar.append(btn);
       items.set(id, btn);

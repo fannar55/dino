@@ -425,8 +425,11 @@ export async function createActor(world, { name, url, gltf: given, position = [0
   let legs = [];
   if (quadruped) legs = feet.map(foot => ({ foot, girdle: foot.name.startsWith('Front') ? 0 : 1 }));
   else if (biped) legs = feet.map(foot => ({ foot, girdle: 0, jointed: true, toe: toeOf(model, foot) }));
-  const onStep = pos => {
+  let stepListener = null;
+  const onStep = (pos, leg) => {
     if (!world.renderer || !root.visible) return;
+    // A chapter can supply the entire step effect, including its own water budget.
+    if (stepListener?.(pos, leg.foot.name) === true) return;
     const water = world.forest?.water;
     if ((water?.depthAt?.(pos.x, pos.z) ?? 0) >= 0.03) {
       water.rippleAt([pos.x, 0, pos.z], clamp(size.y * 0.28, 0.35, 1.1));
@@ -639,9 +642,10 @@ export async function createActor(world, { name, url, gltf: given, position = [0
    * Walk through points along a smooth curve; the handle finishes on arrival. A point is [x, z] or a
    * point spec (points.js: [x, y, z], 'mosi.head', { actor, part, offset, local }), taken where it is
    * when the walk starts. `clip` is the cycle walked with: 'walk', or another walking clip with its own
-   * matched speed (Uggeðla's 'wade', slow steps through shallow water).
+   * matched speed (Uggeðla's 'wade', slow steps through shallow water). For a retreat, face
+   * away from the path tangent and run the same gait backwards, including its stopping phase.
    */
-  function walkTo(points, { speed = 0.7, arrive: arriveClip = 'idle', fade = 0.5, turnRate = 70, clip: cycle = 'walk' } = {}) {
+  function walkTo(points, { speed = 0.7, arrive: arriveClip = 'idle', fade = 0.5, turnRate = 70, clip: cycle = 'walk', backwards = false } = {}) {
     const list = Array.isArray(points) && points.length && typeof points[0] !== 'number' ? points : [points];
     const pts = [new THREE.Vector3(root.position.x, 0, root.position.z)];
     for (const spec of list) {
@@ -660,7 +664,7 @@ export async function createActor(world, { name, url, gltf: given, position = [0
     const curve = pts.length > 2 ? new THREE.CatmullRomCurve3(pts, false, 'centripetal') : new THREE.LineCurve3(pts[0], pts[1]);
     const length = curve.getLength();
     const g = gaitOf(cycle);
-    const baseScale = g ? clamp(speed / g.naturalSpeed, 0.5, 3) : 1;
+    const baseScale = (backwards ? -1 : 1) * (g ? clamp(speed / g.naturalSpeed, 0.5, 3) : 1);
     const walking = current?.getClip() === clips.get(cycle);
     const action = play(cycle, { fade, timeScale: baseScale });
     if (action && g && !walking) {
@@ -671,7 +675,7 @@ export async function createActor(world, { name, url, gltf: given, position = [0
     }
     footing.walk(action && g ? {
       foot: (k, out) => gaitFoot(g, action, k, out),
-      stance: () => (g.duty * g.cycle) / Math.max(0.05, action.getEffectiveTimeScale()),
+      stance: () => (g.duty * g.cycle) / Math.max(0.05, Math.abs(action.getEffectiveTimeScale())),
     } : null);
     walk = { curve, length, s: 0, t: 0, speed, baseScale, handle, arrive: arriveClip, fade, turnRate, action };
     return handle;
@@ -695,6 +699,7 @@ export async function createActor(world, { name, url, gltf: given, position = [0
     const u = w.length > 0 ? w.s / w.length : 1;
     w.curve.getPointAt(u, point);
     w.curve.getTangentAt(Math.min(u, 0.999), tangent);
+    if (w.baseScale < 0) tangent.negate();
     turnToward(deg(Math.atan2(tangent.z, tangent.x)), dt, w.turnRate);
     root.position.set(point.x, world.heightAt(point.x, point.z), point.z);
   }
@@ -932,6 +937,8 @@ export async function createActor(world, { name, url, gltf: given, position = [0
 
   return {
     name, root, model, mixer, clips, size, world, scale,
+    // Called at foot contact, before the stock water or dust reaction. The position is borrowed.
+    setStepListener(fn = null) { stepListener = fn; },
     get heading() { return getHeading(); },
     get walking() { return Boolean(walk); },
     get turning() { return Boolean(turn); },

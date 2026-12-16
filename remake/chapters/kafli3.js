@@ -1,24 +1,19 @@
-// Chapter 3: Boð til Þórseðlu (an invitation for Þórseðla). Scenes 3 to 8 of the old chapter 2
-// (docs/superpowers/specs/2026-10-21-kafli-2-bod-til-thorsedlu-design.md), a chapter of their own since the split of 31 October
-// 2026 (docs/superpowers/specs/2026-10-31-kafli-2-bod-til-uggedlu-design.md, section 5): it starts in the Fen. Mosi waits where the
-// trail comes into the Fen with Egill in the saddle, the picture opens out of black on the reveal of the Fen (no map: the way was
-// drawn in chapter 2), and Þórseðla stands in it at her real size. The child lures her nine-metre head down with five red berries,
-// invites her to the Star Festival, rides her neck up to look out over the Fen and finds two far friends for the book's map, sees
-// Uggeðla wave from her reed (she is on the map already, with her star from chapter 2) and Grameðla far off, who comes later,
-// slides down her neck into the saddle, and wins the third star. About six and a half minutes for a six-year-old, who can never
-// fail it: every wait for the child has hints where the script gives them and ends by itself.
+// Þórseðla og minnsta ljósið. The original Fen is also chapter four's departure point.
+// A second forest, Þokudalur, lets her leave the pool and carry the last firefly home.
 //
 // The pieces of the chapter's part are in kafli3-thorsedla.js (Þórseðla's life, her head coming down, the lift and the slide),
-// kafli3-fen.js (the Fen's animals, the berries and the basket) and kafli3-lookout.js (the far friends and the search); this file
-// keeps the place, the lines and the scenes. The lines keep the names they were recorded under, k2_*, in the kafli2 set
-// (assets/audio/kafli2/); the lines new to this chapter are k3_*.
+// kafli3-fen.js (critters and berries), kafli3-island.js (landfall, touch and the star), kafli3-lookout.js
+// and kafli3-glass.js (the far friends and the telescope). The k2_* and k3_* lines share assets/audio/kafli2/.
 //
-// One place (engine/locations.js), in metres at real size (STYLE.md section 3): Mosi 8.5 m nose to tail, Þórseðla 22 m with her
+// Metres at real size (STYLE.md section 3): Mosi 8.5 m nose to tail, Þórseðla 22 m with her
 // head 8.3 to 9 m up, Egill 1.1 m tall. Headings are degrees, 0 facing +X and 90 facing +Z. The late morning sun
 // (engine/looks.js: lateMorning) comes from heading 150 at 26 degrees, a little lower than chapter 1's.
 //   fen   the Fen: pools, a slow channel, hummocks and swamp trees, Þórseðla standing in the shallow water. The chapter starts here,
 //         so it is built before the start button, and the start button waits in front of its reveal.
 // Actors are global: each is where the chapter's script puts it.
+import { bringClearingToLife } from './kafli1-touch.js';
+import { VALLEY, visitValley, resumeValley, checkpoint, helpFirefly } from './kafli3-valley.js';
+import { islandTouch, landfall, stomp, breath, scent } from './kafli3-island.js';
 import { createSaddle, ride, floatDown } from '../engine/riding.js';
 import { preloadSamples } from '../engine/audio/sfx.js';
 import { createBasket } from '../world/props/basket.js';
@@ -70,15 +65,19 @@ const FEN_FAR = { sloedla: [-70, -38], flugedla: [-52, -88], uggedla: [78, 40] }
 const GRAMEDLA_FAR = [-125.7, -72.2];
 
 const FEN_WATER = {
+  lake: true,
   pools: [
     { center: [-3.5, -9], radius: 7, depth: 0.6 }, // p1: Þórseðla's pool, deep enough to cover her feet past the ankles
     { center: [-15, 7], radius: 6, depth: 0.35 }, // p2: south-west, toward the sun
     { center: [-27, -9], radius: 5.5, depth: 0.35 }, // p3: west
     { center: [10, 9], radius: 4.5, depth: 0.35 }, // p4: behind Mosi, seen past him from the north-west
     { center: [-70, -38], radius: 7, depth: 0.35 }, // p5: far out, where Slóeðla wades (Task 5)
+    // The open crossing is behind the landing. The pools and the white tree are on the island.
+    { center: [78, 50], radius: 61, depth: 5.2 },
+    { center: [7, 85], radius: 56, depth: 4.1 },
   ],
   channel: {
-    line: [[-150, -105], [-95, -70], [-58, -48], [-34, -30], [-16, -20], [-8, -15.5], [4, -17], [22, -14], [32, 2], [44, 22], [66, 42], [100, 62], [150, 96]],
+    line: [[-150, -105], [-95, -70], [-58, -48], [-34, -30], [-16, -20], [-8, -15.5], [4, -17], [22, -14], [32, 2], [43, 16]],
     width: 4, depth: 0.5,
   },
 };
@@ -98,9 +97,12 @@ const HER_HEAD = { actor: 'thorsedla', part: 'head' };
 const HER_MIDDLE = 'thorsedla';
 const EGILL_HEAD = 'egill.head';
 const FEN_SHOTS = {
-  // Scene 3: the trail ends on Mosi's hummock; the camera rises over him and pans right across the Fen, the pools glittering
-  // toward the sun, and ends with Þórseðla far right, in the water at her real size (a move from the first to the second).
-  fen_reveal: { position: [13, 1.6, 9.5], target: [-14, 1.5, 15.5], fov: 46 },
+  // Back across the water to the reed, then turn toward the sound of her foot.
+  fen_reveal: { position: [14.2, 6.51, 4.3], target: [35.5, 1.65, 17.8], fov: 38 },
+  fen_drops: { position: [15.8, 3.75, 14.8], target: [19.94, 2.97, 8.86], fov: 43 },
+  fen_step: { position: [6, 0.73, 4], target: [-3.6, 0.5, -9], fov: 44 },
+  fen_eyes: { position: { actor: 'thorsedla', part: 'feet', offset: [9.63, 1.76, -2.1] }, target: [7.07, 1.01, -9], fov: 44 },
+  fen_ride: { aerial: true, position: { actor: 'egill', part: 'feet', offset: [-3.8, 1.43, 5.21] }, target: 'egill', fov: 35 },
   fen_reveal_end: { position: [6, 3.8, 13], target: [-3.6, 2.6, -9], fov: 44 },
   // From below: her feet in the water like trunks, her head up in the swamp conifers.
   fen_thorsedla_low: { position: [-2.5, 0.45, 0.2], target: [1.5, 3.4, -9.5], fov: 56 },
@@ -127,31 +129,25 @@ const FEN_SHOTS = {
   },
   // Scene 4: the berry search, from behind Egill on the bank, over the berry hummocks (the free look turns from here).
   fen_pick: {
-    position: { actor: 'egill', part: 'feet', offset: [-2.2, 1.7, -1.8], local: true },
-    target: { actor: 'egill', part: 'feet', offset: [5.5, 0.2, 0.2], local: true }, fov: 50,
+    position: { actor: 'egill', part: 'feet', offset: [-1.8, 1.46, -1.73], local: true },
+    target: { actor: 'egill', part: 'feet', offset: [2.93, .81, -.34], local: true }, fov: 43,
   },
   // Scene 6: Egill by her lowered head, about to climb on.
   fen_lift_start: { position: [1.5, 1.35, -1.5], target: [4.6, 1.4, -8.6], fov: 40 },
   // Scene 7: the slide ends in the saddle on Mosi, by his hummock.
   fen_slide_end: { position: [5, 3.2, 6], target: [7.6, 2.6, -3.5], fov: 46 },
-  // Scene 7: from the south-east, (13, 2.2, 5) to (3.4, 4.1, -6.2), her neck bent down like a slide from her head to her withers and
-  // Mosi on the bank beside them (MOSI_CATCHES), where the slide ends in his saddle: one shot from the top of the slide to Egill in
-  // the saddle. Put as points on her (she does not move), as the shots on Egill are: a still shot of its own would re-deal some 70
-  // of the Fen's plants (plan.js protects still shots' sight lines), and the static shots above are kept as Task 2 planned them for
-  // the same reason (the head coming down and the slide use the cameras here instead).
+  // Start wide on the bend and Mosi's landing spot. The travelling shot follows the launch.
   fen_slide: {
-    position: { actor: 'thorsedla', part: 'feet', offset: [15, 2.86, 14], local: true },
-    target: { actor: 'thorsedla', part: 'feet', offset: [5.4, 4.76, 2.8], local: true }, fov: 32,
+    position: { actor: 'thorsedla', part: 'feet', offset: [2, 4.46, 12.5], local: true },
+    target: { actor: 'thorsedla', part: 'feet', offset: [5.4, 5.86, 1.1], local: true }, fov: 45,
   },
   // Kept for the planting (Task 2 planned the Fen round it: changing it re-deals plants), unused: from here Mosi shows his back and
-  // her head is in the south-east conifer's crown. The star is seen from fen_star_rise.
+  // her head is in the south-east conifer's crown.
   fen_star: { position: [14, 1.3, 4], target: [2, 4.2, -6], fov: 52 },
-  // Scene 8: from the south, low across the bank with the sun behind us: Mosi in profile with Egill in the saddle, Þórseðla behind
-  // them in her pool, her neck rising into her conifers, where the star rises. Points on her (she does not move), as fen_slide is,
-  // so the planter leaves the Fen as Task 2 planned it.
+  // Hold on her face as she promises to wait for Egill.
   fen_star_rise: {
-    position: { actor: 'thorsedla', part: 'feet', offset: [2.5, 2.0, 18.5], local: true },
-    target: { actor: 'thorsedla', part: 'feet', offset: [6, 5.2, 2.5], local: true }, fov: 50,
+    position: { actor: 'thorsedla', part: 'feet', offset: [3.6, 5.76, 10.9] },
+    target: [3.32, 8.48, -9], fov: 41,
   },
   // Scene 8, once the star has landed: the sun's hug. From the north side of her pool, 4 m up over the channel, looking south-west
   // straight at the late morning sun's heading (150) and up 13 degrees (it is 26 up), on a 40-degree lens: her back and her tail's
@@ -171,15 +167,52 @@ const FEN_SHOTS = {
 const FEN_WARM = ['fen_reveal_end', 'fen_thorsedla_low', 'fen_two_shot'];
 
 // ---------------------------------------------------------------------------------------------
-// The lines: every line the script says, each read from its own recording in the kafli2 set
-// (remake/assets/audio/kafli2/lines-source.json and lines.json), with the words it is recorded with. The k3_ lines are new to this
-// chapter and have no recording yet (kafli3.test.mjs: WAITING_FOR_VOICE); a line without one is timed by its words.
+// The words match the chapter's recordings in assets/audio/kafli2/lines-source.json.
 
 const WORDS = {
+  k3_mosi_tree: 'Egill, sérðu þessa fjóra trjástofna? Bíddu… einn þeirra hreyfðist!',
+  k3_thorsedla_wait: 'En bíddu aðeins. Ég er að leita að lítilli vinkonu minni.',
+  k3_egill_who: 'Hver er hún?',
+  k3_thorsedla_missing: 'Ljósfluga. Hinar flugu inn í Þokudal í morgun. En ein varð eftir.',
+  k3_thorsedla_toes: 'Ég sé svo langt. En ég sé illa það sem er alveg við tærnar á mér. Viltu hjálpa mér?',
+  k3_egill_peek: 'Ég ætla að kíkja undir laufin!',
+  k3_thorsedla_blink: 'Sjáðu! Það blikkar eitthvað við fótinn á mér.',
+  k3_egill_wings: 'Hérna er hún! Æ, vængirnir hennar eru blautir.',
+  k3_thorsedla_nose: 'Komdu, litla ljósfluga. Þú mátt sitja á snoppunni á mér.',
+  k3_thorsedla_together: 'Við skulum finna fjölskylduna þína. Við förum öll saman.',
+  k3_thorsedla_valley: 'Þarna er Þokudalur. Sjáðu hvað það er mikið sef!',
+  k3_thorsedla_walk: 'Nú færð þú að stýra mér, Egill! Snertu jörðina þar sem ég á að ganga.',
+  k3_mosi_one: 'Bíddu! Ég er búinn að hlaupa og hlaupa. Og þú tókst bara eitt skref!',
+  k3_thorsedla_neck: 'Dragðu upp og niður til að hreyfa hálsinn á mér.',
+  k3_egill_frogs: 'Sjáðu froskana! Þeir komast ekki til mömmu sinnar.',
+  k3_thorsedla_wave: 'Ég kann ráð. Stöppum í vatnið! Öldurnar bera laufin til hennar.',
+  k3_thorsedla_pad: 'Snertu vatnið fyrir aftan froskinn. Prófum aftur!',
+  k3_egill_frogwin: 'Nú eru þeir allir komnir til mömmu sinnar!',
+  k3_thorsedla_trees: 'Þetta er skógur risanna. Ég held ég komist alveg á milli þessara trjáa.',
+  k3_thorsedla_belly: 'Höfuðið kemst. Hálsinn kemst. Æ… maginn minn!',
+  k3_mosi_belly: 'Ég skal ýta! Einn, tveir og… úff!',
+  k3_thorsedla_over: 'Lyftu höfðinu á mér. Kannski sjáum við aðra leið yfir trjátoppana.',
+  k3_egill_path: 'Þarna! Við getum gengið eftir læknum!',
+  k3_mosi_branch: 'Ég kemst ekki undir greinina! Geturðu lyft henni fyrir mig?',
+  k3_thorsedla_branch: 'Snertu greinina. Svo lyftum við henni saman.',
+  k3_egill_mirror: 'Sjáðu öll ljósin! Þau eru í vatninu!',
+  k3_thorsedla_mirror: 'Þetta er Spegilvatn. Snertu ljósin, alveg varlega.',
+  k3_egill_lost: 'Ha? Hvert fóru þær?',
+  k3_thorsedla_reflect: 'Þetta var spegilmynd! Hvar ætli ljósflugurnar séu þá?',
+  k3_egill_sky: 'Uppi á himninum!',
+  k3_thorsedla_rise: 'Ertu tilbúinn? Dragðu upp, hægt og rólega. Alla leið upp fyrir þokuna.',
+  k3_egill_sun: 'Sólin er að þurrka vængina hennar!',
+  k3_thorsedla_fly: 'Nú geturðu flogið, litla mín. Fljúgðu til þeirra.',
+  k3_egill_lights: 'Þær eru að búa til stjörnu!',
+  k3_thorsedla_home: 'Förum heim að tjörninni minni. Mig langar að sýna þér svolítið.',
+  k3_mosi_last: 'Þú ert með lengstu fæturna. Af hverju kemurðu þá alltaf síðust á hátíðina?',
+  k3_thorsedla_short: 'Af því að ég geng með þeim sem eru með stystu fæturna.',
+  k3_egill_last: 'En ef ég verð síðastur?',
+  k3_thorsedla_promise: 'Þá bíð ég eftir þér, Egill.',
   // 3. The Fen
   k2_mosi_there: 'Þarna er hún! Þórseðla! Halló!',
   k2_egill_hello: 'Halló! Hérna niðri!',
-  k2_mosi_canthear: 'Hún heyrir ekki svona langt niður. En ég veit hvað hún elskar…',
+  k2_mosi_canthear: 'Hún heyrir ekki í okkur. Æ, já! Hvað sagði Uggeðla að henni þætti svo gott?',
   // 4. The lure (the berries are counted one to five: Mosi's counts of the chapter before)
   k2_mosi_1: 'Eitt!',
   k2_mosi_2: 'Tvö!',
@@ -187,7 +220,13 @@ const WORDS = {
   k2_mosi_4: 'Fjögur!',
   k2_mosi_5: 'Fimm!',
   k2_mosi_berries: 'Rauðu berin! Tíndu fimm handa henni.',
-  k2_mosi_blue: 'Nei, bláu berin eru fyrir fuglana. Þau rauðu!',
+  k2_mosi_blue: 'Bláu berin eru fyrir fuglana! Þórseðla vill rauð ber.',
+  k3_egill_eyes: 'Vá… þú ert með stærri augu en hausinn á mér!',
+  k3_thorsedla_eyes: 'Og samt sá ég þig ekki fyrr en núna!',
+  k3_thorsedla_tickle: 'Hí hí! Þetta kitlar!',
+  k3_mosi_glass: 'Kíktu í sjónaukann! Dragðu til að skoða og snertu það sem þú sérð.',
+  k3_egill_again: 'Aftur! Aftur!',
+  k3_thorsedla_leaf: 'Stundum þarf maður að fara svolítið hátt upp til að sjá hvað heimurinn er stór og fallegur.',
   k2_mosi_hint_berry1: 'Ég sé rauð ber við stóra runnann!',
   k2_mosi_hint_berry2: 'Kíktu nær vatninu!',
   k2_mosi_hint_berry3: 'Þarna, undir laufinu!',
@@ -201,6 +240,7 @@ const WORDS = {
   k2_thorsedla_accept: 'Stjörnuhátíð! Já, ég kem. Ég er hæst af öllum, svo ég sé fyrstu stjörnuna á undan ykkur og segi ykkur frá henni.',
   k2_thorsedla_see: 'Egill… viltu sjá hvað ég sé héðan að ofan?',
   k2_egill_yes: 'Já!',
+  k2_mosi_wetter: 'Hei! Nú er ég ennþá blautari!',
   k2_egill_high: 'Er það hátt?',
   k2_thorsedla_high: 'Mjög hátt. En ég held á þér.',
   // 6. The lookout: the friends far away, a hint for each (Slóeðla, then Flugeðla) and a line as each is found
@@ -221,7 +261,7 @@ const WORDS = {
   k2_egill_wuuu: 'Vúúú!',
   k2_mosi_oof: 'Úff!',
   k2_thorsedla_comeback: 'Komdu aftur hvenær sem þú vilt, Egill.',
-  // 8. The star
+  // Spegilvatn and the farewell
   k3_mosi_third: 'Sjáðu, Egill! Þriðja stjarnan!',
   k3_mosi_three: 'Þrjár komnar. Og nú vitum við hvert við förum næst!',
   // The book's map: a tap on the marker of a place found or done, and Mosi says its name and one sentence (an empty slot is silent)
@@ -237,12 +277,23 @@ const WORDS = {
 // The scenes, in turn. `c` holds the cast and what the scenes share.
 
 function* story(s, c) {
-  yield* theFen(s, c);
-  yield* theLure(s, c);
-  yield* theInvitation(s, c);
-  yield* theLookout(s, c);
+  const resume = yield* resumeValley(c);
+  if (!resume) {
+    yield* theFen(s, c);
+    yield* theLure(s, c);
+    yield* theInvitation(s, c);
+    mark(c, 6);
+    yield c.farFriends.ready();
+    hazeUp(c);
+    yield* liftUp(s, c);
+    yield* lookDown(s, c);
+  }
+  mark(c, 'dalur');
+  yield* visitValley(c, resume);
+  mark(c, 'lookout');
+  yield* findFriends(s, c);
   yield* theSlide(s, c);
-  yield* theStar(s, c);
+  yield* theBook(s, c);
 }
 
 // 3. The Fen: the picture opens on it, and Þórseðla stands in it at her real size, too high up to hear them.
@@ -252,9 +303,15 @@ function* theFen(s, c) {
   thorsedlaLife(s, c);
   // The trail ends on Mosi's hummock: the camera rises over the Fen and pans across it, the pools glittering, the early bird
   // flying up out of the reed, to Þórseðla in the water at her real size; a tap on her swishes her tail.
+  c.swish = () => tapOnHer(s, c);
   const herTap = s.onTap('thorsedla', () => { tapOnHer(s, c); });
   s.target('thorsedla', { point: HER_MIDDLE, radius: 2.6 });
   try {
+    yield* landfall(c);
+    yield s.camera.cut('fen_step');
+    yield* c.say('mosi', 'k3_mosi_tree');
+    stomp(c, 'FrontFootL');
+    yield s.wait(1.1);
     const arriving = mosi.walkTo(FEN_ARRIVAL, { speed: 1.45 });
     const reveal = s.camera.move('fen_reveal_end', { duration: REVEAL_SECONDS });
     s.after(3.2, () => { s.sfx('earlyBird'); return c.fenCritters.critters.react('fen-bird'); }); // it calls as it flies up
@@ -316,12 +373,17 @@ function* theLure(s, c) {
   yield egill.lookAt(HER_HEAD, { weight: 0.8, maxPitch: 45 });
   yield c.basket.raise(egill.raw, { duration: 0.9 });
   // Task 3's: her head comes down out of the trees to his eyes, over his shoulder.
+  scent(c);
   yield* headDown(s, c);
+  breath(c);
   c.headDownAt = s.time;
   yield* eatFromBasket(s, c);
   c.basket.lower();
+  yield s.camera.cut('fen_eyes');
   yield* say(s, c, 'thorsedla', 'k2_thorsedla_who');
   yield* say(s, c, 'egill', 'k2_egill_name');
+  yield* say(s, c, 'egill', 'k3_egill_eyes');
+  yield* say(s, c, 'thorsedla', 'k3_thorsedla_eyes');
   yield* say(s, c, 'thorsedla', 'k2_thorsedla_thanks');
 }
 
@@ -335,6 +397,9 @@ function* theInvitation(s, c) {
   yield mosi.lookAt(HER_HEAD, { weight: 0.8, maxPitch: 40 });
   yield* say(s, c, 'mosi', 'k2_mosi_invite');
   yield* say(s, c, 'thorsedla', 'k2_thorsedla_accept');
+  c.basket.putDown();
+  c.fenCritters.quiet();
+  yield* helpFirefly(c);
   // "Egill… do you want to see what I see from up here?", over his shoulder again. The child answers; "Is it high?" brings her
   // "Very high. But I'll hold you." and the question again. A child who does not answer says yes after 25 s.
   yield s.camera.cut('fen_shoulder');
@@ -347,19 +412,6 @@ function* theInvitation(s, c) {
     yield* say(s, c, 'thorsedla', 'k2_thorsedla_high');
   }
   yield* say(s, c, 'egill', 'k2_egill_yes');
-  c.basket.putDown(); // on the bank: his hands are free for her head
-  c.fenCritters.quiet();
-}
-
-// 6. The lookout: up her neck to nine metres (Task 3's lift), where he sees how small Mosi is down there and the child finds the
-// three friends far away, each going onto the book's map, and then sees Grameðla far off at the forest's edge (kafli2-lookout.js).
-function* theLookout(s, c) {
-  mark(c, 6);
-  yield c.farFriends.ready(); // made behind the start button or under the Fen's black: long since there
-  hazeUp(c); // the air thickens as he rises: the Fen far below reads far below
-  yield* liftUp(s, c);
-  yield* lookDown(s, c);
-  yield* findFriends(s, c);
 }
 
 // 7. The slide down her neck into the saddle.
@@ -367,12 +419,25 @@ function* theSlide(s, c) {
   mark(c, 7);
   haze(c, 1, 3); // the lookout's haze eases off again for the ground
   yield* slideDown(s, c);
+  while (!s.seeking) {
+    const next = yield s.race(s.choose([{ label: 'Aftur!', value: 'again' }, { label: 'Áfram', value: 'go' }]), s.wait(8));
+    if (next !== 'again') break;
+    yield* say(s, c, 'egill', 'k3_egill_again');
+    yield* slideDown(s, c, true);
+  }
   // he is down: the far friends are not seen again, and let go of what they hold (their light levels and material)
   c.farFriends.dispose();
-  // and Mosi turns toward her head as she speaks, so that he looks up at her star as it rises (scene 8: STAR_TURN)
-  c.mosi.turnTo(STAR_TURN, { rate: 30 });
+  c.mosi.turnTo(-98, { rate: 30 }); // Face Þórseðla for their goodbye.
   yield* say(s, c, 'mosi', 'k2_mosi_oof');
-  yield* say(s, c, 'thorsedla', 'k2_thorsedla_comeback');
+  yield s.camera.cut('fen_reveal_end');
+  yield* say(s, c, 'mosi', 'k3_mosi_last');
+  yield* say(s, c, 'thorsedla', 'k3_thorsedla_short');
+  yield s.camera.cut('fen_slide_end');
+  yield* say(s, c, 'egill', 'k3_egill_last');
+  yield s.wait(.85);
+  yield s.camera.cut('fen_star_rise');
+  yield* say(s, c, 'thorsedla', 'k3_thorsedla_promise');
+  yield s.wait(1.12);
 }
 
 /**
@@ -386,7 +451,7 @@ function arriveInTheFen(s, c) {
   c.fenCritters = fenAnimals(s, c);
   c.berries = berryBushes(world);
   c.basket = createBasket(world);
-  c.farFriends.show(true); // out in the Fen, seen only from her head
+  c.farFriends.show(true); // Uggeðla at landfall, then the friends seen through the glass.
   s.sfx('fen');
   // (a capture, seeking, holds nothing here, as it never did: its frames stay where they were, and the lookout waits for them)
   const far = c.farFriends;
@@ -398,57 +463,36 @@ function* say(s, c, speaker, id, options) {
   c.saying = (c.saying ?? 0) + 1;
   try {
     yield s.say(speaker, id, options);
+    // Her nose is in reach at the basket. Finish the speaker's words before answering a tickle.
+    if (c.tickled && c.scene === 4) {
+      c.tickled = false;
+      c.laughed = true;
+      yield s.say('thorsedla', 'k3_thorsedla_tickle');
+    }
   } finally {
     c.saying--;
   }
 }
 
-// 8. The third star, and the book: the star rises from her head into the sky, the child taps it into the book, the sun hugs itself
-// and winks in a shot of its own, and the book opens on its dinosaurs, where Þórseðla is new and nods, and turns to the map, where
-// the friends found today are.
-// The star rises from just over her head (the brief's 1 m under it, on her neck, put a gold star on her gold skin) and goes up 2.4 m
-// into the sky (engine/scene/star-sprite.js), where it waits for the tap.
-const STAR_FROM = { actor: 'thorsedla', part: 'head', offset: [0, 0.3, 0] };
-const TO_THE_MAP = 1.2; // seconds the book shows its dinosaurs (Þórseðla nodding) before it turns to the map
-// Mosi's heading as the star rises (he came round to catch Egill facing west, 180): turned north toward her head, so the star is
-// 33 degrees aside of his head (the saddle lets his look go 40 aside and 30 up, engine/riding.js); from the south he reads three
-// quarters from behind, looking up with Egill.
-const STAR_TURN = -98;
-const SUN_WINKS = 1.4; // seconds into the sun's hug, in its own shot, that it winks
-const HUG_HOLD = 2.8; // seconds the sun's shot holds before the fade into the book (its hug is 2.4 s)
-function* theStar(s, c) {
+// 8. The goodbye, then the book opens on Þórseðla and turns to the map.
+const TO_THE_MAP = 1.2;
+const SUN_WINKS = 1.4;
+const HUG_HOLD = 2.8;
+function* theBook(s, c) {
   mark(c, 8);
-  const { mosi, egill } = c;
-  yield s.camera.cut('fen_star_rise');
-  const above = { actor: 'thorsedla', part: 'head', offset: [0, 1.2, 0] };
-  // Mosi has turned toward her head (from the slide's end on), three quarters from behind us, so his look (which the saddle keeps
-  // within 40 degrees aside and 30 up, engine/riding.js) reaches the star as it rises
-  mosi.turnTo(STAR_TURN, { rate: 35 });
-  yield mosi.lookAt(above, { weight: 0.8, maxAngle: 60, maxPitch: 45 });
-  yield egill.lookAt(above, { weight: 0.85, maxAngle: 60, maxPitch: 50 });
-  s.sfx('star');
-  const star = s.star('k2_thorsedla', STAR_FROM); // it waits in this shot for the child's tap (8 s at most), and flies into the book
-  yield s.wait(1.4);
-  yield* say(s, c, 'mosi', 'k3_mosi_third');
-  yield star;
-  s.sfx('journal');
-  if (!s.seeking) {
-    s.journal.open('games');
-    yield s.journal.playGame('hals', { tutorial: true });
-    s.journal.close();
-  }
   // The sun, seen over her back from the far side of her pool (her conifers hide it from every shot with her head in it), hugs itself
   // with a big grin and winks.
   yield s.camera.cut('fen_sun_hug');
   s.sun.hug();
   s.after(SUN_WINKS, () => s.sun.wink());
   yield s.wait(HUG_HOLD);
+  checkpoint(c, null);
   // Into the book, which opens over the Fen on its dinosaurs, where Þórseðla's tile is new and nods, and turns to the map, while Mosi
   // says where they stand.
   s.fade(0.45, 1.6);
   s.journal.open('dinosaurs', { nod: 'thorsedla' });
   s.after(TO_THE_MAP, () => {
-    const card = c.world.page?.querySelector?.('.card');
+    const card = (c.world.page ?? globalThis.document)?.querySelector?.('.card');
     if (s.journal.isOpen && s.journal.tab === 'dinosaurs' && (!card || card.hidden)) s.journal.open('map');
   });
   yield* say(s, c, 'mosi', 'k3_mosi_three');
@@ -459,6 +503,7 @@ function* theStar(s, c) {
 
 /** Note when a scene starts (world.chapterTimeline, for captures and probes). */
 function mark(c, scene) {
+  c.scene = scene;
   c.world.chapterTimeline?.push({ scene, at: c.s.time });
 }
 
@@ -466,12 +511,10 @@ function mark(c, scene) {
 
 export const chapter = {
   id: 'kafli3',
-  title: 'Boð til Þórseðlu',
+  title: 'Þórseðla og minnsta ljósið',
   next: 'kafli4', // Boð til Flugeðlu: main.js puts an "Áfram" over the book when the script ends
   look: 'lateMorning',
-  // The song of chapter 2, "Dino Trail" (assets/audio/kafli2/theme.json, read by main.js as the page loads: engine/audio/theme.js);
-  // its effects are tuned to its key, and the forest dances on every second of its 133.3 beats a minute
-  theme: 'kafli2/theme.json',
+  theme: 'kafli3/theme.json',
   start: 'fen',
   locations: {
     fen: {
@@ -479,7 +522,7 @@ export const chapter = {
         seed: 12,
         clearing: { center: [0, 0], radius: 24 },
         forestEdge: 30,
-        path: [[56, 40], [34, 22], [20, 9], [12, 1.5], [8.5, -1.5]], // the trail comes in from the south-east to Mosi's hummock
+        path: [[23, 12], [20, 9], [12, 1.5], [8.5, -1.5]],
         biome: 'fen',
         water: FEN_WATER,
         hummocks: [
@@ -491,12 +534,11 @@ export const chapter = {
         // the two conifers whose tops she bites (their crowns from 3 or 4 m up): the north one 8.5 m tall, its top level with her head
         // as she stands and below Egill on it at the top of her lift, and her head's way down to him and up again with him on it just
         // clear of its crown (her snout brushes it); the south-east one 11.5 m; a white snag 10.5 m tall for Flugeðla to perch on;
-        // reed round where Uggeðla lies, on her side away from the channel
+        // Uggeðla has a separate floating reed bed with the far friends.
         plants: [
           { name: 'swampConifer', position: [7.6, -11.1], scale: 0.72, variant: 7 },
           { name: 'swampConifer', position: [9.0, -7.0], scale: 0.9, variant: 3 },
           { name: 'deadSnag', position: [-52, -88], scale: 1.5, variant: 2, whitePerch: true },
-          ...[[72, 33], [78, 31], [84, 34], [88, 41], [69, 39], [82, 45]].map((position, k) => ({ name: 'horsetailReed', position, variant: k % 4, scale: 1.15 })),
           // reed on p1's west shore and round p2 and p4, and lilies in p1, all clear of her and of the shots across her pool
           ...[[-11.2, -5.6], [-11.3, -12.8], [-8.3, 6], [-14, 0.2], [-9.5, 3], [14.5, 10], [9, 13.8]].map((position, k) => ({ name: 'horsetailReed', position, variant: (k + 1) % 4, scale: 1.1 })),
           ...[[-7.5, -6.3], [-7, -12], [-5.5, -14.2], [-6.5, -3.8]].map((position, k) => ({ name: 'waterLily', position, variant: k % 6, scale: 1.1 })),
@@ -520,6 +562,7 @@ export const chapter = {
       shots: FEN_SHOTS,
       warmUp: FEN_WARM,
     },
+    dalur: VALLEY,
   },
   actors: {
     mosi: { url: '../assets/characters/mosi.glb', ...FEN_ENTRY }, // where the trail comes into the Fen, Egill on his back: the script seats him in the saddle
@@ -535,8 +578,7 @@ export const chapter = {
   lines: Object.fromEntries(Object.entries(WORDS).map(([id, text]) => [id, { text, audio: id }])),
   // The camera shows this shot while the start button waits: the Fen, as the reveal opens.
   startShot: 'fen_reveal',
-  // The Fen is the start place, built before the start button shows: no other place to prepare.
-  prepare: [],
+  prepare: ['dalur'],
   // Made after the start button shows (main.js), not before it: the far friends' model files are fetched as it shows, and the
   // models made (four parses and their light levels: long frames) while the button still waits; else the script makes them under
   // its first black (arriveInTheFen).
@@ -553,10 +595,11 @@ export const chapter = {
    * What the chapter draws once where nobody sees a frame stall (engine/warm-up.js): behind the start button, from the start shot
    * and the Fen's views. The actors (Þórseðla among them, in her pool), the Fen's animals, one of the leaves Þórseðla bites off, the
    * berry bushes (a bunch each, one in the air), the basket with a berry in it, and the far friends once their models are there (their
-   * first frame from her head is no stall). The chapter has the one place, so `place` is not asked.
+   * first frame from her head is no stall). Þokudalur shares the actors and has its own opening shots.
    */
-  warmUp(world) {
+  warmUp(world, { place } = {}) {
     const actors = [...world.actors.values()].map(actor => actor.root);
+    if (place === 'dalur') return { objects: actors, shots: VALLEY.warmUp, dispose() {} };
     const ground = (x, z) => [x, world.heightAt(x, z), z];
     const objects = [...actors], throwaways = [];
     const keep = (made, object) => { objects.push(object); throwaways.push(made); };
@@ -609,16 +652,25 @@ export const chapter = {
     c.riding = ride(egill.raw, c.saddle, { settle: 0 });
     yield s.camera.cut('fen_reveal');
     yield s.ready(); // the start button; immediate in captures
-    // What main.js readies once the start button shows, for a child who tapped before it got there: the far friends, made (four
-    // models parsed: long frames, here where none shows). The black holds for them, its star breathing (main.js). A capture
-    // (seeking) waits for nothing, so its frames stay where they were, and the friends' models are made meanwhile.
-    if (s.seeking) c.farFriends.load();
+    // The opening already shows Uggeðla. A capture needs her model before the first frame too.
+    if (s.seeking) yield c.farFriends.ready();
     const holding = arriveInTheFen(s, c);
     if (holding) yield holding;
-    yield s.fade(0, 0.8); // the scene opens from black (main.js): the Fen comes up out of it
+    c.reduced = world.reduced ?? (world.params?.get('motion') === '0' || world.params?.get('reduced') === '1' ||
+      Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches));
+    const stopTouches = bringClearingToLife(c);
+    const stopIsland = islandTouch(c);
     try {
+      yield s.fade(0, 0.8);
       yield* story(s, c);
     } finally {
+      c.passenger?.dispose();
+      stopIsland();
+      stopTouches();
+      c.farFriends.dispose();
+      world.music?.setLevel?.(1, .42);
+      c.haze = null;
+      if (c.fogDensity && world.scene.fog) world.scene.fog.density = c.fogDensity;
       for (const dispose of c.leaves ?? []) dispose();
     }
   },

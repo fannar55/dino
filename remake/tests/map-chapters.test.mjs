@@ -23,6 +23,19 @@ function saveAt(done) {
   return save;
 }
 
+test('the map offers the lookout after the light show until the farewell has played', () => {
+  const save = saveAt(3);
+  save.setValley('lookout');
+  assert.equal(storyChapter(save), 'kafli3');
+  assert.equal(chapterDone('kafli3', save), false);
+  assert.equal(chapterAsked('thorsedla', save, 'kafli3'), null);
+  assert.equal(chapterAsked('thorsedla', save, 'kafli1')?.chapter, 'kafli3');
+  assert.equal(onwardChapter({ playing: 'kafli1', next: 'kafli2', again: true, save }), 'kafli3');
+  save.setValley(null);
+  assert.equal(storyChapter(save), 'kafli4');
+  assert.equal(chapterDone('kafli3', save), true);
+});
+
 /**
  * The book open on its map over a save that has finished `done` chapters, on the page of the chapter `playing`. The page's clock
  * is the rig's: `tap(el)` is a deliberate tap, a second after the last thing that happened; `tap(el, ms)` one that comes `ms`

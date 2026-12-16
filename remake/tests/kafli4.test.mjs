@@ -32,8 +32,8 @@ const deg = THREE.MathUtils.radToDeg;
 
 // The words of the first five scenes, as spec section 4 has them (the plan's WORDS; Mosi's "Svona! Fúúú!" is the plan's own).
 const SCENE_WORDS = {
-  k4_mosi_next: 'Næst er það Flugeðla! Hann á heima uppi á hvíta trénu.',
-  k4_egill_fly: 'Getur hann flogið?',
+  k4_mosi_next: 'Næst er það Flugeðla! Hún á heima uppi á hvíta trénu.',
+  k4_egill_fly: 'Getur hún flogið?',
   k4_mosi_higher: 'Hærra en skýin!',
   k4_mosi_map_tree: 'Yfir Fenið, að hvíta trénu.',
   k4_mosi_invite: 'Halló, Flugeðla! Viltu koma á Stjörnuhátíðina í kvöld?',

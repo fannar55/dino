@@ -195,6 +195,21 @@ test('a cap on his looks put on or taken off (a rider floating up, chapter 4) ea
   assert.ok(first < 8 && first < next * 1.5, `uncapped: the head stepped ${first.toFixed(1)} degrees in the first frame, then ${next.toFixed(1)}`);
 });
 
+test('backing out of a gap keeps the head forward and reverses the stride', async () => {
+  const { mosi } = await stage();
+  const walk = mosi.walkTo([-3, 0], { speed: .6, backwards: true });
+  const action = mosi.mixer.existingAction(mosi.clips.get('walk'));
+  for (let i = 0; i < 240 && !walk.done; i++) {
+    mosi.update(1 / 30);
+    assert.ok(Math.abs(mosi.heading) < 1);
+    if (!walk.done) assert.ok(action.getEffectiveTimeScale() < 0);
+  }
+  assert.ok(walk.done && Math.abs(mosi.root.position.x + 3) < .01);
+  mosi.walkTo([1, 0]);
+  mosi.update(1 / 30);
+  assert.ok(action.getEffectiveTimeScale() > 0);
+});
+
 test('turning during a walk ends the walk, and the turn finishes', async () => {
   const { mosi } = await stage();
   const walk = mosi.walkTo([[6, 0]], { speed: 0.6 });

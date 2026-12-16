@@ -8,6 +8,8 @@
 // `c` is the chapter's shared state (its cast as s.actor wrappers, world, saddle, ring); each piece leaves `c.phase` saying where it
 // has got to, for captures and probes. Engine pieces: engine/riding.js (createSeat, ride, floatTo) and engine/neck-ride.js.
 import * as THREE from 'three';
+import { liftMagic, gust } from './kafli3-island.js';
+import { LIMITS } from '../engine/camera/director.js';
 import { createSeat, ride, floatTo } from '../engine/riding.js';
 import { slideDown as slideDownHerNeck, legsOut, waterDrops, eyesOf, eyeHeightIn, clipTimeForEyes } from '../engine/neck-ride.js';
 import { seededRandom } from '../engine/random.js';
@@ -35,7 +37,7 @@ export const LIFT_CAMERA = { offset: [-3.0, 1.3, 3.0], local: true, look: 'head'
 // neck: with a look LOOK_DOWN degrees down and a wide lens (12 degrees wider in the follow's 1.5 s: 8 degrees a second, STYLE.md 8),
 // Egill sits in the top fifth of the frame and Mosi, 44 degrees down, whole far below him, above the caption. (Nearer Egill, Mosi
 // would read smaller but lie 50 degrees down, under the caption: he waits 4.8 m out from her neck.)
-export const LOOKOUT_CAMERA = { ...LIFT_CAMERA, offset: [-4.76, 2.2, -2.75], fov: 56 };
+export const LOOKOUT_CAMERA = { ...LIFT_CAMERA, offset: [-5.66, 4.47, -4.1], fov: 52 };
 
 // Þórseðla's part (scenes 3 to 7), as pieces the scenes call: her life, her head coming down to Egill's eyes, the lookout on the
 // back of her head and the slide down her neck. Each piece leaves `c.phase` saying where it has got to, for captures and probes.
@@ -70,7 +72,7 @@ export const SEAT = {
 };
 const FLOAT = 2.2; // seconds he floats up onto it
 const LOOK_UP = 14;
-const LOOK_DOWN = 32; // the lookout's look down at Mosi (STYLE.md 8: 35 at most)
+const LOOK_DOWN = 46; // High up on her head: keep Mosi clear of the captions below Egill.
 // Where in the rise the lift camera swings round from his right (LIFT_CAMERA) to his left (LOOKOUT_CAMERA) and begins to look down
 // past him at Mosi coming round below, and how far that look goes before the top (liftLook: half of the way to downToMosi, so he
 // stays in the frame); at the top it looks all the way down and he says how small Mosi is (theLookout).
@@ -269,6 +271,7 @@ export function* liftUp(s, c) {
   const rising = lift.getClip().duration - lift.time;
   c.lift = { action: lift, from: lift.time, rising };
   s.sfx('liftTone', { seconds: rising }); // a tone rising two octaves all the way up
+  liftMagic(c, rising);
   s.camera.cut('fen_lift');
   s.camera.follow('egill', { ...LIFT_CAMERA, offset: swingRound(c), look: liftLook(c) });
   c.mosiComing = c.mosi.walkTo([[MOSI_CATCHES[0] + 1.5, MOSI_CATCHES[1]], MOSI_CATCHES], { speed: 0.9 }); // arriving facing west
@@ -289,29 +292,85 @@ export function* liftUp(s, c) {
  * tap on Egill sends him (or by himself after 5 s): "Vúúú!", down her neck and into the saddle (neck-ride.js: slideDown). Then her
  * head goes back up into her conifers and her life goes on.
  */
-export function* slideDown(s, c) {
+export function* slideDown(s, c, again = false) {
   const { thorsedla: her, egill, mosi } = c;
   thorsedlaLife(s, c);
   yield mosi.lookAt(EGILL_HEAD, { weight: 0.7, maxAngle: 40, maxPitch: 30 });
   const coming = c.mosiComing ?? mosi.walkTo([[MOSI_CATCHES[0] + 1.5, MOSI_CATCHES[1]], MOSI_CATCHES], { speed: 0.9 });
   yield s.camera.cut('fen_slide');
-  yield s.all(coming, bendNeck(s, c));
-  s.target('egill', { point: 'egill', radius: 0.8 });
-  const glitter = s.after(0, () => glitterRider(s, c)); // the cue that he is the one to tap, as the seat's glitter is for the lift
+  const wideAt = s.time;
+  if (again) {
+    // Stay in the same world. She offers the seat again and he floats over from Mosi.
+    c.life.hold();
+    c.phase = 'returning';
+    const lift = her.raw.play('liftUp', { fade: .54 });
+    lift.time = BEND.to;
+    lift.setEffectiveTimeScale(0);
+    yield s.wait(.57);
+    s.sfx('float');
+    gust(c, () => egill.raw.centre(new THREE.Vector3()), 3, .61);
+    yield floatTo(egill.raw, c.seat, { duration: 3.2, carryLegs: true });
+    c.riding = ride(egill.raw, c.seat);
+    yield s.wait(.72);
+  } else yield s.all(coming, bendNeck(s, c));
+  s.target('egill', { point: 'egill', radius: .8 });
+  const glitter = s.after(0, () => glitterRider(s, c));
+  let down = 0, launch = false;
+  const doc = c.world.page ?? globalThis.document;
+  const cue = doc?.body?.append && doc.createElement('div');
+  if (cue) {
+    cue.className = 'k3-slide-cue';
+    cue.setAttribute('role', 'status');
+    cue.setAttribute('aria-label', 'Snertu Egil eða strjúktu niður');
+    cue.innerHTML = '<svg viewBox="0 0 64 92" aria-hidden="true"><path fill="#fff3c9" stroke="#674020" stroke-width="3" d="M25 51L9 29Q5 21 15 23L23 30V8Q28 0 33 8V23Q40 14 44 24Q59 18 55 42L50 51Z"/><path d="M16 62L32 78L48 62" fill="none" stroke="#6b3b20" stroke-width="12" stroke-linecap="round"/><path d="M16 62L32 78L48 62" fill="none" stroke="#ffdc72" stroke-width="6" stroke-linecap="round"/></svg>';
+    doc.body.append(cue);
+  }
+  const off = s.onDrag(({ phase, dy }) => {
+    if (phase === 'start') down = 0;
+    down += dy;
+    if (down > 32) launch = true;
+  });
+  const anywhere = s.onTap(null, () => { launch = true; });
   try {
-    yield s.race(s.tap('egill'), s.wait(SLIDE_WAIT));
+    yield s.race(s.tap('egill'), s.until(() => launch), s.wait(SLIDE_WAIT));
   } finally {
+    off();
+    anywhere();
+    cue?.remove();
     s.target('egill', null);
     glitter.cancel();
   }
   c.phase = 'sliding';
-  s.say('egill', 'k2_egill_wuuu');
+  c.rides = (c.rides ?? 0) + 1;
+  const duration = 6.25;
+  // Even an immediate swipe starts the ride at once. Stay wide for the first
+  // part of the descent if needed to leave enough time between the cuts.
+  const minShot = LIMITS.minShot + .05;
+  const join = Math.max(0, wideAt + minShot - s.time);
+  if (!c.reduced) {
+    const follow = () => {
+      s.camera.cut('fen_ride');
+      s.camera.follow('egill', { offset: [-3.8, 1.43, 5.21], look: 'centre', stiffness: 4.8, maxSpeed: 6, fov: 35 });
+    };
+    if (join) s.after(join, follow);
+    else follow();
+  }
+  gust(c, () => egill.raw.centre(new THREE.Vector3()), duration, .48);
   s.sfx('slide');
-  c.legs = legsOut(egill.raw, { hold: true }); // the slide swings his legs out in front of him from astride (slideDown blends it up)
-  c.slide = slideDownHerNeck(egill.raw, her.raw, c.saddle, { duration: 3.2, legs: c.legs, ring: c.ring });
+  s.after(2.42, () => s.sfx('windHigh'));
+  s.sfx('canopy', { seconds: duration * .63 });
+  s.after(1.48, () => c.say('egill', 'k2_egill_wuuu'));
+  s.after(3.88, () => c.say('egill', { text: 'Hí hí hí!', audio: 'k4_egill_laugh2' }, { caption: false, hold: .05 }));
+  c.legs = legsOut(egill.raw, { hold: true });
+  c.slide = slideDownHerNeck(egill.raw, her.raw, c.saddle, { duration, settle: .078, legs: c.legs, ring: c.ring });
+  if (!c.reduced) s.after(Math.max(3.5, join + minShot), () => s.camera.cut({
+    position: [1, 4.4, 2.2], target: [3.4, 4.1, -6.4], fov: 40, label: 'Catch',
+  }));
   s.after(0, function* landing() { // the bump into the saddle as he lands in it, with its little bounce
     yield s.until(() => c.slide.phase === 'bounce' || c.slide.done);
     s.sfx('landSaddle');
+    mosi.raw.blink();
+    c.ripple(mosi.raw.root.position, 2.45);
   });
   yield c.slide;
   c.riding = c.slide.riding;
@@ -542,6 +601,7 @@ export function* tailSwish(s, c, { seconds = 2.4, reach = 0.1 } = {}) {
 export function tapOnHer(s, c) {
   if (c.swishing || c.tapping) return;
   c.tapping = true;
+  s.sfx('treeRustle', { drops: true });
   c.taps = (c.taps ?? 0) + 1;
   s.after(0, function* swish() {
     c.tapping = false;

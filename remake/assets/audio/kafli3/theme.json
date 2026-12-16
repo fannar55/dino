@@ -1,0 +1,15 @@
+{
+  "name": "Hátt yfir trjánum",
+  "src": "theme.mp3",
+  "bpm": 95.993,
+  "beatOffset": 0.9824,
+  "key": [
+    587.18,
+    659.09,
+    739.8,
+    879.78,
+    987.52
+  ],
+  "danceBeats": 2,
+  "comment": "Þórseðla. Original instrumental, cello, bassoon and bells. D major / B minor, measured with tools/theme-tempo.mjs. Last bar overlaps the first for a continuous 39-bar loop."
+}

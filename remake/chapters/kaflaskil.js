@@ -95,9 +95,10 @@ export function createChapterPage(world, doc) {
     camera.left = -aspect;
     camera.updateProjectionMatrix();
     const narrow = aspect < .88;
-    const wrap = narrow && chapter.title.startsWith('Boð til ');
+    const wrap = narrow && (chapter.title.startsWith('Boð til ') || chapter.id === 'kafli3');
     if (wrap && !split) {
-      split = ['Boð til', chapter.title.slice('Boð til '.length)].map(s => titleLine(s, reduced, lite, .18));
+      const lines = chapter.id === 'kafli3' ? ['Þórseðla og', 'minnsta ljósið'] : ['Boð til', chapter.title.slice('Boð til '.length)];
+      split = lines.map(s => titleLine(s, reduced, lite, .18));
       page.add(...split);
     }
     name.visible = !wrap;

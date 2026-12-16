@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createBook, halsOpen, MINNISSPIL_STAR } from '../engine/book/book.js';
-import { LETTER, STAMP, TICKET, NARRATION as GIFT_LINE } from '../engine/book/keepsakes.js';
+import { LETTER, STAMP, TICKET, LEAF, NARRATION as GIFT_LINE } from '../engine/book/keepsakes.js';
 import { ferryTicket } from '../chapters/kafli2-touch.js';
 import { renderMap, MAP_PLACES } from '../engine/book/map-page.js';
 import { TREES, FALL, FOAM, treeBox, lifeClock, createLiveMap, timeLiveMaps, noiseData } from '../engine/book/map-life.js';
@@ -123,6 +123,54 @@ test('three different discoveries earn the ferry ticket only after the frog, inc
   book.book.close();
   assert.ok(movies[1].stopped);
   assert.equal(JSON.stringify(save.get()), before, 'a replay cannot progress the game');
+});
+
+test('only finding the golden firefly gives Egill her picture and the sound of their meeting', () => {
+  const save = createSave(null), spoken = [];
+  const b = rig({save, audio:{ sfx() {}, stop() {}, narrate(id) { spoken.push(id); return DONE; } }});
+  b.book.open('animals', 'child');
+  assert.equal(b.all('egill-token').length, 0);
+  save.addSeen('k3-find-firefly');
+  b.book.refresh();
+  const btn = b.all('egill-token')[0];
+  assert.equal(btn.getAttribute('aria-label'), 'Gullna ljósflugan');
+  b.tap(btn);
+  assert.equal(b.all('egill-firefly').length, 1);
+  assert.equal(spoken.at(-1), 'k3_egill_gold');
+  b.book.close();
+  assert.deepEqual(save.get().stars, []);
+});
+
+test('the golden leaf plays only when earned and a replay never awards a star', () => {
+  const save = createSave(null);
+  const b = rig({ save });
+  b.book.open('animals', 'child');
+  assert.equal(b.all('egill-token').length, 0);
+  b.book.close();
+  save.addSeen('k3-find-bird');
+  save.addSeen(LEAF);
+  const before = JSON.stringify(save.get());
+  b.book.open('animals', 'child');
+  const btn = b.all('egill-token')[0];
+  assert.equal(btn.getAttribute('aria-label'), 'Gulllauf Þórseðlu');
+  const doc = btn.ownerDocument, element = doc.createElement.bind(doc);
+  let clip;
+  doc.createElement = tag => {
+    const node = element(tag);
+    if (tag === 'video') {
+      clip = node;
+      node.play = () => { node.played = true; };
+      node.pause = () => { node.stopped = true; };
+    }
+    return node;
+  };
+  b.tap(btn);
+  assert.ok(clip.played && clip.controls && clip.playsInline);
+  assert.equal(clip.src, 'assets/book/videos/gulllauf.mp4');
+  assert.ok(fs.existsSync(new URL('../' + clip.src, import.meta.url)));
+  b.book.close();
+  assert.ok(clip.stopped);
+  assert.equal(JSON.stringify(save.get()), before);
 });
 
 test('unattended crossing unlocks no movie by itself, the next visit can earn it', () => {

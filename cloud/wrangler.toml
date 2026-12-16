@@ -5,7 +5,7 @@ compatibility_date = "2025-10-01"
 [assets]
 directory = "./site"
 binding = "ASSETS"
-run_worker_first = ["/remake/assets/audio/*", "/dist/assets/audio/*", "/remake/assets/book/videos/ferjumidi.mp4", "/myndbond/*", "/villa"]
+run_worker_first = ["/remake/assets/audio/*", "/dist/assets/audio/*", "/remake/assets/book/videos/ferjumidi.mp4", "/remake/assets/book/videos/gulllauf.mp4", "/myndbond/*", "/villa"]
 
 [[r2_buckets]]
 binding = "VIDEOS"

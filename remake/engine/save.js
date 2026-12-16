@@ -132,6 +132,7 @@ export function createSave(storage = defaultStorage(), key = 'mosi-remake-v1') {
   let veiddu = null; // Uggeðla's card game's, once a round has been played
   let hals = null; // the fossil collection, once the first fossil has been found
   let stickers = null; // stickers won in Háls og hali, Litla Yatzy, Söngur Slóeðlu and Saman getum við það!
+  let valley = null; // Last safe landing in chapter 3. Older saves have none.
   let lastRaw = null; // last JSON string read from or written to `storage`, to detect cross-tab/iframe writes
   let storageWritable = true; // cleared if storage refuses/ignores writes (quota full or read-only mock)
 
@@ -160,6 +161,7 @@ export function createSave(storage = defaultStorage(), key = 'mosi-remake-v1') {
       const ext = stickersOf(stored.stickers);
       if (ext) stickers = ext;
     }
+    if (preserve !== 'valley') valley = typeof stored.valley === 'string' ? stored.valley : null;
   }
 
   function sync(preserve = null) {
@@ -189,6 +191,7 @@ export function createSave(storage = defaultStorage(), key = 'mosi-remake-v1') {
         veiddu = veidduOf(stored.veiddu); // none in a save from before Veiddu
         hals = halsOf(stored.hals); // none in a save from before the fossils
         stickers = stickersOf(stored.stickers);
+        valley = typeof stored.valley === 'string' ? stored.valley : null;
       }
     }
   } catch {
@@ -199,7 +202,7 @@ export function createSave(storage = defaultStorage(), key = 'mosi-remake-v1') {
     // Merge any external iframe/tab writes before persisting so we never silently clobber another window's progress.
     sync(section);
     try {
-      const nextRaw = JSON.stringify({ ...data, ...(eitt && { eitt }), ...(veiddu && { veiddu }), ...(hals && { hals }), ...(stickers && { stickers }) });
+      const nextRaw = JSON.stringify({ ...data, ...(valley && { valley }), ...(eitt && { eitt }), ...(veiddu && { veiddu }), ...(hals && { hals }), ...(stickers && { stickers }) });
       storage?.setItem(key, nextRaw);
       // Confirm storage retained the write; read-only/no-op/quota-full stores must not clobber live memory on next sync().
       if (storage && storage.getItem(key) === nextRaw) {
@@ -243,6 +246,13 @@ export function createSave(storage = defaultStorage(), key = 'mosi-remake-v1') {
     addFinding: id => add('findings', id),
     addSeen: id => add('seen', id),
     addPlace: id => add('places', id),
+    getValley() { sync(); return valley; },
+    setValley(point) {
+      sync();
+      if (point === valley) return;
+      valley = typeof point === 'string' ? point : null;
+      write('valley');
+    },
     getEitt: () => { sync(); return getCardGame(eitt); },
     setEitt(changes = {}) {
       sync();
@@ -309,9 +319,15 @@ export function createSave(storage = defaultStorage(), key = 'mosi-remake-v1') {
 // 'hatid' records the lift. The story is complete only after the last two chimes.
 export const STORY_COMPLETE = 'story-complete';
 
+// The third star lands at Spegilvatn before the return to the lookout. "lake" covers the
+// frame between the book writing the star and the chapter writing its next landing.
+export function valleyUnfinished(save, stars = save.get().stars) {
+  return !stars.includes('k4_flugedla') && ['lake', 'lookout'].includes(save.getValley?.());
+}
+
 /**
  * The chapter a page plays when its address names none (main.js), from the stars the child has: chapter 1 until Kambeðla's star
- * (k1_kambedla) is won, then chapter 2 until Uggeðla's (k2_uggedla), then chapter 3 until Þórseðla's (k2_thorsedla), then
+ * (k1_kambedla) is won, then chapter 2 until Uggeðla's (k2_uggedla), then chapter 3 until Þórseðla's star and farewell, then
  * chapter 4 until Flugeðla's (k4_flugedla), then chapter 5 until Slóeðla's (k5_sloedla), then chapter 6 until Grameðla's
  * (k6_gramedla), then the festival (hatid) until Egill's ascent is complete. A child who left during the song can still finish
  * the story from the festival. After the ending the last numbered chapter is available again. A save from the old chapter 2,
@@ -322,7 +338,7 @@ export function defaultChapter(save) {
   const { stars, seen } = save.get();
   if (!stars.includes('k1_kambedla')) return 'kafli1';
   if (!stars.includes('k2_uggedla')) return 'kafli2';
-  if (!stars.includes('k2_thorsedla')) return 'kafli3';
+  if (!stars.includes('k2_thorsedla') || valleyUnfinished(save, stars)) return 'kafli3';
   if (!stars.includes('k4_flugedla')) return 'kafli4';
   if (!stars.includes('k5_sloedla')) return 'kafli5';
   return stars.includes('k6_gramedla') && !(seen ?? []).includes(STORY_COMPLETE) ? 'hatid' : 'kafli6';

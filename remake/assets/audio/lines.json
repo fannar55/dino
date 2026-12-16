@@ -1691,8 +1691,8 @@
  },
  "k2_mosi_canthear": {
   "src": "assets/audio/kafli2/k2_mosi_canthear.mp3",
-  "duration": 5.29,
-  "mouth": "00fffbfdd8d8c90cc6beeffc006bccced30000005dffec76430000000000007eecedb98bccdb0500cdbdb68ba60007300000000000"
+  "duration": 7.13,
+  "mouth": "00ffe93afeef4fdefa04e97cdeff8077340000000000003cdfefc960039ccd9efc940000000000030fea00bddae5bd000dfeccdeb0aedfddb0ab304b56d408dc700000000000000"
  },
  "k2_mosi_berries": {
   "src": "assets/audio/kafli2/k2_mosi_berries.mp3",
@@ -1701,8 +1701,8 @@
  },
  "k2_mosi_blue": {
   "src": "assets/audio/kafli2/k2_mosi_blue.mp3",
-  "duration": 4.49,
-  "mouth": "5ffffd80000000004cffedc00feddbcdc79cda3cc70b704cb9600000000000dffeaaeeedd96750000000000000"
+  "duration": 5.37,
+  "mouth": "afffeeffc0deecbdea08edd40ddca000cd007efedb8000000000000009fdc5730eddbbdda07dc45aabedee8008a66530000000000000"
  },
  "k2_mosi_hint_berry1": {
   "src": "assets/audio/kafli2/k2_mosi_hint_berry1.mp3",
@@ -4311,13 +4311,13 @@
  },
  "k4_mosi_next": {
   "src": "assets/audio/kafli4/k4_mosi_next.mp3",
-  "duration": 4.49,
-  "mouth": "cffc40009fa9f7000efeeecfedbb9400000000005feefecddeddeecce707edb244cd03ec07ceca730000000000"
+  "duration": 4.57,
+  "mouth": "bfed70004fb0fb004deedccedcba64000000000006eeffd9beeceebcd408eed0633bc90cd437ffcb800000000000"
  },
  "k4_egill_fly": {
   "src": "assets/audio/kafli4/k4_egill_fly.mp3",
-  "duration": 1.85,
-  "mouth": "006fa0f89ee40006befd07304000000000000"
+  "duration": 1.93,
+  "mouth": "009f90fc4dd8000089df4093000000000000000"
  },
  "k4_mosi_higher": {
   "src": "assets/audio/kafli4/k4_mosi_higher.mp3",
@@ -7243,5 +7243,265 @@
   "src": "assets/audio/kafli2/k2_mosi_deep.mp3",
   "duration": 4.73,
   "mouth": "008fdadb546acc000cde900000acdd6cecc9005feb300789000000000bfc5e906efa905effedc0bbeeb300000000000"
+ },
+ "k3_egill_eyes": {
+  "src": "assets/audio/kafli2/k3_egill_eyes.mp3",
+  "duration": 4.49,
+  "mouth": "000007cffe84000000000006acd7037000000de9658ba56bff9a04cbdb6008ef40004b6a88ad8c800000000000"
+ },
+ "k3_thorsedla_eyes": {
+  "src": "assets/audio/kafli2/k3_thorsedla_eyes.mp3",
+  "duration": 2.57,
+  "mouth": "087963bc500000bdeffccfec00d06fefffffeee6000000000000"
+ },
+ "k3_thorsedla_tickle": {
+  "src": "assets/audio/kafli2/k3_thorsedla_tickle.mp3",
+  "duration": 2.89,
+  "mouth": "0000fc00ff0000000000de4000a3000005aed000860000000000000000"
+ },
+ "k3_mosi_glass": {
+  "src": "assets/audio/kafli2/k3_mosi_glass.mp3",
+  "duration": 5.29,
+  "mouth": "02fa303ded969ffeefff9aba8000000000000adfdc8ca0bbd95706eeeb7cdc800c9406ddb5008e8acc98db9c89cec6400000000000"
+ },
+ "k3_egill_again": {
+  "src": "assets/audio/kafli2/k3_egill_again.mp3",
+  "duration": 2.33,
+  "mouth": "8fb0000006300000000007ff50000006600000000000000"
+ },
+ "k3_thorsedla_leaf": {
+  "src": "assets/audio/kafli2/k3_thorsedla_leaf.mp3",
+  "duration": 6.33,
+  "mouth": "0600ffe06ff90feffeeeed00cdcc6bfbb0e8564d000008ec00000000000599702aede407b508cecccabb97445000ecda6300000830077000430000000000000"
+ },
+ "k3_mosi_tree": {
+  "src": "assets/audio/kafli2/k3_mosi_tree.mp3",
+  "duration": 5.85,
+  "mouth": "0fffeb4500000000005efb7bd0cb0c900cfebada05bfd660dc087500000000000003d50cc600000000cf00005fdefa77ffca97730000000000000"
+ },
+ "k3_thorsedla_wait": {
+  "src": "assets/audio/kafli2/k3_thorsedla_wait.mp3",
+  "duration": 3.93,
+  "mouth": "0bfe0000cb0dfb8500050000000004bfedefffd00dffdbbb50b0ae8def700cb8730000000000000"
+ },
+ "k3_egill_who": {
+  "src": "assets/audio/kafli2/k3_egill_who.mp3",
+  "duration": 1.69,
+  "mouth": "000efeeb000bfdd9320740000000000000"
+ },
+ "k3_thorsedla_missing": {
+  "src": "assets/audio/kafli2/k3_thorsedla_missing.mp3",
+  "duration": 6.49,
+  "mouth": "0acfe900038730000000000000000000dfeeb500adfffdbfdcdec000ce80aa0aa88acb7000000000000000002767870000beedc857b99058000000000000000000"
+ },
+ "k3_thorsedla_toes": {
+  "src": "assets/audio/kafli2/k3_thorsedla_toes.mp3",
+  "duration": 7.13,
+  "mouth": "09dc83056ecc30c9865576400000000000000000000000cfff604ff009c0007bfd3ae88eed50038deedacfd9fc008ea80a84420034000000000005a0acae700c740000000000000"
+ },
+ "k3_egill_peek": {
+  "src": "assets/audio/kafli2/k3_egill_peek.mp3",
+  "duration": 2.65,
+  "mouth": "04cdf707d0000bd7000dc00e9500eb9bdfef8a500000000000000"
+ },
+ "k3_thorsedla_blink": {
+  "src": "assets/audio/kafli2/k3_thorsedla_blink.mp3",
+  "duration": 3.45,
+  "mouth": "2407efffd7620000000000a400bec00002fdb07fccc000bec400d9630000000000000"
+ },
+ "k3_egill_wings": {
+  "src": "assets/audio/kafli2/k3_egill_wings.mp3",
+  "duration": 4.651,
+  "mouth": "007fd008edbfffcd9500000000000379ba600000000008aba000c0aa4688970a66000699ce80000000000000000000"
+ },
+ "k3_thorsedla_nose": {
+  "src": "assets/audio/kafli2/k3_thorsedla_nose.mp3",
+  "duration": 4.01,
+  "mouth": "0bff900a930000cc60b999500086430000000000cffb000ef006ed509e8000ca64300000000000000"
+ },
+ "k3_thorsedla_together": {
+  "src": "assets/audio/kafli2/k3_thorsedla_together.mp3",
+  "duration": 3.85,
+  "mouth": "0bf80effa0dfeec00fe870d55862053000000000006ea0affee70bd000049c852000000000000"
+ },
+ "k3_thorsedla_valley": {
+  "src": "assets/audio/kafli2/k3_thorsedla_valley.mp3",
+  "duration": 4.73,
+  "mouth": "008fcb00cfdbf83009ff40ad08740000000000006977aa79ebb7a800a409888aacded300720000bdc00000000000000"
+ },
+ "k3_thorsedla_walk": {
+  "src": "assets/audio/kafli2/k3_thorsedla_walk.mp3",
+  "duration": 5.37,
+  "mouth": "7ffe80ed800dedff8000eeffb9550005b854000000000000000000ed9300dadfec5ca9a930bb8bdccfec7addd80c9600000000000000"
+ },
+ "k3_mosi_one": {
+  "src": "assets/audio/kafli2/k3_mosi_one.mp3",
+  "duration": 5.69,
+  "mouth": "0ee00bda300000000befeb0ceffd530efeeb00cfc0cff9609fff500bb7000000000c0cda55f9a609feb000cc533000339eded5000000000000"
+ },
+ "k3_thorsedla_neck": {
+  "src": "assets/audio/kafli2/k3_thorsedla_neck.mp3",
+  "duration": 3.69,
+  "mouth": "0bceedbed3dfd00002bffffffc38a700006bd8002ddc6c940cc98676430000000000000000"
+ },
+ "k3_egill_frogs": {
+  "src": "assets/audio/kafli2/k3_egill_frogs.mp3",
+  "duration": 4.01,
+  "mouth": "00009adf9db004ef80000bd344000000000b40048ff74a03a0999ccbcd705c8003000000000000000"
+ },
+ "k3_thorsedla_wave": {
+  "src": "assets/audio/kafli2/k3_thorsedla_wave.mp3",
+  "duration": 5.13,
+  "mouth": "0bfe05ffedda500000000004600ffb48effedfa50a6000000000003efc60cd7beb80dfcddddeeec386507a44300000000000000"
+ },
+ "k3_thorsedla_pad": {
+  "src": "assets/audio/kafli2/k3_thorsedla_pad.mp3",
+  "duration": 4.17,
+  "mouth": "0006ffb600bf8dc500add6000ccd68a000bb40ab5800000000000000000affdeecca0003000000000000"
+ },
+ "k3_egill_frogwin": {
+  "src": "assets/audio/kafli2/k3_egill_frogwin.mp3",
+  "duration": 3.21,
+  "mouth": "0aceeeedb87c92002fe00046fb609bfacca04debbfd67cb006400000000000000"
+ },
+ "k3_thorsedla_trees": {
+  "src": "assets/audio/kafli2/k3_thorsedla_trees.mp3",
+  "duration": 5.37,
+  "mouth": "00fc0bff885300ffdbbdfb977dec2006000000000000007aae70e00eef6000049baba7dcdcdec0006e89d08ab500ba84000000000000"
+ },
+ "k3_thorsedla_belly": {
+  "src": "assets/audio/kafli2/k3_thorsedla_belly.mp3",
+  "duration": 5.45,
+  "mouth": "03efff9ebed0000a83062000000000000003ceea600a80000005000000000000000389a63000000046bdaeedbbffeb764000000000000"
+ },
+ "k3_mosi_belly": {
+  "src": "assets/audio/kafli2/k3_mosi_belly.mp3",
+  "duration": 4.49,
+  "mouth": "7ff990de908efe00dec60000000000cfc000000000057feddd97000beffa930000000004ce7630000000000000"
+ },
+ "k3_thorsedla_over": {
+  "src": "assets/audio/kafli2/k3_thorsedla_over.mp3",
+  "duration": 4.57,
+  "mouth": "4dfc000fbcfbcefd964300000000000000beb00bfd665cdcddaec30bccceddedb36a85008d806203000000000000"
+ },
+ "k3_egill_path": {
+  "src": "assets/audio/kafli2/k3_egill_path.mp3",
+  "duration": 3.21,
+  "mouth": "00ff0078700000000005f0d4ac600cc9800a8a805b9ce84000564000000000000"
+ },
+ "k3_mosi_branch": {
+  "src": "assets/audio/kafli2/k3_mosi_branch.mp3",
+  "duration": 4.25,
+  "mouth": "7ff055eec800dc09ddd9c80deedddffc9770000000000bf9dddeccea0008eee3cccdcc800000000000000"
+ },
+ "k3_thorsedla_branch": {
+  "src": "assets/audio/kafli2/k3_thorsedla_branch.mp3",
+  "duration": 3.53,
+  "mouth": "0006fe7400de4effec74200000000000000fffefe000cfefbcee70ab742000000000000"
+ },
+ "k3_egill_mirror": {
+  "src": "assets/audio/kafli2/k3_egill_mirror.mp3",
+  "duration": 3.85,
+  "mouth": "000079cc80b8fd43777bdff8000074000000000000df37ddcefd50fd882008fe7650000000000"
+ },
+ "k3_thorsedla_mirror": {
+  "src": "assets/audio/kafli2/k3_thorsedla_mirror.mp3",
+  "duration": 4.73,
+  "mouth": "00fe700eec39f97720dfecc950030000000000000030bfa00fdefa5a3000000000008baa97b88ab5642000000000000"
+ },
+ "k3_egill_lost": {
+  "src": "assets/audio/kafli2/k3_egill_lost.mp3",
+  "duration": 2.33,
+  "mouth": "009fff700000000002e900000dfc8895000000000000000"
+ },
+ "k3_thorsedla_reflect": {
+  "src": "assets/audio/kafli2/k3_thorsedla_reflect.mp3",
+  "duration": 4.17,
+  "mouth": "007900d8db35000afff7efdb73000000000000003ddc80debadfcc5200efec6b84698500200000000000"
+ },
+ "k3_egill_sky": {
+  "src": "assets/audio/kafli2/k3_egill_sky.mp3",
+  "duration": 2.17,
+  "mouth": "0bf800000db70ffd6000ad948aa95000000000000000"
+ },
+ "k3_thorsedla_rise": {
+  "src": "assets/audio/kafli2/k3_thorsedla_rise.mp3",
+  "duration": 6.41,
+  "mouth": "0b60c4be70dffd40000000000000dffeddfbdc5000000000005b600000006babc942000000000000007c8000bfddddd70000c90008a9409a00200000000000000"
+ },
+ "k3_egill_sun": {
+  "src": "assets/audio/kafli2/k3_egill_sun.mp3",
+  "duration": 2.97,
+  "mouth": "0009ddfceaa70acb4000df30300cf53fb6400dcbb5653340000000000000"
+ },
+ "k3_thorsedla_fly": {
+  "src": "assets/audio/kafli2/k3_thorsedla_fly.mp3",
+  "duration": 3.77,
+  "mouth": "4dfd40fb9ef8009fffb9760000795065000000000000000befccacd00da00730000000000000"
+ },
+ "k3_egill_lights": {
+  "src": "assets/audio/kafli2/k3_egill_lights.mp3",
+  "duration": 2.65,
+  "mouth": "006bccbc9d0005bbfc038400000089fffb7000055200000000000"
+ },
+ "k3_thorsedla_play": {
+  "src": "assets/audio/kafli2/k3_thorsedla_play.mp3",
+  "duration": 3.53,
+  "mouth": "0afefdfffebadefb03ec0cedde75f6bedb50004bdcddedc30dcd2a0ac80400000000000"
+ },
+ "k3_thorsedla_hide": {
+  "src": "assets/audio/kafli2/k3_thorsedla_hide.mp3",
+  "duration": 3.371,
+  "mouth": "08ec30008fffedc60000000000000ee000fdefeced0006acce600800000000000000"
+ },
+ "k3_mosi_hide": {
+  "src": "assets/audio/kafli2/k3_mosi_hide.mp3",
+  "duration": 3.21,
+  "mouth": "5ffb5eb0dec76000000000000ec400008bc39deffffdf60effd93000000000000"
+ },
+ "k3_thorsedla_bush": {
+  "src": "assets/audio/kafli2/k3_thorsedla_bush.mp3",
+  "duration": 4.25,
+  "mouth": "000e9008f764bbcdcdb7300000000000004fb000dffeefd50dde900fff00cc00bfddc4003000000000000"
+ },
+ "k3_mosi_splash": {
+  "src": "assets/audio/kafli2/k3_mosi_splash.mp3",
+  "duration": 4.41,
+  "mouth": "0046bfc940fb5eda5c950000000000008feddde662cedafffdcddb50be90708db830ceabe9000000000000000"
+ },
+ "k3_thorsedla_scratch": {
+  "src": "assets/audio/kafli2/k3_thorsedla_scratch.mp3",
+  "duration": 5.53,
+  "mouth": "8effb6300000cd800852dcbdeddfddd30dbcb00975000000000000cc8de033dfedfeb9652000006ed000cbce900eaaeb685640000000000"
+ },
+ "k3_egill_gold": {
+  "src": "assets/audio/kafli2/k3_egill_gold.mp3",
+  "duration": 5.69,
+  "mouth": "000009ffffd600000000000bd0004d94000dff95bb3750000d700000000000000000acb67bc6ca98207b787436009dc0053000000000000000"
+ },
+ "k3_thorsedla_home": {
+  "src": "assets/audio/kafli2/k3_thorsedla_home.mp3",
+  "duration": 4.41,
+  "mouth": "00efffd8affed98ea023fca0caa7540000000000000007bdca407bb5cc90003bdcb6449053000000000000000"
+ },
+ "k3_mosi_last": {
+  "src": "assets/audio/kafli2/k3_mosi_last.mp3",
+  "duration": 5.77,
+  "mouth": "00ecfb0dfefffffc9a50ed0efe0ba38750000000000000ed0007cbc040ddddac70ee7ab000ba43003bcd6aaa000decffb05da866400000000000"
+ },
+ "k3_thorsedla_short": {
+  "src": "assets/audio/kafli2/k3_thorsedla_short.mp3",
+  "duration": 3.69,
+  "mouth": "2d80affebbfff50eff20df900ecabca650cddecddb42007c8600980bda0500400000000000"
+ },
+ "k3_egill_last": {
+  "src": "assets/audio/kafli2/k3_egill_last.mp3",
+  "duration": 2.33,
+  "mouth": "0eefa000007fabffeef50000f8a9b500064000000000000"
+ },
+ "k3_thorsedla_promise": {
+  "src": "assets/audio/kafli2/k3_thorsedla_promise.mp3",
+  "duration": 2.41,
+  "mouth": "00eff50cddaefdff805a00863045000785200000000000000"
  }
 }

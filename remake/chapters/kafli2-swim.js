@@ -51,7 +51,8 @@ export function wet(c, point, force = 1, key = 'spray') {
 
 export function wave(c, position, size = 1, key = 'wave') {
   const p = position.clone().setY(level(c) + 0.031);
-  c.world.forest?.water?.rippleAt?.([p.x, p.y, p.z], size);
+  if (c.ring) c.ring([p.x, p.y, p.z], size);
+  else c.world.forest?.water?.rippleAt?.([p.x, p.y, p.z], size);
   if (!c.animate || c.reduced) return;
   const ring = new T.Mesh(new T.RingGeometry(0.958, 1, 52), glint(0xccffff));
   ring.rotation.x = -Math.PI / 2;

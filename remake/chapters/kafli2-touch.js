@@ -106,7 +106,7 @@ export function shoal(c) {
   };
 }
 
-function surface(water, ray) {
+export function surface(water, ray) {
   if (!water?.surfaceAt || ray.direction.y >= -0.001) return;
   const t = (water.level - ray.origin.y) / ray.direction.y;
   if (t <= 0 || t > 38) return;
@@ -210,7 +210,20 @@ export function fenTouch(c) {
     return false;
   };
 
-  c.fenGround = (x, y, hit) => {
+  c.fenGround = marshGround(c);
+  return () => {
+    off();
+    c.shoal?.stop();
+    c.fenTap = c.fenGround = c.crossed = c.discover = null;
+  };
+}
+
+// Common shoreline response on both ends of the crossing.
+export function marshGround(c) {
+  const { world, s, reduced } = c;
+  const cast = new T.Raycaster(), right = new V();
+  let count = 0;
+  return (x, y, hit) => {
     if (c.scene < 2 || !hit) return false;
     const { forest, camera } = world, { water, touch } = forest;
     cast.setFromCamera({ x, y }, camera);
@@ -235,21 +248,17 @@ export function fenTouch(c) {
         end() { touch.tree.w = 0; },
       }, 'tree');
       s.sfx(lily ? 'ripple' : 'grassSwish', { pan: x * 0.6 });
-      if (lily) { wave(c, at, .81); wet(c, at, .58); c.discover('lily', at); }
+      if (lily) { wave(c, at, .81); wet(c, at, .58); c.discover?.('lily', at); }
       return true;
     }
     if (p && at === p) {
       wave(c, p, 1.13, 'touch' + count++ % 4);
       wet(c, p, .86);
       s.sfx('splash');
+      c.disturb?.(p);
       return true;
     }
     if (hit.kind === 'soil') s.sfx('wetStep');
     return false; // let the common forest handle trees, mud puffs, grass and clouds
-  };
-  return () => {
-    off();
-    c.shoal?.stop();
-    c.fenTap = c.fenGround = c.crossed = c.discover = null;
   };
 }
