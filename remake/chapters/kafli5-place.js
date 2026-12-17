@@ -9,6 +9,9 @@ import { createRoute, FAR_POOL } from './kafli4-route.js';
 import { CHOIR, GROUPS, STEPS, SPOTS, WADE, SHOTS, POOL_LIFE, seatsOf } from './kafli5-pool.js';
 import { createArdalur } from '../world/ardalur/index.js';
 import { loadCritters } from '../world/ardalur/animals.js';
+import { pondGarden } from './kafli5-garden.js';
+import { loadCrowdModel } from '../world/critters/crowd-models.js';
+import { SNAIL_MODEL } from '../world/critters/critters.js';
 
 export const ROUTE = createRoute({ wingspan: 7.5 }); // chapter 4's valley, the very same land (kafli4.js ROUTE)
 const LEVEL = FAR_POOL.level;
@@ -51,5 +54,19 @@ export function poolOptions(world, { at = [], views = [], keep = [] } = {}) {
 
 /** The pool exactly as chapter 5 builds it, with `at`, `views` and `keep` more (poolOptions). */
 export async function buildPool(world, more = {}) {
-  return createArdalur(world, { ...poolOptions(world, more), critters: await loadCritters(world) });
+  const options = poolOptions(world, more);
+  if (!more.at) {
+    options.lush = { takeOff: null, belt: null };
+    options.garden = pondGarden;
+    if (world.chapter?.id === 'kafli5') options.at.push([-1205,136]);
+  }
+  const [critters, guest] = await Promise.all([
+    loadCritters(world),
+    options.garden && world.renderer && typeof document !== 'undefined'
+      ? loadCrowdModel(SNAIL_MODEL).catch(() => null) : null,
+  ]);
+  const place = createArdalur(world, { ...options, critters });
+  if (guest) place.snail = guest;
+  if (options.garden) place.materials.water.defines.SINGING_POND = '';
+  return place;
 }

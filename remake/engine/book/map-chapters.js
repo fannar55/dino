@@ -1,9 +1,9 @@
-import { defaultChapter, valleyUnfinished, flightCheckpoint } from '../save.js';
+import { defaultChapter, valleyUnfinished, flightCheckpoint, pondCheckpoint } from '../save.js';
 
 // The chapters on the book's map (the owner, 2026-11-23): once a chapter is finished the child can tap its place on the map to go
 // to that chapter again. A tap first asks ("Viltu fara í kafla 2?", map-ask.js) and only a yes starts the chapter.
 //
-// Chapters 3 and 4 also wait for their closing scenes after the star.
+// Chapters 3–5 also wait for their closing scenes after the star.
 //   Kambeðla 1, Uggeðla 2, Þórseðla 3, Flugeðla 4, Slóeðla 5, Grameðla 6.
 // (A star's number is not its chapter's: Þórseðla's, k2_thorsedla, is from the days when hers was chapter 2.)
 //
@@ -76,7 +76,7 @@ export function chapterDone(id, save) {
   if (!row) return false;
   const state = save.get();
   return state.stars.includes(row.star) && !(id === 'kafli3' && valleyUnfinished(save)) &&
-    !(id === 'kafli4' && flightCheckpoint(state));
+    !(id === 'kafli4' && flightCheckpoint(state)) && !(id === 'kafli5' && pondCheckpoint(state));
 }
 
 /** The address of a chapter's page from this one: `search` (location.search) with its chapter changed, and nothing kept but the quality and the debug switch. */

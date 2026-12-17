@@ -26,7 +26,7 @@ const NOTES = {
 const DURING_SHOW = { phrase: 2, index: 1, after: 0.15 }; // a tap while she shows phrase 3, which sings and is not counted
 const REED_AFTER = 2.5;
 const ALONG = { every: 0.9, taps: 14 };
-const STAR_AFTER = 1.5;
+const STAR_AFTER = 3.1;
 
 /** Asked for by the page? */
 export function demoAsked() {
@@ -49,7 +49,7 @@ export function startDemoChild(s, c, { canvas = globalThis.document?.getElementB
   }
   function tapAt(point) {
     const { x, y, inFront } = screen(point);
-    if (!inFront) return;
+    if (!inFront || x < 0 || y < 0 || x > innerWidth || y > innerHeight) return;
     const init = { pointerId: 11, pointerType: 'touch', isPrimary: true, button: 0, clientX: x, clientY: y, bubbles: true };
     canvas.dispatchEvent(new PointerEvent('pointerdown', { ...init, buttons: 1 }));
     canvas.dispatchEvent(new PointerEvent('pointerup', { ...init, buttons: 0 }));
@@ -102,10 +102,10 @@ export function startDemoChild(s, c, { canvas = globalThis.document?.getElementB
         tapAt(point(`choir-${group}`));
       }
       // the star, as it rises
-      const star = c.world.scene.children.find(o => o.isSprite && o.renderOrder === 20);
+      const star = c.star;
       if (star) {
         starSeen ??= now;
-        if (now - starSeen >= STAR_AFTER) once('star', () => tapAt(star.position.toArray()));
+        if (now - starSeen >= STAR_AFTER) once('star', () => tapAt(star.point.toArray()));
       }
       yield;
     }

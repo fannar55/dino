@@ -51,7 +51,7 @@ export const DOWNWASH = 8; // metres round her body within which the reeds and t
  * ({ x, z, r }) where no tree of the valley's own grows (banks.js plantSteps; chapter 4: the white tree's patch round the snag);
  * stats.left lists those of `trees` that may not stand.
  */
-export function createArdalur(world, { grey = false, seed = 4, route = createRoute(), budget = () => 3, now = () => performance.now(), critters = {}, cardFrom = FOREST.lod.cardFrom, at = null, views: moreViews = [], keep = [], choir = null, trees = [], treeless = [], lush = false, perchGeometry = null } = {}) {
+export function createArdalur(world, { grey = false, seed = 4, route = createRoute(), budget = () => 3, now = () => performance.now(), critters = {}, cardFrom = FOREST.lod.cardFrom, at = null, views: moreViews = [], keep = [], choir = null, trees = [], treeless = [], lush = false, perchGeometry = null, garden = null } = {}) {
   // the lush valley (banks.js LUSH): chapter 4's flight; an object is LUSH with some of its parts changed (a probe's, a test's)
   const thick = lush && !grey ? (lush === true ? LUSH : { ...LUSH, ...lush }) : null;
   const spots = at === null ? null : typeof at[0] === 'number' ? [at] : at; // where a chapter that stands still stands
@@ -104,6 +104,8 @@ export function createArdalur(world, { grey = false, seed = 4, route = createRou
   const upland = real ? landPlants(terrain.waters, (x, z) => terrain.heightAt(x, z)) : null;
   const outcrops = real ? outcropProps(route, (x, z) => terrain.heightAt(x, z)) : null;
   const props = real ? [...animals.props, ...life.props, ...pond.props, ...upland.props, ...outcrops.props] : [];
+  const gardenProps = real && garden ? garden(terrain, real.library) : [];
+  props.push(...gardenProps);
   const clear = real ? [...animals.clear, ...life.clear, ...pond.clear, ...upland.clear, ...outcrops.clear, ...keep] : [];
   // round each animal group, on its side of the river, only low plants grow (banks.js LOW): the child sees the animals over them
   const low = real ? animals.groups.map(g => ({ x: g.point.x, z: g.point.z, side: terrain.where(g.point.x, g.point.z).side })) : [];
@@ -409,7 +411,8 @@ export function createArdalur(world, { grey = false, seed = 4, route = createRou
   }
 
   return {
-    group, route, terrain, sections, stats, materials, grey, rippleAt,
+    group, route, terrain, sections, stats, materials, grey, rippleAt, gardenProps, reeds: pond?.props,
+    treeTap: real?.plants.treeTap, treeSide: real?.plants.treeSide,
     /** Her downwash as the plants see it: her body (x, y, z) and how far round it they bend (w; 0 when she is not flying). */
     downwash,
     /** The animal groups (animals.js), in the real look; null in the grey one. */

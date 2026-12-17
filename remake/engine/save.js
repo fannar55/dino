@@ -133,6 +133,7 @@ export function createSave(storage = defaultStorage(), key = 'mosi-remake-v1') {
   let hals = null; // the fossil collection, once the first fossil has been found
   let stickers = null; // stickers won in Háls og hali, Litla Yatzy, Söngur Slóeðlu and Saman getum við það!
   let valley = null; // Last safe landing in chapter 3. Older saves have none.
+  let tune = []; // Animal keys in Tjörnin mín. Never audio from the microphone.
   let lastRaw = null; // last JSON string read from or written to `storage`, to detect cross-tab/iframe writes
   let storageWritable = true; // cleared if storage refuses/ignores writes (quota full or read-only mock)
 
@@ -162,6 +163,7 @@ export function createSave(storage = defaultStorage(), key = 'mosi-remake-v1') {
       if (ext) stickers = ext;
     }
     if (preserve !== 'valley') valley = typeof stored.valley === 'string' ? stored.valley : null;
+    if (preserve !== 'tune') tune = pondTune(stored.tune);
   }
 
   function sync(preserve = null) {
@@ -192,6 +194,7 @@ export function createSave(storage = defaultStorage(), key = 'mosi-remake-v1') {
         hals = halsOf(stored.hals); // none in a save from before the fossils
         stickers = stickersOf(stored.stickers);
         valley = typeof stored.valley === 'string' ? stored.valley : null;
+        tune = pondTune(stored.tune);
       }
     }
   } catch {
@@ -202,7 +205,7 @@ export function createSave(storage = defaultStorage(), key = 'mosi-remake-v1') {
     // Merge any external iframe/tab writes before persisting so we never silently clobber another window's progress.
     sync(section);
     try {
-      const nextRaw = JSON.stringify({ ...data, ...(valley && { valley }), ...(eitt && { eitt }), ...(veiddu && { veiddu }), ...(hals && { hals }), ...(stickers && { stickers }) });
+      const nextRaw = JSON.stringify({ ...data, ...(tune.length && { tune }), ...(valley && { valley }), ...(eitt && { eitt }), ...(veiddu && { veiddu }), ...(hals && { hals }), ...(stickers && { stickers }) });
       storage?.setItem(key, nextRaw);
       // Confirm storage retained the write; read-only/no-op/quota-full stores must not clobber live memory on next sync().
       if (storage && storage.getItem(key) === nextRaw) {
@@ -247,6 +250,8 @@ export function createSave(storage = defaultStorage(), key = 'mosi-remake-v1') {
     addSeen: id => add('seen', id),
     addPlace: id => add('places', id),
     getValley() { sync(); return valley; },
+    getTune() { sync(); return [...tune]; },
+    setTune(notes) { tune = pondTune(notes); write('tune'); },
     setValley(point) {
       sync();
       if (point === valley) return;
@@ -337,6 +342,25 @@ export function valleyUnfinished(save, stars = save.get().stars) {
   return !stars.includes('k4_flugedla') && ['lake', 'lookout'].includes(save.getValley?.());
 }
 
+export const TUNE_LENGTH = 16;
+const pondTune = notes => Array.isArray(notes)
+  ? notes.filter(n => Number.isInteger(n) && n >= 0 && n < 5).slice(0, TUNE_LENGTH) : [];
+
+// Monotonic markers keep the journal, map and a second open tab in agreement.
+// Saves from before the pond had checkpoints already finished with their star.
+export const POND = Object.freeze({
+  phrases: ['pond-duet', 'pond-trio', 'pond-quartet', 'pond-choir'],
+  concert: 'pond-concert', thanks: 'pond-thanks', heard: 'pond-heard',
+});
+export function pondCheckpoint({ stars = [], seen = [] }) {
+  if (stars.includes('k6_gramedla') || seen.includes(POND.heard)) return null;
+  if (stars.includes('k5_sloedla')) return seen.includes(POND.thanks) ? 'west' : null;
+  if (seen.includes(POND.thanks)) return 'star';
+  if (seen.includes(POND.concert)) return 'concert';
+  const completed = POND.phrases.findLastIndex(id => seen.includes(id)) + 1;
+  return completed || null;
+}
+
 /**
  * The chapter a page plays when its address names none (main.js), from the stars the child has: chapter 1 until Kambeðla's star
  * (k1_kambedla) is won, then chapter 2 until Uggeðla's (k2_uggedla), then chapter 3 until Þórseðla's star and farewell, then
@@ -352,6 +376,6 @@ export function defaultChapter(save) {
   if (!stars.includes('k2_uggedla')) return 'kafli2';
   if (!stars.includes('k2_thorsedla') || valleyUnfinished(save, stars)) return 'kafli3';
   if (!stars.includes('k4_flugedla') || flightCheckpoint({ stars, seen })) return 'kafli4';
-  if (!stars.includes('k5_sloedla')) return 'kafli5';
+  if (!stars.includes('k5_sloedla') || pondCheckpoint({ stars, seen })) return 'kafli5';
   return stars.includes('k6_gramedla') && !(seen ?? []).includes(STORY_COMPLETE) ? 'hatid' : 'kafli6';
 }

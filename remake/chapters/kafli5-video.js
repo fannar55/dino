@@ -63,7 +63,7 @@ export const CAMERA = [
   // the warm-up: Egill, the clapping, the build
   { beat: 32, cut: 'bank_talk', then: { push: 1, beats: 7 } },
   { beat: 40, cut: 'set_egill_close', then: { push: 0.6, beats: 7 } }, // "Klappið með!": his hands together on 43, 45 and 47
-  { beat: 48, cut: 'choir_wide', then: { push: 5, beats: 15 } },
+  { beat: 48, cut: 'set_egill_view', then: { push: 4, beats: 15 } },
   // the dance floor: everyone, from low over the water
   { beat: 64, cut: 'set_low_wide', then: { push: 2.5, beats: 7 } },
   { beat: 72, cut: 'bank_talk', then: { push: 1, beats: 7 } }, // Mosi sways and Egill bounces
@@ -93,7 +93,7 @@ export const CAMERA = [
   { beat: 194, cut: 'set_sky', then: { zoom: 44, beats: 10 } }, // and fly their eight over the pool, diving past the camera
   { beat: 205, cut: 'set_flugedla' }, // the DJ scratches (207.25) and calls the beetles, a wing out to them
   { beat: 209, cut: 'set_beetles', then: { push: 0.8, beats: 6 } }, // the beetles drum on their log
-  { beat: 216, cut: 'set_low_wide', then: { push: 2, beats: 7 } },
+  { beat: 216, cut: 'set_between_lights', then: { push: 2, beats: 7 } },
   { beat: 224, cut: 'set_her_low', then: { push: 1.5, beats: 7 } }, // the dragonflies dart to her
   // her horn, in the dusk: low, the dark reed behind her and the air over her crest for her notes to rise in; the sun over her,
   // pulling its nightcap on as the dusk falls (her notes rise toward it); slowly round her; Egill and Mosi listen; her again, low,
@@ -102,7 +102,7 @@ export const CAMERA = [
   { beat: 236, cut: 'set_sun', then: { zoom: 30, beats: 5 } }, // the cap is on by 239: three beats to see it worn
   { beat: 242, cut: 'set_her_close', then: { orbit: 10, beats: 5 } },
   { beat: 248, cut: 'bank_talk', then: { push: 0.8, beats: 5 } },
-  { beat: 254, cut: 'set_her_low', then: { push: 2.5, beats: 9 } },
+  { beat: 254, cut: 'set_her_low', then: { orbit: -14, beats: 9 } },
   // the build: her wings up; "Hendur upp, Egill!": his hands go up, close; the three of them ("Látið heyra í ykkur!"); the forest
   // answers and the whole pool closes in; and the countdown, each cut on its number with the group that pops up a beat later
   { beat: 264, cut: 'set_flugedla', quick: true },

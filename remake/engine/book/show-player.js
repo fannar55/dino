@@ -61,6 +61,7 @@ export function createShowPlayer(doc, root, { audio = null, win = globalThis.win
     close();
     audio?.stop?.(); // the book's narrator is quiet while the show plays
     current = entry;
+    closeButton.setAttribute('aria-label', entry.play ? 'Loka leik' : 'Loka myndbandi');
     frame = doc.createElement('iframe');
     frame.className = 'show-frame';
     frame.setAttribute('title', entry.title ?? entry.name ?? 'Myndband');

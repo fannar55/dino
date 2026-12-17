@@ -138,10 +138,10 @@ export function createChoir({ melody = MELODY, help = HELP, quick = HANDS_OFF, b
 
   return {
     /** The task begins at `time`: phrase 1's first group lights up. */
-    start(time) {
+    start(time, first = 0) {
       if (started) return;
       started = true;
-      begin(0, time);
+      begin(first, time);
       update(time);
     },
     /** The child tapped `group` at `time`: it sings, and counts if it is the wanted note and she is not busy. */

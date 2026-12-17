@@ -224,6 +224,12 @@ function egillRig(c, clock, options) {
   actor.control(() => {
     layer.restore();
     p = egillAt(clock(), options);
+    if (c.jam?.clap) for (const arm of Object.values(p.arms)) {
+      arm.clap = Math.max(arm.clap, c.jam.clap);
+      arm.open *= 1 - c.jam.clap;
+    }
+    p.lift += (c.jam?.jump ?? 0) * .44;
+    p.roll += (c.jam?.giggle ?? 0) * 4;
     root.position.set(home.position.x, home.position.y + p.lift, home.position.z);
     root.quaternion.setFromAxisAngle(UP, -rad(home.heading + p.yaw + p.spin)).multiply(q.setFromAxisAngle(AHEAD, rad(p.roll)));
     const wave = p.wave.weight * (1 - p.hop.weight);
@@ -287,6 +293,8 @@ function mosiRig(c, clock, options) {
   actor.control(() => {
     layer.restore();
     p = mosiAt(clock(), options);
+    p.lift += (c.jam?.jump ?? 0) * .58;
+    p.roll -= (c.jam?.giggle ?? 0) * 5;
     // his body sways to his right and his left, and rears about his hind feet; marching, it is where his steps have carried it
     // and turned as far as he has turned
     yawQ.setFromAxisAngle(UP, -rad(home.heading + p.yaw + p.spin));

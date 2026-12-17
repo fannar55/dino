@@ -378,6 +378,13 @@ void main() {
   #endif
   // a pond in reeds reflects less than open water, so the teal shows through
   col = mix( body, sky, fresnel * 0.6 );
+  #ifdef SINGING_POND
+    // Break the treeline into short streaks. Leave the shallows clear for
+    // passing fish and the undersides of lily pads.
+    float broken = smoothstep(.49, .81, h0 + .11 * sin(p.x*3.1 + p.y*7.8 + uTime));
+    col = mix(col, uTreeline * .63, (1.0-smoothstep(.04,.40,rr.y))*(.19+.35*broken));
+    col += (.025 + .065 * fresnel) * broken * vec3(.33, .77, .85);
+  #endif
   col += uGlint * ( sheen + glint + glitter );
   col = mix( col, uHorizon * 1.05, clamp( crest * 0.45, 0.0, 0.6 ) );
   // gentle living shore meniscus lapping along the bank
@@ -387,6 +394,9 @@ void main() {
   // the edge fades over the last metres inside it; shallow water is clearer
   float shore = smoothstep( 0.0, uFade, -vWater.x );
   alpha = shore * clamp( mix( 0.8, 0.95, deep ) + fresnel * 0.3 + glint + glitter + crest * 0.2, 0.0, 1.0 );
+  #ifdef SINGING_POND
+    alpha *= .73 + .24*fresnel;
+  #endif
   #ifdef RIVER_WATER
   // white water: foam on the crests of the running pattern, more of it the whiter the river, and a pale churn under it
   float foam = vWhite * smoothstep( 0.68 - 0.3 * vWhite, 0.8 - 0.14 * vWhite, h0 );

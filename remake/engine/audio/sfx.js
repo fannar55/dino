@@ -36,6 +36,7 @@ export const KAFLI6_PICKED = {
 };
 const picked = name => (KAFLI6_PICKED[name] ?? []).map(file => new URL(`../../assets/audio/kafli6/hljod/${file}`, import.meta.url).href);
 export const SAMPLES = {
+  pondYes: { url: new URL('../../assets/audio/kafli4/k4_egill_yes.mp3', import.meta.url).href, level: .94, instead: 'callChime' },
   gramedlaRoar: { url: new URL('../../assets/audio/kafli2/gramedla-roar.mp3', import.meta.url).href, level: 1.3 },
   gramedlaExhale: { url: new URL('../../assets/audio/kafli2/gramedla-exhale.mp3', import.meta.url).href, level: 1.0 },
   skim: { urls: [kafli4('skim-1.mp3'), kafli4('skim-2.mp3')], level: 0.55, instead: 'splash' }, // her feet on the river
@@ -490,6 +491,20 @@ export function createSfx({ context = null, theme = null, output, random = Math.
       }
     },
     // Two soft high bells from the direction of the call.
+    pondClap({ pan = 0 } = {}) {
+      for (let i=0; i<3; i++) noise({ kind:'white', type:'bandpass', q:1.04, frequency:1350+i*455,
+        end:890, delay:.011*i, attack:.003, duration:i===2 ? .13 : .027, level:i===2 ? .078 : .145, pan });
+    },
+    pondBass({ pan = 0 } = {}) {
+      tone({frequency:121,end:55,level:.12,duration:.32,attack:.006,pan});
+      noise({frequency:430,end:114,level:.105,duration:.18,attack:.01,pan});
+    },
+    pondWood({ pan = 0 } = {}) {
+      for (let i=0;i<2;i++) {
+        tone({ frequency:494, end:487, delay:i*.105,level:.08, duration:.12,attack:.002,pan });
+        noise({ frequency:880,end:505,delay:i*.105,level:.075,duration:.067,attack:.002,pan });
+      }
+    },
     callChime({ pan = 0 } = {}) {
       bell(key[2] * 2, { level: 0.03, pan, duration: 0.5 });
       bell(key[4] * 2, { level: 0.026, pan, delay: 0.09, duration: 0.6 });

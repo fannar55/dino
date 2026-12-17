@@ -308,7 +308,19 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
   sheet.setAttribute('role', 'img');
   const [gamesLeft, gamesRight] = leaves.get('games').tiles;
   gamesLeft.append(...gameEntries.map(entry => entry.slot)); // each shows once its game is open (renderGameSlots)
-  gamesRight.append(sheet);
+  const pond = make('button', 'pond-book');
+  pond.type = 'button';
+  pond.hidden = true;
+  pond.setAttribute('aria-label', 'Tjörnin mín, búðu til lag');
+  const pondTitle = make('strong', 'pond-name');
+  pondTitle.textContent = 'Tjörnin mín';
+  const pondCaption = make('span', 'pond-caption');
+  pondCaption.textContent = 'Búðu til lag';
+  const pondBadge = make('span', 'badge-new');
+  pondBadge.textContent = 'Nýtt!';
+  pond.append(pondTitle, pondCaption, pondBadge);
+  gamesRight.classList.add('sticker-page');
+  gamesRight.append(sheet, pond);
 
   // Each content ribbon's own "Nýtt!", while a newly unlocked card, game, fossil or video has not been tapped yet (renderRibbonNew).
   const ribbonBadges = new Map(['dinosaurs', 'animals', 'games', 'fossils', 'videos'].map(name => {
@@ -492,7 +504,8 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
 
   /** Ribbons wear their "Nýtt!" while a newly earned card, game, fossil or video has not been tapped yet (never for items open from the start). */
   function renderRibbonNew(state = bookState(save)) {
-    const freshGames = GAME_TILES.some(spec => spec.ribbonNew && spec.isOpen(state, save) && !state.seen.includes(spec.seen));
+    const freshGames = GAME_TILES.some(spec => spec.ribbonNew && spec.isOpen(state, save) && !state.seen.includes(spec.seen))
+      || (state.stars.includes(SLOEDLA_STAR) && !state.seen.includes('pond-play'));
     const status = [
       ['dinosaurs', dinosaurs.hasNew()],
       ['animals', animals.hasNew()],
@@ -533,6 +546,9 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     }
     sheet.hidden = false; // Litla Yatzy is open from the start, and every minigame awards stickers
     gamesLeft.setAttribute('data-open', String(places));
+    pond.hidden = !state.stars.includes(SLOEDLA_STAR);
+    pondBadge.hidden = state.seen.includes('pond-play');
+    gamesRight.classList.toggle('has-pond', !pond.hidden);
   }
 
   /**
@@ -979,6 +995,12 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     if (leaf.corners.prev) pressable(leaf.corners.prev, { audio, sound: null, win, onTap: () => turnSpread(nextShown(i, -1)) });
   });
   for (const entry of gameEntries) pressable(entry.tile, { audio, sound: null, win, onTap: () => tapGameTile(entry) });
+  pressable(pond, { audio, win, onTap: () => {
+    if (!save.get().stars.includes(SLOEDLA_STAR) || showPlayer.isOpen) return;
+    save.addSeen('pond-play');
+    render();
+    showPlayer.open({ chapter: 'tjornin', title: 'Tjörnin mín', play: true });
+  } });
   pressable(closeEl, { audio, sound: null, win, onTap: () => close() }); // close() plays its own sound
   root.addEventListener('pointerdown', event => {
     if (tutorialTarget !== null) return; // a locked book tutorial never pauses the scene or lets stray taps claim the book

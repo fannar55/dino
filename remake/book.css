@@ -773,6 +773,29 @@
   color: var(--book-ink); background: var(--book-card); border: 3px solid var(--book-ink);
   box-shadow: 0 7px 0 -2px var(--book-card-deep), 0 7px 0 1px var(--book-ink), 0 12px 16px rgb(40 24 10 / .3);
 }
+.book-leaf[data-tab="games"] .book-tiles.sticker-page {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+.sticker-page.has-pond .sticker-sheet {
+  --sticker: min((100cqw - 2 * var(--pad-x)) / 5.95, (100cqh - var(--pad-top) - var(--pad-bottom)) / 6.7, 100px);
+}
+.pond-book {
+  position: relative; flex: none; isolation: isolate;
+  width: min(81cqw, 440px); min-height: max(54px, 16cqh);
+  border: 3px solid #fff9d8; border-radius: 2.8cqh; padding: 1cqh 1.8cqw 1cqh 28%;
+  background: url('./assets/sloedla/valmynd/sloedla.webp') 3% 50% / auto 131% no-repeat,
+    radial-gradient(ellipse at 18% 72%, #63b58f, #25858c 35%, #164562 85%);
+  box-shadow: 0 .45cqh #163c4c, 0 1.1cqh 1.8cqh #5d442646;
+  font-family: var(--book-font); font-weight: 900; font-size: clamp(14px, 6cqmin, 32px); line-height: 1.07;
+  color: #fff7c0; text-align: left; cursor: pointer; touch-action: manipulation;
+}
+.pond-book:active { transform: translateY(3px); }
+.pond-book .badge-new { top: -.5em; right: -.36em; font-size: .73em; }
+.pond-caption { display: block; font-size: .64em; letter-spacing: .025em; color: white; margin-top: .24em; }
+.pond-book[hidden], .pond-book .badge-new[hidden] { display: none; }
 .sticker-sheet {
   --sticker: min((100cqw - 2 * var(--pad-x)) / 5.8, (100cqh - var(--pad-top) - var(--pad-bottom)) / 4.8, 110px);
   display: flex; flex-wrap: wrap; justify-content: center; align-content: center; align-items: center;

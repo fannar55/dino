@@ -165,6 +165,7 @@ export function createPlantMaterials(world, { noise, leaf, cardFade = createCard
   const thinFade = withDownwash(createVegetationMaterial(shared, { side: THREE.DoubleSide, key: 'ardalur-thin', low, actors, cardFade: true, coverage }), `ardalur-thin${low ? '-low' : ''}-card${by}`, downwash);
   return {
     solid, thin, solidFade, thinFade, cardFade, downwash: downwash.value,
+    treeTap: shared.uTreeTap.value, treeSide: shared.uTreeSide.value,
     dispose() { solid.dispose(); thin.dispose(); solidFade.dispose(); thinFade.dispose(); },
   };
 }

@@ -259,6 +259,9 @@ export function sloedlaLife(actor) {
   // Before the clips: her neck as the clips left it last frame (the pose below is laid over them again after), the walk, the peek,
   // her head's lean and the horn's time, and her root where all of that puts it.
   function drive(dt) {
+    const blend = Math.min(1, dt*5);
+    state.tilt = (state.tilt ?? 0) + ((state.expression?.tilt ?? 0) - (state.tilt ?? 0)) * blend;
+    state.nod = (state.nod ?? 0) + ((state.expression?.nod ?? 0) - (state.nod ?? 0)) * blend;
     for (const link of chain) if (link.held) link.bone.quaternion.copy(link.base);
     for (const link of tail) {
       if (link.held) link.bone.quaternion.copy(link.base);
@@ -330,7 +333,7 @@ export function sloedlaLife(actor) {
     if (m.lean) root.quaternion.multiply(turn.setFromAxisAngle(SIDE, rad(m.lean)));
     for (const link of chain) link.bone.quaternion.copy(link.base);
     root.updateWorldMatrix(false, false);
-    const pitch = state.pitch + m.nod;
+    const pitch = state.pitch + m.nod + (state.nod ?? 0);
     const hasPitch = Math.abs(pitch) >= 1e-4;
     let turned = 0; // her neck's turn so far (radians): each bone nods and tilts about its own line across and ahead
     for (const link of chain) {
@@ -349,8 +352,9 @@ export function sloedlaLife(actor) {
         if (rotated) stepQ.premultiply(turn);
         else { stepQ.copy(turn); rotated = true; }
       }
-      if (m.tilt) {
-        turn.setFromAxisAngle(ahead, rad(m.tilt * link.share));
+      const tilt = m.tilt + (state.tilt ?? 0);
+      if (tilt) {
+        turn.setFromAxisAngle(ahead, rad(tilt * link.share));
         if (rotated) stepQ.premultiply(turn);
         else { stepQ.copy(turn); rotated = true; }
       }
@@ -462,6 +466,18 @@ export function sloedlaLife(actor) {
   her.control(drive, pose);
   return {
     get step() { return state.step; },
+    set expression(value) { state.expression = value; },
+    // Restore off camera, with no walk across the pond or stale tween on the first frame.
+    settle(n) {
+      const step = STEPS[n];
+      state.walk?.handle.finish();
+      Object.assign(state, { step: n, x: step.at[0], z: step.at[1], heading: step.heading, face: step.heading,
+        pitch: -SHY.low * (1 - COURAGE[n]), courage: COURAGE[n], sink: SINK[step.show], lift: tween(0),
+        peeking: false, blowing: 0, walk: null });
+      state.ground = world.heightAt(state.x, state.z);
+      drive(0);
+      root.updateMatrixWorld(true);
+    },
     get show() { return STEPS[state.step].show; },
     get moving() { return Boolean(state.walk); },
     get peeking() { return state.peeking; },

@@ -116,6 +116,8 @@ const beside = (group, side, back) => {
   return [at[0] - Math.sin(h) * side - Math.cos(h) * back, at[1] + Math.cos(h) * side - Math.sin(h) * back];
 };
 const SET_SHOTS = {
+  set_egill_view: { position: up(around(47.5, 23.8), LEVEL + 1.16), target: up(around(139, 29), LEVEL + 3.15), fov: 47 },
+  set_between_lights: { position: up(around(326, 16), LEVEL + 2.45), target: up(around(197, 15), LEVEL + 3), fov: 53 },
   // each group in its part: all of it, and close
   set_grazers: seen(CHOIR.grazers.at, 138, 17, 1.4, 2.4, 46),
   set_grazers_close: seen(CHOIR.grazers.at, 124, 10.5, 1.0, 2.8, 42), // low, looking up at them: they are big

@@ -597,6 +597,8 @@ export function createScene({ world, director, ui, voice, lines = {}, cast = {},
       get findings() { return journal?.findings ?? []; },
       hasSeen: id => journal?.hasSeen?.(id) ?? false,
       get valley() { return journal?.valley; },
+      get tune() { return journal?.tune ?? []; },
+      setTune: notes => journal?.setTune?.(notes),
       setValley: point => journal?.setValley?.(point),
       /** Stars already earned by the player, independent of the festival's animated stars. */
       get stars() { return journal?.stars ?? []; },

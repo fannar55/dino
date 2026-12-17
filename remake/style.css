@@ -11,6 +11,52 @@
   font-display: block; /* a local file is there before the first frame, so no frame shows another face first */
 }
 
+.pond-answer {
+  position: fixed; left: max(env(safe-area-inset-left), 3vmin); top: 50%; z-index: 2;
+  pointer-events: none; width: clamp(66px, 14vmin, 104px); padding: .3vmin;
+  border: 2px solid #fff4bf; border-radius: 100px; box-shadow: 0 3px 9px #202d3f55;
+}
+.pond-answer svg { display: block; width: 100%; }
+body:has(#book:not([hidden])) .pond-answer { display: none; }
+
+.pond-compose {
+  position: fixed; inset: 0; z-index: 20; pointer-events: none;
+  color: #fff8cc; font-family: inherit; font-size: clamp(14px, 3.2vmin, 24px); font-weight: 900;
+  --button: clamp(42px,8.65vmin,72px); --rim: #193a42;
+}
+.pond-compose button {
+  font: inherit; border: 0; cursor: pointer; pointer-events: auto; touch-action: manipulation;
+  background: #fff5cb; color: var(--rim); border-radius: 50%;
+}
+.pond-compose button:disabled { opacity: .46; pointer-events: none; }
+.pond-compose button:active { transform: translateY(3px); }
+.pond-compose button:focus-visible { outline: 4px solid #fff; outline-offset: 3px; }
+.pond-title, .pond-score, .pond-controls {
+  position: absolute; left: 50%; transform: translateX(-50%); display: flex; align-items: center;
+  gap: .48em; border-radius: 2em; white-space: nowrap; padding: .29em;
+  background: #143747ed; box-shadow: 0 4px 11px #062d3e50;
+}
+.pond-title { top: max(2vmin,env(safe-area-inset-top)); padding-right: .9em; }
+.pond-title span { font-size: .7em; color: white; }
+.pond-controls { bottom: max(2.4vmin,env(safe-area-inset-bottom)); gap: .76em; }
+.pond-controls button, .pond-title button { width:var(--button); aspect-ratio: 1; padding: 0; display: grid; place-items: center; }
+.pond-controls button:nth-child(2) { background: #ffcd55; box-shadow: inset 0 -4px #e58b39; width: calc(1.13 * var(--button)); }
+.pond-compose svg { width: 54%; height: 54%; }
+.pond-score { top: calc(max(2vmin,env(safe-area-inset-top)) + var(--button) + 1.08em); gap: min(.4vw,6px); }
+.pond-score button { width: clamp(14px,5.15vw,42px); aspect-ratio: 1; padding:0; background:var(--key); color:#062836; font-size: min(4vw,1.14em); }
+.pond-score button:disabled { color: white; background: #adc8cc3d; }
+.pond-score button.sounding { box-shadow: 0 0 0 3px #fff, 0 0 20px #fff27b; }
+@media (max-aspect-ratio: 3/4) {
+  .pond-score { display: grid; grid-template-columns: repeat(8,1fr); gap: .25em; padding: .5em; }
+  .pond-score button { width: 9vw; font-size: 5vw; }
+  .pond-title { left: 3vw; transform: none; }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  .pond-title { left: 2vw; transform: none; }
+  .pond-title span { display: none; }
+  .pond-score { top: 3.6vmin; left: 57%; }
+  .pond-score button { width: min(3.12vw,6.6vh); }
+}
 :root {
   --paper: #f6efdf;
   --card: #fffaf0;

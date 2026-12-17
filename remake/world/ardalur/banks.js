@@ -571,7 +571,7 @@ export function* plantSteps({ terrain, index, route, ground, seed, library, mate
     const d = terrain.where(prop.x, prop.z).d;
     placements.push({
       name: prop.name, model: middle, models, variant: prop.variant, lod: 1, x: prop.x, y: prop.y - (middle.sink ?? 0) * prop.scale, z: prop.z,
-      rot: prop.rot, scale: prop.scale, phase: 0.5, band: 'near', sector: aboveTheFalls(route, d) ? ABOVE_SECTOR : 0, sky: 0.9, d,
+      rot: prop.rot, scale: prop.scale, phase: prop.phase ?? 0.5, band: 'near', sector: aboveTheFalls(route, d) ? ABOVE_SECTOR : 0, sky: 0.9, d,
       card: atlas?.cardOf?.(models.at(-1).model) ?? null,
     });
   }
