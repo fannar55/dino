@@ -940,3 +940,147 @@ body.ferdin-i-gangi .journal-button { opacity: var(--ferdin-bok, 0); pointer-eve
   box-shadow: 0 .18em .4em #4021114a;
   border-radius: 2em;
 }
+
+/* Miniature book covers, the invitation and Mosi's exit question. */
+.game-invite, .game-exit {
+  box-sizing: border-box;
+  margin: auto;
+  max-width: 100vw;
+  max-height: 100dvh;
+  border: none;
+  color: #472937;
+  font: 900 clamp(16px, 3.25vmin, 25px)/1.16 Nunito, sans-serif;
+  text-align: center;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.game-invite::backdrop, .game-exit::backdrop {
+  background: radial-gradient(ellipse at center, #16143844, #0d0e2ba6);
+  backdrop-filter: blur(2px);
+}
+.game-invite { width: 100%; height: 100%; padding: 0; background: transparent; overflow: hidden; }
+.game-invite[open] { display: grid; place-items: center; }
+.game-invite section, .game-exit, .game-cover {
+  box-sizing: border-box;
+  border: .14em solid #75482b;
+  border-radius: 1.5em;
+  background: radial-gradient(ellipse at top, #fffef5 10%, #fff1c8 82%);
+  box-shadow: inset 0 0 0 .14em #ffe28c, inset 0 0 0 .21em #ce8a35,
+    0 .18em #643421, 0 .52em 1.3em #110e28a8;
+}
+.game-invite section {
+  max-width: min(94vw, 29em);
+  margin-top: 2.8em;
+  padding: 4em 1.3em 1.35em;
+  position: relative;
+}
+.game-flight {
+  position: relative;
+  width: min(33vmin, 15em);
+  aspect-ratio: .82;
+  filter: drop-shadow(0 0 1.3em #ffdc61a6);
+}
+.game-cover {
+  display: grid;
+  justify-items: center;
+  grid-template-rows: minmax(0, 1fr) auto;
+  height: 100%;
+  padding: 6% 6% 10%;
+  background: radial-gradient(#fffece, var(--cover) 77%);
+  color: white;
+  text-shadow: 0 2px 3px #21132f;
+  overflow: hidden;
+}
+.game-cover strong { font-size: clamp(14px, 3.1vmin, 25px); }
+.game-cover img, .game-portrait img, .game-exit img {
+  object-fit: contain;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 .15em .16em #41182d4d);
+}
+.game-flight i {
+  font-style: normal;
+  font-size: clamp(18px, 5vmin, 44px);
+  color: #fffce7;
+  text-shadow: 0 0 .15em #ffdc4b, 0 0 .42em #ffbd24;
+  position: absolute;
+  inset: calc(50% - .5em) auto auto calc(50% - .5em);
+}
+.game-portrait {
+  position: absolute;
+  top: -4em;
+  left: 50%;
+  transform: translateX(-50%) rotate(-5deg);
+  width: 7em;
+  height: 7em;
+  border-radius: 50%;
+  background: radial-gradient(#ffffd3 5%, var(--cover) 75%);
+  border: .18em solid #ffe6a2;
+  box-shadow: 0 0 0 .12em #ae692a, 0 .3em .55em #92572e55;
+}
+.game-portrait b {
+  background: #ffda60;
+  color: var(--cover);
+  position: absolute;
+  bottom: 0;
+  right: -.25em;
+  font-size: 1.45em;
+  border-radius: 50%;
+  line-height: 1.55;
+  width: 1.55em;
+  border: .08em solid #96511d;
+}
+.game-book-label { color: #8d521b; font-size: .79em; letter-spacing: .035em; }
+.game-invite h2, .game-exit h2 { margin: .18em 0 .45em; font: inherit; font-size: 1.58em; }
+.game-actions, .game-songs { display: flex; justify-content: center; gap: .65em; }
+.game-actions button, .game-songs button {
+  flex: 1;
+  font: inherit;
+  cursor: pointer;
+  color: #482829;
+  background: linear-gradient(#fffdf3, #ffeabe);
+  min-height: 48px;
+  padding: .62em .85em;
+  border: .11em solid #8a4c26;
+  border-radius: 1.5em;
+  box-shadow: 0 .17em #8a4c26, inset 0 .1em #fff7;
+  touch-action: manipulation;
+}
+.game-actions button { min-width: 9em; white-space: nowrap; }
+.game-actions .game-play, .game-actions .game-no {
+  background: linear-gradient(#277c61, #0a604c);
+  border-color: #104737;
+  box-shadow: 0 .17em #103d33, inset 0 .1em #fff4;
+  color: white;
+}
+.game-actions span { font-size: .8em; }
+.game-actions button:focus-visible, .game-songs button:focus-visible { outline: .15em solid #2771ae; outline-offset: .17em; }
+.game-actions button:hover, .game-songs button:hover { filter: brightness(1.07); }
+.game-actions button:active, .game-songs button:active { translate: 0 .12em; }
+.game-songs { margin: .66em 0 1.1em; }
+.game-songs button { font-size: .9em; padding: .56em; border-radius: .82em; }
+.game-songs button[aria-pressed=true] {
+  background: #734392;
+  color: white;
+  box-shadow: 0 .17em #451958, 0 0 0 .15em #ffcd5c;
+  border-color: #451958;
+}
+.game-songs span { display: block; font-size: 1.4em; line-height: 1; }
+.game-exit { padding: .75em 1.35em 1.4em; max-width: 94vw; }
+.game-exit img { width: 6.4em; height: min(6em, 28vh); }
+.game-exit .game-actions button { min-width: 5.2em; }
+@media (max-width: 445px) {
+  .game-invite section { width: 92vw; padding-inline: .8em; }
+  .game-invite .game-actions { flex-direction: column; }
+  .game-invite .game-actions button { width: 100%; }
+}
+@media (max-height: 460px) {
+  .game-invite section { padding: 1em; margin: 0; }
+  .game-portrait { display: none; }
+  .game-songs { margin-block: .4em .8em; }
+  .game-exit img { height: 20vh; }
+}
+@media (max-height: 460px) and (max-width: 445px) {
+  .game-invite .game-actions { flex-direction: row; }
+  .game-actions button { min-width: 0; padding-inline: .4em; white-space: normal; }
+}

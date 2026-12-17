@@ -297,6 +297,7 @@ async function start({ again = false } = {}) {
   if (together) band.beginRound({ song: { id: song.id, name: entry.name, bpm: song.tempo.bpm, length: conductor.length }, lineup, clock, level: options.level, game });
   menu.begun();
   window.__sloedla.round = round;
+  if (confirmingExit || document.hidden) syncPause();
   startRoundLoop();
 }
 
@@ -381,7 +382,7 @@ function startRecording(stars3d) {
 let disposed = false;
 let roundRaf = 0;
 function startRoundLoop() {
-  if (!roundRaf && !disposed && round) roundRaf = requestAnimationFrame(frame);
+  if (!roundRaf && !disposed && round && !confirmingExit && !document.hidden) roundRaf = requestAnimationFrame(frame);
 }
 function stopRoundLoop() {
   if (roundRaf) cancelAnimationFrame(roundRaf);
@@ -398,7 +399,7 @@ function frame(perf) {
 
 canvas.addEventListener('pointerdown', event => {
   event.preventDefault();
-  if (!round) return;
+  if (!round || confirmingExit) return;
   const lane = round.game.laneAt(event.offsetX);
   if (lane >= 0 && egills(lane)) round.game.tap(lane, round.clock.timeAt(event.timeStamp));
 });
@@ -408,7 +409,7 @@ function egills(lane) {
 }
 canvas.addEventListener('contextmenu', event => event.preventDefault());
 addEventListener('keydown', event => {
-  if (event.repeat) return;
+  if (event.repeat || confirmingExit) return;
   const key = event.key.toLowerCase();
   if ((key === ' ' || key === 'enter') && (!$('start').hidden || !$('end').hidden)) {
     event.preventDefault();
@@ -422,11 +423,18 @@ addEventListener('keydown', event => {
   }
 });
 addEventListener('resize', () => round?.game.resize());
-document.addEventListener('visibilitychange', () => {
+let confirmingExit = false;
+function syncPause() {
   if (!context || !round) return;
-  if (document.hidden) context.suspend().catch(() => {});
-  else context.resume().catch(() => {});
-});
+  if (document.hidden || confirmingExit) {
+    stopRoundLoop();
+    context.suspend().catch(() => {});
+  } else {
+    context.resume().catch(() => {});
+    startRoundLoop();
+  }
+}
+document.addEventListener('visibilitychange', syncPause);
 
 // The menu: who plays, then the songs (menu.js, menu-view.js); the songs' best stars on this device (best.js); their previews
 // into the music bus, so the DJ dips them (brot.js). The choices go into the address too, so a reload keeps them.
@@ -550,8 +558,13 @@ Promise.all([loading, backdropLoading]).then(([loaded]) => {
   console.error('Slóeðla: the pictures could not be loaded', error);
 });
 if (params.get('inbook') === '1') {
+  addEventListener('message', e => {
+    if (e.source !== parent || e.origin !== location.origin || e.data?.type !== 'book:confirm-exit') return;
+    confirmingExit = e.data.paused === true;
+    syncPause();
+  });
   addEventListener('keydown', event => {
-    if (event.key === 'Escape') parent?.postMessage({ type: 'sloedla:close' }, location.origin);
+    if (event.key === 'Escape' && !event.repeat) parent?.postMessage({ type: 'sloedla:close' }, location.origin);
   });
 }
 addEventListener('pagehide', () => {

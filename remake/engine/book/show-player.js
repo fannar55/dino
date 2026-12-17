@@ -39,7 +39,7 @@ export function leaveShow(win = globalThis.window) {
   return 'start';
 }
 
-export function createShowPlayer(doc, root, { audio = null, win = globalThis.window, onOpen = null, onClose = null } = {}) {
+export function createShowPlayer(doc, root, { audio = null, win = globalThis.window, onOpen = null, onClose = null, confirmExit = close => close() } = {}) {
   const player = doc.createElement('section');
   player.className = 'show-player';
   player.setAttribute('role', 'dialog');
@@ -88,22 +88,27 @@ export function createShowPlayer(doc, root, { audio = null, win = globalThis.win
     return true;
   }
 
-  pressable(closeButton, { audio, win, onTap: () => close() });
+  function requestClose() {
+    if (current?.play) confirmExit(close, frame);
+    else close();
+  }
+  pressable(closeButton, { audio, win, onTap: requestClose });
   win?.addEventListener?.('keydown', event => {
     if (event.defaultPrevented || event._bookHandled || !current || event.key !== 'Escape') return;
     event._bookHandled = true;
     event.preventDefault?.();
-    close();
+    if (!event.repeat) requestClose();
   });
   win?.addEventListener?.('message', event => {
     if (!current || event.data !== SHOW_CLOSE) return;
     if (frame && event.source !== frame.contentWindow) return;
-    close();
+    requestClose();
   });
 
   return {
     open,
     close,
+    requestClose,
     get show() { return current; },
     get isOpen() { return current !== null; },
     get frame() { return frame; },

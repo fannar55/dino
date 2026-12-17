@@ -1,0 +1,11 @@
+[
+ {"id":"bod_mosi","speaker":"mosi","text":"Sjáðu teningana mína, Egill! Viltu kasta með mér?"},
+ {"id":"bod_kambedla","speaker":"kambedla","text":"Ég kann spil sem heitir Eitt! Finndu sama lit eða sömu tölu."},
+ {"id":"bod_uggedla","speaker":"uggedla","text":"Nú erum við komin í land, Egill! Viltu veiða pör með mér í spilinu mínu, Veiddu?"},
+ {"id":"bod_thorsedla","speaker":"thorsedla","text":"Í spilinu mínu, Háls og hali, klifrum við upp hálsana og rennum okkur niður halana! Viltu prófa, Egill?"},
+ {"id":"bod_flugedla","speaker":"flugedla","text":"Manstu eftir öllum dýrunum sem við sáum á fluginu? Þau eru í minnisspilinu mínu!"},
+ {"id":"bod_sloedla","speaker":"sloedla","text":"Veistu hvað, Egill? Nú getum við alltaf spilað saman, líka þegar þú ert kominn heim!"},
+ {"id":"bod_sloedla_song","speaker":"sloedla","text":"Í bókinni er tónlistarleikurinn minn. Þú getur líka búið til lag í tjörninni! Viltu prófa?"},
+ {"id":"bod_bergmal","speaker":"mosi","text":"Heyrðirðu þetta, Egill? Grameðla býður þér í Bergmálshellinn! Eigum við að kalla með henni?"},
+ {"id":"bod_haetta","speaker":"mosi","text":"Viltu hætta?"}
+]

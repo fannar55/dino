@@ -13,20 +13,21 @@
 //     closeType        the message type with which the page asks to close ('yatzy-junior:close' by default)
 const CROSS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg>';
 
-export function createJuniorFrame(doc, { onPause = null, onClose = null, onWin = null, src = './yatzy-junior.html?inbook=1', label = 'Litla Yatzy við Mosa', closeType = 'yatzy-junior:close', isMuted = null, win = doc.defaultView } = {}) {
+export function createJuniorFrame(doc, { onPause = null, onClose = null, onWin = null, src = './yatzy-junior.html?inbook=1', label = 'Litla Yatzy við Mosa', closeType = 'yatzy-junior:close', isMuted = null, win = doc.defaultView, confirmExit = close => close() } = {}) {
   let root = null;
   let frame = null;
+  const requestClose = () => confirmExit(close, frame);
 
   function onMessage(event) {
     if (event.origin !== win.location.origin || event.source !== frame?.contentWindow) return;
     if (event.data?.type === 'mosi:sticker') onWin?.(event.data.game);
-    if (event.data?.type === closeType) close();
+    if (event.data?.type === closeType) requestClose();
   }
   function onKey(event) {
     if (event.key === 'Escape' && doc.getElementById('villa')?.hidden !== false) {
       event.preventDefault();
       event.stopImmediatePropagation();
-      close();
+      if (!event.repeat) requestClose();
     }
   }
   function onFrameLoad() {
@@ -43,12 +44,13 @@ export function createJuniorFrame(doc, { onPause = null, onClose = null, onWin =
         doc.dispatchEvent(new win.KeyboardEvent('keydown', { key: event.key === 'Escape' ? 'Escape' : 'F1', code: event.code || 'F1', bubbles: true, cancelable: true }));
       }
     }, true);
-    // Unconsumed Escape inside the iframe (e.g. welcome dialog) closes only the game frame back to the book.
+    // Let the game consume Escape for its own menus first.
     subDoc.addEventListener('keydown', event => {
       if (event.key !== 'Escape' || event.defaultPrevented) return;
       if (doc.getElementById('villa')?.hidden === false) return;
       event.preventDefault();
-      close();
+      event.stopImmediatePropagation();
+      if (!event.repeat) requestClose();
     });
   }
   function shoot() {
@@ -79,7 +81,7 @@ export function createJuniorFrame(doc, { onPause = null, onClose = null, onWin =
     closeEl.className = 'junior-close';
     closeEl.setAttribute('aria-label', 'Aftur í bókina');
     closeEl.innerHTML = CROSS;
-    closeEl.addEventListener('click', close);
+    closeEl.addEventListener('click', requestClose);
     root.append(frame, closeEl);
     doc.body.append(root);
     win.addEventListener('message', onMessage);

@@ -8371,6 +8371,60 @@
    "duration": 3.29,
    "model": "eleven_v4"
   },
+  "leikbod/bod_bergmal": {
+   "key": "04c51be9fb2f76bb22031bd999cbd15a05a8212e8606c120d79b8c4d73aeed50",
+   "mp3": "9bcf2df3b9ed3499ee68bbacbb3cde5cbea1a815b96055cbcc746b74a9f7ac97",
+   "duration": 6.57,
+   "model": "eleven_v4"
+  },
+  "leikbod/bod_flugedla": {
+   "key": "8a1200560afcc461a620a0b9c59df4b6438b34f30a15628b26b5220486a27430",
+   "mp3": "32088873cce1810e093dbfcfe3cd155dc4e4eb28d02d0798c2a92a0cac83ff96",
+   "duration": 5.53,
+   "model": "eleven_v4"
+  },
+  "leikbod/bod_haetta": {
+   "key": "4f4ef991c5c5c5e1c025abadfb3eb49625e47d78ba9e7f5cc9f88907def39e01",
+   "mp3": "80ab94e1a93949903430ceac9dd2774f2462206dddab11b0c4cd83104ab04a2f",
+   "duration": 1.61,
+   "model": "eleven_v4"
+  },
+  "leikbod/bod_kambedla": {
+   "key": "4ec20ac7927cad7c3a7f39ce5cdac053ae88770a2594e61ccc5865e7f99116fd",
+   "mp3": "e2394331e5e58b568c7659207e4eb3729c45a5c89d5cbbdc69af17557dbc62c8",
+   "duration": 5.85,
+   "model": "eleven_v4"
+  },
+  "leikbod/bod_mosi": {
+   "key": "0e631dfbd06f124745ee3cdd8b7e7c2aa797acb852a9026279830cdcc976a920",
+   "mp3": "455bf7baed5776789fa30036f31230ac121d1656b6acae9a2ff47bcc054b2f6f",
+   "duration": 4.09,
+   "model": "eleven_v4"
+  },
+  "leikbod/bod_sloedla": {
+   "key": "838daddf275b6a422f1ae71d59d6b6443cd1f39bace7a93e6175edd91882e336",
+   "mp3": "22abd714e26cbdbd5a28b83868603ba56ea7d8cbc19e2551559dd784f2d5dd3b",
+   "duration": 6.33,
+   "model": "eleven_v4"
+  },
+  "leikbod/bod_sloedla_song": {
+   "key": "2432060b0c26882954e126a2279c8d11ffcecd31cf0ed224ad0ea23a763b05e9",
+   "mp3": "4e376cd61af1663dbb6c99c147dd8089850395973c0da090bbda29dc049a6ba6",
+   "duration": 6.41,
+   "model": "eleven_v4"
+  },
+  "leikbod/bod_thorsedla": {
+   "key": "69a1b83b252bb0a4ea0b83f1dd25761bc1f18239510a555519f5280bb678cf66",
+   "mp3": "f1517d1b824a92fe2e21b1b2c654d9b43c8303f4171d04d4ad546b42d7e1470f",
+   "duration": 8.57,
+   "model": "eleven_v4"
+  },
+  "leikbod/bod_uggedla": {
+   "key": "ffb07b7066a8f98bd8cf7ed424a8a10e11514e7173449d585b2e8c5eedd51652",
+   "mp3": "ccb45755bbb79791cdc1250bddae4af567fc7d1c5168366179ec19b54233c023",
+   "duration": 6.01,
+   "model": "eleven_v4"
+  },
   "tjorn3d/t3_uggedla_bless": {
    "key": "fb6127b30a6c0fb8ce12b9e128c55df754a45bae2f39bbb87be9b661baf205ab",
    "mp3": "06603d8445533d16b834cc887e87bcfa0b36a591af33c322c0dfcd95bc49248d",

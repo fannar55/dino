@@ -1,0 +1,153 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { playUnattended } from './chapter-harness.mjs';
+import { inviteGame } from '../chapters/game-invitations.js';
+import { createBook } from '../engine/book/book.js';
+import { createJuniorFrame } from '../engine/yatzy-junior/frame.js';
+import { createSave } from '../engine/save.js';
+import { FakeDocument } from './fake-dom.mjs';
+
+const stars = ['k1_kambedla', 'k2_uggedla', 'k2_thorsedla', 'k4_flugedla', 'k5_sloedla', 'k6_gramedla'];
+const games = ['eitt', 'veiddu', 'hals', 'minnisspil', 'sloedla', 'bergmal'];
+const json = path => JSON.parse(fs.readFileSync(new URL('../assets/audio/' + path, import.meta.url), 'utf8'));
+const lines = json('lines.json');
+const source = json('leikbod/lines-source.json');
+
+test('each invitation and the exit question have a real recording with mouth timing', () => {
+  assert.equal(source.length, 9);
+  for (const { id } of source) {
+    const { src, duration, mouth } = lines[id];
+    assert.equal(src, 'assets/audio/leikbod/' + id + '.mp3');
+    assert.ok(duration > 1 && mouth.length > 10);
+    assert.ok(fs.statSync(new URL('../' + src, import.meta.url)).size > 10000);
+  }
+  assert.equal(source.find(row => row.id === 'bod_haetta').text, 'Viltu hætta?');
+});
+
+for (const [index, gameId] of games.entries()) {
+  test('chapter ' + (index + 1) + ' offers ' + gameId + ' at the right moment and waits for a decision', async () => {
+    const mod = await import('../chapters/kafli' + (index + 1) + '.js');
+    const offered = [];
+    let card;
+    let active;
+    const run = await playUnattended(mod, {
+      seeking: false, shaped: index > 0, limit: 1360,
+      savedWith(save) { for (const star of stars.slice(0, index)) save.addStar(star); },
+      onFrame({ stage, book, world, seen }) {
+        const s = stage.s;
+        if (!world.gameInvite) {
+          const play = book.playGame.bind(book);
+          book.playGame = (id, options) => {
+            assert.ok(book.isOpen && book.tab === 'games');
+            play(id, options);
+            active = { isOpen: true, end: s.time + .6 };
+            return active;
+          };
+          world.gameInvite = {
+            open(id) {
+              offered.push(id);
+              if (id !== 'yatzy-junior') assert.ok(s.journal.stars.includes(stars[index]));
+              if (id === 'veiddu') {
+                const c = world.chapterState;
+                assert.ok(c.land && c.crossing.done && c.riding && !c.backSeat);
+                assert.ok(seen.spoken.has('k2_uggedla_berries'));
+                assert.ok(!seen.spoken.has('k2_mosi_thanks_ugg'));
+              }
+              if (id === 'sloedla') assert.ok(!seen.spoken.has('k5_mosi_gramedla'));
+              card = {
+                id, choice: null, ready: Infinity,
+                reveal() { this.ready = s.time + 2; },
+                close() { card = null; },
+              };
+              return card;
+            },
+          };
+        }
+        if (card && s.time >= card.ready) {
+          assert.equal(book.played.length, offered.length - 1);
+          card.choice = card.id;
+        }
+        if (active && s.time >= active.end) active.isOpen = false;
+      },
+    });
+    assert.ok(run.task.done && !run.task.failed, run.task.error?.stack);
+    assert.deepEqual(offered, index === 0 ? ['yatzy-junior', 'eitt'] : [gameId]);
+    assert.deepEqual(run.book.played, offered.map(id => [id, { tutorial: true }]));
+    assert.equal(run.book.lockedTutorial, null);
+    assert.equal(active.isOpen, false);
+    const heard = run.seen.said.map(row => row.id).filter(line => line?.audio?.startsWith('bod_'));
+    for (const { audio, text } of heard) assert.equal(text, source.find(row => row.id === audio)?.text);
+    assert.deepEqual(heard.map(line => line.audio), [
+      ['bod_mosi', 'bod_kambedla'], ['bod_uggedla'], ['bod_thorsedla'], ['bod_flugedla'],
+      ['bod_sloedla', 'bod_sloedla_song'], ['bod_bergmal'],
+    ][index]);
+    if (gameId === 'sloedla') assert.ok(run.seen.spoken.has('k5_mosi_gramedla'));
+  });
+}
+
+test('declining does not play or mark a game, and Slóeðla can open either of her games', () => {
+  for (const choice of ['continue', 'sloedla', 'tjornin']) {
+    const events = [];
+    const gameInvite = { open: () => ({ choice, reveal() {}, close() {} }) };
+    const journal = {
+      isOpen: false, lockTutorial() {}, open(tab) { events.push(tab); },
+      playGame(id) { events.push(id); }, close() { events.push('closed'); },
+    };
+    const s = { journal, say() {}, wait() {}, sfx() {}, until: check => assert.ok(check()) };
+    const task = inviteGame(s, { world: { gameInvite } }, 'sloedla', { flourish: function* () {} });
+    for (const _ of task) { /* finish the supplied handles */ }
+    assert.deepEqual(events, choice === 'continue' ? [] : ['games', choice, 'closed']);
+  }
+});
+
+test('3D games respect the stars, mark their own entry, and ask before closing, unlike movies', () => {
+  const save = createSave(null);
+  const win = new EventTarget();
+  win.location = { search: '' };
+  let confirm;
+  const book = createBook(new FakeDocument(['book']), { save, win, confirmExit: done => { confirm = done; } });
+  book.open('games');
+  book.lockTutorial('none');
+  for (const id of ['eitt', 'veiddu', 'hals', 'minnisspil', 'sloedla', 'unknown']) {
+    assert.equal(book.playGame(id), null);
+    assert.ok(!save.get().seen.includes(id));
+  }
+  for (const [id, star, marker] of [['tjornin', stars[4], 'pond-play'], ['bergmal', stars[5], 'echo-play']]) {
+    assert.equal(book.playGame(id), null);
+    assert.ok(!save.get().seen.includes(marker));
+    save.addStar(star);
+    const player = book.playGame(id);
+    assert.ok(player.isOpen && save.get().seen.includes(marker));
+    assert.ok(!save.get().seen.includes('eitt'));
+    player.requestClose();
+    assert.ok(player.isOpen);
+    confirm();
+    assert.ok(!player.isOpen && book.isOpen);
+    confirm = null;
+  }
+  book.showPlayer.open({ chapter: 'fidrildi3d' });
+  book.showPlayer.requestClose();
+  assert.ok(!book.showPlayer.isOpen && !confirm);
+});
+
+test('the game frame survives a declined X or Escape and unloads only on confirmation', () => {
+  const doc = new FakeDocument(['villa']);
+  doc.getElementById('villa').hidden = true;
+  const win = new EventTarget();
+  win.location = { origin: 'https://test.invalid' };
+  const prompts = [];
+  const game = createJuniorFrame(doc, { win, confirmExit: (done, frame) => prompts.push({ done, frame }) });
+  game.open();
+  const iframe = doc.body.querySelector('iframe');
+  doc.body.querySelector('.junior-close').dispatchEvent(new Event('click'));
+  assert.ok(game.isOpen);
+  const key = new Event('keydown');
+  key.key = 'Escape';
+  doc.dispatchEvent(key);
+  assert.equal(prompts.length, 2);
+  assert.ok(prompts.every(entry => entry.frame === iframe));
+  assert.ok(game.isOpen);
+  prompts[1].done();
+  assert.ok(!game.isOpen);
+});

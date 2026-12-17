@@ -112,6 +112,7 @@ export function createHalsGame(doc, {
   fjolspil = null,
   onPause = null,
   onClose = null,
+  confirmExit = close => close(),
   mountId = 'hals',
   random = Math.random,
 } = {}) {
@@ -1858,16 +1859,18 @@ export function createHalsGame(doc, {
     onClose?.();
   }
 
-  hudCloseBtn.addEventListener('click', close);
-  setupCloseBtn.addEventListener('click', close);
-  winCloseBtn.addEventListener('click', close);
+  const requestClose = () => confirmExit(close);
+  hudCloseBtn.addEventListener('click', requestClose);
+  setupCloseBtn.addEventListener('click', requestClose);
+  winCloseBtn.addEventListener('click', requestClose);
 
   doc.addEventListener?.('keydown', e => {
     if (!isOpen || e.key !== 'Escape') return;
     if (doc.getElementById?.('villa')?.hidden === false) return;
     e.preventDefault();
     e.stopImmediatePropagation();
-    if (onClose) close();
+    if (e.repeat) return;
+    if (onClose) requestClose();
     else showSetup();
   }, { capture: true, ...(listenerOpts ?? {}) });
 

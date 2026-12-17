@@ -172,7 +172,13 @@ function syncVoiceRecovery(){
 // (TABLE_SHOT.safe); it goes back to the table, Mosi in view, when the turn moves on. #game[data-view] tells the page which.
 function view(mode,snap=reduced){pendingDiceView=-1;modeTransition=!snap;$('game').dataset.view=mode;if(mode==='dice')world?.setDiceFocus(dice.getFramingPoints(),{snap});world?.setView(mode,{reduced:snap});markDirty(.85);}
 // The table holds still under a dialog, a hidden tab and the lobby; in Fjölspil every phone hears when it pauses and goes on.
-function syncPause(){paused=qaFrozen||document.hidden||Boolean(document.querySelector('dialog[open]'))||lobbyUp;wakeLock.setActive(!qaFrozen&&!$('pause-dialog')?.open);audio.pause(paused);voice?.pause(qaFrozen||document.hidden||(paused&&!modalNarration));cupButton.dataset.paused=String(paused);last=performance.now();if(world)renderUI();sendViews();if(document.hidden||qaFrozen){if(frame){cancelAnimationFrame(frame);frame=0;}}else if(!paused||modalNarration||dirty)wakeLoop();}
+let confirmingExit=false;
+function syncPause(){paused=confirmingExit||qaFrozen||document.hidden||Boolean(document.querySelector('dialog[open]'))||lobbyUp;wakeLock.setActive(!qaFrozen&&!$('pause-dialog')?.open);audio.pause(paused);voice?.pause(confirmingExit||qaFrozen||document.hidden||(paused&&!modalNarration));cupButton.dataset.paused=String(paused);last=performance.now();if(world)renderUI();sendViews();if(document.hidden||qaFrozen){if(frame){cancelAnimationFrame(frame);frame=0;}}else if(!paused||modalNarration||dirty)wakeLoop();}
+window.addEventListener('message', e => {
+  if (e.source !== parent || e.origin !== location.origin || e.data?.type !== 'book:confirm-exit') return;
+  confirmingExit = e.data.paused === true;
+  syncPause();
+});
 function openDialog(id,line){if(!$(id).open)audio.cue('dialog',{id});if(line){voice?.stop();modalNarration=true;lessonAdvance=-1;}if(!$(id).open)$(id).showModal();syncPause();if(line)saySequence(Array.isArray(line)?line:[line]);}
 function closeDialogs(){modalNarration=false;for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close();syncPause();}
 function say(id,onEnd){

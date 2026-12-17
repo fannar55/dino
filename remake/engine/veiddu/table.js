@@ -190,6 +190,7 @@ const EMPTY_ROUND = { mine: [], theirs: [0, 0], pairs: [[], [], []], pond: 0, ta
  *              when it has started or has failed
  */
 export function createVeidduGame(doc, {
+  confirmExit = close => close(),
   save = null, audio = {}, onClose = null, onPause = null, win = globalThis.window, random = Math.random, fjolspil = null, auto: autoStart = false,
   uggedlaLive = true, kinds = undefined, setTimer = setTimeout, clearTimer = clearTimeout,
   clock = () => globalThis.performance?.now?.() ?? Date.now(),
@@ -1254,7 +1255,7 @@ export function createVeidduGame(doc, {
         winEl.hidden = true;
       },
       onHide: () => { table.hidden = false; },
-      onQuit: () => close(),
+      onQuit: requestClose,
     })
     : null;
 
@@ -1491,7 +1492,8 @@ export function createVeidduGame(doc, {
     });
   }
 
-  pressable(setupClose, { win, sound: null, onTap: () => close() });
+  function requestClose() { confirmExit(close); }
+  pressable(setupClose, { win, sound: null, onTap: requestClose });
   pressable(soloEl, {
     win, sound: null, onTap: () => {
       wake();
@@ -1509,17 +1511,17 @@ export function createVeidduGame(doc, {
     bindTapAndClick(windowEls[seat], () => tapWindow(seat));
   }
   pressable(helpEl, { win, sound: null, onTap: () => askMosi() });
-  pressable(quitEl, { win, sound: null, onTap: () => close() });
+  pressable(quitEl, { win, sound: null, onTap: requestClose });
   doc.addEventListener?.('keydown', event => {
     if (!isOpen || event.key !== 'Escape') return;
     if (doc.getElementById?.('villa')?.hidden === false) return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    close();
+    if (!event.repeat) requestClose();
   }, true);
   pressable(teachEl, { win, sound: null, onTap: () => { wake(); if (isOpen && !tutorial) startTutorial(); } }); // from any moment of a round: it is dropped, with no penalty
   pressable(skipEl, { win, sound: null, onTap: () => { wake(); if (isOpen && tutorial) run(endTutorial({ skipped: true })); } });
-  pressable(winCard.querySelector('.veiddu-close'), { win, sound: null, onTap: () => close() });
+  pressable(winCard.querySelector('.veiddu-close'), { win, sound: null, onTap: requestClose });
   pressable(winCard.querySelector('.veiddu-again'), { win, sound: null, onTap: () => { if (phase() === 'over') run(deal()); } });
   root.addEventListener('pointerdown', () => wake(), true);
   root.addEventListener('contextmenu', event => event.preventDefault()); // a long press is a tap, never the browser's menu

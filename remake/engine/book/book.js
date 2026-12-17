@@ -153,7 +153,6 @@ const GAME_TILES = [
     isOpen: state => state.stars.includes(SLOEDLA_STAR), ribbonNew: true, lockable: false,
   },
 ];
-const GAME_SEEN = Object.fromEntries(GAME_TILES.map(g => [g.id, g.seen]));
 const OPEN_MS = 460;
 const CLOSE_MS = 340;
 const FADE_MS = 160; // the open and close with less motion
@@ -213,7 +212,7 @@ export function halsOpen(save) {
  *   cardViewer, zoom   the card and the zoom, for the lab and for probes
  *   mapAsk             the map's question card (map-ask.js), for the lab and for probes
  */
-export function createBook(doc, { cards = [], media = new Map(), models = new Map(), save, audio = null, onPause = null, onPlay = null, isGameOpen = null, onShow = null, onVideo = null, onTab = null, chapterId = null, onChapter = null, win = globalThis.window, liveMap = null } = {}) {
+export function createBook(doc, { cards = [], media = new Map(), models = new Map(), save, audio = null, onPause = null, onPlay = null, isGameOpen = null, onShow = null, onVideo = null, onTab = null, chapterId = null, onChapter = null, win = globalThis.window, liveMap = null, confirmExit } = {}) {
   const root = doc.getElementById('book');
   if (!root) throw new Error('The book needs #book on the page (see index.html)');
   const make = (tag, className) => {
@@ -382,6 +381,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
   let mapAsk = null;
   win?.addEventListener?.('keydown', event => {
     if (event.defaultPrevented || event._bookHandled || !isOpen || event.key !== 'Escape') return;
+    if (event.repeat) return;
     if (isGameOpen?.()) return;
     if (tutorialTarget !== null && tutorialTarget !== 'close') return;
     event._bookHandled = true;
@@ -389,7 +389,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     if (keepsakes.isOpen) keepsakes.close();
     else if (zoom?.isOpen) zoom.close();
     else if (mapAsk?.isOpen) mapAsk.close();
-    else if (showPlayer?.isOpen) showPlayer.close();
+    else if (showPlayer?.isOpen) showPlayer.requestClose();
     else if (videoPlayer?.isOpen) videoPlayer.close();
     else if (cardViewer?.isOpen) cardViewer.close();
     else close();
@@ -423,6 +423,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
   });
   // A "3D myndbönd" show plays in a frame of its own chapter over the open book (show-player.js); closing it is the Myndbönd page again.
   showPlayer = createShowPlayer(doc, root, {
+    confirmExit,
     audio,
     win,
     onOpen: () => onShow?.(true),
@@ -626,14 +627,23 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
       return;
     }
     audio?.sfx?.('tile');
-    save.addSeen(spec.seen);
-    render();
-    onPlay?.(spec.id);
+    playGame(spec.id);
   }
 
-  /** Opens a minigame from a chapter script (`s.journal.playGame`), marking it seen in the book and returning the opened game. */
+  /** Tiles and story invitations use the same unlock, badge and game lifetime. */
   function playGame(game, options) {
-    save.addSeen(GAME_SEEN[game] ?? EITT_SEEN);
+    if (showPlayer.isOpen || isGameOpen?.()) return null;
+    const extra = Object.hasOwn(extraGames, game) ? extraGames[game] : null;
+    if (extra) {
+      if (!extra.unlocked()) return null;
+      save.addSeen(extra.seen);
+      render();
+      showPlayer.open({ chapter: game, title: extra.title, play: true });
+      return showPlayer;
+    }
+    const spec = GAME_TILES.find(entry => entry.id === game);
+    if (!spec?.isOpen(bookState(save), save)) return null;
+    save.addSeen(spec.seen);
     render();
     return onPlay?.(game, options) ?? null;
   }
@@ -648,6 +658,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     root.classList.toggle('guiding', target !== null);
     if (target?.startsWith('tab:')) ribbons.get(target.slice(4))?.scrollIntoView?.({ inline: 'center', block: 'nearest' });
     root._tutorialAllow = target === null ? null : el => {
+      if (showPlayer.isOpen && el.classList?.contains('show-close')) return true;
       if (target === 'close') return el === closeEl;
       if (target.startsWith('tab:')) return el === ribbons.get(target.slice(4));
       if (target.startsWith('game:')) return el.getAttribute?.('data-game') === target.slice(5);
@@ -1027,24 +1038,14 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     if (leaf.corners.prev) pressable(leaf.corners.prev, { audio, sound: null, win, onTap: () => turnSpread(nextShown(i, -1)) });
   });
   for (const entry of gameEntries) pressable(entry.tile, { audio, sound: null, win, onTap: () => tapGameTile(entry) });
-  pressable(festival, { audio, win, onTap: () => {
-    if (!festivalOpen(bookState(save)) || showPlayer.isOpen) return;
-    save.addSeen('festival-play');
-    render();
-    showPlayer.open({ chapter: 'stjornusmidja', title: 'Stjörnuhátíðin', play: true });
-  } });
-  pressable(cave, { audio, win, onTap: () => {
-    if (!save.get().stars.includes('k6_gramedla') || showPlayer.isOpen) return;
-    save.addSeen('echo-play');
-    render();
-    showPlayer.open({ chapter: 'bergmal', title: 'Bergmálshellirinn', play: true });
-  } });
-  pressable(pond, { audio, win, onTap: () => {
-    if (!save.get().stars.includes(SLOEDLA_STAR) || showPlayer.isOpen) return;
-    save.addSeen('pond-play');
-    render();
-    showPlayer.open({ chapter: 'tjornin', title: 'Tjörnin mín', play: true });
-  } });
+  const extraGames = {
+    stjornusmidja: { tile: festival, title: 'Stjörnuhátíðin', seen: 'festival-play', unlocked: () => festivalOpen(bookState(save)) },
+    bergmal: { tile: cave, title: 'Bergmálshellirinn', seen: 'echo-play', unlocked: () => save.get().stars.includes('k6_gramedla') },
+    tjornin: { tile: pond, title: 'Tjörnin mín', seen: 'pond-play', unlocked: () => save.get().stars.includes(SLOEDLA_STAR) },
+  };
+  for (const [game, { tile }] of Object.entries(extraGames)) {
+    pressable(tile, { audio, win, onTap: () => playGame(game) });
+  }
   pressable(closeEl, { audio, sound: null, win, onTap: () => close() }); // close() plays its own sound
   root.addEventListener('pointerdown', event => {
     if (tutorialTarget !== null) return; // a locked book tutorial never pauses the scene or lets stray taps claim the book

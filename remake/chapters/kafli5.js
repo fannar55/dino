@@ -24,6 +24,7 @@
 //
 // Scene 6's set alone is the book's tile "Djamm skógarins" (`show`, at the end of this file; ?chapter=djamm).
 import { FAR_POOL } from './kafli4-route.js';
+import { inviteGame } from './game-invitations.js';
 import { lineQueue } from './kafli4-flight-play.js';
 import { CHOIR, GROUPS, STEPS, SPOTS, WADE, WEST, SHOTS, SHOWS, seatsOf, around, headingTo } from './kafli5-pool.js';
 import { MELODY, TEMPO, LAYER_LEVELS, PHRASE_LAYERS, CALM } from './kafli5-song.js';
@@ -526,6 +527,24 @@ function* thanks(s,c) {
   yield* say(s, c, 'mosi', 'k5_mosi_star');
   yield star;
   yield s.wait(0.8);
+  if (!s.seeking && c.world.gameInvite) {
+    yield s.camera.cut('set_her_close', { check: false });
+    yield c.sloedla.lookAt(EGILL_HEAD, { weight: .65, maxAngle: 55, maxPitch: 35 });
+    c.her.happy();
+    c.sloedla.blink();
+    yield* inviteGame(s, c, 'sloedla', { flourish: function* () {
+      for (const index of [0, 2, 4]) {
+        const group = GROUPS[index];
+        c.her.blow({ seconds: .44 });
+        c.sounds.horn(group, { seconds: .48, pan: panOf(c.world, REED_POINT) });
+        const [x, y, z] = crestPoint(c);
+        c.glow.fly(c, [x, y, z], [x + .5 - index * .24, y + 1.3, z], .76);
+        yield s.wait(.36);
+      }
+    } });
+    c.her.idle();
+    yield c.sloedla.lookAt(null);
+  }
 }
 
 // Flugeðla's set, from the band's turn it comes in on to its last hit's ring: the chapter's scene 6 plays it once she has waded

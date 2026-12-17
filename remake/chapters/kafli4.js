@@ -26,6 +26,7 @@
 //             the close-up of Egill on her back on the white tree (the flight's first shot), drawn once under the white tree's black.
 // Actors are global: each is where the chapter's script puts it.
 import { chapter as kafli3 } from './kafli3.js';
+import { inviteGame } from './game-invitations.js';
 import { thorsedlaLife, leafWarm } from './kafli3-thorsedla.js';
 import { perch, holdHer, flyPath, watchHer, landingTime } from './kafli4-flugedla.js';
 import { theWind } from './kafli4-wind.js';
@@ -640,13 +641,12 @@ function* atTheFarPool(s, c) {
   yield s.camera.cut('pool_bank');
   yield flugedla.lookAt(EGILL_HEAD, { weight: 0.8, maxAngle: 70, maxPitch: 50 });
   yield egill.lookAt(FLUGEDLA_HEAD, { weight: 0.8, maxAngle: 70, maxPitch: 50 });
-  yield* say(s, c, 'flugedla', 'k4_flugedla_play');
+  yield* inviteGame(s, c, 'minnisspil');
   if (!c.replay) s.journal.seen(FLIGHT.finished);
-  // into the book, as chapter 1 ends: open on its games, and open her memory game
+  // End on the games spread, as chapter 1 does.
   mark(c, 'end');
   s.fade(0.45, 1.6);
-  s.journal.open('games');
-  if (!s.seeking) yield s.journal.playGame('minnisspil', { tutorial: true });
+  if (!s.journal.isOpen) s.journal.open('games');
   yield s.wait(BOOK_HOLD);
 }
 const FLOAT_DOWN = 2.6; // seconds Egill floats from her back onto the bank

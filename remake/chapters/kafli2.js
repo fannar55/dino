@@ -22,6 +22,7 @@
 //   siki        the lake, Uggeðla's reed bed, and the island with its berry bushes.
 // The trail's pieces live in kafli2-trail.js and the lake in kafli2-siki.js. The Fen continues in chapter 3.
 import * as THREE from 'three';
+import { inviteGame } from './game-invitations.js';
 import { chapter as kafli1, onBone, POINTS } from './kafli1.js';
 import { bringClearingToLife } from './kafli1-touch.js';
 import { befriend } from './kafli1-friend.js';
@@ -321,11 +322,6 @@ function* theInvitation(s, c) {
   yield* say(s, c, 'mosi', 'k2_mosi_second');
   yield star;
   c.sail?.clear();
-  if (!s.seeking) {
-    s.journal.open('games');
-    yield s.journal.playGame('veiddu', { tutorial: true });
-    s.journal.close();
-  }
   yield mosi.lookAt(null);
   yield egill.lookAt(null);
 }
@@ -427,6 +423,7 @@ function* theHummocks(s, c) {
   c.riding = ride(egill.raw, c.saddle, { settle: 0 });
   c.backSeat = null;
   yield* say(s, c, 'uggedla', 'k2_uggedla_berries');
+  yield* inviteGame(s, c, 'veiddu');
   // As Mosi thanks her she sets off across the lake with her sail low.
   const off = s.after(0, () => swimAlong(s, c, OFF, { speed: OFF_SPEED, sink: SINK.low, then: 'idle' }));
   yield* say(s, c, 'mosi', 'k2_mosi_thanks_ugg');

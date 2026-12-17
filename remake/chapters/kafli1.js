@@ -19,6 +19,7 @@
 // actors where they stand. Cameras stay at a child's eye height except where the script lifts them (the
 // opening over the clearing, the float, the ride); handheld sway is off whenever the child must tap or choose.
 import * as THREE from 'three';
+import { inviteGame } from './game-invitations.js';
 import { createSaddle, floatTo, floatDown, ride } from '../engine/riding.js';
 import { holdWithHands } from '../engine/hand-hold.js';
 import { addPlateGlow } from '../engine/plate-glow.js';
@@ -590,8 +591,7 @@ const BUTTERFLY_CLOSE = { position: { actor: 'egill', part: 'head', offset: [-0.
  * fluttering up and away and its picture into the book, revealing the book button. Then the book opens on Dýrin,
  * Mosi explains it and asks the child to tap X to close it, then tap the
  * book button in the corner to reopen it, and step through Risaeðlur, Myndbönd, Kortið and Leikir (where Mosi's Litla Yatzy awaits).
- * Once on Leikir, Mosi invites the child to look around now or come back later, the tutorial lock releases, and the child is left
- * free in the open book to explore or close it whenever they choose to set off. Throughout the guided steps, Mosi's speech finishes
+ * Once on Leikir, Mosi offers Litla Yatzy. Throughout the guided steps, Mosi's speech finishes
  * before each target becomes clickable, and every other control in the book is locked so stray clicks never leave the flow.
  */
 function* butterflyIntoTheBook(s, c) {
@@ -707,9 +707,10 @@ function* butterflyIntoTheBook(s, c) {
       });
     }
 
-    // Finish the tutorial on Leikir and leave the player free in the open book to look around now or close it and come back later.
+    // The dice are already in view when Mosi offers the first game.
     s.journal.lockTutorial('none');
     yield s.say('mosi', 'k1_mosi_book_done');
+    yield* inviteGame(s, c, 'yatzy-junior');
   } finally {
     s.journal.beckonClose(false);
     s.journal.beckonButton(false);
@@ -718,6 +719,8 @@ function* butterflyIntoTheBook(s, c) {
   }
   if (s.seeking) {
     yield s.wait(1.5);
+    s.journal.close();
+  } else if (world.gameInvite) {
     s.journal.close();
   } else {
     yield s.journal.handToChild();
@@ -1066,11 +1069,9 @@ function* invitation(s, c) {
   c.magic.cinema(false);
   // Kambeðla asks the child to play her card game, "Eitt!" (part 3), which her star has just opened in the book.
   yield kambedla.lookAt('egill.head', { weight: 0.7 });
-  yield s.say('kambedla', 'k1_kambedla_play');
-  // Into the book, which opens over the glade on its games, and straight into "Eitt!" in tutorial mode before Mosi wonders who is next.
+  yield* inviteGame(s, c, 'eitt');
   s.fade(0.45, 1.6);
-  s.journal.open('games');
-  if (!s.seeking) yield s.journal.playGame('eitt', { tutorial: true });
+  if (!s.journal.isOpen) s.journal.open('games');
   yield s.say('mosi', 'k1_mosi_next');
 }
 

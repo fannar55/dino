@@ -12,6 +12,7 @@
 //         so it is built before the start button, and the start button waits in front of its reveal.
 // Actors are global: each is where the chapter's script puts it.
 import { bringClearingToLife } from './kafli1-touch.js';
+import { inviteGame } from './game-invitations.js';
 import { VALLEY, visitValley, resumeValley, checkpoint, helpFirefly } from './kafli3-valley.js';
 import { islandTouch, landfall, stomp, breath, scent } from './kafli3-island.js';
 import { createSaddle, ride, floatDown } from '../engine/riding.js';
@@ -438,6 +439,7 @@ function* theSlide(s, c) {
   yield s.camera.cut('fen_star_rise');
   yield* say(s, c, 'thorsedla', 'k3_thorsedla_promise');
   yield s.wait(1.12);
+  yield* inviteGame(s, c, 'hals');
 }
 
 /**

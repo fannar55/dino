@@ -82,10 +82,11 @@ try { forgetOldMute(localStorage); } catch {}
 const dialogs = [$('welcome'), $('pause-dialog')];
 const wakeLock = keepScreenAwake();
 const busyDialog = () => dialogs.some(dialog => dialog.open);
-const held = () => !started || userPaused || document.hidden || busyDialog();
+let confirmingExit = false;
+const held = () => !started || userPaused || confirmingExit || document.hidden || busyDialog();
 function syncPause() {
   const paused = held(); game.pause(paused); wakeLock.setActive(!userPaused && !$('pause-dialog')?.open); audio.pause(paused); $('game').dataset.paused = String(paused);
-  speech.pause(paused, { force: !started || userPaused || document.hidden }); music.pause(paused); ui.pause(paused); hudFx.setPaused?.(paused);
+  speech.pause(paused, { force: !started || userPaused || confirmingExit || document.hidden }); music.pause(paused); ui.pause(paused); hudFx.setPaused?.(paused);
   refreshControls();
   syncLoop();
 }
@@ -868,8 +869,13 @@ for (const dialog of dialogs) {
   });
 }
 document.addEventListener('visibilitychange', syncPause);
+window.addEventListener('message', e => {
+  if (e.source !== parent || e.origin !== location.origin || e.data?.type !== 'book:confirm-exit') return;
+  confirmingExit = e.data.paused === true;
+  syncPause();
+});
 document.addEventListener('keydown', event => {
-  if (event.key !== 'Escape' || busyDialog()) return;
+  if (event.key !== 'Escape' || event.repeat || busyDialog()) return;
   if (!cancelChoice() && params.get('inbook') === '1') parent?.postMessage({ type: 'memory:close' }, location.origin);
 });
 window.addEventListener('resize', () => {

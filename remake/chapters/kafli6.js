@@ -24,6 +24,7 @@
 //   6 touch her nose, hear the tune, call with her and gather five lights into the sixth star
 //   7 Egill onto her head, the march up, out of the clouds onto the top; the book
 import * as THREE from 'three';
+import { inviteGame } from './game-invitations.js';
 import { FAR_POOL } from './kafli4-route.js';
 import { SPOTS, WADE, WEST, headingTo, SHOTS as POOL_SHOTS } from './kafli5-pool.js';
 import { COURAGE, sloedlaLife } from './kafli5-sloedla.js';
@@ -1262,6 +1263,12 @@ function* upToTheTop(s, c) {
   c.fx.answerFriends();
   if (c.reduced) yield s.wait(5.2);
   else yield s.camera.move(last, { duration: 5.2 });
+  yield* inviteGame(s, c, 'bergmal', { flourish: function* () {
+    const roar = c.her.roar();
+    s.sfx('gramedlaRoar', { level: .4, tail: 1.2 });
+    c.fx.waves(c.her.points().snout, COLOURS[3], 3);
+    yield roar;
+  } });
   c.save('top');
   mark(c, 'end');
   s.fade(0.45, 1.6);

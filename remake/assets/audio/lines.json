@@ -7503,5 +7503,50 @@
   "src": "assets/audio/kafli2/k3_thorsedla_promise.mp3",
   "duration": 2.41,
   "mouth": "00eff50cddaefdff805a00863045000785200000000000000"
+ },
+ "bod_mosi": {
+  "src": "assets/audio/leikbod/bod_mosi.mp3",
+  "duration": 4.09,
+  "mouth": "007decbda033ffeefddffeeeda980006ffeed06000000000004fc0d9a6f700deeeefeba40000000000"
+ },
+ "bod_kambedla": {
+  "src": "assets/audio/leikbod/bod_kambedla.mp3",
+  "duration": 5.85,
+  "mouth": "4dfa2fe0000eedb000ac8bd38e707fa0000000000000000000aef0990009adfffca8987760000000009b790000acbbba6003aa740000000000000"
+ },
+ "bod_uggedla": {
+  "src": "assets/audio/leikbod/bod_uggedla.mp3",
+  "duration": 6.01,
+  "mouth": "8fdfffdac803fefedbacfffd003ada730000000000000000000000009a0095fd7d0007aca8ddbcb97000acbdcb98865200007500a9000000000000000"
+ },
+ "bod_thorsedla": {
+  "src": "assets/audio/leikbod/bod_thorsedla.mp3",
+  "duration": 8.57,
+  "mouth": "0ba460cffdfffeeeda78b7000057ceed7330ae946bba743760000000008ce97bedbfdfb006adb65887894008a97899bddeedea0bceeefffdbd679bdcb8400000000000000006a0b60addbdc700becb00000000000000"
+ },
+ "bod_flugedla": {
+  "src": "assets/audio/leikbod/bod_flugedla.mp3",
+  "duration": 5.53,
+  "mouth": "09efc806df09b70ee000cbc00dc7ecedccb83fad40feee9da6ddcba7500000000000ffec9ecdda98d735ef00dffebcbcc98740000000000"
+ },
+ "bod_sloedla": {
+  "src": "assets/audio/leikbod/bod_sloedla.mp3",
+  "duration": 6.33,
+  "mouth": "4ef00d009dd800000c84000000000000000000007fff60e5cbd807d00004c5009fca900aca7400000000000cdfe008c07cb50bb5000cedb27da540000000000"
+ },
+ "bod_sloedla_song": {
+  "src": "assets/audio/leikbod/bod_sloedla_song.mp3",
+  "duration": 6.41,
+  "mouth": "3f70dfe700dc968a90cc0000efebf900b5540555653500000000000009ecd8dccde000d07deb09bdcaaa9c808f509d6400000000000c00b00ebca200000000000"
+ },
+ "bod_bergmal": {
+  "src": "assets/audio/leikbod/bod_bergmal.mp3",
+  "duration": 6.57,
+  "mouth": "3ffa8eaec0dd60aecddcdc030000000000007fdedddeefdbdeb0cddcd50edd900eeb50bffc03dd6495000000000000cfefdded39bd38feddeecba600000000000000"
+ },
+ "bod_haetta": {
+  "src": "assets/audio/leikbod/bod_haetta.mp3",
+  "duration": 1.61,
+  "mouth": "bdffa003ff79da4000dfec00000000000"
  }
 }

@@ -242,7 +242,7 @@ test('no fail states: a child who never touches the screen is helped through eve
   assert.equal(seen.trayRemoved.length, 3, 'each one left the tray by itself');
   assert.deepEqual(seen.held, { atTray: 3, atMmm: [2, 1, 0] }, 'and each left his hands as she took it');
   assert.deepEqual(journal.stars, ['k1_kambedla'], 'the star flew to the book by itself');
-  assert.deepEqual(book.played, [['eitt', { tutorial: true }]], 'Kambeðla\'s invitation opens Eitt! in tutorial mode');
+  assert.deepEqual(book.played, [], 'no game starts without an explicit choice');
   assert.deepEqual(director.warnings, [], 'the hints and the waits keep the camera rules too');
   assert.ok(stage.s.time > (await unattended()).stage.s.time + 120, "and the waits were real ones, longer than a capture's");
 });

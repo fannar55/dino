@@ -618,7 +618,7 @@ export function createScene({ world, director, ui, voice, lines = {}, cast = {},
         journal.handToChild?.();
         return journal.isOpen ? until(() => !journal.isOpen) : DONE;
       },
-      /** Opens a minigame from the book (`'eitt'`, `'veiddu'`, `'hals'`, `'yatzy-junior'`, `'minnisspil'`) and waits until the child closes it. */
+      /** Opens the chosen table, framed or 3D game and waits until the child confirms leaving it. */
       playGame: (game, options) => {
         needJournal('s.journal.playGame');
         const active = journal.playGame?.(game, options);

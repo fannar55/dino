@@ -27,6 +27,8 @@ import { chapterDone, chapterRow, chapterSearch, onwardChapter } from './engine/
 import { createJournal } from './engine/scene/journal.js';
 import { createBook, halsOpen } from './engine/book/book.js';
 import { createBookAudio } from './engine/book/book-audio.js';
+import { createGameExit } from './engine/book/game-exit.js';
+import { createGameInvite } from './engine/book/game-invite.js';
 import { parseCards } from './engine/book/cards.js';
 import { parseManifest, parseModels } from './engine/book/media.js';
 import { createJuniorFrame } from './engine/yatzy-junior/frame.js';
@@ -69,7 +71,7 @@ if (!params.get('shot')) document.getElementById('fade')?.style.setProperty('opa
 // A show in the book's frame (?syning=1, engine/book/show-player.js): the page round it is the app, so the frame is only the show.
 const syning = params.get('syning') === '1';
 // Register Escape before the first await so a child can exit a loading 3D show immediately.
-if (syning) addEventListener('keydown', event => { if (event.key === 'Escape') parent?.postMessage(SHOW_CLOSE, location.origin); });
+if (syning) addEventListener('keydown', event => { if (event.key === 'Escape' && !event.repeat) parent?.postMessage(SHOW_CLOSE, location.origin); });
 // the installed app keeps the whole game in the device and says how far under Byrja (not in a show's frame: the page round it does)
 const forrit = syning ? { startScreen() {}, started() {} } : createForrit();
 const q = pickQuality(params);
@@ -267,6 +269,7 @@ const sfx = createSfx({ context: audio, theme, output, recorded: true }); // rec
 // The book's narrator and effects (engine/book/book-audio.js): outside the hold below, so they sound while the game stands still
 // behind the child's book, and muted wherever the game's sound is silent (captures and review shots).
 const bookAudio = createBookAudio({ context: audio, output, theme, lines, onSpeaking: music.narrate });
+const confirmExit = createGameExit(document, { lines, soundOn: () => playing && !bookAudio.muted });
 // The one place the beat reads its time: the music's playhead. It is the game clock's time folded into the theme's loop (and
 // the clock's own time while the music is not sounding), so the forest dances to what is heard, and a seek or a capture lands
 // on the same beat every time.
@@ -303,6 +306,7 @@ const pointer = createPointer({ canvas, camera, world });
 let showOpen = false; // a "3D myndbönd" show is open over the book (onShow below): nothing here runs, draws or sounds
 const anyGameOpen = () => Boolean(eitt?.isOpen || veiddu?.isOpen || hals?.isOpen || junior?.isOpen || sloedla?.isOpen || minnisspil?.isOpen);
 const book = createBook(document, {
+  confirmExit,
   cards, media, models, save, audio: bookAudio, win: window,
   // The map's question (engine/book/map-ask.js): the child said yes to going to a chapter, finished before or the one the story
   // has come to. Its page is loaded, as the hand-over loads the next chapter's, and the chapter begins from its start.
@@ -389,6 +393,7 @@ function lazyGame(loader) {
 const eitt = lazyGame(async () => {
   const [{ createEittGame }, multi] = await Promise.all([import('./engine/eitt/table.js'), loadFjolspil()]);
   return createEittGame(document, {
+    confirmExit,
     save, fjolspil: multi, audio: { context: audio, output, theme, lines, muted: !playing },
     onPause: paused => {
       holdClock('eitt', paused);
@@ -400,6 +405,7 @@ const eitt = lazyGame(async () => {
 const veiddu = lazyGame(async () => {
   const [{ createVeidduGame }, multi] = await Promise.all([import('./engine/veiddu/table.js'), loadFjolspil()]);
   return createVeidduGame(document, {
+    confirmExit,
     save, fjolspil: multi, audio: { context: audio, output, theme, lines, muted: !playing },
     onPause: paused => {
       holdClock('veiddu', paused);
@@ -411,6 +417,7 @@ const veiddu = lazyGame(async () => {
 // "Litla Yatzy við Mosa" (remake/yatzy-junior.html, a page of its own) in a frame over the book (engine/yatzy-junior/frame.js),
 // the chapter held meanwhile as for the other games.
 const junior = createJuniorFrame(document, {
+  confirmExit,
   isMuted: () => !playing,
   onWin: () => { save.addSticker('junior'); book.refresh(); },
   onPause: paused => {
@@ -419,8 +426,9 @@ const junior = createJuniorFrame(document, {
   },
   onClose: () => book.refresh(),
 });
-// "Söngur Slóeðlu" (remake/sloedla-lab.html, Slóeðla's song game) in a frame over the book, open from the start.
+// "Söngur Slóeðlu" (remake/sloedla-lab.html), available with her star in chapter 5.
 const sloedla = createJuniorFrame(document, {
+  confirmExit,
   src: './sloedla-lab.html?inbook=1',
   label: 'Söngur Slóeðlu',
   closeType: 'sloedla:close',
@@ -434,6 +442,7 @@ const sloedla = createJuniorFrame(document, {
 });
 // "Saman getum við það!", the memory game (remake/minnisspil.html), Flugeðla's game in the book: the same kind of frame, its own page and label.
 const minnisspil = createJuniorFrame(document, {
+  confirmExit,
   src: './minnisspil.html?inbook=1',
   label: 'Saman getum við það!',
   closeType: 'memory:close',
@@ -449,6 +458,7 @@ const minnisspil = createJuniorFrame(document, {
 const hals = lazyGame(async () => {
   const [{ createHalsGame }, multi] = await Promise.all([import('./engine/hals/game.js'), loadFjolspil()]);
   return createHalsGame(document, {
+    confirmExit,
     save, renderer, q, params, fjolspil: multi, audio: { context: audio, output, theme, lines, muted: !playing },
     onPause: paused => {
       holdClock('hals', paused);
@@ -461,6 +471,13 @@ const hals = lazyGame(async () => {
   });
 });
 const journal = createJournal(document, save, { book, audio: bookAudio });
+if (!syning) world.gameInvite = createGameInvite(document);
+if (syning) window.addEventListener('message', e => {
+  if (e.source !== parent || e.origin !== location.origin || e.data?.type !== 'book:confirm-exit') return;
+  const paused = e.data.paused === true;
+  holdClock('confirm-exit', paused);
+  hold('confirm-exit', paused);
+});
 if (syning) journal.show(false); // the book is the page round the frame
 const stage = createScene({ world, director, ui, voice, lines, cast: chapter.cast, locations, pointer, journal, sun: sunFace, sfx });
 // The bug report tool (engine/villa/villa.js): F1, three fingers held or the ?villa=1 button holds the game as the book does, and

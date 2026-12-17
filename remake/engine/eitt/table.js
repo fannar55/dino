@@ -275,6 +275,7 @@ export function cardElement(doc, card, tag = 'div') {
  * `fjolspil` is the page's host session of "Fjölspil" (fjolspil/fjolspil.js; null: no setup card, the round is dealt at once).
  */
 export function createEittGame(doc, {
+  confirmExit = close => close(),
   save = null, audio = {}, onClose = null, onPause = null, win = globalThis.window, random = Math.random, fjolspil = null,
 } = {}) {
   const root = doc.getElementById('eitt');
@@ -2204,18 +2205,19 @@ export function createEittGame(doc, {
       else run(deal());
     },
   });
-  pressable(closeEl, { audio: tap, win, onTap: () => close() });
-  pressable(quitEl, { audio: tap, win, onTap: () => close() });
+  const requestClose = () => confirmExit(close);
+  pressable(closeEl, { audio: tap, win, onTap: requestClose });
+  pressable(quitEl, { audio: tap, win, onTap: requestClose });
   doc.addEventListener?.('keydown', event => {
     if (!isOpen || event.key !== 'Escape') return;
     if (doc.getElementById?.('villa')?.hidden === false) return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    close();
+    if (!event.repeat) requestClose();
   }, true);
   pressable(teachEl, { audio: tap, win, onTap: () => { wake(); if (isOpen) startTutorial(); } });
   pressable(skipEl, { audio: tap, win, onTap: () => { wake(); if (isOpen && tutorial) run(endTutorial({ skipped: true })); } });
-  pressable(setupClose, { audio: tap, win, onTap: () => close() });
+  pressable(setupClose, { audio: tap, win, onTap: requestClose });
   pressable(soloEl, {
     audio: tap, win, onTap: () => {
       wake();
