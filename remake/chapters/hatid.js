@@ -1607,7 +1607,7 @@ function setUp(s) {
   c.moth = createMoth(world, { horn: mosiHornOf(c.mosi.raw), heading: () => c.mosi.raw.heading });
   // after the actors each frame (main.js: the actors, then the effects), so it is where his horn is this frame, not the last
   world.effects?.add?.({ label: 'hátíð moth', update() {
-    if (!c.onHand) c.moth.update(s.time);
+    if (!c.onHand && !c.ride) c.moth.update(s.time);
     return !c.ended;
   } });
   // the song, held with the game's sound (a book open, a hidden tab) as chapter 5's set is

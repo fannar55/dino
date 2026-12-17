@@ -3,11 +3,11 @@
 import { festivalStudio, party } from './hatid.js';
 import { floorPoint, MODELS } from './hatid-route.js';
 import { BEAT } from './hatid-score.js';
+import { pitches, pitchOf } from './hatid-pitches.js';
 import { FRIENDS } from '../engine/scene/journal-data.js';
 import { leaveShow } from '../engine/book/show-player.js';
 
 const instruments = ['Plötur', 'Dropar', 'Bassi', 'Vængir', 'Horn', 'Tromma'];
-const pitches = [293.66, 329.63, 369.99, 440, 493.88, 587.33, 659.26, 739.99];
 const stepLength = BEAT / 3;
 // Two bars, subdivided in threes. Rests leave room for another friend.
 const parts = [
@@ -30,7 +30,7 @@ export function instrument(i, note) {
     ['gramedlaThump', { rate: note ? 1.45 : 0.96, level: note ? 0.38 : 0.68 }],
   ][i];
 }
-export const pitchOf = ([, y]) => pitches[Math.round((1 - y) * (pitches.length - 1))];
+export { pitchOf };
 
 // Advance on the held scene clock. Never play a backlog of notes after a slow frame.
 export function conductor(sound) {

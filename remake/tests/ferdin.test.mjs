@@ -57,6 +57,9 @@ function playIt({ aspect = 1.6, reduced = false, child = null, pauses = [], limi
   const w = warm ? { handed: [], drawn: new Set(), known: null, fresh: [], firsts: [], rideStart: null, rideWarm: null } : null;
   const slow = []; // (Task 9) song files that come `loadDelay` s of the sound's clock after they are asked for, as over a network
   const played = chapterModule.chapter;
+  // The festival now preloads seventhTwo during setup, before onFrame sees
+  // its first chapterState. Attribute that request to this run, too.
+  fetchOwner = { seen, time: 0 };
   const wrapped = { chapter: { ...played, *script(s) {
     const world = s.actor('mosi').raw.world;
     if (w) {

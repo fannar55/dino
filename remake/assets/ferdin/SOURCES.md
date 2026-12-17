@@ -1,30 +1,37 @@
-# Ferðin til baka: the photographs
+# Minningamyndir í Ferðinni til baka
 
-Captures of the game itself (remake/tools/capture.mjs at 800x600, `?chapter=<chapter>&t=<second>`, the page's text overlays hidden),
-picked by the owner on the sheet of remake/tools/ferdin-photos.mjs and installed with `--install`: 800x600 WebP, libwebp quality 84.
-`allir-1` is the festival's group photograph (hopmynd.png, taken when the party was built).
+Í ferðinni eru 22 rammar. Í ramma Mosa leysir kveðjumyndin fyrstu kynni þeirra af hólmi.
+Myndirnar eru teknar úr leiknum eftir uppfærslu Stjörnuhátíðarinnar (`04161dcb`).
+Þær eru 800 × 600, WebP með gæðum 0,89.
 
-| Slot | Candidate | Chapter | Second | What it shows |
-|---|---|---|---|---|
-| gramedla-1 | gramedla-a | kafli6 | 290 s | Kallið í skýinu: Egill og Mosi kalla, og gullið ljós kviknar í þokunni þar sem hún svarar. |
-| gramedla-2 | gramedla-g | kafli6 | 38 s | Kortið: leiðin á fjallið teiknast. Passar við „Ég held á korti“. |
-| gramedla-3 | gramedla-f | kafli6 | 434 s | Grameðla ber Egil upp á toppinn, Mosi með. |
-| sloedla-1 | sloedla-a | kafli5 | 150 s | Slóeðla gægist feimin upp úr sefinu. Passar við „eitthvað stórt sé að vakna“. |
-| sloedla-2 | sloedla-c | kafli5 | 340 s | Dýrakórinn syngur lagið hennar: froskarnir. |
-| sloedla-3 | sloedla-f | kafli5 | 448 s | Mosi og Egill við tjörnina á tónleikunum. |
-| sporin-1 | sporin-e | kafli6 | 230 s | Risaspor með vatni í, Mosi heldur áfram (kafli 6). |
-| sporin-2 | sporin-d | kafli6 | 226 s | Mosi í risasporinu, skýið þykknar (kafli 6). |
-| flugedla-1 | flugedla-j | kafli4 | 298 s | Flugeðla og Egill fljúga yfir dalinn, fjöllin bak við. |
-| flugedla-2 | flugedla-b | kafli4 | 278 s | Upp með fossinum, fuglarnir í berginu. |
-| flugedla-3 | flugedla-i | kafli4 | 166 s | Egill kominn á bakið á Flugeðlu, nærmynd. |
-| thorsedla-1 | thorsedla-a | kafli3 | 78 s | Þórseðla leggur hausinn alla leið niður til Egils, sem heldur á beri. |
-| thorsedla-2 | thorsedla-d | kafli3 | 122 s | Egill situr á hausnum á Þórseðlu, hátt uppi. |
-| thorsedla-3 | thorsedla-f | kafli3 | 210 s | Þórseðla, Egill á hausnum og Mosi við tjörnina. |
-| uggedla-1 | uggedla-a | kafli2 | 86 s | Mosi og Egill hjá sporunum í moldinni á Fenjaslóðinni. Passar við „Sérðu spor í moldinni?“ (sæti 1). |
-| uggedla-2 | uggedla-h | kafli2 | 202 s | Veiðin: Uggeðla grípur stóran fisk, Egill og Mosi á bakkanum. |
-| uggedla-3 | uggedla-g | kafli2 | 298 s | Uggeðla syndir með Egil eftir síkinu, Mosi veður með. |
-| kambedla-1 | kambedla-h | kafli1 | 330 s | Egill kemur með glóblómin til Kambeðlu. |
-| kambedla-2 | kambedla-c | kafli1 | 294 s | Egill hittir Kambeðlu. |
-| kambedla-3 | kambedla-f | kafli1 | 362 s | Allar plöturnar lýsa og Egill stendur hjá henni. |
-| mosi-1 | mosi-c | kafli1 | 58 s | Mosi lítur á Egil í rjóðrinu, nærmynd. |
-| allir-1 | allir-hopmynd | hatid |  | Hópmyndin: allir á fjallstoppinum í veislunni (tekin í hátíðinni, búti 6). |
+Kaflarnir voru keyrðir í Edge með `?chapter=<kafli>&t=0.1&quality=tablet&<kafli>=pikk`.
+Tíminn er í sekúndum frá upphafi kaflans með sjálfvirkri spilun, skrefin 1/24 s.
+Myndin af kortinu inniheldur kortasíðuna, annars sýna myndirnar þrívíddarsenuna eina.
+Í Bergmálshellinum var fyrsti kristallinn snertur eftir 1,7 s.
+Í hátíðinni eru skotin við 257,5 s frá upphafi tónleikanna og um 24 s frá upphafi kveðjunnar.
+
+| Skrá | Kafli | Sek. | Myndefni |
+|---|---|---:|---|
+| gramedla-1 | bergmal | 2.7 | Grameðla og Mosi kalla á milli kristallanna. |
+| gramedla-2 | kafli6 | 41 | Leiðin upp á fjallið teiknast þegar sungið er „Ég held á korti“. |
+| gramedla-3 | kafli6 | 448 | Grameðla ber Egil upp úr skýjunum með Mosa í kvöldsólinni. |
+| sloedla-1 | kafli5 | 341 | Slóeðla syngur í ljósunum á tjörninni. |
+| sloedla-2 | kafli5 | 354 | Egill dansar með hljómsveitinni. |
+| sloedla-3 | kafli5 | 411.62 | Tónstjarnan rís upp úr vatninu. |
+| sporin-1 | kafli6 | 194 | Mosi finnur risaspor í þokunni. |
+| sporin-2 | kafli6 | 208 | Sporið lýsist upp undir fótunum á Mosa. |
+| flugedla-1 | kafli4 | 182.7 | Egill og Flugeðla fljúga á milli trjánna. |
+| flugedla-2 | kafli4 | 130.6 | Vindstjarnan birtist við hvíta tréð. |
+| flugedla-3 | kafli4 | 254 | Egill heldur fast í hnakkinn á leið inn gljúfrið. |
+| thorsedla-1 | kafli3 | 182 | Minnsta ljósið og stærsti vinurinn. |
+| thorsedla-2 | kafli3 | 235 | Horft fram á við af höfði Þórseðlu. |
+| thorsedla-3 | kafli3 | 489 | Ljósflugurnar mynda stjörnu yfir Agli. |
+| uggedla-1 | kafli2 | 52 | Glitrandi vatn í spori á Fenjaslóðinni. |
+| uggedla-2 | kafli2 | 214 | Uggeðla grípur fisk við bakkann. |
+| uggedla-3 | kafli2 | 286 | Uggeðla syndir með Egil yfir vatnið. Höfuðið á Mosa stendur upp úr. |
+| kambedla-1 | kafli1 | 19 | Hjartað í rjóðrinu. Gullna umslagið fylgir ef Egill fann bréfið. |
+| kambedla-2 | kafli1 | 290 | Egill hittir Kambeðlu í skóginum. |
+| kambedla-3 | kafli1 | 352 | Plöturnar á baki Kambeðlu lýsa upp skóginn. |
+| mosi-1 | kafli1 | 62 | Fyrsti fundur Egils og Mosa. |
+| mosi-kvedja | hatid | 503.17 | Egill leggur hönd á snoppu Mosa. Seinni myndin í sama ramma. |
+| allir-1 | hatid | 470.77 | Egill og vinirnir í lokastöðunni á Stjörnuhátíðinni. |

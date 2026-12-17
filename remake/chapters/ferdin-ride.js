@@ -44,7 +44,10 @@ import { SONG } from './ferdin-song.js';
 import { ORDER, stopOf, stopAt, VIEW, STOP_LOOK, BELOW, createStops } from './ferdin-stops.js';
 import { textAt, createText } from './ferdin-words.js';
 import { createBows } from './ferdin-bows.js';
-import { photosAt, layoutOf, wanted, createPhotos } from './ferdin-photos.js';
+import { photosAt, layoutOf, createPhotos } from './ferdin-photos.js';
+import { createGreetings, BOOK_MARK, bookLightAt } from './ferdin-kvedjur.js';
+import { travellerSkin, createTraveller, reachAt } from './ferdin-egill.js';
+import { LETTER } from '../engine/book/keepsakes.js';
 import {
   shootingStarsAt, auroraColoursAt, stopColourAt, mothRideAt, cameraJuiceAt,
   createRideParticles, createRideChimes, createTouchMagic,
@@ -205,8 +208,21 @@ function viewOf(seconds, aspect, mosi) {
 }
 
 /** The lens at the ride's second on a screen of `aspect`: offsets from his root on his way (no bob). `mosi`: Mosi's bearing from him. */
-export function viewAt(seconds, aspect = 1.6, mosi = MOSI_AT) {
+export function viewAt(seconds, aspect = 1.6, mosi = MOSI_AT, reduced = false) {
   const p = viewOf(Math.max(0, seconds), aspect, mosi);
+  if (!reduced) {
+    for (const id of ['flugedla', 'kambedla']) {
+      const u = (seconds - stopOf(id).from + 1.1) / 6.2;
+      if (u > 0 && u < 1) {
+        const swing = Math.sin(Math.PI * u) ** 2;
+        p.haz += (id === 'flugedla' ? 1 : -1) * 2.4 * swing;
+        p.dist *= 1 - .052 * swing;
+      }
+    }
+    const wide = smooth((seconds - SONG.held.from + 1) / 3.8) * (1 - smooth((seconds - SONG.held.to + .5) / 3.2));
+    p.dist *= 1 + .091 * wide;
+    p.fov += 2.1 * wide;
+  }
   const toHead = way(p.haz, p.hel), look = way(p.az, p.el);
   const position = [-toHead[0] * p.dist, HEAD - toHead[1] * p.dist, -toHead[2] * p.dist];
   return { position, target: position.map((v, i) => v + look[i] * p.far), fov: p.fov };
@@ -360,6 +376,12 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
 
   // Egill: the festival's own float, taken over where he is (no new move, no clip begun: he is in `lifted` already)
   const seat = egill.root.position.clone();
+  const traveller = createTraveller(egill, reduced);
+  const greetings = createGreetings(world, { egill, mosi: mosiActor, star, reduced, drawing: c.s.journal?.constellation });
+  const mothOrigin = new THREE.Vector3();
+  const restAngle = t => -mothRideAt(t, { reduced }).angle / rad - 90;
+  const firstRest = restAngle(9.2), lastRest = restAngle(157.6);
+  let reach = reachAt(0, reduced);
   const holder = { heading: egill.heading, lookYawLimit: Infinity, lookUpLimit: Infinity };
   floatTo(egill, { seat, update: () => seat, host: holder }, { duration: 0, sit: false });
   const place = new THREE.Vector3().copy(base);
@@ -376,6 +398,16 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
     );
     rig.fov = view.fov;
     rig.roll = camJuice.roll;
+    // Both the actors and the seventh star have moved for this frame. Sample
+    // their bones here so the butterfly and the lights don't trail the pose.
+    traveller.pose(reach.hand);
+    moth?.update(second);
+    const flash = greetings.update(second, rig, stops.places(), now.text, lensOf(view.fov, laid), laid);
+    traveller.light(second, flash, reach.hand);
+    particles.update(second, {
+      place, egillPos: seat, height: heightAt(second), endingLight: ending.light,
+      mothOrigin: egill.centre?.(mothOrigin) ?? seat, perch: reach.perch,
+    });
   });
 
   // 3D rising parallax stardust, tractor-beam motes & butterfly fairy trail (uses already-warmed createLightPoints!)
@@ -388,28 +420,26 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
 
   // the page: one overlay under the black
   const root = doc?.createElement('div') ?? null;
-  let laid = null, stops = null, photos = null, text = null, card = null, light = null, core = null, rays = null, seventhBadge = null;
+  let laid = null, stops = null, photos = null, text = null, card = null, light = null, core = null, rays = null, bookMark = null, seventhBadge = null;
   const words = { reduced };
   const loading = (world.loading ??= new Set());
-  const tickets = new Map(); // a photograph's file -> its load's ticket in world.loading (a seek waits for it: main.js)
-  const settle = url => { tickets.get(url)?.(); tickets.delete(url); };
+  // Wait on each actual decode, including both sides of Mosi's print. A resize
+  // may request the same file again before the previous layout's decode ends.
+  const tickets = new Set();
   function load(url) {
     const img = doc.createElement('img');
     img.decoding = 'async';
     img.src = url;
     const done = (typeof img.decode === 'function' ? img.decode() : Promise.resolve()).then(() => img);
-    done.then(() => settle(url), () => settle(url));
+    const ticket = done.catch(() => null);
+    tickets.add(ticket);
+    loading.add(ticket);
+    ticket.then(() => { loading.delete(ticket); tickets.delete(ticket); });
     return done;
-  }
-  function ticket(url) {
-    if (tickets.has(url)) return;
-    const waiting = new Promise(resolve => tickets.set(url, resolve));
-    loading.add(waiting);
-    waiting.then(() => loading.delete(waiting));
   }
   const PHOTO_BASE = 'assets/ferdin/';
   // the bows (ferdin-bows.js): the stop's friend's move, her drawing alive and lit, Flugeðla's lap, Egill's wave and turn
-  const bows = createBows(c, hand, { viewAt: (seconds, a) => viewAt(seconds, a, mosi), aspect: () => laid ?? shape() });
+  const bows = createBows(c, hand, { viewAt: (seconds, a) => viewAt(seconds, a, mosi, reduced), aspect: () => laid ?? shape() });
   function lay() {
     laid = shape();
     const layout = layoutOf(laid);
@@ -419,12 +449,13 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
     stops = createStops(c, hand, { doc: doc ?? NO_PAGE, aspect: laid, reduced, layout, look: askedLook(), tint: createTint, shift: bows.shift });
     if (!root) return;
     root.classList.toggle('upprett', laid < 1);
-    photos = createPhotos(doc, { base: PHOTO_BASE, aspect: laid, reduced, load });
+    photos = createPhotos(doc, { base: PHOTO_BASE, aspect: laid, reduced, load, letter: c.s.journal?.hasSeen?.(LETTER) });
     text = createText(doc, { aspect: laid, ...words });
     root.append(photos.element, stops.element, stops.mosiName, text.element);
     if (core) root.append(core);
     if (light) root.append(light); // (Task 8) over the picture and the page's words, under "Framhald…"
     if (rays) root.append(rays);
+    if (bookMark) root.append(bookMark);
     if (card) root.append(card);
     if (seventhBadge) root.append(seventhBadge);
     if (touchMagic?.layer) root.append(touchMagic.layer);
@@ -446,6 +477,9 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
     rays = doc.createElement('div');
     rays.className = 'ferdin-birta-geislar';
     rays.style.opacity = '0';
+    bookMark = doc.createElement('div');
+    bookMark.className = 'ferdin-bokarljos';
+    bookMark.innerHTML = BOOK_MARK;
     seventhBadge = doc.createElement('div');
     seventhBadge.className = 'ferdin-sjounda';
     seventhBadge.innerHTML = STAR_SVG;
@@ -485,13 +519,15 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
     const height = heightAt(seconds);
     place.set(base.x, base.y + height, base.z);
     seat.set(place.x, place.y + bobAt(seconds, { reduced }), place.z);
-    view = viewAt(seconds, laid, mosi);
+    view = viewAt(seconds, laid, mosi, reduced);
     camJuice = cameraJuiceAt(seconds, { reduced });
     const { stop } = stopAt(seconds);
     const stopCol = stopColourAt(seconds);
     // the sky: the ladder and the name, the seventh star, shooting stars, the moon; the stop's friend's bow, and Egill turned to her as he waves
     stops.update(seconds);
-    bows.update(seconds, stops.places());
+    // Keep tiny clock drift from the preceding festival out of the bones'
+    // and points' Float32 values. Audio and lyrics keep the exact playhead.
+    bows.update(Math.round(seconds * 1e8) / 1e8, stops.places());
     holder.heading = headingAt(seconds) + bows.heading(seconds, headingAt(seconds), stops.places());
     aurora = auroraRideAt(seconds);
     night?.aurora?.(aurora, seconds, auroraColoursAt(seconds, { reduced }));
@@ -502,8 +538,15 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
     star.ride({ from, distance: far.distance, degrees: far.degrees, level: 1, time: seconds, pulse: beatPulse, tint: stopCol.rgb });
     now.star = far;
     if (moth) {
-      moth.ride({ point: 'egill', ...mothRideAt(seconds, { reduced }) });
-      moth.update(seconds);
+      reach = reachAt(seconds, reduced, greetings.notes.length > 0);
+      // On the long rest, choose the same heading one orbit nearer the
+      // departure. Only change the equivalent angle when fully perched.
+      const watching = seconds > 180;
+      const angle = watching ? restAngle(191.2) - (seconds > 194 ? 2 * 360 : 0) : seconds < 20 ? firstRest : lastRest;
+      moth.ride({
+        point: 'egill', ...mothRideAt(seconds, { reduced }), finger: traveller.finger,
+        perch: reach.perch, restAngle: angle,
+      });
     }
     if (moon) {
       const at = moonRideAt(seconds);
@@ -517,14 +560,17 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
     const sung = textAt(seconds, laid, words);
     const up = photosAt(seconds);
     text?.update(seconds);
-    if (photos) {
-      photos.update(seconds);
-      const have = photos.loaded(), lost = photos.missing();
-      for (const id of wanted(seconds)) if (!have.includes(id) && !lost.includes(id)) ticket(`${PHOTO_BASE}${id}.webp`);
-    }
+    photos?.update(seconds);
     // the ending: the light, starburst rays, "Framhald…", and the 7th star twin-blink on the two final tones
     ending = endingAt(seconds, { reduced });
-    particles.update(seconds, { place, egillPos: seat, height, endingLight: ending.light });
+    if (bookMark) {
+      const glow = bookLightAt(seconds);
+      if (glow || bookMark.style.opacity !== '0') {
+        bookMark.style.opacity = String(Math.round(glow * 860) / 1000);
+        const scale = reduced ? 1 : .9 + .16 * smooth((seconds - FRAMHALD.at + 3.3) / 3.3);
+        bookMark.style.transform = 'translate(-50%, -50%) scale(' + scale + ')';
+      }
+    }
     if (rays) {
       const rayLevel = ending.core * (1 - 0.55 * ending.light);
       const rKey = `${Math.round(rayLevel * 1000) / 1000}|${reduced ? 0 : Math.round(seconds * 12)}`;
@@ -576,6 +622,12 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
     if (!seen.tone && seconds >= TONES.at) { seen.tone = true; log('tone', { sample: 'seventhTwo' }); } // ride() plays it as this is heard
     if (!seen.moonTip && seconds >= MOON_RIDE.tip) { seen.moonTip = true; log('chime', { kind: 'moonTip' }); }
     if (!seen.starBloom && seconds >= ENDING.core.from) { seen.starBloom = true; log('chime', { kind: 'starBloom' }); }
+    for (const cue of greetings.notes) {
+      if (!cue.played && seconds >= cue.at) {
+        cue.played = true;
+        if (seconds - cue.at < .22) log('chime', { kind: 'memory', freq: cue.freq });
+      }
+    }
     now.stop = stop.id;
     now.text = sung;
     now.photos = up;
@@ -594,8 +646,11 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
       light: ending.light, core: ending.core, word: ending.word, book: bookAt(second),
     }),
     dispose() {
-      for (const url of [...tickets.keys()]) settle(url);
+      for (const ticket of tickets) loading.delete(ticket);
+      tickets.clear();
       touchMagic?.dispose();
+      greetings.dispose();
+      traveller.dispose();
       particles.dispose();
       bows.dispose();
       stops.dispose();
@@ -660,6 +715,13 @@ export function warmRide(c, { whole = false } = {}) {
   group.name = 'Ferðin: the ride warmed';
   const into = { scene: group };
   const made = [];
+  const skin = travellerSkin(c.egill?.raw);
+  if (skin) {
+    const preview = skin.mesh.clone(false);
+    preview.material = skin.material;
+    group.add(preview);
+    made.push(skin);
+  }
   for (const make of [
     () => createConstellations(into, { capacity: 1 }),
     () => createNightSky(into, { count: 8 }),
@@ -759,6 +821,7 @@ export function* ride(s, c, hand) {
         if (!s.seeking) {
           if (extra?.kind === 'moonTip') chimes.moonTip();
           else if (extra?.kind === 'starBloom') chimes.starBloom();
+          else if (extra?.kind === 'memory') chimes.memory(extra.freq);
         }
         return;
       }

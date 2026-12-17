@@ -1,7 +1,7 @@
-// Ferðin til baka's photographs (spec §4): 22 captures of the game itself, three at each friend's stop, two of the giant tracks, one
-// big of Mosi and Egill's first meeting and one of everyone at the festival. Each rises from below on the first beat of a bar, stays,
+// Ferðin til baka's photographs: 22 frames, three at each friend's stop, two of the giant tracks, one
+// big of Mosi and Egill's first and last meeting and one of everyone at the festival. Each rises from below on the first beat of a bar, stays,
 // and all of a stop's sink away together as the stop ends. Pure: which, where and when; the pictures themselves are
-// assets/ferdin/<id>.webp (800x600, picked by the owner from tools/ferdin-photos.mjs's sheets), drawn in a later task.
+// assets/ferdin/<id>.webp (800x600, see assets/ferdin/SOURCES.md).
 //
 //   SLOTS            bars after a stop's first bar line at which its photographs rise, in order
 //   PHOTOS           [{ id: '<stop>-<n>', stop, n, side, big, file }]: a friend's three left, right, left; the rest centre and big
@@ -22,6 +22,7 @@ import { BARS, barBefore, sectionOf } from './ferdin-score.js';
 import { SONG } from './ferdin-song.js';
 import { ORDER, STOPS, MOSI, stopOf, stopAt } from './ferdin-stops.js';
 import { FRIENDS } from '../engine/scene/journal-data.js';
+import { envelope } from '../engine/book/keepsakes.js';
 
 const TAPE_COLOURS = Object.freeze({
   ...Object.fromEntries(FRIENDS.map(f => [f.key, f.colour])),
@@ -47,6 +48,10 @@ export const riseAt = photo => BARS[sectionOf(stopOf(photo.stop).section).bar + 
 const endOf = stop => (stop === 'allir' ? BARS[barBefore(SONG.held.from)] : stopOf(stop).to);
 export const goneAt = photo => endOf(photo.stop);
 const ease = x => x * x * (3 - 2 * x);
+// The same print dissolves from the clearing to the mountain on "Við erum ekki smá lengur".
+const farewell = SONG.lyrics.find(line => line.id === 'bridge-7');
+export const farewellAt = seconds => ease(Math.min(1, Math.max(0,
+  (seconds - farewell.at[0]) / (farewell.at[3] - farewell.at[0]))));
 const backOut = (x, s = 1.15) => { const q = Math.max(0, Math.min(1, x)) - 1; return 1 + (s + 1) * q * q * q + s * q * q; };
 const TIMES = PHOTOS.map(photo => ({ id: photo.id, start: riseAt(photo), end: endOf(photo.stop) }));
 
@@ -99,7 +104,7 @@ const decode = doc => url => {
 };
 const round = x => Math.round(x * 1000) / 1000;
 
-export function createPhotos(doc, { base = 'assets/ferdin/', aspect = 16 / 10, reduced = false, load = decode(doc) } = {}) {
+export function createPhotos(doc, { base = 'assets/ferdin/', aspect = 16 / 10, reduced = false, letter = false, load = decode(doc) } = {}) {
   const element = doc.createElement('div');
   element.className = 'ferdin-myndir';
   element.setAttribute('aria-hidden', 'true');
@@ -118,7 +123,7 @@ export function createPhotos(doc, { base = 'assets/ferdin/', aspect = 16 / 10, r
 
   const place = photo => (photo.big ? map.centre : map.photo[photo.n - 1]);
   const timeOf = Object.fromEntries(TIMES.map(t => [t.id, t]));
-  function frameOf(photo, image) {
+  function frameOf(photo, image, goodbye) {
     const frame = doc.createElement('div');
     frame.className = photo.big ? 'ferdin-mynd stor' : 'ferdin-mynd';
     frame.setAttribute('data-photo', photo.id);
@@ -133,6 +138,18 @@ export function createPhotos(doc, { base = 'assets/ferdin/', aspect = 16 / 10, r
     if (img !== image) img.src = base + photo.file;
     img.alt = '';
     wrap.append(img);
+    if (goodbye) {
+      goodbye.alt = '';
+      goodbye.className = 'ferdin-kvedja';
+      goodbye.style.opacity = '0';
+      wrap.append(goodbye);
+    }
+    if (letter && photo.id === 'kambedla-1') {
+      const stamp = doc.createElement('span');
+      stamp.className = 'ferdin-bref';
+      stamp.innerHTML = envelope;
+      frame.append(stamp);
+    }
     const glint = doc.createElement('span');
     glint.className = 'ferdin-mynd-glampi';
     glint.style.opacity = '0';
@@ -140,21 +157,27 @@ export function createPhotos(doc, { base = 'assets/ferdin/', aspect = 16 / 10, r
     // from wholly under the frame's bottom edge (in its own heights, and a little more for the tilt and the shadow) up into its place
     const drop = ((1 - y) / h) * 100 + 12;
     const tilt = PHOTO.tilt[(photo.n - 1) % PHOTO.tilt.length] * (photo.big ? 0.5 : 1);
-    return { frame, img, glint, photo, drop, tilt, shown: '', imgShown: '', glintShown: '' };
+    return { frame, img, goodbye, glint, photo, drop, tilt, shown: '', imgShown: '', glintShown: '' };
   }
   // off the page, and its pixels let go now rather than at the next collection
-  const letGo = entry => { entry.frame.remove(); entry.img.removeAttribute?.('src'); };
+  const letGo = entry => {
+    entry.frame.remove();
+    entry.img.removeAttribute?.('src');
+    entry.goodbye?.removeAttribute?.('src');
+  };
 
   function ask(id) {
     if (asked.has(id) || frames.has(id) || failed.includes(id)) return;
     const photo = PHOTOS.find(p => p.id === id);
     asked.add(id);
-    Promise.resolve()
-      .then(() => load(base + photo.file))
-      .then(image => {
+    // Both sides use the same load window, including seeks directly into the goodbye.
+    // A missing second picture leaves the first meeting on screen.
+    const after = id === 'mosi-1' ? load(base + 'mosi-kvedja.webp').catch(() => null) : null;
+    Promise.all([load(base + photo.file), after])
+      .then(([image, goodbye]) => {
         asked.delete(id);
         if (gone || !want.has(id) || frames.has(id)) return; // no longer wanted by the time it decoded: let it go
-        const entry = frameOf(photo, image);
+        const entry = frameOf(photo, image, goodbye?.tagName === 'IMG' ? goodbye : null);
         frames.set(id, entry);
         element.append(entry.frame);
         draw(entry);
@@ -196,7 +219,8 @@ export function createPhotos(doc, { base = 'assets/ferdin/', aspect = 16 / 10, r
         tilt = entry.tilt + 0.38 * Math.cos(age * 1.15 + phase);
       }
       if (!reduced) {
-        kbScale = 1 + 0.055 * Math.min(1, age / life);
+        const focus = ease(Math.min(1, age / life));
+        kbScale = 1 + (entry.photo.big ? 0.06 : 0.045) * focus;
         // Quick golden star sparkle in the frame's corner right as the photo lands!
         const sparkAge = age - PHOTO.rise * 0.72;
         if (sparkAge >= 0 && sparkAge < 0.85) {
@@ -205,6 +229,11 @@ export function createPhotos(doc, { base = 'assets/ferdin/', aspect = 16 / 10, r
           glintScale = 0.45 + 0.75 * Math.sin(Math.PI * su);
         }
       }
+    }
+    if (entry.goodbye) {
+      const k = farewellAt(clockSec);
+      entry.goodbye.style.opacity = String(round(k));
+      entry.goodbye.style.transform = reduced ? 'none' : `scale(${round(1.09 - k * 0.06)})`;
     }
     const look = `${round(opacity)}|${round(lift)}|${round(tilt)}`;
     if (look !== entry.shown) {

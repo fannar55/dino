@@ -150,6 +150,8 @@ const AURORA_STAGES = [
 const _cA = new THREE.Color(), _cB = new THREE.Color();
 const lerpHex = (a, b, k) => `#${_cA.set(a).lerp(_cB.set(b), k).getHexString()}`;
 
+export const FRIEND_LIGHTS = [...AURORA_STAGES[1], ...AURORA_STAGES[2]];
+
 export function auroraColoursAt(seconds, { reduced = false } = {}) {
   if (reduced) return AURORA_STAGES[3];
   const allir = stopOf('allir');
@@ -159,7 +161,12 @@ export function auroraColoursAt(seconds, { reduced = false } = {}) {
   const frac = smooth(phase - idx);
   const base = [0, 1, 2].map(i => lerpHex(AURORA_STAGES[idx][i], AURORA_STAGES[idx + 1][i], frac));
   if (heldK <= 0) return base;
-  return [0, 1, 2].map(i => lerpHex(base[i], AURORA_STAGES[3][i], heldK));
+  // Two waves of colour follow the lights going back to the drawings, resolving to gold.
+  const u = (seconds - SONG.held.from) / (SONG.held.to - SONG.held.from);
+  return base.map((colour, i) => {
+    const friends = lerpHex(AURORA_STAGES[1][i], AURORA_STAGES[2][i], smooth((u - .15) / .48));
+    return lerpHex(colour, lerpHex(friends, AURORA_STAGES[3][i], smooth((u - .62) / .38)), heldK);
+  });
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -249,7 +256,7 @@ export function createRideParticles(world, { reduced = false } = {}) {
     phase: rand() * TAU,
   }));
 
-  function update(seconds, { place, egillPos, height, endingLight = 0 }) {
+  function update(seconds, { place, egillPos, height, endingLight = 0, mothOrigin = egillPos, perch = 0 }) {
     points.begin();
     const fadeOut = 1 - smooth(endingLight / 0.85);
     if (fadeOut <= 0.004 || !place) { points.end(); return; }
@@ -304,13 +311,13 @@ export function createRideParticles(world, { reduced = false } = {}) {
         if (pt < 0) continue;
         const m = mothRideAt(pt, { reduced: false });
         const fade = (1 - k / (TRAIL_COUNT + 1)) ** 1.65;
-        const tx = egillPos.x + Math.cos(m.angle) * m.loop;
-        const ty = egillPos.y + m.up + m.amp * Math.sin(m.time * 1.9) - k * 0.018;
-        const tz = egillPos.z + Math.sin(m.angle) * m.loop;
+        const tx = mothOrigin.x + Math.cos(m.angle) * m.loop;
+        const ty = mothOrigin.y + m.up + m.amp * Math.sin(m.time * 1.9) - k * 0.018;
+        const tz = mothOrigin.z + Math.sin(m.angle) * m.loop;
         const r = mix(GOLD_RGB[0], rgb[0], 0.25);
         const g = mix(GOLD_RGB[1], rgb[1], 0.25);
         const b = mix(GOLD_RGB[2], rgb[2], 0.25);
-        points.add(tx, ty, tz, 0.095 * (0.45 + 0.55 * fade), r, g, b, fadeOut * fade * 0.78, 0);
+        points.add(tx, ty, tz, 0.095 * (0.45 + 0.55 * fade), r, g, b, fadeOut * fade * 0.78 * (1 - perch) ** 3, 0);
       }
     }
 
@@ -366,6 +373,10 @@ export function createRideChimes({ context = null, output = null, reduced = fals
   }
 
   return {
+    memory(freq) {
+      note(freq, { dur: .88, level: .16 });
+      note(freq * 2, { dur: .44, level: .045 });
+    },
     /** Feather-soft 3-note twinkle when the moon tips its hat during the quiet intro (0:04). */
     moonTip() {
       note(880.0, { delay: 0, dur: 0.42, level: 0.32 });      // A5

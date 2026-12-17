@@ -212,6 +212,13 @@ export function createMoth(world, { horn, heading = () => 0 } = {}) {
       at.set(target.x + Math.cos(lap) * loop, target.y + up + amp * Math.sin(t * 1.9), target.z + Math.sin(lap) * loop);
       facing = -(lap * 180) / Math.PI - 90;
       flap = 0.25 + 0.75 * Math.abs(Math.sin(t * Math.PI * 2 * (rideSpec.flapHz ?? 4.5)));
+      if (rideSpec.perch > 0 && rideSpec.finger) {
+        const k = rideSpec.perch;
+        at.lerp(rideSpec.finger(to), k);
+        // Ease into a fixed heading without rotating once per orbit on his hand.
+        facing += (rideSpec.restAngle - facing) * k;
+        flap += (.36 + .14 * Math.sin(t * 3.2) - flap) * k;
+      }
     } else if (mode.kind === 'sit') {
       if (!mode.point) return;
       world.resolvePoint?.(mode.point, at) ?? mode.point(at);
