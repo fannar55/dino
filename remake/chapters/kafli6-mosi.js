@@ -46,7 +46,7 @@ export function hopEase(k, ramp = HOP.ramp) {
  * is false (another hop or stride follows at once: his walk goes on, never cut off and started again). A Handle, done as he lands; he
  * then stands there.
  */
-export function hopTo(s, c, point, { seconds = HOP.seconds, height = HOP.height, ring = null, settle = true } = {}) {
+export function hopTo(s, c, point, { seconds = HOP.seconds, height = HOP.height, ring = null, settle = true, gather = 0, float = false } = {}) {
   const actor = c.mosi.raw;
   const world = c.world;
   const handle = new Handle(`${actor.name} hops`);
@@ -63,7 +63,7 @@ export function hopTo(s, c, point, { seconds = HOP.seconds, height = HOP.height,
   let landed = false;
   actor.control(dt => {
     t += dt;
-    const k = Math.min(1, t / seconds);
+    const k = Math.max(0, Math.min(1, (t-gather) / seconds));
     actor.root.position.lerpVectors(from, end, hopEase(k));
     actor.root.rotation.y = -rad(fromHeading + turn * smooth(k));
     if (k >= 1 && !landed) {
@@ -78,14 +78,19 @@ export function hopTo(s, c, point, { seconds = HOP.seconds, height = HOP.height,
   let u = 0;
   const off = lay(actor, dt => {
     u += dt;
-    const k = u / seconds;
+    const k = (u-gather) / seconds;
     const model = actor.model;
-    if (k < 1) {
-      model.position.y = height * Math.sin(Math.PI * k);
+    if (k < 0) {
+      const bend = Math.sin(Math.PI*u/gather)**2;
+      model.position.y = -.105*bend;
+      model.rotation.z = -rad(1.7)*bend;
+    } else if (k < 1) {
+      const arc = Math.sin(Math.PI * k);
+      model.position.y = height * (float ? arc * (1.42-.42*arc) : arc);
       model.rotation.z = rad(HOP.pitch) * Math.sin(2 * Math.PI * k);
     } else {
-      const d = (u - seconds) / HOP.settle;
-      model.position.y = d < 1 ? -HOP.dip * Math.sin(Math.PI * d) : 0;
+      const d = (u - gather - seconds) / HOP.settle;
+      model.position.y = d < 1 ? -(gather ? .082 : HOP.dip) * Math.sin(Math.PI * d) : 0;
       model.rotation.z = 0;
       if (d >= 1) off();
     }

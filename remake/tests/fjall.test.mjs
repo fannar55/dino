@@ -51,6 +51,27 @@ test('the cloud reaches its level in the asked seconds and the fog\'s density is
   cloud.dispose();
 });
 
+test('a finger parts the mist temporarily, and the final bank crosses at the rider’s height', () => {
+  const w = world();
+  const cloud = createCloud(w);
+  cloud.setLevel(.82, 0);
+  const before = w.scene.fog.density;
+  cloud.clearAt([2, 4], 8, .45, 2);
+  run(cloud, .5);
+  assert.ok(w.scene.fog.density < before * .6);
+  assert.equal(cloud.level, .82);
+  run(cloud, 1.6);
+  assert.equal(w.scene.fog.density, before);
+  cloud.crossAt(new THREE.Vector3(2, 8, 4), new THREE.Vector3(0, 0, 1));
+  run(cloud, .5);
+  const bank = cloud.cards.filter(card => card.alive && card.kind === 'lift');
+  assert.equal(bank.length, 12);
+  assert.ok(bank.every(card => card.y > 6 && card.y < 10 && card.opacity > 0));
+  run(cloud, 3.5);
+  assert.ok(bank.every(card => !card.alive));
+  cloud.dispose();
+});
+
 test('the cloud is as thick after ten seconds without an update as before', () => {
   const w = world();
   const cloud = createCloud(w);

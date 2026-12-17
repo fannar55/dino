@@ -310,7 +310,7 @@ test('nobody touching: the chapter plays to its end in under 10 minutes and give
   const run = await untouched();
   const end = ended(run, 'untouched');
   assert.ok(end < 600, `the end at ${end.toFixed(1)} s`);
-  assert.ok(end > 360, `the end at ${end.toFixed(1)} s: about 7.5 minutes is the aim`);
+  assert.ok(end > 480, `the end at ${end.toFixed(1)} s: aiming for eight to ten minutes`);
   assert.deepEqual(run.save.get().stars.filter(id => id === 'k6_gramedla'), ['k6_gramedla'], 'her star, once');
   assert.deepEqual(run.director.warnings, [], 'the director');
   assert.equal(run.book.opened.at(-1)[0], 'map', 'it ends in the book, on the map');
@@ -387,7 +387,7 @@ test('the cloud thickens with every print (CLOUD_BY_PRINT) and is gone within 3 
 test('the book open for 30 s in each task: the same help comes 30 s later and the cloud is as thick after as before', async () => {
   const base = await untouched();
   const pauses = [2, 4, 5].map((scene, k) => ({ at: sceneAt(base, scene) + 10 + 30 * k, seconds: 30 }));
-  const run = await play('paused', { seeking: false, pauses });
+  const run = await play('paused', { seeking: false, pauses, limit: 620 + pauses.length * 30 });
   ended(run, 'paused');
   for (const task of ['stones', 'prints', 'call']) {
     const a = logOf(base, task, 'help').map(e => `${e.level} ${e.at.toFixed(1)}`);
@@ -992,10 +992,10 @@ test('two voices never sound at once: a direct line and the help\'s queue wait f
   }
 });
 
-test('nobody touching ends within a second of 460.1 s, as before the audit round', async () => {
+test('the longer mountain journey ends within a second of 589.33 s without input', async () => {
   const run = await untouched();
   const end = ended(run, 'untouched');
-  assert.ok(Math.abs(end - 460.08) < 1, `the end at ${end.toFixed(2)} s`);
+  assert.ok(Math.abs(end - 589.33) < 1, `the end at ${end.toFixed(2)} s`);
 });
 
 test('the stones, the frogs and the saddle are given back once, whether the chapter ends or is left at the ford (audit B8)', async () => {

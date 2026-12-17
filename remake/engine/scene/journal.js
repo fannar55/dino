@@ -212,6 +212,13 @@ export function createJournal(doc, save, { book = null, audio = null, win = glob
       { filter: 'drop-shadow(0 0 0 #ffd15a00)' },
     ], { duration: 820 });
     if (slotOf(flight.id) >= 0) swell(slots[slotOf(flight.id)], POP_SECONDS, 0.7);
+    if (flight.id === 'k6_gramedla' && slots.every(slot => slot.classList.contains('earned'))) {
+      for (const slot of slots) slot.animate?.([
+        { filter: 'brightness(1)' },
+        { filter: 'brightness(1.42) drop-shadow(0 0 7px #ffbd24)', offset: .36 },
+        { filter: 'brightness(1)' },
+      ], { duration: 1100 });
+    }
     book?.refresh?.();
     flight.handle.finish();
   }

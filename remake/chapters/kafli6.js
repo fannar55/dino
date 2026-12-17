@@ -15,13 +15,13 @@
 //
 // The stones are the valley's own rocks (world/props/stepping-stones.js; grey discs only where the valley is not built), the places
 // world/fjall's, the prints her three-toed ones in chapter 2's mud (world/props/mud-prints.js), and Grameðla her clips with a lean
-// and the seat on her head (kafli6-gramedla.js, kafli6-seat.js). Every line has its recording and every sound was picked by ear.
+// and the seat on her head (kafli6-gramedla.js, kafli6-seat.js). The score uses the recorded lines and the child's pond tune.
 //   1 the pool as chapter 5 leaves it; Slóeðla's and Flugeðla's goodbyes, Flugeðla flies east; Egill into the saddle; the map draws f
 //   2 the ford: five steps of stones, the look down the falls at the third; over
-//   3 the slope: the ride up, the turn on the ledge to the whole forest, and up to the clouds
+//   3 the ride to the ledge, five answering lights in the valley, then up into the clouds
 //   4 the belt of cloud: into the first print, six counted, the cloud thicker with each; the ground thuds at the sixth
 //   5 the call, three rounds: Mosi roars a little, she answers from a side, the fog glows gold there, Egill shows the way
-//   6 she steps out, the invitation, her roar blows the cloud away, the gift and the sixth star
+//   6 touch her nose, hear the tune, call with her and gather five lights into the sixth star
 //   7 Egill onto her head, the march up, out of the clouds onto the top; the book
 import * as THREE from 'three';
 import { FAR_POOL } from './kafli4-route.js';
@@ -56,6 +56,12 @@ import { EVENING, startEvening } from './kafli6-looks.js';
 import { mapMoment } from '../engine/scene/map-moment-scene.js';
 import { createSaddle, createSeat, floatTo, ride, SIT_DEPTH } from '../engine/riding.js';
 import { preloadSamples } from '../engine/audio/sfx.js';
+import { echoStar } from './kafli6-star.js';
+import { mountainScore, tuneFor, COLOURS } from './kafli6-score.js';
+import { mountainEffects } from './kafli6-effects.js';
+import { memories, livingValley, slopeFrame } from './kafli6-view.js';
+import { cue } from './kafli3-play.js';
+import { mountainCheckpoint, MOUNTAIN, STORY_COMPLETE } from '../engine/save.js';
 
 export const WORDS = {
   k6_sloedla_follow: 'Við komum á eftir ykkur. Sjáumst uppi á fjalli!', k6_flugedla_call: 'Ég kalla á allan skóginn. Flýtið ykkur, sólin er að lækka!',
@@ -152,6 +158,8 @@ const MEET_CLOUD = 0.12; // the cloud's level round them once she has stepped ou
 // and below (director.js effectiveFov), so they would stand small in the middle of empty ground; nearer, on a narrower lens and aimed
 // a little lower they are as readable as on a wide screen (as chapter 2's print camera and chapter 3's lookout do on a tall screen).
 const MEET_FRAMES = {
+  arrival_step: {position:[4.1,-6.8,1.05],target:[10,0,1.3],fov:48},
+  eye: {position:[3.8,4,5.6],target:[6.5,0,5.05],fov:32},
   // she comes out of the white: from behind him on his right and well out, all of her beside him as she comes
   she_comes: { position: [-6, 14, 4.2], target: [6, 0, 3.4], fov: 50, tall: { position: [-2.4, 9.8, 4.0], target: [6, 0, 3.0], fov: 34 } },
   // she tilts her head at them: her face, Mosi and Egill from out on his right, past her side (far enough that Mosi draws at his half
@@ -164,7 +172,7 @@ const MEET_FRAMES = {
   // her roar blows the cloud away (and her nod after it): wide from behind him on his left and well out, her whole body and the sky over her
   roar_wide: { position: [-7, -15, 3.2], target: [6, 0, 5.0], fov: 54, tall: { position: [-3.1, -10.5, 3.7], target: [4.2, 0, 4.4], fov: 34 } },
   // the star rises over her head: low from beside them on his right, she, the star over her, Mosi and Egill all seen
-  star_up: { position: [3, 15, 1.6], target: [6, 0.5, 5.2], fov: 50, tall: { position: [3.8, 11.4, 2.5], target: [5, 0.5, 4.6], fov: 36 } },
+  star_up: { position: [3, 17, 1.6], target: [6, 0.5, 6.5], fov: 50, tall: { position: [3.8, 13.4, 2.5], target: [5, 0.5, 6.3], fov: 36 } },
 };
 /** An upright screen (a tablet held tall): shots take their `tall` frame there. */
 const tallScreen = c => c.world.camera.aspect < 1;
@@ -206,6 +214,7 @@ const { side: RUN_SIDE } = TOP_END; // (kafli6-route.js: TOP_END and topEnd, whi
 // of cloud and the sky: they come up over it toward the camera, upright, and stand whole on the flat, feet seen at either shape of
 // screen (F1 report 11 and the owner's frame of 2026-11-23). `tall`: as MEET_FRAMES.
 const CLIMB_FRAMES = {
+  feet: {position:[14.3,-5.7,1.16],target:[11,0,1.55],fov:52},
   head_down: { position: [-6, -12, 3.6], target: [5, 2.5, 1.4], fov: 50, tall: { position: [-2.7, -7.7, 2.9], target: [5, 2.5, 1.0], fov: 34 } },
   climb_side: { position: [30, 13, 2.2], target: [15, 0.5, 3.8], fov: 50, tall: { position: [26.2, 9.9, 2.6], target: [15, 1.2, 3.4], fov: 34 } },
 };
@@ -215,7 +224,7 @@ const ABOVE_FRAME = { from: [24, 3.6, 1], at: [0, 1.4, 1.5], fov: 38, tall: { fr
 // Egill's "Við erum ofan við skýin!" waits ABOVE_LINE s into above_clouds, until her head and he are up over the brow
 const ABOVE_LINE = 5.2;
 // The top's two shots last as long as when she climbed 14 m up out of the sea and walked on 4 m at 1.2 m/s (s), so no line moves
-const ABOVE_HOLD = 8.3;
+const ABOVE_HOLD = 11.6;
 const TOP_HOLD = 6.47;
 const UP = new THREE.Vector3(0, 1, 0);
 // Flugeðla far below as they stand on the top: a speck `out` m out past them over the sea and `side` m to her right, flying up out
@@ -225,14 +234,200 @@ const TO_THE_MAP = 1.2; // s the book shows its dinosaurs (Grameðla nodding) be
 
 // ---------------------------------------------------------------------------------------------
 
+function greetFriends(c) {
+  const {s}=c;
+  let next=0;
+  const clear=[];
+  for(const name of ['sloedla','flugedla','mosi','egill']){
+    const who=c[name], target='bless-'+name;
+    s.target(target,{point:{actor:name,part:'head'},radius:name==='egill'?.68:1.75});
+    clear.push(s.onTap(target,()=>{
+      if(s.time<next || s.journal.isOpen)return;
+      next=s.time+.65;
+      const p=who.raw.headPosition(new THREE.Vector3());
+      who.blink();
+      c.fx.burst(p,COLOURS[2],.76);
+      if(name==='sloedla') {
+        c.sloedlaLife.blow({seconds:.9});
+        c.score.respond('flyers');
+      }else if(name==='flugedla')s.sfx('flyers',{level:.72});
+      else if(name==='egill')s.sfx('callChime');
+      else s.sfx('littleRoar',{level:.51});
+    }),()=>s.target(target,null));
+  }
+  return ()=>clear.forEach(fn=>fn());
+}
+
+function leapFrame(c) {
+  const origin=c.mosi.raw.root.position.clone();
+  const here=crossing(5).at;
+  return {position:[here[0]+7.8,FORD.level+2.5,here[1]+4],
+    target:out=>out.copy(c.mosi.raw.root.position).lerp(origin,.26).add(new THREE.Vector3(0,2.52,1.3)),
+    fov:49,label:'leap'};
+}
+function edgeFrame(c) {
+  const start=c.s.time;
+  return {aerial:true, label:'falls_edge', fov:55,
+    position:out=>{
+      const u=c.reduced?.6:THREE.MathUtils.smoothstep(c.s.time-start,0,5.7);
+      return out.set(LIP.x-10+u*19,LIP.level+6-u*3,LIP.z+6+9*u);
+    },
+    target:[LIP.x+28,LIP.level-15,LIP.z-3]};
+}
+
+function* passingShadow(c) {
+  const {s,world,her}=c;
+  const stand=callStand(0,[]), ground=groundAt(c,[stand.x,stand.z]);
+  const pos=forward(stand,-6,3), to=forward(stand,11);
+  const a=forward(stand,11,-7), b=forward(stand,11,7);
+  cut(s,c,{position:[pos[0],ground+3.1,pos[1]],target:[to[0],ground+3.7,to[1]],fov:51,label:'shadow'});
+  c.cloud.clearAt(to,13,.44,6);
+  c.score.distant();
+  yield s.wait(1.2);
+  her.shadow(a,stand.heading+90);
+  const pass=her.walk([b],{speed:2.22});
+  yield s.wait(1.82);
+  c.fx.thunder();
+  thump(s,c,{db:-10,cutoff:510,pan:-.36});
+  yield s.wait(2.4);
+  thump(s,c,{db:-12,cutoff:384,pan:.39});
+  yield pass;
+  her.hide();
+  yield s.wait(1.43);
+  s.sfx('gramedlaExhale',{level:.46,rate:.73,tail:1.23});
+  yield s.wait(2.75);
+}
+
+function* touchHer(c, name, prompt, seconds) {
+  const {s,her}=c;
+  const point=()=>her.points().snout;
+  const start=s.time, hint=cue(c,prompt);
+  c.guide=point;
+  aim(s,c,name,point,name==='nef'?1.09:2.75);
+  let tapped=false;
+  const off=s.onTap(name,()=>{tapped=true;});
+  try {
+    while(!tapped && s.time-start<seconds) {
+      hint?.track(point(),s.time-start);
+      yield;
+    }
+  } finally {
+    off();
+    hint?.remove();
+    c.guide=null;
+    aim(s,c,name,null);
+  }
+  c.log({type:'greeting',name,tapped});
+  c.fx.flash(point(),4);
+  c.fx.burst(point(),COLOURS[3],.65);
+}
+
+function* hello(c) {
+  const {s,gramedla,her,egill}=c;
+  c.her.nuzzle();
+  s.sfx('littleRoar',{level:.44});
+  yield s.wait(1.12);
+  yield* touchHer(c,'nef','Klappaðu Grameðlu á nefið',9);
+  gramedla.closeEyes(1);
+  her.nuzzle(1.26);
+  yield s.wait(1.15);
+  s.sfx('mountainSneeze');
+  yield s.wait(.49);
+  egill.blink();
+  her.nuzzle(1.75);
+  const p=her.points().snout;
+  c.fx.burst(p,[1,.92,.78],1.46);
+  c.cloud.liftAt(p);
+  c.cloud.clearAt(p,9,.72);
+  yield s.wait(1.26);
+  gramedla.openEyes();
+  yield s.wait(.62);
+  const notes=tuneFor(s.journal.tune);
+  c.log({type:'herTune', notes});
+  for(const [i,group] of notes.entries()){
+    c.score.respond(group);
+    her.nuzzle(.68);
+    c.fx.burst(her.points().snout,COLOURS[i%5],.54,'song',.84);
+    yield s.wait(.57);
+  }
+  yield s.wait(.92);
+}
+
+// The last wisp crosses their faces, then the light on the other side
+// carries the cut into the plateau's own veil.
+function* veilPass(c) {
+  const {s,egill}=c, start=s.time;
+  const p=egill.raw.headPosition(new THREE.Vector3());
+  // The cut has not been evaluated by the director yet. Take the way ahead
+  // from her actual heading, not the camera looking from the side a frame ago.
+  const [dx,dz] = way(c.gramedla.raw.heading);
+  const dir = new THREE.Vector3(dx,0,dz);
+  c.cloud.crossAt(p.clone().addScaledVector(dir,6),dir);
+  s.after(1.05, () => { c.cloud.crossAt(p,dir); return null; });
+  while(s.time-start < 4.3){
+    const t=s.time-start;
+    if(t>1.3 && !c.brow){
+      c.brow=true;
+      egill.blink();
+      c.fx.burst(p,COLOURS[1],1);
+      s.sfx('cloudPuff');
+    }
+    yield;
+  }
+}
+
 function* story(s, c) {
-  yield* farewell(s, c);
-  yield* theFord(s, c);
-  yield* theSlope(s, c);
-  yield* thePrints(s, c);
-  yield* theCall(s, c);
-  yield* sheComes(s, c);
+  const first = ['ford', 'slope', 'prints', 'call', 'meet', 'climb'].indexOf(c.resume) + 2;
+  if (!c.resume) yield* farewell(s, c);
+  else {
+    c.sloedla.raw.root.visible = c.flugedla.raw.root.visible = false;
+    c.saddle.show();
+    c.riding = ride(c.egill.raw, c.saddle, { settle: 0 });
+    c.log({ type: 'resume', key: c.resume });
+  }
+  if (first <= 2) yield* theFord(s, c);
+  if (first <= 3) yield* theSlope(s, c);
+  if (first <= 4) yield* thePrints(s, c);
+  else yield* returnToMountain(s, c, first);
+  if (first <= 5) yield* theCall(s, c);
+  if (first <= 6) yield* sheComes(s, c);
   yield* upToTheTop(s, c);
+}
+
+function* returnToMountain(s, c, first) {
+  const { world, mosi, her } = c;
+  const calls = createCall();
+  const directions = calls.directions;
+  const stand = callStand(first === 5 ? 0 : 3, directions);
+  yield s.goTo('sky', { fade: 0 });
+  s.releaseLocation('ardalur');
+  s.releaseLocation('hlid');
+  c.belt = world.forest;
+  c.cloud = c.belt.cloud;
+  c.prints = c.belt.prints;
+  const ground = groundAt(c, [stand.x, stand.z]);
+  mosi.place(stand.x, stand.z, stand.heading);
+  if (first === 7) {
+    c.meet = { stand, ground };
+    c.belt.summit?.place(stand);
+    her.place(forward(stand, HER_STEP_OUT.stop), stand.heading + 180);
+    her.show();
+    her.idle();
+    lightTo(world, AFTER_ROAR);
+    // A freshly built belt starts clear. Leave its fog with the post-roar
+    // lighting, just as blowAway does at the end of a continuous play.
+    sound(s, c, 'forest', { calls: false });
+    cut(s, c, meetFrame('star_up', stand, ground, tallScreen(c)), { check: false });
+  } else {
+    if (first === 6) c.callTask = calls;
+    hideSky(c);
+    lightTo(world, EVENING.inCloud);
+    setCloud(c, 1, 0);
+    world.music?.setLevel?.(0, .1);
+    sound(s, c, 'mountainWind', { level: WIND });
+    cut(s, c, callShot(stand, ground), { check: false });
+  }
+  yield s.fade(0, 1);
 }
 
 // 1. The pool as chapter 5 leaves it, everyone turned west after her roar. The friends say goodbye: they come after with the whole
@@ -242,6 +437,14 @@ function* farewell(s, c) {
   const { mosi, egill, flugedla, sloedla } = c;
   sound(s, c, 'fen');
   const shot = name => farewellFrame(name, tallScreen(c));
+  const stop = greetFriends(c);
+  s.sfx('gramedlaRoar',{level:.14,cutoff:490,tail:1.55,pan:-.45});
+  s.after(.63,()=>{
+    const [x,z]=FAR_POOL.center;
+    c.world.forest?.rippleAt?.(x+10,z,.99);
+    c.fx.waves(new THREE.Vector3(x,FAR_POOL.level+.05,z),COLOURS[1],5);
+    return null;
+  });
   yield s.wait(2.4); // the pool as chapter 5 left it, looking west
   // Slóeðla, out in the pool: they come after with the whole forest
   cut(s, c, shot('bye_sloedla'));
@@ -249,11 +452,15 @@ function* farewell(s, c) {
   yield sloedla.lookAt(EGILL_HEAD, { weight: 0.6, maxAngle: 70, maxPitch: 35 });
   yield s.wait(0.8);
   yield* say(s, c, 'sloedla', 'k6_sloedla_follow');
+  c.score.horn();
+  yield s.wait(3.2);
   // Flugeðla, close, Egill and Mosi behind her: she calls the forest, and lifts off over them and away east
   cut(s, c, shot('bye_flugedla'));
   yield flugedla.lookAt(EGILL_HEAD, { weight: 0.6, maxAngle: 70, maxPitch: 45 });
   for (const who of [mosi, egill]) yield who.lookAt({ actor: 'flugedla', part: 'head' }, { weight: 0.7, maxAngle: 80, maxPitch: 35 });
   yield* say(s, c, 'flugedla', 'k6_flugedla_call');
+  yield s.wait(2.7);
+  stop();
   yield s.until(() => s.time >= c.lastCut + MIN_SHOT);
   cut(s, c, shot('takeoff'));
   yield* flyAway(s, c);
@@ -291,6 +498,9 @@ function* flyAway(s, c) {
   const p = her.root.position;
   const points = FLIGHT.way.map(([dx, dy, dz]) => [p.x + dx, p.y + dy, p.z + dz]);
   c.log({ type: 'flugedlaFlies' });
+  for (const [delay,pan] of [[.28,-.45],[1.45,-.08],[2.65,.23],[3.86,.52]]) {
+    s.after(delay,()=>{s.sfx('wingbeat',{pan,level:1-Math.abs(pan)});return null;});
+  }
   yield* flyPath(s, c, held, { points, seconds: FLIGHT.seconds, clips: [[0, 'takeOff', 0.3], [0.22, 'fly', 0.5]], landing: null });
   her.root.visible = false;
 }
@@ -299,8 +509,9 @@ function* flyAway(s, c) {
 // At the third they look down the falls. Over on the south bank.
 function* theFord(s, c) {
   const { mosi, world } = c;
-  yield s.fade(1, 0.6);
+  if (!c.resume) yield s.fade(1, 0.6);
   mark(c, 2);
+  c.save('ford');
   c.sloedla.raw.root.visible = false; // from here never more than three big characters
   c.flugedla.raw.root.visible = false;
   const start = crossing(0);
@@ -398,7 +609,17 @@ function onStone(s, c, event) {
       s.after(0, function* hop() {
         sound(s, c, 'step', { level: 0.7 });
         // his front feet come down on the stone: the water rings round it and Egill bounces in the saddle
-        yield hopTo(s, c, crossing(event.step + 1), { ring: stone.at, settle: event.step < STEPS.length - 1 }); // from the last, on at once
+        const last = event.step === STEPS.length-1;
+        if(last && !c.reduced) {
+          s.sfx('blow',{level:1.15});
+          cutSoon(s,c,leapFrame(c));
+        }
+        yield hopTo(s, c, crossing(event.step + 1), {
+          ring:stone.at, settle:!last, gather:.45, float:last && !c.reduced,
+          seconds:last && !c.reduced ? 2.76:1.42, height:last && !c.reduced ? 1.15:.57,
+        });
+        c.fx.splatter(stone.at,last);
+        if(last)s.sfx('mountainSurge',{level:.67}); // from the last, on at once
         sound(s, c, 'hoofStone', { level: 1 });
         sound(s, c, 'splash', { level: 0.35 });
         if (event.step === FALLS_LOOK) {
@@ -408,7 +629,10 @@ function onStone(s, c, event) {
           cut(s, c, 'falls_look');
           for (const who of [mosi, egill]) yield who.lookAt(FALLS_LIP, { weight: 0.8, maxAngle: 90, maxPitch: 30 });
           yield* say(s, c, 'egill', 'k6_egill_flew');
-          yield s.wait(FALLS_HOLD);
+          yield s.wait(1.34);
+          cut(s,c,edgeFrame(c));
+          s.sfx('mountainSurge',{level:.73});
+          yield s.wait(FALLS_HOLD+1.85);
           for (const who of [mosi, egill]) yield who.lookAt(null);
         }
         c.stoneTask.landed(s.time);
@@ -467,11 +691,14 @@ function frogHops(s, c, stoneId) {
 // goes up into white cloud.
 function* theSlope(s, c) {
   mark(c, 3);
+  c.save('slope');
   const { mosi, egill, world } = c;
   yield s.goTo('hlid', {
+    fade: c.resume === 'slope' ? 0 : 1.2,
     hold: () => {
       clearFord(c);
       mosi.place(SLOPE.from.at[0], SLOPE.from.at[1], headingTo(SLOPE.from.at, SLOPE.ride.at));
+      cut(s, c, slopeFrame(c), { check: false });
       lightTo(world, EVENING.pool); // nearly night, as the ford left it (kafli6-looks.js: the evening after Slóeðla's song)
       return null;
     },
@@ -479,7 +706,7 @@ function* theSlope(s, c) {
   s.releaseLocation('ardalur');
   easeLight(world, EVENING.slope, 4);
   sound(s, c, 'forest', { calls: false });
-  cut(s, c, 'slope_ride');
+  if (c.resume === 'slope') yield s.fade(0, 1);
   const up = mosi.walkTo([SLOPE.ride.at, SLOPE.ledge.at], { speed: RIDE.speed, turnRate: 60 });
   soundWhile(s, c, 'step', 0.55, () => !up.done, { level: 0.5 });
   yield up;
@@ -494,6 +721,8 @@ function* theSlope(s, c) {
   world.forest?.glade?.(false);
   yield mosi.lookAt([-1180, 120, -360], { weight: 0.6, maxAngle: 70, maxPitch: 30 });
   yield* say(s, c, 'mosi', 'k6_mosi_thorsedla');
+  cut(s,c,{...SHOTS.hlid.view_east, target:[-1100,95,96], fov:47, label:'living_valley'});
+  yield* livingValley(c);
   yield s.wait(0.8);
   // and to the mountain: the path goes up into the clouds
   for (const who of [mosi, egill]) yield who.lookAt(null);
@@ -511,26 +740,31 @@ function* theSlope(s, c) {
 // they count to six; the cloud thickens with each. At the sixth the ground thuds.
 function* thePrints(s, c) {
   mark(c, 4);
+  c.save('prints');
   const { mosi, egill, world } = c;
   const first = mosiAt(0);
   const [fx, fz] = way(first.heading);
   yield s.goTo('sky', {
+    fade: c.resume === 'prints' ? 0 : 1.2,
     hold: () => {
       c.belt = world.forest;
       c.cloud = c.belt.cloud;
       c.prints = c.belt.prints;
       setCloud(c, CLOUD_BY_PRINT[0], 0);
       mosi.place(first.x - fx * STEP_IN, first.z - fz * STEP_IN, first.heading);
+      cut(s, c, printShot(0, groundAt(c, PRINTS[0].position)), { check: false });
       lightTo(world, EVENING.inCloud);
       hideSky(c); // inside the cloud the sky's own sun and Mosi cloud (they take no fog) are not seen
       return null;
     },
   });
   s.releaseLocation('hlid');
+  if (c.resume === 'prints') s.releaseLocation('ardalur');
   world.music?.setLevel?.(0, 3); // no music in the cloud: only the quiet, the wind, the steps and the roars
   sound(s, c, 'forest', { calls: false, level: 0, seconds: 3 });
   sound(s, c, 'mountainWind', { level: WIND, seconds: 3 });
   cut(s, c, { ...printShot(0, groundAt(c, PRINTS[0].position)), label: 'print_first' });
+  if (c.resume === 'prints') yield s.fade(0, 1);
   const into = mosi.walkTo([[first.x, first.z]], { speed: 1.1, turnRate: 40 });
   soundWhile(s, c, 'step', 0.6, () => !into.done, { level: 0.6 });
   yield into;
@@ -545,6 +779,7 @@ function* thePrints(s, c) {
   yield s.until(() => !mosi.raw.walking);
   yield s.wait(0.6);
   yield* say(s, c, 'mosi', 'k6_mosi_six');
+  yield* passingShadow(c);
 }
 
 function* printsTask(s, c) {
@@ -594,6 +829,8 @@ function onPrint(s, c, event) {
       cloud.liftAt(target.point);
       prints.splash(k);
       prints.count(k);
+      c.score.footprint(k);
+      c.fx.print(k);
       sound(s, c, 'countTone', { index: k + 1 });
       sound(s, c, 'wetStep', { level: 0.6 });
       c.lines.say('mosi', `k2_mosi_${k + 1}`);
@@ -626,7 +863,7 @@ function thud(s, c) {
   }
   thump(s, c, { db: -4, cutoff: 600, rate: 0.85 });
   sound(s, c, 'step', { level: 1.6 });
-  c.belt?.pebbles?.hop(); // the little stones round the sixth print hop (world/fjall belt.js)
+  c.fx.thunder();
   c.log({ type: 'thud', handheld: shake });
 }
 
@@ -635,6 +872,7 @@ function thud(s, c) {
 // nearer each time; at the third Egill calls with them.
 function* theCall(s, c) {
   mark(c, 5);
+  c.save('call');
   const { mosi } = c;
   yield s.until(() => !mosi.raw.walking);
   const stand = callStand(0, []);
@@ -680,6 +918,18 @@ function* callTask(s, c) {
 const standIn = (c, round) => callStand(round, c.callTask.directions);
 
 /** One of the call's events, as the child sees and hears it. */
+// Keep Mosi facing away from us while the child picks a direction. Once they
+// choose, follow him from different sides as he steps into that stream of light.
+function throughMist(c, to, round) {
+  const [dx, dz] = way(to.heading);
+  const offset = (along, up, side) => out => {
+    const p = c.mosi.raw.root.position;
+    return out.set(p.x + dx*along - dz*side, p.y + up, p.z + dz*along + dx*side);
+  };
+  const views = [[5, 3.3, -6.5], [1, 5.5, 7.6], [-5.7, 2.35, -4.7]];
+  return { position: offset(...views[round]), target: offset(.8, 2.2, 0), fov: 45, label: 'mist_walk_' + round };
+}
+
 function onCall(s, c, event) {
   c.task('call', event);
   const { mosi, cloud } = c;
@@ -687,7 +937,11 @@ function onCall(s, c, event) {
   switch (event.type) {
     case 'ask':
       unaim(s, c);
-      if (event.round > 0) cutSoon(s, c, { ...callShot(stand, groundAt(c, [stand.x, stand.z])), label: `call_${event.round}` });
+      if (event.round > 0) {
+        const view = callShot(stand, groundAt(c, [stand.x, stand.z]));
+        view.position[1] += event.round === 1 ? 2.2 : -.66;
+        cutSoon(s, c, { ...view, label: 'call_' + event.round });
+      }
       aim(s, c, 'mosi', 'mosi', 2.6);
       wait(s, c, 'call', ['mosi']);
       beckon(s, c, ['mosi'], BECKON.mosi); // Mosi glitters: he is the one to tap
@@ -699,6 +953,7 @@ function onCall(s, c, event) {
       mosi.lookAt(null);
       smallRoar(s, c, { seconds: ANSWER.mosi });
       sound(s, c, 'mosiRoar');
+      c.fx.call();
       c.log({ type: 'mosiRoar', round: event.round, by: event.by });
       break;
     case 'answer': {
@@ -707,6 +962,7 @@ function onCall(s, c, event) {
       c.log({ type: 'herRoar', round, direction, again: event.again, strong });
       cloud.glow(glowAt(c, stand, direction), Math.min(1, GLOW[round] * (strong ? STRONG : 1)));
       herAnswers(s, c, stand, round, direction);
+      c.fx.answer(glowAt(c,stand,direction),round,stand);
       if (round === 2 && !event.again) s.after(1.4, () => say(s, c, 'egill', 'k6_egill_gramedla'));
       if (!event.again) {
         for (const d of DIRECTIONS) aim(s, c, `dir-${d}`, glowAt(c, stand, d), WAY_TAP);
@@ -730,9 +986,14 @@ function onCall(s, c, event) {
       unaim(s, c);
       unbeckon(c);
       cloud.glow(null);
-      c.her.fadeOut(); // her shape melts back into the white with the glow
       const to = standIn(c, event.round + 1);
+      c.fx.walk(stand, to);
+      c.score.respond(['grazers', 'frogs', 'lizards'][event.round]);
+      pointWithHead(c, [to.x, mosi.raw.root.position.y + 2.5, to.z]);
       s.after(0, function* walk() {
+        yield s.wait(3.25);
+        c.her.fadeOut();
+        cutSoon(s, c, throughMist(c, to, event.round));
         const going = mosi.walkTo([[to.x, to.z]], { speed: CALL_WALK, turnRate: 45 });
         soundWhile(s, c, 'step', 0.62, () => !going.done, { level: 0.6 });
         yield going;
@@ -779,12 +1040,12 @@ function footfall(s, c, { round = null, direction = 'ahead', near = false, tremb
   if (round === 1) thump(s, c, { db: -16, cutoff: 300, rate: 0.85, pan: ROAR_PAN[direction] });
   else if (round === 2) {
     thump(s, c, { db: -7, cutoff: 500, rate: 0.85, pan: ROAR_PAN[direction] });
-    c.belt?.pebbles?.hop(); // the little stones hop at her step
     tremor(s, c, 0.35);
   } else {
     thump(s, c, { db: near ? -3 : -8 });
     if (tremble) tremor(s, c, 0.45);
   }
+  c.fx.thunder();
   c.log({ type: 'thud', her: true, round, handheld: !c.reduced && (round === 2 || tremble) });
 }
 /** The camera trembles a moment with her step (not with less motion). */
@@ -799,6 +1060,7 @@ function tremor(s, c, level) {
 // the sixth star over her head. Her life is kafli6-gramedla.js; the shots are MEET_FRAMES, round where the call left Mosi.
 function* sheComes(s, c) {
   mark(c, 6);
+  c.save('meet');
   const { mosi, egill, world, her } = c;
   yield s.until(() => !mosi.raw.walking);
   const stand = callStand(3, c.callTask.directions);
@@ -806,15 +1068,32 @@ function* sheComes(s, c) {
   c.meet = { stand, ground };
   c.belt?.summit?.place(stand); // the top's shape ahead of them, seen over the bank once her roar has blown the cloud away
   const shot = name => ({ ...meetFrame(name, stand, ground, tallScreen(c)), label: name });
-  cut(s, c, shot('she_comes'));
+  cut(s,c,shot('arrival_step'));
   setCloud(c, MEET_CLOUD, HER_STEP_OUT.thin); // she steps out of the white: it thins round them, so all three are seen
   for (const who of [mosi, egill]) who.lookAt(HER_HEAD, { weight: 0.8, maxAngle: 80, maxPitch: 45 });
   yield* her.stepOut();
+  // Follow the last footfall all the way up to her curious face.
+  const reveal = shot('arrival_step');
+  reveal.target = her.points().head.toArray();
+  if (c.reduced) {
+    // Let her face enter the quiet shot too.
+    cut(s,c,shot('she_comes'));
+    yield s.wait(5.45);
+  }
+  else yield s.camera.move(reveal, { duration: 5.45 });
+  if (!c.reduced) cut(s,c,shot('she_comes'));
+  yield s.wait(3.65);
+  cut(s,c,shot('eye'));
+  c.gramedla.blink();
+  yield s.wait(3.1);
   cut(s, c, shot('tilt'));
   yield* her.tilt();
   cut(s, c, shot('sniff_close'));
   const dip = dipHead(c); // Mosi lowers his head in greeting: his frill out of her way to Egill
-  yield* her.bowAndSniff({ laugh: function* laugh() { yield* say(s, c, 'egill', 'k6_egill_hi'); } });
+  yield* her.bowAndSniff({ laugh: function* laugh() {
+    yield* say(s,c,'egill','k6_egill_hi');
+    yield* hello(c);
+  } });
   dip.up();
   cut(s, c, shot('invite'));
   yield* say(s, c, 'mosi', 'k6_mosi_invite');
@@ -822,6 +1101,7 @@ function* sheComes(s, c) {
   // her roar of joy: the cloud blows away in a ring, the sunset comes through, the music is back
   cut(s, c, shot('roar_wide'));
   yield* her.roarYes({
+    invite: () => touchHer(c,'kall','Kallaðu með Grameðlu',9),
     roared: () => {
       c.log({ type: 'herRoar', scene: 6 });
       world.music?.setLevel?.(1, 2); // the theme swells back under her roar, full as the cloud flies off
@@ -829,6 +1109,10 @@ function* sheComes(s, c) {
     blow: () => {
       const at = c.gramedla.raw.root.position;
       const blown = c.cloud.blowAway({ from: [at.x, at.z] });
+      s.sfx('mountainSurge');
+      c.fx.flash(her.points().snout,16);
+      c.fx.waves(at.clone().add(new THREE.Vector3(0,.37,0)),COLOURS[3],7);
+      c.fx.burst(her.points().snout,COLOURS[3],3);
       c.log({ type: 'blow' });
       easeLight(world, AFTER_ROAR, 3); // out of the cloud's grey to the nearly-night sky over it, clearer: the sunset waits for the top
       sound(s, c, 'mountainWind', { level: 0, seconds: 2 }); // the wind of the cloud goes with it
@@ -847,11 +1131,12 @@ function* sheComes(s, c) {
   sound(s, c, 'star');
   const from = world.resolvePoint(STAR_FROM, new world.THREE.Vector3());
   c.log({ type: 'star', id: 'k6_gramedla', from: from.toArray(), head: c.her.points().head.toArray() });
-  const star = s.star('k6_gramedla', STAR_FROM);
+  // Mark the climb before a tap can write the sixth star.
+  c.save('climb');
+  const star = s.star('k6_gramedla', STAR_FROM, echoStar(c));
   yield s.wait(1.4);
   yield* say(s, c, 'mosi', 'k6_mosi_star');
   yield star;
-  sound(s, c, 'journal');
   yield s.wait(0.8);
 }
 
@@ -896,9 +1181,21 @@ function* upToTheTop(s, c) {
   });
   yield s.all(her.rise(), turning);
   cut(s, c, headShot(c));
-  yield s.wait(2.8);
+  world.music?.setLevel?.(.28,2);
+  c.score.climb();
+  yield s.wait(4.2);
   // the tramp up the last slope, Mosi running beside her, puffing
-  cut(s, c, shot('climb_side'));
+  cut(s,c,shot('feet'));
+  s.after(2.7, () => {
+    const view = headShot(c);
+    // Translate with her stride, without copying the bob of her head on every step.
+    const root = c.gramedla.raw.root.position;
+    const start = root.clone();
+    const follow = a => out => out.fromArray(a).add(root).sub(start);
+    if (!c.reduced) cut(s, c, { position: follow(view.position), target: follow(view.target), fov: view.fov, label: 'riding' });
+    else cut(s, c, shot('climb_side'));
+    return null;
+  });
   c.log({ type: 'tramp' });
   const march = her.trampUp([forward(stand, CLIMB_FROM + MARCH)], { speed: CLIMB_PACE });
   const beside = runBeside(s, c, [forward(stand, CLIMB_FROM + 3, RUN_SIDE), forward(stand, CLIMB_FROM + MARCH - 1.5, RUN_SIDE)]);
@@ -907,6 +1204,11 @@ function* upToTheTop(s, c) {
   yield s.wait(1.4);
   yield* say(s, c, 'mosi', 'k6_mosi_wait');
   yield s.all(march, beside);
+  if (!c.reduced) cut(s, c, shot('climb_side'));
+  yield s.wait(2.85);
+  cut(s,c,headShot(c));
+  s.sfx('blow');
+  yield* veilPass(c);
   // the top: up out of the sea of cloud past the last wisp
   let top = null, slope = null;
   yield s.goTo('toppur', {
@@ -927,6 +1229,9 @@ function* upToTheTop(s, c) {
     },
   });
   s.releaseLocation('sky');
+  c.cloudReduced = c.cloud?.reduced;
+  c.cloud = c.belt = c.prints = null;
+  c.score.summit();
   // up over the brow onto the flat, on toward her room, where they stand whole on the top before Egill's line
   const end = topEnd(top); // TOP_END.walk m on toward her room; Mosi on her right, 1 m back
   const { at: stop, heading: towards } = end.her;
@@ -935,7 +1240,7 @@ function* upToTheTop(s, c) {
   const up = her.trampUp([stop], { speed: CLIMB_PACE });
   const by = runBeside(s, c, [end.mosi.at], { speed: CLIMB_PACE * 1.1 });
   footfalls(s, c, up, -8);
-  const line = s.after(ABOVE_LINE, function* above() { yield* say(s, c, 'egill', 'k6_egill_above'); });
+  const line = s.after(ABOVE_LINE + 1.1, function* above() { yield* say(s, c, 'egill', 'k6_egill_above'); });
   yield s.all(up, by, line, s.wait(ABOVE_HOLD));
   // they stand, Mosi puffing, and far below a speck comes up out of the sea: Flugeðla
   cut(s, c, topShot(c, stop, towards));
@@ -945,6 +1250,19 @@ function* upToTheTop(s, c) {
   yield s.wait(0.2);
   yield* say(s, c, 'mosi', 'k6_mosi_room');
   yield s.wait(1.6);
+  s.sfx('flyers',{pan:.5,level:.48,cutoff:1550,tail:1});
+  s.sfx('grazers',{pan:-.4,level:.36,cutoff:1200});
+  yield s.wait(3.6);
+  const last = topShot(c, stop, towards);
+  const [dx, dz] = way(towards);
+  last.position[0] += dx * 3.15;
+  last.position[1] += 1.5;
+  last.position[2] += dz * 3.15;
+  c.score.friends();
+  c.fx.answerFriends();
+  if (c.reduced) yield s.wait(5.2);
+  else yield s.camera.move(last, { duration: 5.2 });
+  c.save('top');
   mark(c, 'end');
   s.fade(0.45, 1.6);
   s.journal.open('dinosaurs', { nod: 'gramedla' });
@@ -1208,8 +1526,8 @@ export const chapter = {
   start: 'ardalur',
   locations: {
     // Árdalurinn round the far pool, as chapter 5 leaves it, and the ford above the falls, with chapter 6's lines of sight kept clear
-    ardalur: { build: world => buildPool(world, { at: [FORD.centre], views: [...ARDALUR_VIEWS, ...FAREWELL_VIEWS], keep: ARDALUR_KEEP }), shots: SHOTS.ardalur },
-    hlid: { build: world => createSlope(world), shots: SHOTS.hlid },
+    ardalur: { build: world => buildPool(world, { pond: true, at: [FORD.centre], views: [...ARDALUR_VIEWS, ...FAREWELL_VIEWS], keep: ARDALUR_KEEP }), shots: SHOTS.ardalur },
+    hlid: { build: world => createSlope(world, { memories }), shots: SHOTS.hlid },
     sky: { build: world => createBelt(world, { prints: PRINTS, printSize: PRINT_SIZE, reduced: reducedMotion(world), clear: BELT_CLEAR }), shots: SHOTS.sky },
     toppur: { build: world => createTop(world), shots: SHOTS.toppur },
   },
@@ -1259,7 +1577,7 @@ export const chapter = {
       yield s.camera.cut('pool_west', { check: false });
       yield s.ready(); // the start button; immediate in captures
       if (demoAsked()) startDemoChild(s, c); // a child's hands for the owner's videos (?kafli6=pikk)
-      yield s.fade(0, 0.8);
+      if (!c.resume) yield s.fade(0, 0.8);
       yield* story(s, c);
     } finally {
       close();
@@ -1285,7 +1603,7 @@ function poolAsLeft(c) {
 }
 
 // The recorded sounds the chapter plays (sfx.js SAMPLES): her roar, breath and footfall, Mosi's little roar, the ford, her prints, the wind.
-const RECORDINGS = ['gramedlaRoar', 'gramedlaExhale', 'gramedlaThump', 'mosiRoar', 'hoofStone', 'stoneRock', 'frogSplash', 'wetStep', 'mountainWind'];
+const RECORDINGS = ['gladeHum', 'flyers', 'grazers', 'wingbeat', 'gramedlaRoar', 'gramedlaExhale', 'gramedlaThump', 'mosiRoar', 'hoofStone', 'stoneRock', 'frogSplash', 'wetStep', 'mountainWind'];
 
 /** The scenes' shared state `c` (world.chapterState: for captures, probes and tests). `c.run()` starts what runs every frame. */
 function setUp(s) {
@@ -1300,6 +1618,11 @@ function setUp(s) {
   c.log = entry => c.chapterLog.push({ ...entry, at: s.time, scene: c.scene });
   c.task = (task, event) => c.taskLog.push({ task, ...event, at: event.time ?? s.time });
   c.reduced = reducedMotion(world);
+  const stars = s.journal.stars;
+  const keys = [...Object.values(MOUNTAIN), 'hatid', STORY_COMPLETE];
+  c.resume = mountainCheckpoint({ stars, seen: keys.filter(id => s.journal.hasSeen(id)) });
+  const remember = !stars.includes('k6_gramedla') || c.resume === 'climb';
+  c.save = key => { if (remember) s.journal.seen(MOUNTAIN[key]); };
   // the chapter's recordings, fetched now (sfx.js loads them when first asked for): there by the ford's first stone
   preloadSamples(world.sound?.context ?? null, RECORDINGS);
   c.lines = helpLines(s, c); // the help's lines, the counts and "Úps": one at a time, never over a scene's own line
@@ -1311,8 +1634,17 @@ function setUp(s) {
   c.feet = feetOnTheGround(c); // Mosi and Grameðla stand on the ground the eye sees, tilted with its slopes
   world.chapterState = c;
   c.run = () => {
+    c.score = mountainScore(c);
+    c.fx = mountainEffects(c);
+    s.after(0, function* mountainLight() {
+      while(!c.ended) {
+        c.fx.update(s.time);
+        yield;
+      }
+    });
     return () => {
       c.ended = true;
+      c.fx.dispose();
       clearFord(c); // left at the ford: its stones and frogs
       c.saddle.dispose();
       showSky(c); // the sky as the engine had it, however the chapter ends or is left

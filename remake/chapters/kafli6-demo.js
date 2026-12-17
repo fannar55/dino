@@ -7,7 +7,7 @@
 //   the stones: a wobbling one first at steps 1 and 3, the right one after it glitters at step 2, after Mosi names it at step 4
 //   the prints: the cloud before print 2, print 4 at once (0.4 s after it is wanted, as Mosi's "Þrjú!" ends), print 5 after it glimmers, the rest soon
 //   the call: Mosi in rounds 1 and 3 (in round 2 he calls by himself), a way before she answers in round 1, the wrong way first in
-//   round 2; then her head, and the star as it rises
+//   round 2, then her snout, the invitation, the star and the seat on her head
 
 /** Per step of the stones: when (s after it is wanted) the child taps a wobbling stone, and when the right one. */
 const STONES = [{ wrong: 1.5, right: 3.6 }, { right: 6.6 }, { wrong: 1.2, right: 3.2 }, { right: 13 }, { right: 1.6 }];
@@ -95,7 +95,7 @@ export function startDemoChild(s, c, { canvas = globalThis.document?.getElementB
         if (t >= plan.right) once(`print ${prints.next}`, () => tapAt(point(`print${prints.next + 1}`)));
       }
       // the call
-      const call = c.callTask?.state();
+      const call = c.scene === 5 && c.callTask?.state();
       if (call && call.phase !== 'done') {
         const plan = ROUNDS[call.round] ?? { mosi: 1.5, right: 2 };
         const t = since(`call ${call.round} ${call.phase}`, now);
@@ -109,16 +109,19 @@ export function startDemoChild(s, c, { canvas = globalThis.document?.getElementB
           if (t >= plan.right) once(`call ${call.round} right`, () => tapAt(point(`dir-${call.direction}`)));
         }
       }
+      for (const name of ['nef', 'kall']) {
+        if (point(name) && since(name, now) >= 3.2) once(name, () => tapAt(point(name)));
+      }
       // her head, when she lays it down
       if (point('gramedla-head')) {
         c.demoHeadSince ??= now;
         if (now - c.demoHeadSince >= HEAD_AFTER) once('head', () => tapAt(point('gramedla-head')));
       }
       // the star, as it rises
-      const star = c.world.scene.children.find(o => o.isSprite && o.renderOrder === 20);
+      const star = c.star?.point;
       if (star) {
         starSeen ??= now;
-        if (now - starSeen >= STAR_AFTER) once('star', () => tapAt(star.position.toArray()));
+        if (now - starSeen >= STAR_AFTER) once('star', () => tapAt(star.toArray()));
       }
       yield;
     }

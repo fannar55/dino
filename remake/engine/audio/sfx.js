@@ -36,6 +36,7 @@ export const KAFLI6_PICKED = {
 };
 const picked = name => (KAFLI6_PICKED[name] ?? []).map(file => new URL(`../../assets/audio/kafli6/hljod/${file}`, import.meta.url).href);
 export const SAMPLES = {
+  gladeHum: { url: new URL('../../assets/audio/kafli1/k1_mosi_hum.mp3', import.meta.url).href, level: .64, instead: 'callChime' },
   pondYes: { url: new URL('../../assets/audio/kafli4/k4_egill_yes.mp3', import.meta.url).href, level: .94, instead: 'callChime' },
   gramedlaRoar: { url: new URL('../../assets/audio/kafli2/gramedla-roar.mp3', import.meta.url).href, level: 1.3 },
   gramedlaExhale: { url: new URL('../../assets/audio/kafli2/gramedla-exhale.mp3', import.meta.url).href, level: 1.0 },
@@ -490,7 +491,40 @@ export function createSfx({ context = null, theme = null, output, random = Math.
           q: 1.4, level: 0.055 / (1 + 0.35 * i), attack: 0.002, pan });
       }
     },
-    // Two soft high bells from the direction of the call.
+    // Grameðla's voice follows the pond keys. A little scoop into each note
+    // and two quiet overtones keep the bass line audible on small speakers.
+    mountainVoice({ frequency = 220, level = 1, duration = .74, pan = 0 } = {}) {
+      for (const [multiple, gain] of [[1, .085], [2, .034], [3, .013]]) {
+        const f = frequency * multiple;
+        tone({ frequency: f * .948, end: f, duration: .12, level: gain * level, attack: .06, pan });
+        tone({ frequency: f, end: f * .993, duration, level: gain * level, delay: .046, attack: .068, body: .54, sustain: .73, pan });
+      }
+      noise({ type: 'bandpass', q: 1.8, frequency: frequency * 2.8, end: frequency, duration, level: .038 * level, pan });
+    },
+    mountainStrings({ frequency = 220, level = 1, duration = 3.2, choir = false, pan = 0 } = {}) {
+      // Play a single bowed note through the same mute/pause bus as her calls.
+      for (const side of [-1, 1]) {
+        const f = frequency * (1 + side * .0024);
+        tone({ type: 'triangle', frequency: f, end: f * (1 - side * .003), duration, level: .028 * level,
+          attack: .52, body: .73, sustain: .78, pan: pan + .27 * side });
+        if (choir) {
+          tone({ frequency: f * 2, end: f * 2.004, duration, level: .012 * level, delay: .14, attack: .62,
+            body: .72, sustain: .88, pan: pan - .36 * side });
+        }
+      }
+      if (choir) noise({type: 'bandpass', kind: 'white', q: 5, frequency: 820, end: 710, duration, level: .018 * level, attack: .65, pan});
+    },
+    mountainSneeze({ pan = 0 } = {}) {
+      noise({ type: 'bandpass', frequency: 470, end: 2100, duration: .45, attack: .21, level: .094, pan });
+      tone({ frequency: 240, end: 670, duration: .4, level: .05, attack: .12, pan });
+      noise({ kind: 'white', frequency: 5300, end: 310, duration: .77, delay: .52, level: .185, attack: .017, pan });
+      tone({ type: 'triangle', frequency: 381, end: 89, duration: .43, delay: .53, level: .11, pan });
+    },
+    mountainSurge({ pan = 0, level = 1 } = {}) {
+      tone({ frequency: 136, end: 46, duration: 1.38, level: .13 * level, pan, attack: .027 });
+      noise({ frequency: 210, end: 990, duration: 1.45, level: .085 * level, pan, attack: .11 });
+      noise({ type: 'highpass', frequency: 800, end: 3500, duration: 1.74, level: .047 * level, pan, attack: .1 });
+    },
     pondClap({ pan = 0 } = {}) {
       for (let i=0; i<3; i++) noise({ kind:'white', type:'bandpass', q:1.04, frequency:1350+i*455,
         end:890, delay:.011*i, attack:.003, duration:i===2 ? .13 : .027, level:i===2 ? .078 : .145, pan });

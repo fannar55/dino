@@ -216,7 +216,15 @@ export function createCloud(world, { centre = [0, 0], radius = 60, heightAt = wo
   // the clear air the blow leaves: the fog of the look the light is at or going to (light-blend.js), else the sunset's
   const clearAir = () => (world.lightLook ?? LOOKS.sunset).fog.density;
   const dipNow = () => (dip ? LIFT.dip * bump(dip.age / LIFT.dipSeconds) : 0);
-  const writeFog = () => { if (held && fog) fog.density = heldDensity * (1 - dipNow()); };
+  // Temporary openings in the bank. Leave the underlying weather intact so
+  // that after a brush stroke the same scene seeps back in.
+  const clearings = [];
+  const writeFog = () => {
+    if (!held || !fog) return;
+    let hole = 0;
+    for (const mark of clearings) hole = Math.max(hole, mark.weight * mark.fade);
+    fog.density = heldDensity * (1 - dipNow()) * (1 - hole);
+  };
   // The fog's warm glow toward the sun on whatever it covers is the look's the game began with (engine/fog.js bakes its colour and
   // strength into every material); the sky's horizon takes the look of the moment. Inside the cloud the far ground is all fog, so the
   // two met at the horizon in a hard line (a warm patch on the ground under a plain white sky): while the cloud holds the fog the
@@ -236,7 +244,7 @@ export function createCloud(world, { centre = [0, 0], radius = 60, heightAt = wo
       for (const c of cards) if ((c.kind === 'swirl' || c.kind === 'lift') && (!card || c.age / c.life > card.age / card.life)) card = c;
     }
     if (!card) return null;
-    Object.assign(card, { kind, alive: true, age: 0, bright: 0, opacity: 0, vx: 0, vy: 0, vz: 0 }, at);
+    Object.assign(card, { kind, alive: true, age: 0, bright: 0, opacity: 0, vx: 0, vy: 0, vz: 0, near: 1 }, at);
     return card;
   }
 
@@ -304,7 +312,11 @@ export function createCloud(world, { centre = [0, 0], radius = 60, heightAt = wo
     if (!any) return;
     // into the buffers
     for (const c of cards) {
-      const o = c.alive ? c.opacity : 0;
+      let o = c.alive ? c.opacity : 0;
+      if (o && c.kind==='drift') for (const mark of clearings) {
+        const d2=(c.x-mark.x)**2+(c.z-mark.z)**2;
+        if(d2<mark.r2) o*=1-mark.fade*(1-d2/mark.r2);
+      }
       for (let v = 0; v < 4; v++) {
         const i = c.k * 4 + v;
         centres[i * 3] = c.x; centres[i * 3 + 1] = c.y; centres[i * 3 + 2] = c.z;
@@ -333,6 +345,24 @@ export function createCloud(world, { centre = [0, 0], radius = 60, heightAt = wo
         return;
       }
       ease = { from: level, to: target, age: 0, seconds };
+    },
+    clearAt(point, radius = 8, weight = .36, seconds = 2) {
+      const [x,z] = xz(point);
+      if(clearings.length===10) clearings.shift();
+      clearings.push({x,z,r2:radius*radius,weight,seconds,age:0,fade:0});
+    },
+    // A bank at the rider's elevation, moving towards him and then past
+    // the lens. Ordinary wisps rise from the ground, well below his feet.
+    crossAt(point, dir) {
+      for (let i = 0; i < 12; i++) {
+        const side = (i % 3 - 1) * 2.8 + rng.range(-.9, .9);
+        const ahead = Math.floor(i / 3) * 1.65;
+        spawn('lift', {
+          x: point.x + dir.x * ahead - dir.z * side, z: point.z + dir.z * ahead + dir.x * side,
+          y: point.y + rng.range(-1.6, 1.6), w: rng.range(6, 11), h: rng.range(4, 7),
+          vx: -1.6 * dir.x, vz: -1.6 * dir.z, vy: .16, near: .27, life: 3.8, bright: .65,
+        });
+      }
     },
     liftAt(point, r = 5) {
       dip = { age: 0 };
@@ -383,6 +413,12 @@ export function createCloud(world, { centre = [0, 0], radius = 60, heightAt = wo
     },
     update(dt, now = time + dt) {
       time = now;
+      for (let i=clearings.length-1;i>=0;i--) {
+        const mark=clearings[i];
+        mark.age+=dt;
+        mark.fade=smooth(mark.age/.37)*(1-smooth((mark.age/mark.seconds-.48)/.52));
+        if(mark.age>=mark.seconds)clearings.splice(i,1);
+      }
       uniforms.uTime.value = now;
       if (ease) {
         ease.age += dt;

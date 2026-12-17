@@ -320,7 +320,18 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
   pondBadge.textContent = 'Nýtt!';
   pond.append(pondTitle, pondCaption, pondBadge);
   gamesRight.classList.add('sticker-page');
-  gamesRight.append(sheet, pond);
+  const cave = make('button', 'pond-book echo-book');
+  cave.type = 'button';
+  cave.hidden = true;
+  cave.setAttribute('aria-label', 'Bergmálshellirinn, kallaðu með Grameðlu og Mosa');
+  const caveTitle = make('strong', 'pond-name');
+  caveTitle.textContent = 'Bergmálshellirinn';
+  const caveCaption = make('span', 'pond-caption');
+  caveCaption.textContent = 'Kallaðu með Grameðlu';
+  const caveBadge = make('span', 'badge-new');
+  caveBadge.textContent = 'Nýtt!';
+  cave.append(caveTitle, caveCaption, caveBadge);
+  gamesRight.append(sheet, pond, cave);
 
   // Each content ribbon's own "Nýtt!", while a newly unlocked card, game, fossil or video has not been tapped yet (renderRibbonNew).
   const ribbonBadges = new Map(['dinosaurs', 'animals', 'games', 'fossils', 'videos'].map(name => {
@@ -505,7 +516,8 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
   /** Ribbons wear their "Nýtt!" while a newly earned card, game, fossil or video has not been tapped yet (never for items open from the start). */
   function renderRibbonNew(state = bookState(save)) {
     const freshGames = GAME_TILES.some(spec => spec.ribbonNew && spec.isOpen(state, save) && !state.seen.includes(spec.seen))
-      || (state.stars.includes(SLOEDLA_STAR) && !state.seen.includes('pond-play'));
+      || (state.stars.includes(SLOEDLA_STAR) && !state.seen.includes('pond-play'))
+      || (state.stars.includes('k6_gramedla') && !state.seen.includes('echo-play'));
     const status = [
       ['dinosaurs', dinosaurs.hasNew()],
       ['animals', animals.hasNew()],
@@ -549,6 +561,9 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     pond.hidden = !state.stars.includes(SLOEDLA_STAR);
     pondBadge.hidden = state.seen.includes('pond-play');
     gamesRight.classList.toggle('has-pond', !pond.hidden);
+    cave.hidden = !state.stars.includes('k6_gramedla');
+    caveBadge.hidden = state.seen.includes('echo-play');
+    gamesRight.classList.toggle('has-echo', !cave.hidden);
   }
 
   /**
@@ -995,6 +1010,12 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     if (leaf.corners.prev) pressable(leaf.corners.prev, { audio, sound: null, win, onTap: () => turnSpread(nextShown(i, -1)) });
   });
   for (const entry of gameEntries) pressable(entry.tile, { audio, sound: null, win, onTap: () => tapGameTile(entry) });
+  pressable(cave, { audio, win, onTap: () => {
+    if (!save.get().stars.includes('k6_gramedla') || showPlayer.isOpen) return;
+    save.addSeen('echo-play');
+    render();
+    showPlayer.open({ chapter: 'bergmal', title: 'Bergmálshellirinn', play: true });
+  } });
   pressable(pond, { audio, win, onTap: () => {
     if (!save.get().stars.includes(SLOEDLA_STAR) || showPlayer.isOpen) return;
     save.addSeen('pond-play');

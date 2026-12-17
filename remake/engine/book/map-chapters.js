@@ -1,4 +1,4 @@
-import { defaultChapter, valleyUnfinished, flightCheckpoint, pondCheckpoint } from '../save.js';
+import { defaultChapter, valleyUnfinished, flightCheckpoint, pondCheckpoint, mountainCheckpoint } from '../save.js';
 
 // The chapters on the book's map (the owner, 2026-11-23): once a chapter is finished the child can tap its place on the map to go
 // to that chapter again. A tap first asks ("Viltu fara í kafla 2?", map-ask.js) and only a yes starts the chapter.
@@ -76,7 +76,8 @@ export function chapterDone(id, save) {
   if (!row) return false;
   const state = save.get();
   return state.stars.includes(row.star) && !(id === 'kafli3' && valleyUnfinished(save)) &&
-    !(id === 'kafli4' && flightCheckpoint(state)) && !(id === 'kafli5' && pondCheckpoint(state));
+    !(id === 'kafli4' && flightCheckpoint(state)) && !(id === 'kafli5' && pondCheckpoint(state)) &&
+    !(id === 'kafli6' && mountainCheckpoint(state));
 }
 
 /** The address of a chapter's page from this one: `search` (location.search) with its chapter changed, and nothing kept but the quality and the debug switch. */

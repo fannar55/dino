@@ -55,14 +55,14 @@ export function poolOptions(world, { at = [], views = [], keep = [] } = {}) {
 /** The pool exactly as chapter 5 builds it, with `at`, `views` and `keep` more (poolOptions). */
 export async function buildPool(world, more = {}) {
   const options = poolOptions(world, more);
-  if (!more.at) {
+  if (!more.at || more.pond) {
     options.lush = { takeOff: null, belt: null };
     options.garden = pondGarden;
     if (world.chapter?.id === 'kafli5') options.at.push([-1205,136]);
   }
   const [critters, guest] = await Promise.all([
     loadCritters(world),
-    options.garden && world.renderer && typeof document !== 'undefined'
+    options.garden && !more.at && world.renderer && typeof document !== 'undefined'
       ? loadCrowdModel(SNAIL_MODEL).catch(() => null) : null,
   ]);
   const place = createArdalur(world, { ...options, critters });

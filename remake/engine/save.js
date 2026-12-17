@@ -323,6 +323,18 @@ export function createSave(storage = defaultStorage(), key = 'mosi-remake-v1') {
 
 // 'hatid' records the lift. The story is complete only after the last two chimes.
 export const STORY_COMPLETE = 'story-complete';
+// Her star lands before the climb. Only a run that began on this version can
+// have an unfinished ascent. Older six-star saves still open the festival.
+export const MOUNTAIN = Object.freeze({
+  ford: 'mountain-ford', slope: 'mountain-slope', prints: 'mountain-prints',
+  call: 'mountain-call', meet: 'mountain-meet', climb: 'mountain-climb', top: 'mountain-top',
+});
+
+export function mountainCheckpoint({ stars = [], seen = [] }) {
+  if ([MOUNTAIN.top, 'hatid', STORY_COMPLETE].some(id => seen.includes(id))) return null;
+  if (stars.includes('k6_gramedla')) return seen.includes(MOUNTAIN.climb) ? 'climb' : null;
+  return ['meet', 'call', 'prints', 'slope', 'ford'].find(k => seen.includes(MOUNTAIN[k])) ?? null;
+}
 
 // Monotonic milestones. A star from before this sequence existed still counts as a
 // completed chapter. A map replay never puts the original journey on hold again.
@@ -377,5 +389,6 @@ export function defaultChapter(save) {
   if (!stars.includes('k2_thorsedla') || valleyUnfinished(save, stars)) return 'kafli3';
   if (!stars.includes('k4_flugedla') || flightCheckpoint({ stars, seen })) return 'kafli4';
   if (!stars.includes('k5_sloedla') || pondCheckpoint({ stars, seen })) return 'kafli5';
-  return stars.includes('k6_gramedla') && !(seen ?? []).includes(STORY_COMPLETE) ? 'hatid' : 'kafli6';
+  return stars.includes('k6_gramedla') && !mountainCheckpoint({stars, seen}) &&
+    !(seen ?? []).includes(STORY_COMPLETE) ? 'hatid' : 'kafli6';
 }

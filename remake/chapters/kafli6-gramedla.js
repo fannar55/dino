@@ -287,6 +287,14 @@ export function gramedlaLife(s, c) {
     actor.root.visible = true;
   }
 
+  function shadow(at, heading) {
+    actor.place(at[0], at[1], heading);
+    hidden=false;
+    now.tint=1;
+    now.seen=0;
+    ease('seen', .97, 1.15);
+  }
+
   function roar() {
     roaring?.finish();
     const handle = new Handle('Grameðla roars');
@@ -482,10 +490,17 @@ export function gramedlaLife(s, c) {
     });
   }
 
-  /** The breath in (her lean back), her roar of joy; `blow()` ROAR.blow s into it. Done when the roar and the blow are. */
-  function* roarYes({ blow = null, roared: onRoar = null } = {}) {
+  /** Answer a stroke of her nose or one note from the reeds. */
+  function nuzzle(strength = 1) {
+    bump('pitch', -.055*strength, .84);
+    bump('theta', .05*strength, .92);
+  }
+
+  /** Let the child join in after her breath in. The roar and the rolling cloud finish together. */
+  function* roarYes({ blow = null, roared: onRoar = null, invite = null } = {}) {
     note('breathIn');
     yield s.all(...easeAll({ theta: TALL.theta - ROAR.back, pitch: TALL.pitch, turn: 0, roll: 0 }, ROAR.breathIn));
+    if (invite) yield* invite();
     const roared = roar();
     onRoar?.();
     sfx('gramedlaRoar', { level: 1 });
@@ -537,7 +552,7 @@ export function gramedlaLife(s, c) {
   }
 
   return {
-    hide, show, shape, fadeOut, stepOut, tilt, bowAndSniff, roarYes, nod, headDown, rise, trampUp, points, lean, hips, roar, hold,
+    hide, show, shadow, shape, fadeOut, stepOut, tilt, bowAndSniff, roarYes, nuzzle, nod, headDown, rise, trampUp, points, lean, hips, roar, hold,
     get shown() { return actor.root.visible; },
     get seen() { return hidden ? 0 : now.seen; },
     get tint() { return now.tint; },

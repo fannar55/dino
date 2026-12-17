@@ -4,7 +4,6 @@
 // times do not move.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import * as THREE from 'three';
 import * as kafli6 from '../chapters/kafli6.js';
 import { playUnattended } from './chapter-harness.mjs';
@@ -117,17 +116,52 @@ test('a child who taps right half a second into each wait: the glitter is gone t
   assert.equal(run.watched.taps, 7, 'Mosi three times, her way three times, her head once');
 });
 
-// The glitter is an invitation only: it moves no line and no wait. Where the builder's own measure of the play before the glitter
-// lies beside the repo (.tools/kafli6/uttekt-said-head.txt, not in git), the lines are the same ones in the same order, each
-// within a tenth of a second (a stand point moved since, which shifts a walk by hundredths); everywhere, the play ends where it did.
-test('the untouched play says the same lines in the same order as before the glitter, and ends within a second of 460.1 s', async () => {
-  const file = new URL('../../.tools/kafli6/uttekt-said-head.txt', import.meta.url);
-  const said = (await wide()).seen.said;
-  if (fs.existsSync(file)) {
-    const before = fs.readFileSync(file, 'utf8').split(/\r?\n/).filter(Boolean).map(row => row.split(' '));
-    assert.deepEqual(said.map(e => e.id), before.map(([id]) => id));
-    for (const [i, [id, at]] of before.entries()) assert.ok(Math.abs(said[i].at - Number(at)) < 0.1, `${id}: ${said[i].at.toFixed(3)} s, was ${at}`);
+// Keep the full unattended performance on the scene clock. Include repeats and
+// help so a missing line or an early handover also fails on a clean checkout.
+test('the mountain journey keeps each voice cue and reaches the summit on time', async () => {
+  const { seen, world } = await wide();
+  const script = [
+    ['k6_sloedla_follow', 4.07],
+    ['k6_flugedla_call', 11.06],
+    ['k6_mosi_come', 28.77],
+    ['k6_mosi_map', 32.96],
+    ['k6_egill_hers', 41.95],
+    ['k6_mosi_why', 44.14],
+    ['k6_mosi_river', 52.13],
+    ['k6_mosi_flat', 70.73],
+    ['k6_mosi_flat', 84.63],
+    ['k6_mosi_flat', 95.53],
+    ['k6_egill_flew', 100.83],
+    ['k6_mosi_flat', 117.83],
+    ['k6_mosi_flat', 128.73],
+    ['k6_mosi_across', 138.8],
+    ['k6_egill_glade', 169.33],
+    ['k6_mosi_thorsedla', 174],
+    ['k6_mosi_clouds', 211.53],
+    ['k6_mosi_print', 223.93],
+    ['k6_egill_huge', 228.44],
+    ['k2_mosi_1', 247.53],
+    ['k2_mosi_2', 257.13],
+    ['k2_mosi_3', 266.73],
+    ['k2_mosi_4', 276.33],
+    ['k2_mosi_5', 285.93],
+    ['k2_mosi_6', 295.53],
+    ['k6_mosi_six', 302.1],
+    ['k6_mosi_end', 319.07],
+    ['k6_egill_gramedla', 395.23],
+    ['k6_egill_hi', 437.53],
+    ['k6_mosi_invite', 458.87],
+    ['k6_mosi_yes', 481.63],
+    ['k6_mosi_gift', 483.82],
+    ['k6_mosi_star', 492.73],
+    ['k6_mosi_wait', 540.9],
+    ['k6_egill_above', 562.83],
+    ['k6_mosi_room', 574.8],
+  ];
+  assert.deepEqual(seen.said.map(e => e.id), script.map(([id]) => id));
+  for (const [i, [id, at]] of script.entries()) {
+    assert.ok(Math.abs(seen.said[i].at - at) < .1, `${id} at ${seen.said[i].at.toFixed(3)} s, expected ${at}`);
   }
-  const end = (await wide()).world.chapterTimeline.at(-1);
-  assert.ok(Math.abs(end.at - 460.1) < 1, `the untouched play ends where it did: ${end.at.toFixed(2)} s`);
+  assert.equal(world.chapterTimeline.at(-1).scene, 'end');
+  assert.ok(Math.abs(world.chapterTimeline.at(-1).at - 589.33) < 1);
 });

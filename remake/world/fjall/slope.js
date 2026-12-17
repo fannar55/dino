@@ -64,7 +64,7 @@ const GLADE = { x: -832, z: -192, size: 340, colour: [0.5, 0.3, 0.95], above: 30
 const WATER = { widen: 2.4, more: 4, wide: [500, 1500], rise: 0.4, colour: '#8e9cc8', warm: 0.4, poolMore: 14, edge: [0.8, 0.84, 0.94], meander: [14, 95] };
 const SPRAY = { cards: 7, width: [26, 40], height: [22, 34] };
 
-export function createSlope(world, { grey = false, route = createRoute(), seed = 4 } = {}) {
+export function createSlope(world, { grey = false, route = createRoute(), seed = 4, memories = null } = {}) {
   const terrain = createTerrain(route, { seed });
   const haze = createFarHaze();
   const far = createFarLand(world, route, { terrain, seed, haze });
@@ -203,6 +203,9 @@ export function createSlope(world, { grey = false, route = createRoute(), seed =
   };
   const friends = grey ? null : createFarFriends(world, {
     friends: {
+      ...Object.fromEntries(Object.entries(memories ?? {}).map(([name,spec])=>[name,{
+        ...spec, tint: base => view.patch(base.clone(), 'slope-'+name),
+      }])),
       thorsedla: {
         position: [THORSEDLA.from[0], -THORSEDLA.sink, THORSEDLA.from[1]], heading: THORSEDLA.heading, clip: 'walk', find: false, heightAt: far.heightAt,
         tint: base => view.patch(base.clone(), 'slope-thorsedla'), // in the view's haze as the land round her (no height fog)
@@ -212,6 +215,7 @@ export function createSlope(world, { grey = false, route = createRoute(), seed =
   // with the place: hidden while another one shows (createFarFriends puts its group in the scene; prepared ahead, main.js draws the
   // slope once in Árdalurinn's place, and her far Þórseðla stood 200 m tall in scenes 1 and 2)
   if (friends) {
+    for (const name of Object.keys(memories ?? {})) friends.withhold(name);
     group.add(friends.group);
     // a capture's seek (and main.js's warm-up) waits for her model, as it does for what else loads (world.loading)
     const loading = (world.loading ??= new Set());
@@ -229,6 +233,8 @@ export function createSlope(world, { grey = false, route = createRoute(), seed =
   return {
     group, heightAt, seenAt: (x, z) => ground.seenAt(x, z) ?? heightAt(x, z), far, ledge, grey, deck, wisps, thorsedla, plants: placements, get forest() { return forest; },
     glade(on = true) { gladeOn = Boolean(on); },
+    memoryActor(name) { return friends?.actorOf(name); },
+    memoryVisible(name,on) { friends?.withhold(name,!on); },
     update(dt = 0, time = 0) {
       if (!group.visible) { far.update(-1, world.camera); return; } // not the place in view: the camera's own far plane, nothing moved
       const step = Math.min(0.1, Math.max(0, dt));
@@ -245,7 +251,7 @@ export function createSlope(world, { grey = false, route = createRoute(), seed =
       }
       for (const cards of [deck, wisps, spray]) cards?.update(step, time);
       if (friends) {
-        friends.show(true); // first: showing puts each friend back at her home (far-friends.js ground), and she walks on from it
+        if (!friends.shown) friends.show(true); // ground them once, then let them travel
         thorsedla.walked = Math.min(THORSEDLA.reach, thorsedla.walked + step * THORSEDLA.speed);
         const actor = friends.actorOf('thorsedla');
         if (actor) {

@@ -3105,6 +3105,30 @@ test('the show ends with "Aftur" and "Hætta": in the book\'s frame Hætta close
   assert.equal(plain.went, '/remake/index.html', 'nothing kept: the page itself');
 });
 
+test('Bergmálshellirinn unlocks with the sixth star and opens once in the games spread', () => {
+  const { book, save, root, tap } = fenRig();
+  book.open('games', 'child');
+  const cave = root.findAll(e => e.classList.contains('echo-book'))[0];
+  const badge = cave.findAll(e => e.classList.contains('badge-new'))[0];
+  assert.ok(cave.hidden);
+  tap(cave);
+  assert.equal(book.showPlayer.isOpen, false);
+  save.addStar('k5_sloedla');
+  book.refresh();
+  assert.ok(cave.hidden);
+  save.addStar('k6_gramedla');
+  book.refresh();
+  assert.equal(cave.hidden, false);
+  assert.equal(badge.hidden, false);
+  tap(cave);
+  assert.equal(book.showPlayer.isOpen, true);
+  assert.match(book.showPlayer.frame.src, /chapter=bergmal&syning=1/);
+  assert.equal(badge.hidden, true);
+  book.showPlayer.close();
+  assert.ok(save.get().seen.includes('echo-play'));
+  assert.equal(book.showPlayer.isOpen, false);
+});
+
 test('start items have no Nýtt!, unfound tiles keep their name as "?", ribbons show Nýtt! for newly earned items, and 3D/Söngur Slóeðlu unlock with their chapters', () => {
   const { save, book, root, narrated, tap, tile } = fenRig();
   const gameRig = savedRig();
