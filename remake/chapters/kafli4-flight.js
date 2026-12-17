@@ -33,6 +33,8 @@ import { flightPlay, PLAY, panOf } from './kafli4-flight-play.js';
 import { wingFlaps } from './kafli4-flugedla.js';
 import { leafPuff } from './kafli4-wind.js';
 import { splash } from '../world/props/splash.js';
+import { flightShots, passSounds } from './kafli4-shots.js';
+import { createWake } from './kafli4-wake.js';
 
 // The flight's lines (plan Task 15's WORDS, verbatim from spec 5 and 6; the full chapter adds the rest). The three marked * are the plan's
 // own additions, which the owner hears first and may cut.
@@ -224,9 +226,13 @@ export function* theFlight(s, c) {
   far?.show(true);
   // down on the ground with a group (a call shot) the wind in Egill's ears dips, and comes back as the camera cuts back to her
   const offCut = camera.onCut?.(name => sounds.ground(GROUND_SHOTS.has(name))) ?? null;
+  const passes = s.seeking ? null : s.after(0, () => passSounds(s, c));
+  const wake = createWake(c);
   try {
-    yield s.all(frames(s, c), beats(s, c));
+    yield s.all(frames(s, c, wake), beats(s, c));
   } finally {
+    wake?.dispose();
+    passes?.cancel?.();
     offCut?.();
     sounds.ground(false);
     c.flight.ended ??= s.time;
@@ -246,7 +252,7 @@ export function* theFlight(s, c) {
 
 // Every frame: her place at the flight's time, the far land and the golden light at it, and the wind bed after her (a few times a
 // second: its levels glide anyway).
-function* frames(s, c) {
+function* frames(s, c, wake) {
   const { world, flier, sounds, route } = c;
   const fallsAt = new THREE.Vector3(FALLS.face, (FALLS.top + FALLS.base) / 2, FALLS.z);
   const look = world.look ?? pickLook(world.chapter?.look);
@@ -261,6 +267,7 @@ function* frames(s, c) {
   while (c.flight.ended === null) {
     const t = Math.min(BEATS.END, s.time - c.flight.started);
     flier.update(t);
+    wake?.update(t);
     c.play.update(t);
     const golden = goldenAt(t);
     const lighting = world.lighting;
@@ -347,16 +354,20 @@ function* beats(s, c) {
   yield* at(5.2);
   say('egill', 'k4_egill_wow');
   yield* at(takeOff.to);
-  camera.shot('side');
+  camera.shot('side', { travel: flightShots.leap });
 
   // B. Down to the river (0:15–0:35): the Fen rushes by, then low over the water ahead of her as she levels out over it.
   yield* at(BEATS.B);
   mark('B');
-  camera.shot('chase');
+  camera.shot('chase', { travel: flightShots.tunnel });
+  if (!c.reduced) {
+    yield* at(20.76);
+    camera.shot('side', { travel: flightShots.wing });
+  }
   yield* at(water.from);
   water.cut(); // ended a second before she shoots past it: a still shot pans 40 deg/s at most
   yield* at(water.to);
-  camera.shot('chase');
+  camera.shot('chase', { travel: flightShots.river });
 
   // C. Up the river and the call (0:35–1:20): she calls to each group on the banks as she comes to it, and it answers
   // (kafli4-flight-play.js). Between the chases on her back, the call shots (the route's CALL_SHOTS): a still camera down with a
@@ -368,7 +379,10 @@ function* beats(s, c) {
   const calls = CALL_SHOTS.filter(row => row.from >= BEATS.C && row.from < BEATS.D);
   const cues = [
     // Mosi's first cameo: placed out of sight, he runs up the shallows splashing, seen from across the river as she passes him
-    { t: bank.from, act: () => { run(route.cameos.bank.path, headingAlong(route.cameos.bank.path)); bank.cut(); } },
+    { t: bank.from, act: () => {
+      run(route.cameos.bank.path, headingAlong(route.cameos.bank.path));
+      bank.cut({ fov: 36, look: out => out.copy(c.flier.pose.position).lerp(mosi.raw.root.position, .36).setY(c.flier.pose.position.y) });
+    } },
     { t: 58.2, act: () => sfx('splash') },
     { t: JUICE.shallows.from, act: () => { if (!s.seeking) s.after(0, () => shallows(s, c)); } },
     { t: 59.8, act: () => say('mosi', 'k4_mosi_wait') },
@@ -393,19 +407,22 @@ function* beats(s, c) {
   yield* at(BEATS.D);
   mark('D');
   play.enable('call', false);
-  camera.shot('chase');
+  camera.shot('chase', { travel: flightShots.narrows });
   yield* at(83);
   camera.shot('face');
   yield* at(84);
   say('egill', 'k4_egill_vaa');
-  yield* at(86);
-  camera.shot('side', { quick: true });
+  c.flugedla?.raw.lookAt?.({ actor: 'egill', part: 'head' }, { weight: .55, maxAngle: 42, maxPitch: 19 });
+  // Leave each short shot a frame of margin even at the 100 ms clock cap.
+  yield* at(85.7);
+  c.flugedla?.raw.lookAt?.(null);
+  camera.shot('side', { quick: true, travel: flightShots.wing });
   whoosh(1);
-  yield* at(87.5);
-  camera.shot('face', { quick: true });
+  yield* at(87.3);
+  camera.shot('face', { quick: true, fromHead: true, travel: flightShots.eyes });
   whoosh(-1);
-  yield* at(89);
-  camera.shot('chase', { quick: true });
+  yield* at(88.9);
+  camera.shot('chase', { quick: true, travel: flightShots.low });
   whoosh(1);
   yield* at(ledge.from);
   ledge.cut();
@@ -433,9 +450,9 @@ function* beats(s, c) {
   yield* at(fallsSide.from);
   fallsSide.cut();
   yield* at(fallsTop.from);
-  fallsTop.cut(); // the last of the climb from over the lip: the rainbow in the spray (flight-camera.js)
+  fallsTop.cut({ tall: 1.48 }); // the last of the climb from over the lip: the rainbow in the spray (flight-camera.js)
   yield* at(fallsTop.to);
-  camera.shot('chase');
+  camera.shot('chase', { travel: flightShots.crest });
   yield* at(SLOW.at);
   if (!c.reduced) {
     // the music plays on through the slow second (the owner, 2026-11-04: it going down there sounded wrong). Its playhead belongs to
@@ -476,20 +493,34 @@ function* beats(s, c) {
   herd.cut();
   yield* at(PLAY.bigCall);
   play.bigCall(); // the biggest call (Task 15: louder, with an echo)
-  yield s.until(() => play.big.at !== null); // it waits for a line playing
+  // The voice queue waits for earlier lines. The camera must stay with
+  // the music even if a recording takes unusually long to start.
   yield* at(herd.to);
   camera.shot('orbit', { seconds: BEATS.G - herd.to }); // the circle's last part, at its own pace, ending as it did
-  yield* at(Math.max(141, play.big.at + 6, herd.to)); // after the answers from everywhere
+  yield* at(Math.min(BEATS.G - 2.7, Math.max(herd.to, (play.big.at ?? herd.to) + 6)));
   say('egill', 'k4_egill_all');
 
   // G. Gliding down (2:30–2:50): calmer, the music quieter; her thanks, the far pool ahead, and Mosi tiny below on his way there.
   yield* at(BEATS.G);
   mark('G');
-  camera.shot('chase');
+  const gift = !c.reduced && c.riding?.wind;
+  if (gift) {
+    camera.shot('side', { fromHead: true, targetHead: true, travel: flightShots.gift });
+    // Both targets are moving at flight speed. Keep his gaze relative to the
+    // seat, so the usual world-space smoothing does not leave him looking back.
+    c.egill.raw.setOverlay?.((_, pose) => pose.pitchHead(-17 * c.riding.wind.reach));
+  } else camera.shot('chase');
+  c.flugedla?.raw.lookAt?.({ actor: 'egill', part: 'head' }, { weight: .68, maxAngle: 57, maxPitch: 21 });
   c.music?.setLevel?.(MUSIC.glide, 4);
   placeMosiBelow(c);
   yield* at(150.5);
   say('flugedla', 'k4_flugedla_wind');
+  yield* at(153.75);
+  c.flugedla?.raw.lookAt?.(null);
+  if (gift) {
+    c.egill.raw.setOverlay?.(null);
+    camera.shot('chase');
+  }
   yield* at(154);
   say('flugedla', 'k4_flugedla_pool');
   yield* at(159);
@@ -529,7 +560,10 @@ function* shallows(s, c) {
   while (c.flight.ended === null && s.time - c.flight.started < to) {
     const feet = mosi.raw.root.position;
     const level = mosi.raw.root.visible ? route.waterAt(feet.x, feet.z, 1) : null;
-    if (level !== null && world.effects && world.scene) splash(world, at.set(feet.x, level, feet.z), { size, count: 18, seed: `mosi ${k++}` });
+    const t = s.time - c.flight.started;
+    if (level !== null && (t < 58.77 || t > 59.92) && world.effects && world.scene) {
+      splash(world, at.set(feet.x, level, feet.z), { size, count: 18, seed: `mosi ${k++}` });
+    }
     yield s.wait(every);
   }
 }

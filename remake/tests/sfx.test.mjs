@@ -12,6 +12,7 @@ const THEME = JSON.parse(fs.readFileSync(new URL('../assets/audio/theme.json', i
 const NAMES = ['forest', 'step', 'frog', 'snail', 'beetle', 'birds', 'butterfly', 'flower', 'petal', 'plate', 'plateNote', 'star', 'journal', 'saddle', 'float', 'mapOpen', 'mapPen', 'sloedlaHorn', 'littleRoar', 'starBell', 'blower', 'stageRise', 'fishGulp', 'starShimmer', 'fireworkWhistle'];
 NAMES.push('sunHello', 'cloudPuff', 'grassSwish', 'treeRustle', 'soilPuff', 'firstStarRise', 'starClaim');
 NAMES.push('letter', 'stamp', 'friend', 'whooshIn', 'liftOff', 'bloom', 'bloomHint');
+NAMES.push('windStroke', 'seedSneeze', 'windStar', 'wingSkim', 'jumpLog', 'sprayRise', 'crestLight');
 const ONE_SHOTS = NAMES.filter(name => name !== 'forest');
 const MELODIC = ['plate', 'star', 'flower', 'journal', 'saddle', 'float']; // the sounds made of bells
 

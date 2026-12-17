@@ -576,7 +576,7 @@
    first two at the foot of the first row, the other two at the top of the second), level with the left page's */
 .video-tiles.with-3d:has(.video-tile-3d:nth-of-type(3)) > .video-tile:nth-child(-n + 2) { align-self: end; }
 .video-tiles.with-3d:has(.video-tile-3d:nth-of-type(3)) > .video-tile:nth-child(n + 3) { align-self: start; }
-/* Three shows and, after the credits, two bonus films. The 3D strip spans all rows. */
+/* Story shows and, after the credits, two bonus films. The 3D strip spans all rows. */
 .video-tiles.with-3d.with-show {
   --pad-x: 5.5cqw;
   --room: calc(100cqh - var(--pad-top) - var(--pad-bottom));
@@ -618,6 +618,43 @@
 .video-tiles.with-3d.with-show > .video-tile-show .tile-name {
   font-size: clamp(8px, var(--tile-w) * .12, 22px);
   overflow-wrap: anywhere;
+}
+/* Four landscape shows in two rows, with room for the two bonus films below. */
+.video-tiles.with-3d.with-show.four-shows {
+  grid-template-rows: repeat(4, minmax(0, 1fr));
+  --gap: min(2cqmin, 10px);
+}
+.video-tiles.with-3d.with-show.four-shows:has(> .video-bonus) {
+  grid-template-rows: repeat(5, minmax(0, 1fr));
+}
+.video-tiles.with-3d.with-show.four-shows > .video-tile:not(.video-bonus) {
+  --tile-w: min(var(--column) * .94, (var(--room) - 3 * var(--gap)) / 3.55);
+  grid-row: auto;
+  grid-column: span 3;
+  align-self: center;
+  min-height: 0;
+  gap: 1px;
+}
+.video-tiles.with-3d.with-show.four-shows:has(> .video-bonus) > .video-tile:not(.video-bonus) {
+  --tile-w: min(var(--column) * .94, (var(--room) - 4 * var(--gap)) / 4.65);
+}
+.video-tiles.with-3d.with-show.four-shows > .video-tile:not(.video-bonus) .tile-name {
+  font-size: clamp(8px, var(--tile-w) * .106, 20px);
+  min-height: 0;
+  margin-inline: calc(var(--tile-w) * -.09);
+}
+.video-tiles.with-3d.with-show.four-shows > .video-bonus {
+  --tile-w: min(var(--shelf) * .44, var(--room) * .315);
+  grid-row: 5; min-height: 0; max-height: 97%;
+}
+.video-tiles.with-3d.with-show.four-shows > .video-bonus .badge-new {
+  top: 0; right: 0; padding: .18em .38em;
+  font-size: clamp(7px, var(--tile-w) * .083, 18px);
+  box-shadow: 0 0 0 1px var(--book-card), 0 0 0 2.5px var(--book-ink);
+}
+.video-tiles:not(.with-show) > .video-tile .badge-new {
+  font-size: clamp(9px, var(--tile-w) * .124, 24px);
+  box-shadow: 0 0 0 1.5px var(--book-card), 0 0 0 3px var(--book-ink);
 }
 .video-tiles.with-3d.with-show > .video-3d-column {
   grid-row: 1 / -1;

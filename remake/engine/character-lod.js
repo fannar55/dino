@@ -14,7 +14,7 @@ import { FEATHER } from './eyelids.js';
 // half the triangles, within 0.1 % of its size, and a quarter, within 0.25 %. updateCharacterLods()
 // picks one by the size on screen (the bind-pose bounding box's diagonal): the half below 700 px,
 // the quarter below 200 px, which keeps the difference at about a pixel or less (on average a tenth
-// of one). The quarter also casts the sun shadow, bound to the same skeleton (within 2 to 3 cm
+// of one). The quarter also casts the sun shadow, bound to the same bones (within 2 to 3 cm
 // on Grameðla, under a shadow texel), and only takes part in the shadow pass; the full skin still
 // receives shadows.
 //
@@ -279,7 +279,11 @@ export function prepareCharacter(model, light, { levels = LEVELS, casterLevel = 
       const caster = new THREE.SkinnedMesh(quarter, casterMaterial);
       caster.name = `${mesh.name} shadow`;
       caster.bindMode = mesh.bindMode;
-      caster.bind(mesh.skeleton, mesh.bindMatrix);
+      // Three increments render.frame between the colour list and the shadow
+      // pass. Sharing the same skeleton cache can therefore reuse the previous
+      // pose if a fast-moving actor leaves the shadow box. Share the bones
+      // and bind pose, but give each pass its own palette and frame stamp.
+      caster.bind(mesh.skeleton.clone(), mesh.bindMatrix);
       caster.castShadow = true;
       caster.receiveShadow = false;
       caster.frustumCulled = false;
@@ -373,6 +377,7 @@ export function releaseCharacter(model) {
     if (o !== model) continue;
     entries.delete(e);
     e.casters?.delete(e.caster);
+    e.caster?.skeleton.dispose();
     e.caster?.removeFromParent();
     e.mesh.visible = true;
   }

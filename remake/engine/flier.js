@@ -287,12 +287,14 @@ export const SEAT = { bone: 'Spine', local: [-0.056, 0.198, 0.009] };
 const HANDS = { left: [0.3, 0.5, -0.1], right: [0.3, 0.5, 0.1] };
 // His legs astride her back, likewise: each knee bends toward `knee`, ahead and out over her side, and the ankle reaches for `ankle`, down
 // her side. Her back is wider than his legs are long (0.7 m against 0.4), so they go out more than down, as a small boy's on a pony.
+// His shins are much shorter than the stirrup span. Let the knees come forward
+// and tuck his boots against the sides of the pad instead of behind the seat.
 const LEGS = {
-  left: { knee: [0.25, 0.36, -0.3], ankle: [0.08, 0.17, -0.34] },
-  right: { knee: [0.25, 0.36, 0.3], ankle: [0.08, 0.17, 0.34] },
+  left: { knee: [.18, .435, -.20], ankle: [.024, .391, -.284] },
+  right: { knee: [.18, .435, .20], ankle: [.024, .391, .284] },
 };
 const LEAN = 12; // degrees his spine leans forward to the grips
-// On her saddle (engine/flier-saddle.js) his seat, knees and ankles are its places, and each wrist goes this far from its grip on the
+// On her saddle (engine/flier-saddle.js) his seat is its centre and each wrist goes this far from its grip on the
 // handlebar, [ahead, up, across] in the seat's frame: a little behind and over it, his hand round the bar.
 const WRIST = [-0.04, 0.03, 0];
 
@@ -321,7 +323,9 @@ export function rideFlier(rider, flier, { bone: boneName = SEAT.bone, offset = S
   const hands = handsOn(rider, grips);
   const knees = { left: new V3(), right: new V3() };
   const ankles = { left: new V3(), right: new V3() };
-  const legs = legsOn(rider, ankles, knees, { lean });
+  const legs = legsOn(rider, ankles, knees, { lean, flatFeet: true });
+  const wind = { reach: 0, lean: 0, bank: 0 };
+  const palm = new V3();
   const move = new THREE.Matrix4(); // her root as it was, to where the flier has put it this frame
   const wrist = new V3();
   const upDir = new V3();
@@ -359,13 +363,12 @@ export function rideFlier(rider, flier, { bone: boneName = SEAT.bone, offset = S
         wrist.set(WRIST[0], WRIST[1], WRIST[2]).applyQuaternion(turn);
         for (const side of ['left', 'right']) {
           grips[side].copy(on.grips[side]).add(wrist);
-          knees[side].copy(on.knees[side]);
-          ankles[side].copy(on.ankles[side]);
         }
-        return;
+      } else {
+        place(HANDS.left, grips.left);
+        place(HANDS.right, grips.right);
       }
-      place(HANDS.left, grips.left);
-      place(HANDS.right, grips.right);
+      if (wind.reach > 0) grips.left.lerp(place([.21, .66, -.318], palm), wind.reach);
       for (const side of ['left', 'right']) {
         place(LEGS[side].knee, knees[side]);
         place(LEGS[side].ankle, ankles[side]);
@@ -373,7 +376,7 @@ export function rideFlier(rider, flier, { bone: boneName = SEAT.bone, offset = S
     },
     pose() {
       const k = smooth(t / 0.4);
-      legs.apply(k); // first: the spine's lean moves his shoulders, which the hands reach from
+      legs.apply(k, wind.lean, wind.bank); // first: the spine's lean moves his shoulders, which the hands reach from
       hands.apply(k, { fresh: k > 0 });
     },
     end() { hands.restore(); legs.restore(); },
@@ -382,7 +385,7 @@ export function rideFlier(rider, flier, { bone: boneName = SEAT.bone, offset = S
   rider.play('sit', { fade: 0.3 });
   controller.drive(0);
   return {
-    seatLocal: seatLocal.toArray(),
+    seatLocal: seatLocal.toArray(), wind,
     frame(out = new THREE.Quaternion()) { return out.copy(frame(turn)); },
     stop: () => carried.release(),
   };

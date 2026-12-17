@@ -29,6 +29,7 @@ import { createWaterfall } from '../props/waterfall.js';
 import { createFarLand, createFarHaze, FAR } from './far-land.js';
 import { FOREST } from '../forest/config.js';
 import { CARDED, createCardAtlas, createCardMaterial } from '../forest/cards.js';
+import { createCanopy } from './canopy.js';
 
 export const SIGHT = 100; // metres from the camera (seen from above) to a section's land (its route piece and the 160 m round it) within which it is shown
 // ...and in the flight more than that: so far that each of its trees with a card is its card (batch.js cardReach) and its other
@@ -50,7 +51,7 @@ export const DOWNWASH = 8; // metres round her body within which the reeds and t
  * ({ x, z, r }) where no tree of the valley's own grows (banks.js plantSteps; chapter 4: the white tree's patch round the snag);
  * stats.left lists those of `trees` that may not stand.
  */
-export function createArdalur(world, { grey = false, seed = 4, route = createRoute(), budget = () => 3, now = () => performance.now(), critters = {}, cardFrom = FOREST.lod.cardFrom, at = null, views: moreViews = [], keep = [], choir = null, trees = [], treeless = [], lush = false } = {}) {
+export function createArdalur(world, { grey = false, seed = 4, route = createRoute(), budget = () => 3, now = () => performance.now(), critters = {}, cardFrom = FOREST.lod.cardFrom, at = null, views: moreViews = [], keep = [], choir = null, trees = [], treeless = [], lush = false, perchGeometry = null } = {}) {
   // the lush valley (banks.js LUSH): chapter 4's flight; an object is LUSH with some of its parts changed (a probe's, a test's)
   const thick = lush && !grey ? (lush === true ? LUSH : { ...LUSH, ...lush }) : null;
   const spots = at === null ? null : typeof at[0] === 'number' ? [at] : at; // where a chapter that stands still stands
@@ -144,9 +145,12 @@ export function createArdalur(world, { grey = false, seed = 4, route = createRou
   if (waterfall) group.add(waterfall.group);
   else always.add(createFallsSlot(falls, materials.falls));
   const foot = terrain.heightAt(route.tree[0], route.tree[2]) - 0.5;
-  const snag = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.45, route.tree[1] - foot, 8), materials.snag);
-  snag.position.set(route.tree[0], (route.tree[1] + foot) / 2, route.tree[2]);
-  snag.name = 'White snag (grey)';
+  const snag = new THREE.Mesh(perchGeometry ?? new THREE.CylinderGeometry(.28, .45, route.tree[1] - foot, 8), materials.snag);
+  if (perchGeometry) {
+    materials.snag.vertexColors = true;
+    snag.position.set(...route.tree);
+  } else snag.position.set(route.tree[0], (route.tree[1] + foot) / 2, route.tree[2]);
+  snag.name = perchGeometry ? 'Hvítatré' : 'White snag (grey)';
   snag.castShadow = true;
   const m = new THREE.Matrix4();
   always.add(snag);
@@ -170,6 +174,7 @@ export function createArdalur(world, { grey = false, seed = 4, route = createRou
     always.add(marks);
   }
   group.add(always);
+  const canopy = perchGeometry && thick ? createCanopy(world, { group, terrain, route }) : null;
 
   // Each section's bounds seen from above (its route piece and the corridor round it), and when the flight first needs it.
   const bounds = sections.list.map(({ from, to }) => {
@@ -330,6 +335,7 @@ export function createArdalur(world, { grey = false, seed = 4, route = createRou
       const hide = sightActive ? hideBoth : hideHazed;
       // the belt is the horizon below the falls until the far land shows (from the crest of E), which stands in for it then
       const t = world.flightTime ?? -1;
+      canopy?.update(t);
       const farOn = farLand.shown && t >= FAR.from && t < FAR.to;
       for (const i of lastVisible) if (belts[i]) belts[i].group.visible = !farOn;
       setCardFade(real.cardFade, cardFrom); // the shaders fade a tree into its card over the band the cull draws both in
@@ -380,7 +386,10 @@ export function createArdalur(world, { grey = false, seed = 4, route = createRou
       animals.update(dt, time);
       life.update(dt, time);
       crowds.end();
-      waterfall.update(time, world.lighting?.direction); // drawn whenever in view: its top stands high, where the haze is thin
+      // Thin the mist over the lip for the overhead shot, then let it close
+      // around the camera just before the cut into sunlight.
+      const mist = 1 - .84 * THREE.MathUtils.smoothstep(t,113.1,113.4) * (1-THREE.MathUtils.smoothstep(t,115.5,116));
+      waterfall.update(time, world.lighting?.direction, mist);
       // the far land at the flight's time (chapters/kafli4-flight.js sets it), every frame the page draws, a capture's still too
       farLand.update(world.flightTime ?? -1, world.camera);
       real.water.uniforms.uTime.value = time;
@@ -427,6 +436,7 @@ export function createArdalur(world, { grey = false, seed = 4, route = createRou
     buildAll() { for (const i of sections.list.map(s => s.index)) { const job = queue.take(i); if (job) finish(job); } },
     dispose() {
       queue.clear();
+      canopy?.dispose();
       group.removeFromParent();
       if (real) {
         farLand.dispose();

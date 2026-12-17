@@ -1150,8 +1150,23 @@ export function createLife(world, route, { heightAt = () => 0, library = null, c
   }
 
   /** Scene 7 has begun (chapters/kafli4.js): outside the flight from now on, those that came stand at the far pool. */
-  function arrive() {
+  function arrive({ approach = false } = {}) {
+    if (arrived) return;
     arrived = true;
+    if (!approach) return;
+    // The flyers have already landed. The runners finish the last few steps
+    // along the clear strip behind each gathering spot before the splash.
+    for (const b of arrivals) {
+      if (b.kind !== 'smaedla' && b.kind !== 'grasbitur') continue;
+      const { at, heading } = b.gather;
+      const to = [at.x, at.z];
+      const d = b.kind === 'smaedla' ? 2.72 : 2.14;
+      const angle = heading * Math.PI / 180;
+      const x = at.x - d * Math.cos(angle), z = at.z - d * Math.sin(angle);
+      at.set(x, heightAt(x, z), z);
+      moveTo(b, { at: to, heading, seconds: (b.kind === 'smaedla' ? 1.24 : 1.86) + .43 * b.cheerDelay });
+      b.trip.start += .46 * b.cheerDelay;
+    }
   }
 
   return {

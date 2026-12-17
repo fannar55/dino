@@ -11,7 +11,7 @@
 // flights at the tree heard (kafli4-flugedla.js flyPath), and at the far pool a splash you can see, the lens closing in a little,
 // her happy hop, the animals that came hopping and calling, and the Fen's bed back.
 //
-// Two places (engine/locations.js), in metres at real size (STYLE.md section 3): Mosi 8.5 m nose to tail, Þórseðla 22 m, Flugeðla
+// Three places (engine/locations.js), in metres at real size (STYLE.md section 3): Mosi 8.5 m nose to tail, Þórseðla 22 m, Flugeðla
 // 7.5 m from wingtip to wingtip, Egill 1.1 m tall. Headings are degrees, 0 facing +X and 90 facing +Z. The early afternoon sun
 // (engine/looks.js: earlyAfternoon) stands at heading 215, 22 degrees up.
 //   fen       chapter 3's Fen as the child left it (its layout: the same seed, water and plants), where Þórseðla stands in her pool.
@@ -29,11 +29,17 @@ import { chapter as kafli3 } from './kafli3.js';
 import { thorsedlaLife, leafWarm } from './kafli3-thorsedla.js';
 import { perch, holdHer, flyPath, watchHer, landingTime } from './kafli4-flugedla.js';
 import { theWind } from './kafli4-wind.js';
+import { breeze, windStar } from './kafli4-breeze.js';
+import { tiredMosi, hornEcho } from './kafli4-shore.js';
 import { lineQueue, panOf } from './kafli4-flight-play.js';
 import { theFlight, TAKE_OFF_FACE, FLIGHT_WORDS, createFlightSong, lushValley } from './kafli4-flight.js';
-import { createRoute, FAR_POOL, BODY_HEIGHT } from './kafli4-route.js';
+import { createRoute, BEATS, FAR_POOL, BODY_HEIGHT } from './kafli4-route.js';
+import { FLIGHT, flightCheckpoint } from '../engine/save.js';
+import { playStart, endCard } from '../engine/book/show-cards.js';
+import { leaveShow } from '../engine/book/show-player.js';
 import { splash as splashOf, splashWarm } from '../world/props/splash.js';
 import { createArdalur } from '../world/ardalur/index.js';
+import { whitePerchGeometry } from '../world/ardalur/canopy.js';
 import { shapeGround, placementInfo } from '../world/forest/forest.js';
 import { planForest } from '../world/forest/plan.js';
 import { FOREST } from '../world/forest/config.js';
@@ -149,7 +155,7 @@ const TREE_SHOTS = {
   tre_talk: { position: [7.5, 1.4, -6], target: [0.8, 3.0, 0.4], fov: 48 },
   // Scene 3, the wind: held still while the child strokes. From low on Mosi's right, ahead of him: his face and Egill at the right,
   // looking and blowing up at her, she on the top of the white trunk at the upper left, the sky behind her for the leaves to fly in.
-  tre_wind: { position: [5.5, 2.4, -7.5], target: [5, 6.2, 3], fov: 58 },
+  tre_wind: { position: [6, 2.65, -10.6], target: [5, 5.85, 3], fov: 58 },
 };
 // Scene 5 is set in tre_above: she comes down beside Mosi, below in its frame, Egill floats across onto her back, and she flies up
 // to the top, above in it (a shot of its own would make the planner deal the patch's plants again, and scenes 2 and 3 with them).
@@ -225,13 +231,58 @@ const FLUGEDLA_HEAD = { actor: 'flugedla', part: 'head' };
 const HER_LOOK = { weight: 1, maxAngle: 20, maxPitch: 20 }; // Þórseðla's look turns the base of her neck too: a small aim (kafli3-thorsedla.js)
 
 function* story(s, c) {
-  yield* goodbyeAtThePool(s, c);
-  yield* atTheWhiteTree(s, c);
-  yield* makeTheWind(s, c);
-  yield* roundTheTree(s, c);
-  yield* onHerBack(s, c);
-  yield* upAndAway(s, c);
+  if (!c.resume) {
+    yield s.fade(0, .8);
+    yield* goodbyeAtThePool(s, c);
+    yield* atTheWhiteTree(s, c);
+    yield* makeTheWind(s, c);
+    yield* roundTheTree(s, c);
+  } else if (c.resume === 'board') {
+    yield s.goTo('hvitatre', { fade: 0 });
+    s.releaseLocation('fen');
+    c.thorsedla.raw.root.visible = false;
+    c.mosi.place(MOSI_TREE.position[0], MOSI_TREE.position[2], MOSI_TREE.heading);
+    c.leapHeading = perchedHeading(ROUTE);
+    c.perch = perch(c, { near: SNAG, heading: SNAG_HEADING });
+    c.perch.release();
+    c.held = holdHer(c);
+    c.flugedla.raw.play('idle', { fade: 0 });
+    yield readyTheValley(s, c);
+    yield s.camera.cut('tre_her', { check: false });
+    yield s.fade(0, .65);
+  }
+  if (c.resume === 'flight' || c.resume === 'pool') {
+    yield s.goTo('ardalur', { fade: 0 });
+    s.releaseLocation('fen');
+    s.releaseLocation('hvitatre');
+    c.thorsedla.raw.root.visible = false;
+    yield readyTheValley(s, c);
+    yield* boarded(s, c, c.resume === 'pool');
+  } else {
+    yield* onHerBack(s, c);
+    yield* upAndAway(s, c);
+  }
   yield* atTheFarPool(s, c);
+}
+
+// Use the same saddle, score, route and landing for the book and a resumed journey.
+function* boarded(s, c, pool = false) {
+  const { world, mosi, egill, flugedla } = c;
+  mosi.raw.root.visible = false;
+  flugedla.raw.root.visible = true;
+  c.herSaddle.show();
+  yield c.herSaddle.loaded;
+  const flier = c.flier = createFlier(flugedla.raw, ROUTE, { world, reduced: c.reduced });
+  flier.update(pool ? BEATS.END : 0);
+  flugedla.raw.root.position.copy(flier.root.position);
+  flugedla.raw.root.quaternion.copy(flier.root.quaternion);
+  c.ridden = { actor: flugedla.raw, get root() { return c.flier?.root ?? c.held.root; } };
+  c.riding = rideFlier(egill.raw, c.ridden, { saddle: c.herSaddle });
+  world.music?.setLevel?.(0, 0);
+  if (pool) { s.fade(0, .64); return; }
+  mark(c, 6);
+  flugedla.lookAt(EGILL_HEAD, { weight: .7, maxAngle: 70, maxPitch: 40 });
+  yield* flyValley(s, c);
 }
 
 // 1. Goodbye at Þórseðla's pool: who is next, the map draws the way on across the Fen, her head comes down to them in goodbye (a tap
@@ -336,6 +387,7 @@ function* atTheWhiteTree(s, c) {
   // chapter 3 (save.js defaultChapter); when it is there already nothing flies
   s.place('flugedla');
   yield flugedla.lookAt(MOSI_HEAD, { weight: 0.8, maxAngle: 60, maxPitch: 50 });
+  c.breeze = breeze(c);
   yield* say(s, c, 'flugedla', 'k4_flugedla_calm');
   yield s.camera.cut('tre_talk');
   yield flugedla.lookAt(EGILL_HEAD, { weight: 0.8, maxAngle: 60, maxPitch: 55 });
@@ -356,6 +408,9 @@ function* makeTheWind(s, c) {
   const release = s.seeking ? null : c.world.sound?.hold?.(c.sounds);
   try {
     yield* theWind(s, c);
+    c.world.music?.setLevel?.(.16, .18);
+    yield s.wait(.24);
+    c.world.music?.setLevel?.(1, .48);
   } finally {
     release?.();
   }
@@ -376,20 +431,25 @@ function* roundTheTree(s, c) {
   yield mosi.lookAt(FLUGEDLA_HEAD, { weight: 0.8, maxAngle: 70, maxPitch: 50 });
   yield egill.lookAt(FLUGEDLA_HEAD, { weight: 0.9, maxAngle: 80, maxPitch: 55 });
   s.after(CIRCLE_LINE, () => say(s, c, 'egill', 'k4_egill_circle')); // as she circles (the juice review)
+  c.breeze.lift();
   yield* flyPath(s, c, c.held, { points: circlePoints(c), ...CIRCLE, face: SNAG_HEADING });
+  c.breeze.dispose();
+  c.breeze = null;
   flugedla.raw.play('idle', { fade: 0.8 });
   yield s.wait(0.4);
   yield s.camera.cut('tre_her');
   yield flugedla.lookAt(MOSI_HEAD, { weight: 0.8, maxAngle: 60, maxPitch: 50 });
   yield* say(s, c, 'flugedla', 'k4_flugedla_thanks');
-  // the star rises from her, as in the chapters before (it waits in this shot for the child's tap, and flies into the book)
+  // Leaves gather beside her. The tap changes them into the star.
   yield s.camera.cut('tre_above');
-  s.sfx('star');
-  const star = s.star('k4_flugedla', STAR_FROM);
+  // Arm the checkpoint before the journal writes the star, even on a very quick tap.
+  if (!c.replay) s.journal.seen(FLIGHT.invitation);
+  flugedla.raw.play('spread', { fade: .6 });
+  const star = s.star('k4_flugedla', STAR_FROM, windStar(c));
   yield s.wait(1.4);
   yield* say(s, c, 'mosi', 'k4_mosi_star');
   yield star;
-  s.sfx('journal');
+  flugedla.raw.play('idle', { fade: .54 });
   yield s.wait(0.8);
 }
 
@@ -399,7 +459,7 @@ function* roundTheTree(s, c) {
 function* onHerBack(s, c) {
   mark(c, 5);
   const { mosi, egill, flugedla, world } = c;
-  yield s.camera.cut('tre_her');
+  if (c.resume !== 'board') yield s.camera.cut('tre_her');
   yield flugedla.lookAt(EGILL_HEAD, { weight: 0.8, maxAngle: 60, maxPitch: 55 });
   yield* say(s, c, 'flugedla', 'k4_flugedla_comealong');
   yield s.camera.cut('tre_talk');
@@ -449,6 +509,7 @@ function* upAndAway(s, c) {
   yield flugedla.lookAt(EGILL_HEAD, { weight: 0.7, maxAngle: 70, maxPitch: 40 });
   yield s.wait(1.6);
   mark(c, 6);
+  if (!c.replay) s.journal.seen(FLIGHT.boarded);
   void closeUp; // not stopped: the flight's camera takes the shot on as its own, one shot of 1.6 s here and 3 s there
   s.goTo('ardalur', { fade: 0 });
   yield s.until(() => world.location === 'ardalur');
@@ -457,6 +518,11 @@ function* upAndAway(s, c) {
   mosi.raw.stop();
   const flier = (c.flier = createFlier(flugedla.raw, ROUTE, { world, reduced: c.reduced }));
   flier.update(0);
+  yield* flyValley(s, c);
+}
+
+function* flyValley(s, c) {
+  const { world, mosi, egill, flugedla, flier } = c;
   const camera = createFlightCamera(world.director, flier, { world, egill: egill.raw, reduced: c.reduced });
   const f = { s, world, flugedla, egill, mosi, route: ROUTE, flier, riding: c.riding, camera, sounds: c.sounds, song: c.song, lines: c.lines, reduced: c.reduced, flight: null };
   f.beds = true; // the forest's bed from C, the Fen's again at the far pool (the review flight has none)
@@ -479,8 +545,8 @@ function* atTheFarPool(s, c) {
   mark(c, 7);
   const { world, mosi, egill, flugedla } = c;
   const her = flugedla.raw;
-  // the animals that came to the festival stand idle on the far pool's bank, beyond Egill and Mosi (world/ardalur/life.js arrivals)
-  world.forest?.life?.arrive?.();
+  // The last runners join the crowd just before the landing splash.
+  world.forest?.life?.arrive?.({ approach: !c.reduced });
   s.sfx('fen'); // the Fen's bed again, by the far pool's reed
   // the flier gives her back where the flight left her, at its speed, and the scenes' root takes her on: Egill rides on it
   const speed = c.flier.speed;
@@ -493,6 +559,7 @@ function* atTheFarPool(s, c) {
   c.poolView = watchHer(c, 'pool_glide', { ...FAR_POOL.glide, from: body.toArray(), lag: 0.35 });
   c.landing = { touchAt: null, floatAt: null, downAt: null };
   yield* landInThePool(s, c, speed);
+  if (!c.replay) s.journal.seen(FLIGHT.landed);
   // she hops for joy in the shallows (her clip 'happy', 2.4 s), then stands
   her.play('happy', { once: true, fade: 0.25 });
   s.after(HAPPY, () => { her.play('idle', { fade: 0.8 }); return null; });
@@ -502,6 +569,7 @@ function* atTheFarPool(s, c) {
   // He is seen coming the whole way (the owner's bug report of 2026-11-15: he was put down by the reed in the middle of the shot,
   // and a triceratops does not hide in a bed of reed).
   mosi.place(FAR_POOL.far[0], FAR_POOL.far[1], headingTo(FAR_POOL.far, FAR_POOL.reed));
+  c.tired = tiredMosi(c);
   mosi.raw.root.visible = true;
   const out = mosi.walkTo([FAR_POOL.reed, FAR_POOL.mosi], { speed: TIRED, turnRate: 40 });
   mosi.lookAt(LOW_AHEAD, { weight: 0.5, maxPitch: 30 }); // his head low: out of breath
@@ -518,11 +586,18 @@ function* atTheFarPool(s, c) {
   c.landing.downAt = s.time;
   yield egill.lookAt(FLUGEDLA_HEAD, { weight: 0.8, maxAngle: 70, maxPitch: 50 });
   yield* say(s, c, 'egill', 'k4_egill_thanks'); // the juice review
+  if (c.screening) {
+    yield s.wait(2.2);
+    c.song?.stop(1.5);
+    yield s.fade(.4, 1.65);
+    return;
+  }
   // Mosi comes on through the reed behind him: Egill turns to him as he comes out of it, and he says he is here
   const toHisSpot = () => Math.hypot(mosi.raw.root.position.x - FAR_POOL.mosi[0], mosi.raw.root.position.z - FAR_POOL.mosi[1]);
   yield s.until(() => toHisSpot() <= OUT_OF_THE_REED);
   yield egill.lookAt(MOSI_HEAD, { weight: 0.7, maxPitch: 30 });
   yield s.wait(0.5);
+  c.tired?.pant();
   yield* say(s, c, 'mosi', 'k4_mosi_arrived');
   yield out;
   yield mosi.lookAt(EGILL_HEAD, { weight: 0.6, maxAngle: 70, maxPitch: 35 });
@@ -538,6 +613,9 @@ function* atTheFarPool(s, c) {
   const from = new world.THREE.Vector3(FAR_POOL.farReed[0], world.heightAt(...FAR_POOL.farReed) + 1.4, FAR_POOL.farReed[1]);
   s.sfx('sloedlaHorn', { pan: panOf(world, from) });
   c.horn = { at: s.time, from: [...FAR_POOL.farReed] };
+  s.after(0, () => hornEcho(c));
+  c.tired?.dispose();
+  c.tired = null;
   const way = headingTo(FAR_POOL.mosi, FAR_POOL.farReed);
   mosi.turnTo(way, { rate: 35 });
   egill.turnTo(headingTo(FAR_POOL.bank, FAR_POOL.farReed), { rate: 60 });
@@ -563,6 +641,7 @@ function* atTheFarPool(s, c) {
   yield flugedla.lookAt(EGILL_HEAD, { weight: 0.8, maxAngle: 70, maxPitch: 50 });
   yield egill.lookAt(FLUGEDLA_HEAD, { weight: 0.8, maxAngle: 70, maxPitch: 50 });
   yield* say(s, c, 'flugedla', 'k4_flugedla_play');
+  if (!c.replay) s.journal.seen(FLIGHT.finished);
   // into the book, as chapter 1 ends: open on its games, and open her memory game
   mark(c, 'end');
   s.fade(0.45, 1.6);
@@ -631,7 +710,7 @@ const FLOAT = 2.6; // seconds Egill floats onto her back
 const SETTLE = 0.4; // seconds he then takes to settle into her seat, as his hands take to reach her neck
 const CIRCLE_LINE = 3; // seconds into her circle round the tree that Egill says so
 const LOOK_BACK = 2.6; // seconds into the flight her head turns forward again from Egill (she leaps at 3.5)
-const STAR_FROM = { actor: 'flugedla', part: 'head', offset: [0, 0.8, 0] }; // the star rises from over her head
+const STAR_FROM = [2.24, 8.9, 4.8];
 
 // Her flights round the white tree, in metres over its top: the circle once round it (spec 4.4), down to Mosi's side and up again.
 // Each takes her from where she is to her feet's place at the end; the clips as she goes ([share of the time, clip, fade]).
@@ -949,7 +1028,10 @@ export const chapter = {
       // and the white tree's trees round its snag (whiteTreesFor), and Mosi's way in to the far pool clear (FAR_POOL.wayIn); the lush
       // valley (world/ardalur/banks.js LUSH: groves of forest, thick understory, forest on the horizon and round the snag; the owner's
       // word of 2026-11-19), ?skogur=0 the valley as it was
-      build: async world => createArdalur(world, { grey: false, route: ROUTE, critters: await loadCritters(world), keep: FAR_POOL.wayIn, ...whiteTreesFor(world), lush: lushValley(world) }),
+      build: async world => createArdalur(world, { lush: lushValley(world),
+        grey: false, route: ROUTE, critters: await loadCritters(world), keep: FAR_POOL.wayIn, ...whiteTreesFor(world),
+        perchGeometry: whitePerchGeometry(HVITATRE_LAYOUT.seed),
+      }),
       shots: FAR_POOL.shots, warmUp: [],
       async ready(world, valley) {
         valley.farLand?.prefetch();
@@ -973,7 +1055,7 @@ export const chapter = {
   // the scenes' lines and the flight's (kafli4-flight.js; the review chapter flug.js has only those)
   lines: Object.fromEntries(Object.entries({ ...WORDS, ...FLIGHT_WORDS }).map(([id, text]) => [id, { text, audio: id }])),
   // The camera shows this shot while the start button waits: chapter 3's last view of them, from the south across her pool.
-  startShot: 'fen_star_rise',
+  startShot: 'fen_farewell',
   // The white tree is built once the start button shows, a slice at a time, and kept, hidden (engine/locations.js: prepare; main.js).
   prepare: ['hvitatre'],
   // Árdalurinn is built and drawn before the button shows (main.js getReady): the scene cuts to it in view, with no black to hide its
@@ -998,10 +1080,10 @@ export const chapter = {
   shots: {}, // every shot belongs to a place: chapter.locations[name].shots
 
   // The script: a generator that yields what it waits for (remake/engine/scene/scheduler.js).
-  *script(s) {
+  *script(s, screening = false) {
     const mosi = s.actor('mosi');
     const egill = s.actor('egill');
-    const thorsedla = s.actor('thorsedla');
+    const thorsedla = screening ? null : s.actor('thorsedla');
     const flugedla = s.actor('flugedla');
     const world = mosi.raw.world;
     layoutWorld = world;
@@ -1021,21 +1103,59 @@ export const chapter = {
     // As chapter 3 ended: Egill in the saddle on Mosi, on his hummock by Þórseðla's head; Flugeðla is at the white tree.
     flugedla.raw.root.visible = false;
     c.herSaddle = createFlierSaddle(flugedla.raw); // on her model, hidden till it pops on in scene 5 (the warm-ups draw it with her)
+    if (screening) {
+      c.screening = c.replay = true;
+      try {
+        yield s.camera.cut('pool_bank', { check: false });
+        yield readyTheValley(s, c);
+        yield s.ready();
+        yield* boarded(s, c);
+        yield* atTheFarPool(s, c);
+        mark(c, 'end');
+        if (!s.seeking && c.doc) {
+          // A fresh showing resets the animals, their calls and the song together.
+          const card = endCard(c.doc, { onAgain: () => globalThis.location.reload(), onQuit: () => leaveShow(globalThis.window) });
+          c.doc.body.append(card.element);
+          try { yield s.until(() => false); } finally { card.element.remove(); }
+        }
+      } finally {
+        c.tired?.dispose();
+        c.song?.dispose?.();
+        c.sounds.dispose?.();
+        if (layoutWorld === world) layoutWorld = null;
+      }
+      return;
+    }
+    const stars = s.journal.stars;
+    c.resume = flightCheckpoint({ stars, seen: Object.values(FLIGHT).filter(id => s.journal.hasSeen(id)) });
+    c.replay = stars.includes('k4_flugedla') && !c.resume;
     thorsedla.place(THORSEDLA.position[0], THORSEDLA.position[2], THORSEDLA.heading);
     mosi.place(MOSI_FEN.position[0], MOSI_FEN.position[2], MOSI_FEN.heading);
     c.saddle = createSaddle(mosi.raw);
     c.saddle.show();
     c.riding = ride(egill.raw, c.saddle, { settle: 0 });
     try {
-      yield s.camera.cut('fen_star_rise');
+      yield s.camera.cut(chapter.startShot);
       yield s.ready(); // the start button; immediate in captures
       s.sfx('fen');
-      yield s.fade(0, 0.8); // the scene opens from black (main.js)
       yield* story(s, c);
     } finally {
+      c.breeze?.dispose();
+      c.tired?.dispose();
       if (layoutWorld === world) layoutWorld = null;
       c.song?.dispose?.();
       c.sounds?.dispose?.();
     }
   },
+};
+
+// No Fen, journal awards, tutorial or hand-over inside the book.
+export const screening = {
+  id: 'vaengir', title: 'Vængir yfir dalnum', next: null, startsItself: true, startButton: playStart,
+  start: 'ardalur', look: chapter.look, startShot: 'pool_bank', shots: {},
+  locations: { ardalur: chapter.locations.ardalur },
+  actors: { egill: chapter.actors.egill, flugedla: chapter.actors.flugedla, mosi: chapter.actors.mosi },
+  cast: chapter.cast, lines: chapter.lines,
+  warmUp(world) { return { objects: [...world.actors.values()].map(a => a.root), shots: [], dispose() {} }; },
+  *script(s) { yield* chapter.script(s, true); },
 };

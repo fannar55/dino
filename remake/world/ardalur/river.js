@@ -66,10 +66,14 @@ export function createRiverSurface(route, material) {
       const dz = (ahead.z - behind.z) / along;
       const speed = flowAt(route, d);
       const white = whiteAt(route, d);
+      // The centreline ends at the cliff, two metres short of the falling
+      // curtain. Match its first edge to the lip all the way across.
+      const lip = r === 0 && from === river.falls;
       for (const k of ACROSS) {
-        positions.push(at.x - dz * at.half * k, at.level, at.z + dx * at.half * k);
+        if (lip) positions.push(route.falls.face, route.falls.top, route.falls.z - route.falls.width * .5 * k);
+        else positions.push(at.x - dz * at.half * k, at.level, at.z + dx * at.half * k);
         const inside = (1 - Math.abs(k)) * at.half; // metres to the nearer shore
-        water.push(-inside, DEPTH * smooth(inside / at.half * 2), white);
+        water.push(-inside, DEPTH * smooth(inside / at.half * 2), lip ? .82 : white);
         flow.push(-dx * speed, -dz * speed); // downstream
       }
       if (r > 0) {

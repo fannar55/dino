@@ -1512,7 +1512,7 @@ test('the animals that came stand at the far pool, never in front of Mosi, the r
   const life = world.forest.life;
   assert.ok(life.arrivals.length >= 15, `${life.arrivals.length} came to the far pool`);
   for (const kind of ['smaedla', 'grasbitur', 'flugdyr']) assert.ok(life.arrivals.some(b => b.kind === kind), `a ${kind} among them`);
-  // each stands on the bank, out of the water and off the pool's people, and stays where it stands through the scene
+  // The runners finish their approach from a little farther up the bank.
   const first = new Map(pool[0].arrivals.map(b => [b.id, b.at]));
   assert.equal(first.size, life.arrivals.length, 'all of them there from the scene\'s first frame');
   for (const [id, at] of first) {
@@ -1522,13 +1522,21 @@ test('the animals that came stand at the far pool, never in front of Mosi, the r
       assert.ok(Math.hypot(at.x - FAR_POOL[spot][0], at.z - FAR_POOL[spot][1]) > 8, `${id} 8 m off ${spot}`);
     }
   }
-  let moved = 0, hopped = 0;
+  const settled = new Map(pool.at(-1).arrivals.map(b => [b.id, b.at]));
+  assert.equal(settled.size, first.size);
+  let moved = 0, hopped = 0, arrived = 0;
   for (const f of pool) for (const b of f.arrivals) {
-    const start = first.get(b.id);
+    const start = settled.get(b.id);
+    assert.ok(toPool(b.at) > FAR_POOL.radius + 1, `${b.id} stays on the dry bank`);
+    if (f.t < c.landing.touchAt) {
+      arrived = Math.max(arrived, Math.hypot(b.at.x - start.x, b.at.z - start.z));
+      continue;
+    }
     moved = Math.max(moved, Math.hypot(b.at.x - start.x, b.at.z - start.z));
     hopped = Math.max(hopped, b.at.y - start.y);
   }
-  assert.ok(moved < 0.05, `they stay on their spots: at most ${moved.toFixed(3)} m aside`);
+  assert.ok(arrived > 2 && arrived < 3, 'runners approach through the clear strip');
+  assert.ok(moved < 0.05, `they stay on their spots after touchdown: at most ${moved.toFixed(3)} m aside`);
   assert.ok(hopped > 0.3 && hopped <= 0.75, `and hop for joy as she lands: ${hopped.toFixed(2)} m`);
   // never between the camera and Mosi's head (once he is out of the reed), the reed he comes out of, or Slóeðla's bed across the pool
   const middle = ([x, z]) => new THREE.Vector3(x, world.heightAt(x, z) + 1, z);
@@ -1567,7 +1575,9 @@ test('the flight plays its own song from the take-off: the chapter\'s theme goes
   const started = c.flight.flight.started;
   assert.ok(c.song, 'the chapter has the flight\'s song');
   assert.ok(Math.abs(watched.songCue - SONG.at) < 0.05, `${SONG.at} s into it as the flight starts: ${watched.songCue}`);
-  const [out, ...rest] = watched.theme;
+  const [hush, swell, out, ...rest] = watched.theme;
+  assert.ok(hush.level < .25 && swell.level === 1 && swell.t < started && swell.t - hush.t < .4,
+    'one brief breath before the first wingbeat at the white tree');
   assert.ok(out && out.level === 0 && Math.abs(out.t - started) < 0.05 && out.seconds === SONG.themeOut, `the theme goes out as she takes off: ${JSON.stringify(watched.theme)}`);
   assert.deepEqual(rest.map(m => m.level), [1], 'and comes back once, in full');
   assert.ok(rest[0].t > c.horn.at, 'after the horn: with the last look at the reed');

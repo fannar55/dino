@@ -411,11 +411,16 @@ export function createWaterfall(world, { top, bottom, width = 14, seed = 1, out:
     light.shade.set(n.x, n.y, n.z, -n.dot(lip));
   }
 
-  function update(t, sunDir = world.lighting?.direction) {
+  const faceMist = sets[1].uniforms.uGlow;
+  const fullMist = faceMist.value;
+  function update(t, sunDir = world.lighting?.direction, faceDensity = 1) {
     const jump = last === null || t < last || t - last > JUMP;
     const dt = jump ? 0 : t - last;
     last = t;
     const loop = ((t % PERIOD) + PERIOD) % PERIOD;
+    // At a steep viewing angle many layers of drifting mist overlap.
+    // Leave the foam at the foot and the rainbow independent of the veil.
+    faceMist.value = fullMist * faceDensity;
     for (const set of sets) set.uniforms.uTime.value = loop;
     curtainUniforms.uTime.value = t % 3600;
     foamUniforms.uTime.value = t % 3600;

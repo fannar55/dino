@@ -96,6 +96,7 @@ export function* theWind(s, c) {
     const n = wind.gusts.length + 1;
     wind.gusts.push({ by, at: s.time, n });
     wind.filled = Math.min(WIND.fill, wind.filled + WIND.count[by]);
+    c.breeze?.blow(by, wind.filled / WIND.fill, n);
     if (by === 'up' || by === 'tap') {
       since = s.time;
       showHint(false);

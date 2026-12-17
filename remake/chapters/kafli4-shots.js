@@ -1,0 +1,70 @@
+// Positions in metres [forwards, up, right] from her body or Egill's eyes.
+// All offsets and lens changes are keyed to seconds in the score.
+function ease(x) {
+  const k = Math.max(0, Math.min(1, x));
+  return k * k * (3 - 2 * k);
+}
+
+function frame(eye, aim, x, y, z, a, b, d, degrees) {
+  eye[0] = x; eye[1] = y; eye[2] = z;
+  aim[0] = a; aim[1] = b; aim[2] = d;
+  return degrees;
+}
+
+export const flightShots = {
+  gift(t, eye, aim) {
+    const k = ease((t - 150) / 3.8);
+    return frame(eye, aim, .56 - k*.63, .25 - k*.09, -1.96 + k*.18, .24, -.224, -.07, 43 + k*2);
+  },
+  leap(t, eye, aim) {
+    const k = ease((t - 8) / 6.7);
+    return frame(eye, aim, .6 - 4.7*k, 1.05 + k, 7 - 2.45*k, .6 + 2.8*k, .65, 0, 46 + k*6);
+  },
+  tunnel(t, eye, aim) {
+    const k = ease((t - 15) / 3.7), rim = ease((t - 18.35) / 3.42);
+    return frame(eye, aim, -6.3 + .74*k - .5*rim, 3.35 - 1.6*k - .45*rim,
+      -.63 - .95*k + 2.6*rim, 10, -1.3 + 1.7*k + .42*rim, -.25, 51 + 9*k - 3*rim);
+  },
+  wing(t, eye, aim) {
+    const k = ease((t - 20.9) / 3.85);
+    return frame(eye, aim, -2.55 - k, 1.57 + .39*k, 4.36 + .73*k, 8, -.92, -1.7, 60 - 2*k);
+  },
+  river(t, eye, aim) {
+    const k = ease((t-28.3)/3.3), pull=ease((t-31.7)/3.19);
+    return frame(eye, aim, -6.94 - k*.94 + pull*.74, 3.74+.84*k-1.09*pull, -.92+1.85*k,
+      7.8, -3.4-.74*k+2.6*pull, -.72, 53+3.1*k-4*pull);
+  },
+  narrows(t, eye, aim) {
+    const k = ease((t - 80) / 3);
+    return frame(eye, aim, -5.4 + k*.63, 2.1 - .24*k, -2.58 + .45*k, 14, -1.35, 1.75, 55 + 5*k);
+  },
+  eyes(t, eye, aim) {
+    return frame(eye, aim, .03, .29, -1.36, 13, -1.72, -1.75, 60);
+  },
+  low(t, eye, aim) {
+    return frame(eye, aim, -5.95, .15 + .18*Math.cos(t), 1, 7, 1.35, 0, 58);
+  },
+  crest(t, eye, aim) {
+    const k = ease((t - 116) / 6.7), lift = ease((t - 116.24) / 3.6);
+    return frame(eye, aim, -6.14 - k*.39, 2.77 + 1.38*k, -1.34 + 1.09*k,
+      12, -2.62 - 1.93*lift, 1.22 + .46*k, 47 + 9*lift);
+  },
+};
+
+// Crossings of the canopy, the shadow under the wing and the cliff pillars.
+// The existing calls, wing beats and river beds continue on their own tracks.
+const passes = [
+  [15.55, -1], [16.93, .74], [18.38, -.91], [20.51, 1], [22.18, -.56, 'wingSkim'],
+  [24.12, .8], [31.3, .64, 'wingSkim'], [58.95, -.63, 'jumpLog'],
+  [80.52, -.86], [82.39, .87], [90.27, -.82], [101.18, .64],
+  [112.38, -.33, 'sprayRise'], [116.31, .12, 'crestLight'], [151.79, -.21, 'littleLight'],
+];
+export function* passSounds(s, c) {
+  for (const [t, pan, effect] of passes) {
+    const left = t - (s.time - c.flight.started);
+    if (left > 0) yield s.wait(left);
+    if (c.flight.ended !== null) return;
+    if (effect) s.sfx(effect, { pan });
+    else if (!c.speaking) c.sounds.whoosh(pan);
+  }
+}

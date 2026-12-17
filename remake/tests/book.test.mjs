@@ -2532,7 +2532,7 @@ test('the Myndbönd page starts with nine story videos on the left and four foss
   const onPage = side => leaf.findAll(e => e.classList.contains('book-page') && e.classList.contains(side))[0]
     .findAll(e => e.classList.contains('video-tile') && !e.hidden).map(e => e.getAttribute('data-video'));
   assert.deepEqual(onPage('left'), ['heimur', 'grannar', 'landrek', 'thorsedla', 'fuglar', 'krakkar', 'fundur', 'gramedla', 'loftsteinn'], 'nine on the left page in story order');
-  assert.deepEqual(onPage('right'), ['mary', 'raf', 'steinn', 'tennur', 'djamm', 'veisla', 'ferdin', 'fidrildi3d', 'tjorn3d', 'flugedla3d', 'gramedla3d'], 'four fossil videos on the right, the three shows under them, then the 3D column in story order');
+  assert.deepEqual(onPage('right'), ['mary', 'raf', 'steinn', 'tennur', 'vaengir', 'djamm', 'veisla', 'ferdin', 'fidrildi3d', 'tjorn3d', 'flugedla3d', 'gramedla3d'], 'four fossil videos, four shows and the 3D column in story order');
 
   const vtile = id => leaf.findAll(e => e.getAttribute('data-video') === id)[0];
   const videoRibbonDots = () => root.findAll(e => e.classList.contains('ribbon') && e.getAttribute('data-tab') === 'videos')[0]
@@ -2687,7 +2687,7 @@ test('"Djamm skógarins" stands under the right Myndbönd page\'s four videos: w
   assert.ok(grid.classList.contains('with-show'), 'the right page is laid for a show under its videos (book.css)');
   const beside = grid.children.filter(e => e.classList.contains('video-tile') && !e.hidden);
   const show = beside.at(-3);
-  assert.equal(beside.length, 7, 'four videos and the three shows after them (Djamm skógarins, Stjörnuhátíðin, Ferðin til baka)');
+  assert.equal(beside.length, 8, 'four videos and the four shows after them');
   assert.ok(grid.children.at(-1).classList.contains('video-3d-column'), 'and the 3D column after the shows');
   assert.equal(show.getAttribute('data-video'), 'djamm');
   assert.ok(show.classList.contains('video-tile-show'), 'marked as a show of the game');

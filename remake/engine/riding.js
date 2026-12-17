@@ -317,6 +317,7 @@ export function handsOn(rider, grips) {
 // him, soles down, as his shins swing out; else they roll with his shins. As with the hands, the clip's pose goes back before his
 // clips run again. Apply it before the hands: they reach from where the spine has put the shoulders.
 const LEAN_AXIS = new V3(0, 0, 1);
+const BANK_AXIS = new V3(1, 0, 0);
 export function legsOn(rider, ankles, knees, { lean = 0, flatFeet = false } = {}) {
   const legs = [['Left', ankles.left, knees.left], ['Right', ankles.right, knees.right]].map(([side, ankle, knee]) => {
     const upper = findBone(rider.model, `${side}UpperLeg`);
@@ -344,11 +345,12 @@ export function legsOn(rider, ankles, knees, { lean = 0, flatFeet = false } = {}
       spine?.quaternion.copy(spineTurn);
       applied = false;
     },
-    apply(weight) {
+    apply(weight, extraLean = 0, bank = 0) {
       if (weight <= 0) return;
       if (spine) {
         spineTurn.copy(spine.quaternion);
-        spine.quaternion.multiply(bend.setFromAxisAngle(LEAN_AXIS, -THREE.MathUtils.degToRad(lean * weight)));
+        spine.quaternion.multiply(bend.setFromAxisAngle(LEAN_AXIS, -THREE.MathUtils.degToRad((lean + extraLean) * weight)));
+        if (bank) spine.quaternion.multiply(bend.setFromAxisAngle(BANK_AXIS, THREE.MathUtils.degToRad(bank * weight)));
       }
       rider.root.updateMatrixWorld(true);
       for (const leg of legs) {

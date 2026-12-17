@@ -107,8 +107,22 @@ function framing(world, director) {
     director.apply();
     world.scene.updateMatrixWorld(true);
     const where = p => { const q = p.project(world.camera); return { x: q.x, v: (1 - q.y) / 2, z: q.z }; };
+    const c = world.chapterState, t = c.flier.t;
+    const pov = !c.reduced && t >= 87.3 - 1e-6 && t < 88.9 - 1e-6;
+    const gift = !c.reduced && t >= 150 - 1e-6 && t < 153.75 - 1e-6;
     const points = [['Egill', where(egill.headPosition(new THREE.Vector3()))], ['her head', where(head.getWorldPosition(new THREE.Vector3()))],
       ['her body', where(flugedla.root.localToWorld(new THREE.Vector3(0.06, 2.6, 0)))]];
+    if (pov) {
+      // We are alongside Egill looking up the gorge. Check what he sees.
+      const ahead = c.route.pointAt(c.route.progressAt(t + 1.5));
+      const line = ahead.clone().sub(world.camera.position).normalize();
+      if (line.dot(world.camera.getWorldDirection(new THREE.Vector3())) < .9) problems.push('camera turned away from the flight path');
+      if (!clear(world,world.camera.position,ahead)) problems.push('a cliff blocks the way');
+      points.splice(0, points.length, ['river ahead', where(ahead)]);
+    }
+    if (gift && t > 151 && t < 153) {
+      points.push(['hand', where(egill.model.getObjectByName('LeftHand').getWorldPosition(new THREE.Vector3()))]);
+    }
     for (const [who, p] of points) {
       if (!(p.z < 1 && Math.abs(p.x) < 0.95 && p.v > 0.08 && p.v < 0.97)) problems.push(`${aspect}: ${who} out of the frame (x ${p.x.toFixed(2)}, v ${p.v.toFixed(2)})`);
       else if (who !== 'her body' && p.v > 0.7) problems.push(`${aspect}: ${who} in the bottom 30 % (v ${p.v.toFixed(2)})`);
@@ -139,7 +153,37 @@ test('the flight plays unattended to the end with no warnings', () => {
   assert.ok(Math.abs(since(flight.ended) - BEATS.END) < 0.05, `the flight ends at ${since(flight.ended).toFixed(2)} s`);
 });
 
-test('every frame of the flight shows her and Egill, on 16:10 and on an upright tablet', () => {
+test('a late voice can never hold the camera or skip the quiet shot of the seed', async () => {
+  const shots = [];
+  let delayed = false;
+  const {world, task, director} = await playUnattended(flugModule, {
+    limit: 195,
+    onFrame({world}) {
+      const c = world.chapterState;
+      if (!c?.flight) return;
+      const t = c.s.time - c.flight.started;
+      if (!delayed && t > 133) {
+        delayed = true;
+        const say = c.say;
+        c.say = (who, id, options) => {
+          if (options?.onStart && id === 'k4_flugedla_call1') {
+            const begin = options.onStart;
+            options = { ...options, onStart: () => c.s.after(17, () => { begin(); return null; }) };
+          }
+          return say(who,id,options);
+        };
+      }
+      if (t >= 150.1 && t < 153.7) shots.push(c.camera.current);
+    },
+  });
+  assert.equal(task.failed, false, String(task.error?.stack));
+  assert.equal(task.done, true);
+  assert.ok(world.chapterState.play.big.at > 151);
+  assert.ok(shots.length > 90 && shots.every(s => s === 'side'));
+  assert.deepEqual(director.warnings, []);
+});
+
+test('shots hold the riders, the river ahead in the point-of-view shot and the hand catching the seed, wide and upright', () => {
   assert.ok(full.seen.looked > 250, `looked at ${full.seen.looked} frames`); // twice a second, a call shot only as she passes
   assert.deepEqual(full.seen.framing, []);
 });

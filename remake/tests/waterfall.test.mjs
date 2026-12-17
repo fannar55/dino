@@ -28,6 +28,20 @@ const drawn = group => {
 };
 const trianglesOf = o => (o.isMesh ? (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3 : 0);
 
+test('looking down into the spray can thin the veil without changing the pool or the next view', () => {
+  const falls = createWaterfall(stage(), SPEC);
+  const [foot,face] = falls.spray.sets.map(set => set.uniforms.uGlow);
+  const full = face.value, pool = foot.value;
+  falls.update(113.8,SUN,.16);
+  assert.equal(foot.value,pool);
+  assert.equal(face.value,full*.16);
+  falls.update(114,SUN,.16);
+  assert.equal(face.value,full*.16);
+  falls.update(116,SUN);
+  assert.equal(face.value,full);
+  falls.dispose();
+});
+
 test('the waterfall draws in at most 6 calls and 20k triangles: the falling water, the spray, the rainbow and the foam', () => {
   const world = stage();
   const falls = createWaterfall(world, SPEC);

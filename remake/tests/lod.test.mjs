@@ -212,7 +212,10 @@ test('a character casts its sun shadow with its quarter level, only in the shado
   await prepareCharacter(model, sun);
   const caster = mesh.parent.children.find(o => o.isSkinnedMesh && o !== mesh);
   assert.ok(caster, 'a caster bound to the skin, beside it');
-  assert.equal(caster.skeleton, mesh.skeleton);
+  assert.notEqual(caster.skeleton, mesh.skeleton, 'a shadow update cannot skip the next colour pose');
+  assert.notEqual(caster.skeleton.boneMatrices, mesh.skeleton.boneMatrices);
+  assert.equal(caster.skeleton.bones.length, mesh.skeleton.bones.length);
+  caster.skeleton.bones.forEach((b, i) => assert.equal(b, mesh.skeleton.bones[i], 'same animated bones'));
   assert.equal(mesh.castShadow, false);
   assert.equal(caster.castShadow, true);
   assert.ok(caster.geometry.index.count < mesh.geometry.index.count * 0.3);

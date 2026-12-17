@@ -319,6 +319,18 @@ export function createSave(storage = defaultStorage(), key = 'mosi-remake-v1') {
 // 'hatid' records the lift. The story is complete only after the last two chimes.
 export const STORY_COMPLETE = 'story-complete';
 
+// Monotonic milestones. A star from before this sequence existed still counts as a
+// completed chapter. A map replay never puts the original journey on hold again.
+export const FLIGHT = Object.freeze({
+  invitation: 'flight-invited', boarded: 'flight-boarded', landed: 'flight-landed', finished: 'flight-finished',
+});
+
+export function flightCheckpoint({ stars = [], seen = [] }) {
+  if (!stars.includes('k4_flugedla') || stars.includes('k5_sloedla') ||
+      !seen.includes(FLIGHT.invitation) || seen.includes(FLIGHT.finished)) return null;
+  return seen.includes(FLIGHT.landed) ? 'pool' : seen.includes(FLIGHT.boarded) ? 'flight' : 'board';
+}
+
 // The third star lands at Spegilvatn before the return to the lookout. "lake" covers the
 // frame between the book writing the star and the chapter writing its next landing.
 export function valleyUnfinished(save, stars = save.get().stars) {
@@ -328,7 +340,7 @@ export function valleyUnfinished(save, stars = save.get().stars) {
 /**
  * The chapter a page plays when its address names none (main.js), from the stars the child has: chapter 1 until Kambeðla's star
  * (k1_kambedla) is won, then chapter 2 until Uggeðla's (k2_uggedla), then chapter 3 until Þórseðla's star and farewell, then
- * chapter 4 until Flugeðla's (k4_flugedla), then chapter 5 until Slóeðla's (k5_sloedla), then chapter 6 until Grameðla's
+ * chapter 4 through Flugeðla's flight and the horn at the pool, then chapter 5 until Slóeðla's (k5_sloedla), then chapter 6 until Grameðla's
  * (k6_gramedla), then the festival (hatid) until Egill's ascent is complete. A child who left during the song can still finish
  * the story from the festival. After the ending the last numbered chapter is available again. A save from the old chapter 2,
  * which has Þórseðla's star but not Uggeðla's, plays the new chapter 2 and meets Uggeðla; nothing in it is lost. A star won out of
@@ -339,7 +351,7 @@ export function defaultChapter(save) {
   if (!stars.includes('k1_kambedla')) return 'kafli1';
   if (!stars.includes('k2_uggedla')) return 'kafli2';
   if (!stars.includes('k2_thorsedla') || valleyUnfinished(save, stars)) return 'kafli3';
-  if (!stars.includes('k4_flugedla')) return 'kafli4';
+  if (!stars.includes('k4_flugedla') || flightCheckpoint({ stars, seen })) return 'kafli4';
   if (!stars.includes('k5_sloedla')) return 'kafli5';
   return stars.includes('k6_gramedla') && !(seen ?? []).includes(STORY_COMPLETE) ? 'hatid' : 'kafli6';
 }

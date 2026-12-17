@@ -21,7 +21,7 @@ const HERD_MIDDLE = 1.5; // metres over the ground a grazer's middle is (the own
 const SLACK = 1.05; // a rule is broken past 5 % over, as the director's are
 // The lens with her speed (the juice review's item 14): in the chase, wider by up to `degrees` as she goes from `from` to `to` m/s,
 // the lens moving `rate` degrees a second at most (the zoom rule is 8); none under reduced motion.
-const SPEED_LENS = { degrees: 2.5, from: 16, to: 22, rate: 3 };
+const SPEED_LENS = { degrees: 2.5, from: 12, to: 16.2, rate: 3 };
 export const CLEAR = 1.2; // metres the camera keeps over the ground and the water
 
 const V3 = THREE.Vector3;
@@ -139,12 +139,12 @@ const FIXED = {
     };
   },
   // C: across the river from Mosi running in the shallows (route.cameos.bank)
-  mosiBank: (c) => {
+  mosiBank: (c, { fov = 50 } = {}) => {
     const [x, z] = c.route.cameos.bank.path[2];
     const near = c.route.river.nearest(x, z);
     const r = c.route.river.at(near.d);
     const across = r.half + 16;
-    return c.ground(r.x - r.dir[1] * across, r.z + r.dir[0] * across, 1.8, 50); // the north bank
+    return c.ground(r.x - r.dir[1] * across, r.z + r.dir[0] * across, 1.8, fov); // the north bank
   },
   // D: high over the gorge's north rim just behind where Mosi starts (route.cameos.rim), looking down the gorge: he runs away along the
   // rim and she flies up the gorge below him. Only from high up does the camera see over the rim's edge down to her (lower, the rock
@@ -304,10 +304,13 @@ export function createFlightCamera(director, flier, { world = null, egill = null
     frame();
     const base = bound?.fov ?? fixed?.fov ?? rig.fov;
     // the chase a little wider the faster she goes, easing at the lens's own pace (at once on a cut: a new shot's lens)
-    const fast = !reduced && state.name === 'chase' ? SPEED_LENS.degrees * smooth((flier.speed - SPEED_LENS.from) / (SPEED_LENS.to - SPEED_LENS.from)) : 0;
+    const fast = !reduced && !bound?.travel && state.name === 'chase' ? SPEED_LENS.degrees * smooth((flier.speed - SPEED_LENS.from) / (SPEED_LENS.to - SPEED_LENS.from)) : 0;
     state.fast = dt > 0 ? state.fast + clamp(fast - state.fast, -SPEED_LENS.rate * dt, SPEED_LENS.rate * dt) : fast;
     rig.fov = lensFor(base + state.fast, bound ? null : fixed?.tall);
     if (bound) {
+      // Score-driven moves are absolute in flight time. The same frame is reached on
+      // slower devices, in captures, and after the pause for a visit to the book.
+      if (bound.travel) rig.fov = lensFor(bound.travel(flier.t, bound.offset, bound.look.at), 1.5);
       let offset;
       if (bound.radius) {
         orbitAt += dt;
@@ -393,6 +396,10 @@ export function createFlightCamera(director, flier, { world = null, egill = null
     state.broken = new Set();
     state.last = null;
     bound = BOUND[chosen] ?? null;
+    if (bound && options.travel && !reduced) {
+      bound = { ...bound, travel: options.travel, origin: options.fromHead ? 'egill' : 'body',
+        offset: [0, 0, 0], look: { origin: options.targetHead ? 'egill' : 'body', at: [0, 0, 0] } };
+    }
     if (bound && !bound.radius && (raise || fov)) {
       const [ahead, up, right] = bound.offset;
       const [lookAhead, lookUp, lookRight] = bound.look.at;

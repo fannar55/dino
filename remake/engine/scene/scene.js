@@ -60,7 +60,7 @@ export function createScene({ world, director, ui, voice, lines = {}, cast = {},
     const entry = resolveLine(line);
     const recording = entry.audio ? lines[entry.audio] : null;
     const caption = captioned ? ui.caption(who.name, entry.text, who.colour) : null;
-    const paged = captioned && ['kafli1', 'kafli2', 'kafli3'].includes(world.chapter?.id) && ui.pageCaption;
+    const paged = captioned && ['kafli1', 'kafli2', 'kafli3', 'kafli4', 'vaengir'].includes(world.chapter?.id) && ui.pageCaption;
     const pages = paged ? captionPages(entry.text, lineDuration(entry), recording?.mouth) : [];
     const top = entry.audio === 'k1_mosi_hocus' || entry.audio === 'k1_mosi_give';
     let page = 0;

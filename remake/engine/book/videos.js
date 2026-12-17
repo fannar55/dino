@@ -2,8 +2,9 @@ import { pressable, reducedMotion } from './fx.js';
 import { ICONS } from './icons.js';
 import { isUnlocked, bookState, FIND_ME } from './cards.js';
 import { STORY_COMPLETE, hasAllChapterStars } from './map-chapters.js';
+import { FLIGHT } from '../save.js';
 
-// Myndbönd has nine story videos on the left. The right page holds four fossil videos, the game's three live shows
+// Myndbönd has nine story videos on the left. The right page holds four fossil videos, the game's four live shows
 // (BOOK_SHOWS), two recordings after the story ends and a column of shows for red/cyan glasses (BOOK_3D).
 // Only "Heimur risaeðlanna" and "Fiðrildadansinn" (3D) are open from the start (without a "Nýtt!" badge) so the child can try both
 // a video and 3D glasses immediately without spoiling later chapters; every other video, 3D show and game show unlocks progressively
@@ -242,10 +243,21 @@ export const BOOK_3D = [
 
 /**
  * Shows of the game's own, with no glasses: played alone in the show player's frame.
+ * The first flight unlocks on landing at the far pool. Older saves have only the star.
  * "Djamm skógarins" (chapter 5's music show) unlocks with Slóeðla's star (`k5_sloedla`), and "Stjörnuhátíðin" (the festival's party)
  * and "Ferðin til baka" (the ride back, the story's credits) unlock once the festival has been seen (`seen: 'hatid'`).
  */
 export const BOOK_SHOWS = [
+  {
+    id: 'vaengir',
+    name: 'Vængir yfir dalnum',
+    title: 'Vængir yfir dalnum',
+    chapter: 'vaengir',
+    poster: videoUrl('vaengir-thumb.webp'),
+    hue: '#26776f',
+    unlock: { seen: FLIGHT.landed },
+    label: 'Vængir yfir dalnum, flug Egils og Flugeðlu yfir skóginn og fossinn',
+  },
   {
     id: 'djamm',
     name: 'Djamm skógarins',
@@ -283,6 +295,11 @@ export const videoSeenId = id => `video:${id}`;
 
 export function isVideoUnlocked(video, state) {
   if (!video?.unlock) return false;
+  if (video.id === 'vaengir') {
+    const seen = state?.seen ?? [];
+    return !!state?.stars?.includes('k4_flugedla') &&
+      (!seen.includes(FLIGHT.invitation) || seen.includes(FLIGHT.landed) || state.stars.includes('k5_sloedla'));
+  }
   if (video.bonus && !hasAllChapterStars(state?.stars)) return false;
   if (isUnlocked(video, state)) return true;
   if (video.altUnlock && isUnlocked({ unlock: video.altUnlock }, state)) return true;
@@ -373,6 +390,7 @@ export function createVideosPage(leaf, { save, audio = null, win = globalThis.wi
   left.append(...regular.slice(0, leftCount).map(item => item.tile), ...(showsOnLeft ? ownShows : []).map(item => item.tile));
   right.append(...regular.slice(leftCount).map(item => item.tile), ...(showsOnLeft ? [] : ownShows).map(item => item.tile));
   if (!showsOnLeft) right.classList.add('with-show');
+  if (!showsOnLeft && ownShows.length === 4) right.classList.add('four-shows');
   let column = null;
   if (threeDs.length) {
     // The 3D column has its own heading.

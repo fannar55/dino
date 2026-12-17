@@ -604,6 +604,43 @@ export function createSfx({ context = null, theme = null, output, random = Math.
       for (const hz of [key[0], key[3], key[2] * 2]) bell(hz, { delay: 1.04, level: 0.045, duration: 1.03 });
       noise({ kind: 'white', type: 'bandpass', frequency: 5500, end: 2000, delay: 1.04, duration: 0.55, level: 0.026 });
     },
+    // The white tree. Short plucked notes follow each stroke, resolving into
+    // the same chord when the child catches the wind star.
+    windStroke({ index = 0, pan = 0 } = {}) {
+      const hz = key[index % 5] * (index >= 5 ? 2 : 1);
+      tone({ frequency: hz, type: 'triangle', duration: .39, level: .049, pan });
+      bell(hz * 2, { delay: .065, duration: .55, level: .022, pan });
+    },
+    windStar() {
+      for (let i = 0; i < 10; i++) {
+        const delay = .066*i, pan = .56*Math.sin(1.33*i);
+        const frequency = key[i%5] * (i < 5 ? .5 : 1);
+        tone({ frequency, type: 'triangle', attack: .009, duration: .68, level: .023, pan, delay });
+        bell(frequency*2, { delay: delay+.015, duration: 1.03, level: .017, pan });
+      }
+      noise({ type: 'bandpass', frequency: 490, end: 5400, attack: .5, duration: 1.22, level: .052 });
+      [key[0], key[2], key[3], 2*key[0]].forEach((hz,i) => bell(hz, { delay: .72+.041*i, level: .029, duration: 1.68 }));
+    },
+    seedSneeze({ pan = -.37 } = {}) {
+      tone({ frequency: 132, end: 293, type: 'triangle', attack: .1, duration: .23, level: .065, pan });
+      tone({ frequency: 326, end: 112, type: 'triangle', delay: .31, duration: .28, level: .093, pan });
+      noise({ frequency: 4220, end: 420, type: 'bandpass', attack: .014, delay: .31, duration: .46, level: .21, pan });
+    },
+    wingSkim({ pan = 0 } = {}) {
+      noise({ frequency: 7200, end: 2200, type: 'bandpass', level: .08, duration: .93, attack: .09, pan });
+      for (let i = 0; i < 6; i++) tone({ frequency: 380 + i*92, end: 960 + i*157, duration: .072, delay: .07*i, level: .016, pan: pan*.6 });
+    },
+    jumpLog({ pan = 0 } = {}) {
+      tone({ frequency: 90, end: 260, duration: .32, type: 'triangle', level: .084, pan });
+      noise({ frequency: 350, end: 110, duration: .23, delay: .67, level: .19, pan });
+    },
+    sprayRise({ pan = 0 } = {}) {
+      noise({ type: 'bandpass', frequency: 400, end: 3800, duration: 3.82, attack: 3.13, level: .11, pan });
+      noise({ kind: 'brown', frequency: 250, end: 110, duration: 3.85, attack: 3.04, level: .19, pan: -pan });
+    },
+    crestLight() {
+      for (let i = 0; i < 5; i++) bell(key[i]*4, { pan: .72 - .36*i, level: .012, duration: 1.56, delay: i*.11 });
+    },
     starClaim() {
       tone({ frequency: key[0] / 2, end: key[0] / 4, type: 'triangle', duration: 0.15, level: 0.095 });
       [key[3], key[0] * 2, key[4], key[2] * 2].forEach((hz, i) => {

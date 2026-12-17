@@ -938,7 +938,9 @@ test('the river runs: lazy below the rapids, white water only from where they be
   assert.ok(aFlow && aWater, 'the river carries the water\'s flow and shore');
   const fallsD = route.river.falls;
   let white = 0;
+  const lip = [];
   for (let i = 0; i < position.count; i++) {
+    if (position.getX(i) === FALLS.face && position.getY(i) === FALLS.top) lip.push(position.getZ(i));
     const { d } = route.river.nearest(position.getX(i), position.getZ(i));
     const speed = Math.hypot(aFlow.getX(i), aFlow.getY(i));
     const dir = route.river.at(d).dir;
@@ -955,6 +957,8 @@ test('the river runs: lazy below the rapids, white water only from where they be
     }
   }
   assert.ok(white > 20);
+  assert.equal(Math.min(...lip), FALLS.z - FALLS.width/2);
+  assert.equal(Math.max(...lip), FALLS.z + FALLS.width/2);
   assert.equal(whiteAt(route, RAPIDS.from - 1), 0);
   assert.ok(whiteAt(route, route.gorge.from + 10) > 0.6);
   assert.ok(Math.abs(flowAt(route, 100) - 0.4) < 1e-6);
