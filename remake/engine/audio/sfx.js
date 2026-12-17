@@ -37,6 +37,7 @@ export const KAFLI6_PICKED = {
 const picked = name => (KAFLI6_PICKED[name] ?? []).map(file => new URL(`../../assets/audio/kafli6/hljod/${file}`, import.meta.url).href);
 export const SAMPLES = {
   gladeHum: { url: new URL('../../assets/audio/kafli1/k1_mosi_hum.mp3', import.meta.url).href, level: .64, instead: 'callChime' },
+  festivalLaugh: { url: new URL('../../assets/audio/kafli4/k4_egill_laugh.mp3', import.meta.url).href, level: .64, instead: 'littleLight' },
   pondYes: { url: new URL('../../assets/audio/kafli4/k4_egill_yes.mp3', import.meta.url).href, level: .94, instead: 'callChime' },
   gramedlaRoar: { url: new URL('../../assets/audio/kafli2/gramedla-roar.mp3', import.meta.url).href, level: 1.3 },
   gramedlaExhale: { url: new URL('../../assets/audio/kafli2/gramedla-exhale.mp3', import.meta.url).href, level: 1.0 },
@@ -1003,6 +1004,11 @@ export function createSfx({ context = null, theme = null, output, random = Math.
       source.playbackRate.value = Number.isFinite(detail.rate) && detail.rate > 0 ? detail.rate : between(1 - SAMPLE_VARY, 1 + SAMPLE_VARY);
       const volume = context.createGain();
       volume.gain.value = sample.level * (Number.isFinite(detail.level) ? detail.level : 1);
+      if (Number.isFinite(detail.fadeAfter) && detail.fadeAfter >= 0) {
+        const at = context.currentTime + detail.fadeAfter;
+        volume.gain.setValueAtTime(volume.gain.value, at);
+        volume.gain.linearRampToValueAtTime(0, at + .55);
+      }
       const nodes = [volume];
       let into = source;
       if (Number.isFinite(detail.cutoff) && detail.cutoff > 0) {

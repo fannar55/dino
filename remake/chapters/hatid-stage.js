@@ -1146,6 +1146,7 @@ export function createStage(c) {
     const stageTopY = heightAt(...STAGE.centre) + PLATFORM.height;
     const stageY = lerp(heightAt(...STAGE.centre) - 0.15, stageTopY, platRise);
     platform.mesh.visible = platRise > 0.001;
+    platform.uniforms.uBuild.value = c.reduced ? 1 : platRise;
     platform.mesh.position.set(PLATFORM.centre[0], stageY, PLATFORM.centre[1]);
     platform.uniforms.uRimColour.value.set(hueAt(beat));
     const quietDim = lerp(1, CONE.quiet, quietAt(beat));

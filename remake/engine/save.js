@@ -134,6 +134,7 @@ export function createSave(storage = defaultStorage(), key = 'mosi-remake-v1') {
   let stickers = null; // stickers won in Háls og hali, Litla Yatzy, Söngur Slóeðlu and Saman getum við það!
   let valley = null; // Last safe landing in chapter 3. Older saves have none.
   let tune = []; // Animal keys in Tjörnin mín. Never audio from the microphone.
+  let constellation = [];
   let lastRaw = null; // last JSON string read from or written to `storage`, to detect cross-tab/iframe writes
   let storageWritable = true; // cleared if storage refuses/ignores writes (quota full or read-only mock)
 
@@ -164,6 +165,7 @@ export function createSave(storage = defaultStorage(), key = 'mosi-remake-v1') {
     }
     if (preserve !== 'valley') valley = typeof stored.valley === 'string' ? stored.valley : null;
     if (preserve !== 'tune') tune = pondTune(stored.tune);
+    if (preserve !== 'constellation') constellation = starPoints(stored.constellation);
   }
 
   function sync(preserve = null) {
@@ -195,6 +197,7 @@ export function createSave(storage = defaultStorage(), key = 'mosi-remake-v1') {
         stickers = stickersOf(stored.stickers);
         valley = typeof stored.valley === 'string' ? stored.valley : null;
         tune = pondTune(stored.tune);
+        constellation = starPoints(stored.constellation);
       }
     }
   } catch {
@@ -205,7 +208,7 @@ export function createSave(storage = defaultStorage(), key = 'mosi-remake-v1') {
     // Merge any external iframe/tab writes before persisting so we never silently clobber another window's progress.
     sync(section);
     try {
-      const nextRaw = JSON.stringify({ ...data, ...(tune.length && { tune }), ...(valley && { valley }), ...(eitt && { eitt }), ...(veiddu && { veiddu }), ...(hals && { hals }), ...(stickers && { stickers }) });
+      const nextRaw = JSON.stringify({ ...data, ...(constellation.length && { constellation }), ...(tune.length && { tune }), ...(valley && { valley }), ...(eitt && { eitt }), ...(veiddu && { veiddu }), ...(hals && { hals }), ...(stickers && { stickers }) });
       storage?.setItem(key, nextRaw);
       // Confirm storage retained the write; read-only/no-op/quota-full stores must not clobber live memory on next sync().
       if (storage && storage.getItem(key) === nextRaw) {
@@ -252,6 +255,8 @@ export function createSave(storage = defaultStorage(), key = 'mosi-remake-v1') {
     getValley() { sync(); return valley; },
     getTune() { sync(); return [...tune]; },
     setTune(notes) { tune = pondTune(notes); write('tune'); },
+    getConstellation() { sync(); return starPoints(constellation); },
+    setConstellation(points) { constellation = starPoints(points); write('constellation'); },
     setValley(point) {
       sync();
       if (point === valley) return;
@@ -323,6 +328,18 @@ export function createSave(storage = defaultStorage(), key = 'mosi-remake-v1') {
 
 // 'hatid' records the lift. The story is complete only after the last two chimes.
 export const STORY_COMPLETE = 'story-complete';
+
+// Keep the drawing independent of the screen size and of the parent book's save.
+export function starPoints(points) {
+  if (!Array.isArray(points)) return [];
+  return points.filter(p => Array.isArray(p) && p.length === 2 &&
+    p.every(v => Number.isFinite(v) && v >= 0 && v <= 1))
+    .slice(0, 16).map(([x, y]) => [x, y]);
+}
+
+export const FESTIVAL = Object.freeze({
+  stars: 'festival-night', party: 'festival-concert', seventh: 'festival-thanks', ride: 'festival-flight',
+});
 // Her star lands before the climb. Only a run that began on this version can
 // have an unfinished ascent. Older six-star saves still open the festival.
 export const MOUNTAIN = Object.freeze({

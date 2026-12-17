@@ -272,7 +272,7 @@ export function createGuests(world, { top, models, budget = 23, ways = {} }) {
     setWays(given) { Object.assign(ways, given); },
     /** Where they hide in scene 2: behind `at` ([x, z]) the way `back` points, turned to `face` ([x, z]) once there. */
     setHide({ at, back, face = null }) { hiding = { at: [...at], back: [...back], face: face ? [...face] : null }; },
-    update(camera = world.camera, time = 0) {
+    update(camera = world.camera, time = 0, beat = null) {
       if (disposed) return;
       crowds.begin(camera ?? null);
       for (const m of members) {
@@ -289,7 +289,14 @@ export function createGuests(world, { top, models, budget = 23, ways = {} }) {
           continue;
         }
         if (!m.shown) continue;
-        crowds.place(m.kind, m.at, m.heading, m.scale, poseOf(m, time));
+        const pose = poseOf(m, time);
+        if (beat != null && beat >= 72 && beat < 356 && (beat < 208 || beat >= 252)) {
+          // A Mexican wave passes through the seated audience on alternate beats.
+          const bounce = Math.max(0, Math.sin(Math.PI * (beat - m.k * .13)));
+          m.at.y += bounce * (beat >= 252 ? .29 : .15);
+          pose.roll = (pose.roll ?? 0) + bounce * .12 * (m.k % 2 ? 1 : -1);
+        }
+        crowds.place(m.kind, m.at, m.heading, m.scale, pose);
       }
       crowds.end();
     },

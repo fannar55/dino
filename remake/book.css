@@ -45,6 +45,22 @@
   font-weight: 400 900;
   font-display: block; /* a local file is there before the first frame, so no frame shows another face first */
 }
+.sticker-page.has-festival .sticker-sheet {
+  --sticker: min((100cqw - 2 * var(--pad-x)) / 6, (100cqh - var(--pad-top) - var(--pad-bottom)) / 10.6, 88px);
+}
+.has-festival .pond-book {
+  padding-block: .5cqh; min-height: max(40px, 10.6cqh);
+  font-size: clamp(12px, 4.35cqmin, 26px);
+}
+.has-festival .festival-book {
+  margin-top: 1.4cqh;
+  background: url('./assets/eitt/mosi.webp') 3% 60% / auto 112% no-repeat,
+    radial-gradient(ellipse at 18% 72%, #947edd, #343076 46%, #11194d 90%);
+}
+.has-festival .festival-book::after {
+  position: absolute; content: '✦'; inset: 5% auto auto 20%; color: #ffea92;
+  text-shadow: 0 0 .5em #ffbe5c; pointer-events: none;
+}
 
 :root {
   /* The journal's colours (STYLE.md section 10). */

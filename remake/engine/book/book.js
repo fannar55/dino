@@ -7,7 +7,7 @@ import { createAnimalsPage } from './animals-page.js';
 import { isUnlocked, bookState } from './cards.js';
 import { renderMap, MAP_PICTURES } from './map-page.js';
 import { createMapAsk } from './map-ask.js';
-import { chapterAsked } from './map-chapters.js';
+import { chapterAsked, hasAllChapterStars, STORY_COMPLETE } from './map-chapters.js';
 import { placeHue } from '../scene/journal-data.js';
 import { createMuseumPage } from './museum-page.js';
 import { BOOK_VIDEOS, BOOK_3D, BOOK_SHOWS, createVideosPage, isVideoUnlocked, videoSeenId } from './videos.js';
@@ -75,6 +75,8 @@ import { validateGame } from '../hals/rules.js';
 
 const TABS = ['dinosaurs', 'animals', 'games', 'map', 'fossils', 'videos'];
 const LABELS = { dinosaurs: 'Risaeðlur', animals: 'Dýrin', games: 'Leikir', map: 'Kortið', fossils: 'Safnið', videos: 'Myndbönd' };
+const festivalOpen = state => hasAllChapterStars(state.stars) &&
+  (state.seen.includes('hatid') || state.seen.includes(STORY_COMPLETE));
 const DINOSAUR_FIND_ME = 'book_mosi_later'; // Mosi, for a dinosaur not met yet: "Hana hittum við seinna!"
 const MOSI_RIBBON_PICTURE = new URL('../../assets/book/images/mosi-render-thumb.webp', import.meta.url).href; // the Risaeðlur ribbon's icon
 const EITT_STAR = 'k1_kambedla'; // the star that opens "Eitt!": Kambeðla's
@@ -331,7 +333,18 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
   const caveBadge = make('span', 'badge-new');
   caveBadge.textContent = 'Nýtt!';
   cave.append(caveTitle, caveCaption, caveBadge);
-  gamesRight.append(sheet, pond, cave);
+  const festival = make('button', 'pond-book festival-book');
+  festival.type = 'button';
+  festival.hidden = true;
+  festival.setAttribute('aria-label', 'Stjörnuhátíðin, hljómsveit, stjörnumynd og hátíðarmynd');
+  const festivalTitle = make('strong', 'pond-name');
+  festivalTitle.textContent = 'Stjörnuhátíðin';
+  const festivalCaption = make('span', 'pond-caption');
+  festivalCaption.textContent = 'Spilaðu, teiknaðu og taktu mynd';
+  const festivalBadge = make('span', 'badge-new');
+  festivalBadge.textContent = 'Nýtt!';
+  festival.append(festivalTitle, festivalCaption, festivalBadge);
+  gamesRight.append(sheet, pond, cave, festival);
 
   // Each content ribbon's own "Nýtt!", while a newly unlocked card, game, fossil or video has not been tapped yet (renderRibbonNew).
   const ribbonBadges = new Map(['dinosaurs', 'animals', 'games', 'fossils', 'videos'].map(name => {
@@ -517,7 +530,8 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
   function renderRibbonNew(state = bookState(save)) {
     const freshGames = GAME_TILES.some(spec => spec.ribbonNew && spec.isOpen(state, save) && !state.seen.includes(spec.seen))
       || (state.stars.includes(SLOEDLA_STAR) && !state.seen.includes('pond-play'))
-      || (state.stars.includes('k6_gramedla') && !state.seen.includes('echo-play'));
+      || (state.stars.includes('k6_gramedla') && !state.seen.includes('echo-play'))
+      || (festivalOpen(state) && !state.seen.includes('festival-play'));
     const status = [
       ['dinosaurs', dinosaurs.hasNew()],
       ['animals', animals.hasNew()],
@@ -564,6 +578,9 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     cave.hidden = !state.stars.includes('k6_gramedla');
     caveBadge.hidden = state.seen.includes('echo-play');
     gamesRight.classList.toggle('has-echo', !cave.hidden);
+    festival.hidden = !festivalOpen(state);
+    festivalBadge.hidden = state.seen.includes('festival-play');
+    gamesRight.classList.toggle('has-festival', !festival.hidden);
   }
 
   /**
@@ -1010,6 +1027,12 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     if (leaf.corners.prev) pressable(leaf.corners.prev, { audio, sound: null, win, onTap: () => turnSpread(nextShown(i, -1)) });
   });
   for (const entry of gameEntries) pressable(entry.tile, { audio, sound: null, win, onTap: () => tapGameTile(entry) });
+  pressable(festival, { audio, win, onTap: () => {
+    if (!festivalOpen(bookState(save)) || showPlayer.isOpen) return;
+    save.addSeen('festival-play');
+    render();
+    showPlayer.open({ chapter: 'stjornusmidja', title: 'Stjörnuhátíðin', play: true });
+  } });
   pressable(cave, { audio, win, onTap: () => {
     if (!save.get().stars.includes('k6_gramedla') || showPlayer.isOpen) return;
     save.addSeen('echo-play');

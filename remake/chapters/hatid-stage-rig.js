@@ -420,6 +420,7 @@ export function createConcertStage(world, { platform, stageDir, initialHue }) {
   const uniforms = {
     uRimColour: { value: new THREE.Color(initialHue) },
     uRimLevel: { value: 0 },
+    uBuild: { value: 1 },
     uLampLevel: { value: 0 },
   };
   const material = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -427,18 +428,25 @@ export function createConcertStage(world, { platform, stageDir, initialHue }) {
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', 'attribute vec4 aFx;\nvarying vec4 vFx;\n#include <common>')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFx = aFx;');
+      .replace('#include <common>', 'attribute vec4 aFx;\nvarying vec4 vFx;\nvarying vec3 vStone;\n#include <common>')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFx = aFx; vStone = position;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', 'uniform vec3 uRimColour;\nuniform float uRimLevel;\nuniform float uLampLevel;\nvarying vec4 vFx;\n#include <common>')
+      .replace('#include <common>', 'uniform vec3 uRimColour;\nuniform float uBuild;\nuniform float uRimLevel;\nuniform float uLampLevel;\nvarying vec4 vFx;\nvarying vec3 vStone;\n#include <common>')
       .replace(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
+        if (uBuild < 1.0) {
+          vec3 cell = floor(vStone * 3.5);
+          float grain = fract(sin(dot(cell, vec3(12.98, 78.23, 31.41))) * 4375.12);
+          float edge = uBuild * 1.35 - (length(vStone.xz) * .043 + max(0., vStone.y) * .071 + grain * .14);
+          if (edge < 0.0) discard;
+          totalEmissiveRadiance += (1.0 - smoothstep(0., .15, edge)) * vec3(2.7, 1.6, .6);
+        }
         vec3 lampTint = mix( vec3( 1.0, 0.94, 0.78 ), uRimColour, 0.24 );
         totalEmissiveRadiance += diffuseColor.rgb * 0.14 + uRimColour * ( vFx.x * uRimLevel * 1.45 ) + lampTint * ( vFx.y * uLampLevel * 1.65 );`,
       );
   };
-  material.customProgramCacheKey = () => 'stage concert platform v2';
+  material.customProgramCacheKey = () => 'stage concert platform v3';
 
   const mesh = new THREE.Mesh(geometry, material);
   mesh.name = 'Stage platform';

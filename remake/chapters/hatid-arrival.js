@@ -8,7 +8,7 @@
 //              lizards hop off her back
 //   thorsedla  her head rises out of the sea (her liftUp), she looks about from the rim, her head some 9 m over the sea, and then
 //              the rest of her comes
-//   sloedla    one clear note of her horn from inside the cloud (chapter 5's true horn, engine/audio/choir-sounds.js, and her 'call'
+//   sloedla    the pond tune on her horn from inside the cloud (chapter 5's true horn, engine/audio/choir-sounds.js, and her 'call'
 //              clip), then she walks up with the grazers behind her
 //
 //   yield* arrive(s, c, entry)   entry: an ARRIVALS entry; done when she stands on her farewell stand facing the sun
@@ -33,7 +33,7 @@ const SUN_HEADING = -145; // hatid-route.js BEARING.sun
 
 /** Each sign's seconds and what it takes (first values; the owner judges them in the video). */
 export const SIGN = {
-  speck: { out: 210, up: 26, lap: 47, seconds: 15.6 }, // m out, m up, the lap's radius, the flight's seconds (speck to stand)
+  speck: { out: 210, up: 26, lap: 47, seconds: 14 }, // m out, m up, the lap's radius, the flight's seconds (speck to stand)
   // her plates lit in the cloud before she steps out, the cloud lit lilac round them (top.sea.light: `radius` m, eased in and out over
   // `ease` s), `out` m past the rim (clear of the top's shoulder from her lens), her model lifted `lift` m over the ground there so her
   // plates stand in the rim's puffs, not under them
@@ -43,7 +43,7 @@ export const SIGN = {
   horn: { seconds: 2.6, after: 0.6, lift: 0 }, // the note, the wait after it before she walks, her model lifted (m) at the rim
 };
 // Her line this far into her 15 s (once she is on the top), and her walk's pace (m/s) from the cloud to her stand.
-const LINE = { flugedla: 12.5, kambedla: 9.6, uggedla: 9.8, thorsedla: 11.4, sloedla: 7.4 };
+export const ARRIVAL_LINE = { flugedla: 12.5, kambedla: 9.6, uggedla: 9.8, thorsedla: 11.4, sloedla: 7.4 };
 const PACE = { kambedla: 4, uggedla: 4.2, thorsedla: 3.9, sloedla: 3.8 };
 const UNDER = 4; // m: how far a hidden model is sunk under its ground while her sign shows
 const CUT_LATE = { thorsedla: 2 }; // s into her coming before her shot (her head over the cloud some 1 s after it, not 3)
@@ -83,7 +83,7 @@ function sinker(actor) {
  * the same way round, down onto her stand (bearing 12, 24 m out). Points about SPACING m apart all along: flyPath's curve gives each
  * stretch between two points the same share of its parameter, so uneven stretches would change her speed in a frame where they meet.
  */
-const LAP = { entry: -110, exit: -288, high: 17, low: 11, spiral: 60, spacing: 12, wide: 0.6 }; // wide: the arc in's radius, of `out`
+const LAP = { entry: -110, exit: -288, high: 17, low: 9.1, spiral: 60, spacing: 12, wide: 0.6 }; // wide: the arc in's radius, of `out`
 export function speckWay(top, stand, { out, up, lap }) {
   const at = (bearing, r, y) => [Math.cos(bearing * deg) * r, y, Math.sin(bearing * deg) * r];
   const standR = Math.hypot(...stand);
@@ -97,17 +97,21 @@ export function speckWay(top, stand, { out, up, lap }) {
       const b = (LAP.entry + sweep * (1 - k)) * deg;
       return [centre[0] + Math.cos(b) * wide, FJALL.top.sea + up + (LAP.high - FJALL.top.sea - up) * smooth(k), centre[2] + Math.sin(b) * wide];
     } },
-    // the lap
-    { length: (Math.abs(LAP.exit - LAP.entry) * deg) * lap, at: k => at(LAP.entry + (LAP.exit - LAP.entry) * k, lap, LAP.high + (LAP.low - LAP.high) * k) },
-    // the spiral down
-    { length: LAP.spiral * deg * (lap + standR) / 2, at: k => {
-      const [x, , z] = at(LAP.exit + 360 - LAP.spiral * k, lap + (standR - lap) * smooth(k), 0); // eased: no corner off the lap
+    // Tighten gradually to the rider's radius. Keep banking in the same
+    // direction over him, leaving the last 60 degrees for the descent.
+    { n: 14, at: k => {
+      const angle = LAP.entry + (LAP.exit - LAP.entry) * k;
+      const dive = smooth(Math.min(1, (LAP.entry - angle) / 140));
+      return at(angle, lap + (standR - lap) * dive, LAP.high + (LAP.low - LAP.high) * dive);
+    } },
+    { n: 4, at: k => {
+      const [x, , z] = at(LAP.exit + 360 - LAP.spiral * k, standR, 0);
       return [x, LAP.low + (top.heightAt(x, z) - LAP.low) * smooth(k), z];
     } },
   ];
   const points = [];
   for (const [i, section] of sections.entries()) {
-    const n = Math.max(2, Math.round(section.length / LAP.spacing));
+    const n = section.n ?? Math.max(2, Math.round(section.length / LAP.spacing));
     for (let j = i === 0 ? 0 : 1; j <= n; j++) points.push(section.at(j / n));
   }
   points[points.length - 1] = [stand[0], top.heightAt(...stand), stand[1]];
@@ -174,7 +178,7 @@ export function* arrive(s, c, { friend, line }) {
     }
     c.cut(`home_${friend}`);
   });
-  s.after(LINE[friend], function* herLine() { yield* c.say(friend, line); });
+  s.after(ARRIVAL_LINE[friend], function* herLine() { yield* c.say(friend, line); });
   yield* COMING[friend](s, c, start);
 }
 
@@ -294,7 +298,7 @@ const COMING = {
     yield* walkHome(s, c, 'thorsedla', [wayPoint(c, 'thorsedla', -8)], PACE.thorsedla);
   },
 
-  // One clear note of her horn from inside the cloud; then she walks up, the grazers behind her.
+  // The child’s tune on her horn from inside the cloud; then she walks up, the grazers behind her.
   *sloedla(s, c) {
     const her = c.sloedla.raw;
     const { seconds, after } = SIGN.horn;
@@ -314,14 +318,14 @@ const COMING = {
   },
 };
 
-/** Slóeðla's one clear note (chapter 5's true horn at the grazers' tone, held, no wobble), from her side; made where the page has sound. */
+/** Play one note of the arrival on Slóeðla's horn from chapter 5. */
 export function hornOf(world) {
   const context = world.sound?.context ?? null;
   let sounds = null;
-  return seconds => {
+  return (seconds, key = 'grazers') => {
     if (!context) return false;
     sounds ??= createChoirSounds({ context, output: world.sound?.output ?? null, recordings: loadChoirRecordings(context) });
-    return sounds.horn('grazers', { seconds, level: 0.2 });
+    return sounds.horn(key, { seconds, level: 0.2 });
   };
 }
 

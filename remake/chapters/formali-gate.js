@@ -299,6 +299,42 @@ function keystone(scene,lights,reduced) {
   };
 }
 
+/** A single threshold for the return journey. Uses the identical aperture
+ * and amber/aqua light as the garden, with its own local clock and scale. */
+export function returnGate(scene, reduced) {
+  const crossing = new T.Vector4();
+  const spark = { value: 0 };
+  const mesh = new T.Mesh(new T.PlaneGeometry(5, 5), new T.ShaderMaterial({
+    vertexShader: vertex, fragmentShader: curtain, transparent: true,
+    blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide,
+    uniforms: { gate: { value: new T.Vector3() }, crossing: { value: crossing }, spark },
+  }));
+  mesh.name = 'Leynileiðin heim';
+  mesh.material.forceSinglePass = true;
+  mesh.renderOrder = 3;
+  mesh.rotation.y = Math.PI / 4;
+  mesh.scale.set(1.7, 1.23, 1);
+  mesh.visible = false;
+  scene.add(mesh);
+  return {
+    mesh,
+    frame(age, feet) {
+      // The first bell strikes the keystone. The second opens the doorway.
+      const t = age - LEAD_IN;
+      mesh.visible = t > 0 && t < 5.2;
+      if (!mesh.visible) return;
+      const radius = ease(t, CHIME_GAP, 1.54) * (1 - ease(t, 3.65, 5.2));
+      mesh.position.copy(feet);
+      mesh.position.y += .76;
+      mesh.position.x -= .48;
+      mesh.position.z -= .48;
+      crossing.set(radius, 1, 0, -t * (reduced ? .12 : .8));
+      spark.value = ease(t, 0, .14) * (1 - ease(t, CHIME_GAP, 1.1));
+    },
+    dispose() { mesh.removeFromParent(); mesh.geometry.dispose(); mesh.material.dispose(); },
+  };
+}
+
 export function starGate(scene,lights,reduced,lite) {
   const uniforms={
     gate:{value:new T.Vector3(X,Y,Z)},

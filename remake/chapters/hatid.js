@@ -23,7 +23,7 @@
 import * as THREE from 'three';
 import { createTop } from '../world/fjall/index.js';
 import {
-  FRIENDS8, MODELS, standsOf, arrivalOf, ARRIVALS, SKY, STAR_TAP, SUN_TAP, SHOTS, tallShot, BUDGET, partyPlace,
+  FRIENDS8, floorPoint, MODELS, standsOf, arrivalOf, ARRIVALS, SKY, STAR_TAP, SUN_TAP, SHOTS, tallShot, BUDGET, partyPlace,
 } from './hatid-route.js';
 import { createOneTap, createStars, createSkyStars, starTone, TAP_HELP } from './hatid-stars.js';
 import { BEAT, END_BEAT, beatAt, secondsAt, CAMERA, PARTY_SOUNDS } from './hatid-score.js';
@@ -45,11 +45,11 @@ import { createStage, stageWarmers, moonAt, moonPlaceAt, skyBurstsAt, auroraAt, 
 import { createDance, CALL_LINE } from './hatid-dance.js';
 import { createBand, bandWarmers, addSailGlow, lapAt } from './hatid-band.js';
 import { addPlateGlow } from '../engine/plate-glow.js';
-import { LOOKS } from '../engine/looks.js';
+import { LOOKS, blendLooks } from '../engine/looks.js';
 import { easeLight, lightTo } from '../engine/light-blend.js';
 import { SUN_DISTANCE } from '../engine/sun-face.js';
 import { endCard, playStart } from '../engine/book/show-cards.js';
-import { arrive, seatedWave, hornOf } from './hatid-arrival.js';
+import { arrive, hornOf } from './hatid-arrival.js';
 import { createGuests } from './hatid-guests.js';
 import { loadCritters } from '../world/ardalur/animals.js';
 import { SUNSET, lookAt, HATID_LOOKS } from './hatid-looks.js';
@@ -60,11 +60,16 @@ import { LAUNCH } from '../engine/scene/journal.js';
 import { FJALL } from '../world/fjall/ground.js';
 import { createCloudCards } from '../world/fjall/look.js';
 import { leaveShow } from '../engine/book/show-player.js';
+import { FESTIVAL } from '../engine/save.js';
+import { GROUPS, MELODY } from './kafli5-song.js';
+import { festivalLights } from './hatid-light-show.js';
+import { concertView, closeView, greet, wave, overhead, goodbye, cloudChase, skyFlight, dismountView, processionView } from './hatid-moments.js';
+import { walkToMarks } from './hatid-procession.js';
 
 export const WORDS = {
   h_egill_where: 'Hvar eru allir?', h_mosi_wait: 'Bíddu bara. Þau koma.',
   h_flugedla_forest: 'Allur skógurinn er á leiðinni!', h_kambedla_light: 'Ég kom með ljósið!', h_uggedla_river: 'Allir komnir yfir vatnið!',
-  h_thorsedla_late: 'Er ég of sein?', h_sloedla_song: 'Ég man lagið!',
+  h_thorsedla_late: 'Er ég of seinn?', h_sloedla_song: 'Ég man lagið!',
   h_mosi_sleep: 'Sólin er að fara að sofa. Vinkaðu henni, Egill!', h_mosi_wave: 'Vinkaðu henni, Egill!', h_mosi_goodnight: 'Góða nótt, sól!',
   h_mosi_first: 'Nú bíðum við eftir fyrstu stjörnunni.', h_thorsedla_there: 'Þarna! Ég sé hana!', h_mosi_now: 'Núna, Egill!',
   h_mosi_light: 'Kveiktu á þeim, Egill!', h_mosi_summer: 'Fyrstu stjörnur sumarsins! Gleðilega Stjörnuhátíð!',
@@ -95,7 +100,8 @@ const WIND = 0.35; // the wind of the top (sfx.js mountainWind), of its own leve
 const DUSK = { evening: 5, dark: 7, theme: 8 }; // the light to LOOKS.evening, on to DARK; the theme to nothing (spec: the one silent moment)
 // scene 2: the dark before Mosi whispers (the night sky's dark eased in over it); the first star's light eased in; after the six have
 // landed on the sky, before Mosi asks; after the sixth tone, before his wish; the hundreds come out over `many` s
-const STARS = { wait: 2, first: 1.2, settle: 0.2, after: 0.6, many: 5 };
+// Leave the sixth memory clear of Mosi's caption as the sky fills.
+const STARS = { wait: 2, first: 1.2, settle: 0.2, after: 1.65, many: 5 };
 const FIRST = { rate: 1.75, line: 3 }; // Þórseðla's liftUp at `rate` (as she came up out of the sea), her line once it is high
 const HIDE = { seconds: 3 }; // the guests run behind Mosi (and back) in this
 // her roar: the camera's tremble; the ring sets out this far into it, `strength`, runs out over `sea` s; the shot holds `hold` s more
@@ -106,10 +112,8 @@ const ROAR = {
 };
 // Kambeðla's plates in the dark: 50 beats a minute from `low` to full; a flare of `flare` s with a fast bright pulse when her star lights
 const PLATES = { bpm: 50, low: 0.45, flare: 1.6, flarePulse: { hz: 3, swing: 1.6 } };
-// Egill rides her head down over `head` s (chapter 6's 4.2 s took his feet down at 1.2 m/s at the quickest), then floats down to
-// `beside` m from Mosi: at least `float` s and `perMetre` s a metre he comes down (floatDown's quickest moment is some 3.5 times its
-// mean: so under 1 m/s); everyone's walk to the party (s), at most this fast (m/s); the stars gather over the party in `gather` s
-const DOWN = { head: 6, float: 3, perMetre: 4.2, beside: 3, walk: 9, most: 4.5, gather: 3 };
+// Give him room to get his boots off the crown before floating to Mosi's side.
+const DOWN = { head: 6, float: 9, perMetre: 3.65, clearance: 0.62, gather: 3 };
 const MOON = { light: 3, smile: 1.5, heapGlow: 0.6 }; // the party's light comes over `light` s from its peek; its smile, before it blows
 // the heaps the moon peeks over, [azimuth from moon_peek's lens, metres off, height, width]: an upright card's cloud shows to some
 // 0.45 of its height over the sea, so their tops stand 1 to 1.5 degrees over the lens (the moon's eye shows over them as it looks
@@ -117,12 +121,12 @@ const MOON = { light: 3, smile: 1.5, heapGlow: 0.6 }; // the party's light comes
 const MOON_HEAPS = [[42, 175, 34, 70], [48, 195, 36, 76], [45, 225, 40, 64]];
 /** The moon's "Tút!" to the song's first sound (s). */
 export const TOOT_GAP = 1.2;
-const GATHER = { walk: 7, most: 4, after: 0.6 }; // scene 4: everyone round Egill
+const GATHER = { after: 0.6 };
 // scene 4 (Task 18): the cheer as the song is over (s, before they walk), the stage's lights to `rest` of theirs over `dim` s; Þórseðla's
 // head up this long before the star shows, it in over `show` s; the constellations' heads to it over `look` s; its light on Egill
 // over `light` s before he rises; the camera over him (lift_follow) rises `follow` of what he does; after the float, the top from
 // above held `above` s before the ride
-const FOUR = { cheer: 2.4, rest: 1 / 3, dim: 3, head: 1, show: 1.2, look: 1.6, light: 1.2, follow: 0.85, near: 0.65, above: 1.5, oh: 14 };
+const FOUR = { cheer: 2.4, rest: 1 / 3, dim: 3, head: 1, show: 1.2, look: 1.6, light: 1.2, follow: 0.85, above: 1.5, oh: 14 };
 /** The party alone: the black lifts over `fadeIn` s with the moon's "Tút!", and the song starts `toot` s after it. */
 export const ALONE = { fadeIn: 0.8, toot: 2 };
 /** The tile's second (from its start) of the party's beat `beat`: for `?chapter=veisla&t=`. */
@@ -133,11 +137,65 @@ const SONG_BASE = new URL('../assets/audio/hatid/song/', import.meta.url).href;
 
 // ---------------------------------------------------------------------------------------------
 
+// Resume only at settled transitions, never midway through a tap, a line or the song.
+export function festivalCheckpoint(journal) {
+  if (!hasAllChapterStars(journal.stars) || journal.hasSeen(STORY_COMPLETE)) return null;
+  return Object.keys(FESTIVAL).reverse().find(scene => journal.hasSeen(FESTIVAL[scene])) ?? null;
+}
+
+function checkpoint(s, scene) {
+  if (hasAllChapterStars(s.journal.stars) && !s.journal.hasSeen(STORY_COMPLETE)) s.journal.seen(FESTIVAL[scene]);
+}
+
 function* story(s, c) {
-  c.restAfter = true; // the stage stays after the song, at rest, for scene 4 (theParty)
-  yield* arrival(s, c);
-  yield* theStars(s, c);
-  yield* theParty(s, c);
+  c.restAfter = true;
+  const resume = festivalCheckpoint(s.journal);
+  if (resume) {
+    c.log({ type: 'resume', section: resume });
+    music(c, 0, 0);
+    hideSun(c);
+    if (resume === 'ride') {
+      prepareRide(s, c);
+      const hand = yield* asLifted(s, c);
+      c.hand = hand;
+      c.handState = liftedState(c);
+      yield s.fade(0, .8);
+      yield* finishRide(s, c, hand);
+      return;
+    }
+    sound(s, c, 'mountainWind', { level: WIND });
+    if (resume === 'stars') {
+      for (const who of FRIENDS8) {
+        if (who === 'egill') continue;
+        const { at, heading } = c.stands.farewell[who];
+        c[who].raw.place(...at, heading);
+        c[who].raw.root.visible = true;
+      }
+      c.guests?.seated();
+      lightTo(c.world, HATID_LOOKS.dark);
+      cut(s, c, 'dark_wait');
+    } else {
+      asParty(s, c);
+      cut(s, c, 'moon_peek');
+      if (resume === 'seventh') {
+        c.stage = createStage(c);
+        c.partyOver = true;
+        c.stage.update(END_BEAT);
+        cut(s, c, 'gather');
+      }
+    }
+  }
+  yield s.fade(0, .8);
+  if (!resume) yield* arrival(s, c);
+  if (!resume || resume === 'stars') {
+    checkpoint(s, 'stars');
+    yield* theStars(s, c);
+  }
+  if (resume !== 'seventh') {
+    checkpoint(s, 'party');
+    yield* theParty(s, c);
+  }
+  checkpoint(s, 'seventh');
   yield* seventh(s, c);
 }
 
@@ -163,9 +221,21 @@ function asChapter6Left(s, c) {
   for (const group of Object.keys(c.guests?.counts ?? {})) c.guests.set(group, 'away');
 }
 
+function headSeat(c) {
+  const seat = createSeat(c.gramedla.raw, HEAD_SEAT);
+  const update = seat.update;
+  // Settle into the top of the crest in the close shots.
+  seat.update = () => {
+    const at = update();
+    at.y -= .086;
+    return at;
+  };
+  return seat;
+}
+
 /** Egill on her head, astride (kafli6-seat.js HEAD_SEAT), riding. */
 function seatEgill(c) {
-  c.seat ??= createSeat(c.gramedla.raw, HEAD_SEAT);
+  c.seat ??= headSeat(c);
   const egill = c.egill.raw;
   egill.root.position.copy(c.seat.update());
   c.riding = ride(egill, c.seat, { settle: 0 });
@@ -178,15 +248,21 @@ function* arrival(s, c) {
   sound(s, c, 'mountainWind', { level: WIND });
   cut(s, c, 'top_empty');
   yield s.wait(OPEN.before);
+  closeView(c, 'where', { distance: 5.8, height: -.25, bearing: -120, fov: 25 });
   yield* say(s, c, 'egill', 'h_egill_where');
   yield s.wait(OPEN.between);
+  cut(s, c, 'top_empty');
   yield* say(s, c, 'mosi', 'h_mosi_wait');
   // the five, one after another, 15 s each, each known by her sign first (hatid-arrival.js); Grameðla and Mosi go to their places
   // on the arc while the first comes
   const first = s.time;
   ARRIVALS.forEach((entry, k) => {
-    s.after(k * entry.seconds, function* comes() { yield* arrive(s, c, entry); });
+    s.after(k * entry.seconds, function* comes() {
+      greet(c, entry.friend);
+      yield* arrive(s, c, entry);
+    });
   });
+  overhead(c);
   s.after(0.5, function* making() {
     const herWay = c.gramedla.raw.walkTo([stands.farewell.gramedla.at], { speed: 1.8, turnRate: 30 });
     const hisWay = c.mosi.raw.walkTo([stands.farewell.mosi.at], { speed: 2.2, turnRate: 40 });
@@ -197,6 +273,7 @@ function* arrival(s, c) {
   // everyone in a row facing the sun (scene 1's farewell stands)
   yield s.until(() => FRIENDS8.every(who => !c[who].raw.walking && !c[who].raw.turning));
   cut(s, c, 'lineup_sun');
+  c.endGreetings?.();
   yield* say(s, c, 'mosi', 'h_mosi_sleep');
   yield* oneTap(s, c, 'sun', TAP_HELP.sun, {
     aims: [['sun', 'sun', SUN_DISTANCE * Math.tan(SUN_TAP * deg)]],
@@ -225,6 +302,8 @@ function* sunGoodbye(s, c) {
   // it sinks, the light goes with it, the theme to nothing
   music(c, 0, SUNSET.seconds);
   c.log({ type: 'sinking' });
+  c.sunsetAt = s.time;
+  s.after(SUNSET.seconds * .46, () => { sound(s, c, 'littleLight'); return null; });
   const from = s.time;
   let said = false;
   for (;;) {
@@ -259,11 +338,7 @@ function everyoneWaves(s, c) {
     let how;
     if (who === 'gramedla') { c.her.nod(); how = 'nod'; }
     else if (who === 'egill') {
-      const clip = seatedWave(c.egill.raw);
-      if (clip) {
-        c.egill.raw.play(clip, { fade: 0.3 });
-        s.after(WAVE_WITH, () => { if (c.riding) c.egill.raw.play('sit', { fade: 0.4 }); return null; });
-      }
+      wave(c, WAVE_WITH);
       how = 'wave';
     } else if (who === 'mosi') {
       c.mosi.raw.lookAt('sun', { weight: 0.8, maxPitch: 25 });
@@ -290,7 +365,7 @@ function cheer(s, c, who, seconds = 2.4) {
 // over the sea of cloud, smiles and blows its blower, and the party starts TOOT_GAP s after.
 function* theStars(s, c) {
   mark(c, 'stars');
-  const { world, stands, top } = c;
+  const { world, top } = c;
   nightOf(s, c);
   lightTo(world, HATID_LOOKS.dark);
   easeNight(s, c, 'dark', STARS.wait);
@@ -321,12 +396,16 @@ function* theStars(s, c) {
     hint: () => c.lines.say('mosi', 'h_mosi_now'),
   });
   yield s.until(() => hidden.done);
+  sound(s, c, 'mountainWind', { level: WIND, seconds: 0 });
+  sound(s, c, 'mountainWind', { level: 0, seconds: .48 });
+  yield s.wait(.82);
   const shake = !c.reduced;
   let roaredAt = null;
   yield* c.her.roarYes({
     roared: () => {
       roaredAt = s.time;
       c.log({ type: 'roared', handheld: shake });
+      sound(s, c, 'mountainSurge', { level: .85 });
       if (shake) {
         s.camera.handheld(ROAR.shake, { duration: 0.3 });
         s.after(1.6, () => s.camera.handheld(0, { duration: 1 }));
@@ -337,6 +416,8 @@ function* theStars(s, c) {
         const ring = { from: [x, z], strength: ROAR.strength, seconds: ROAR.sea };
         c.log({ type: 'ring', ...ring });
         top.sea?.wave?.({ ...ring, ...ROAR.front });
+        cloudChase(c, ring, ROAR.front.speed, ROAR.hold);
+        sound(s, c, 'mountainWind', { level: WIND, seconds: 2 });
         return null;
       });
     },
@@ -375,6 +456,7 @@ function* theStars(s, c) {
   yield s.until(() => s.time >= all + STARS.after - 1e-9);
   yield* say(s, c, 'mosi', 'h_mosi_summer');
   yield s.until(() => keys.every(key => c.drawn?.[key]) && c.many >= 1); // the whole sky out before the cut
+  yield* skyFlight(c);
   // Egill floats down beside Mosi, so they can dance together; the stars gather over the party as he does
   cut(s, c, 'egill_down');
   // the tablet's budget (BUDGET.limits): from here to the party nobody casts a sun shadow (the sun is down; egill_down and moon_peek
@@ -382,37 +464,38 @@ function* theStars(s, c) {
   const shadows = noShadows(c, FRIENDS8);
   c.skyStars.gather(partyPlace, { seconds: DOWN.gather, span: SKY.party.span });
   yield* c.her.headDown({ seconds: DOWN.head }); // slower than chapter 6's: Egill rides it down, his feet under 1 m/s
+  dismountView(c);
+  easeLight(world, blendLooks(HATID_LOOKS.dark, HATID_LOOKS.night, 0.52), 4);
   sound(s, c, 'float');
   const egill = c.egill.raw;
-  const spot = besideMosi(c);
-  const drop = Math.max(0, c.seat.update().y - world.heightAt(spot[0], spot[1]));
-  const duration = Math.max(DOWN.float, DOWN.perMetre * drop);
+  // A clear landing in the aisle on Mosi's side. The old midpoint of their
+  // roots sent Egill back through Grameðla's neck as her head lay forward.
+  const spot = floorPoint(16, 3.9);
+  const drop = Math.max(0, c.seat.update().y - world.heightAt(...spot));
+  const duration = Math.max(DOWN.float, DOWN.perMetre * (drop + DOWN.clearance));
   c.log({ type: 'floatDown', drop, duration });
   c.floating = true;
-  const down = floatDown(egill, c.seat, spot, { duration, heading: headingTo(spot, [c.mosi.raw.root.position.x, c.mosi.raw.root.position.z]) });
+  const down = floatDown(egill, c.seat, spot, {
+    duration, clearance: DOWN.clearance, heading: headingTo(spot, c.stands.dark.mosi.at),
+  });
   c.riding = null;
   yield down;
   c.floating = false;
   yield* c.her.rise();
   // everyone to the party
   cut(s, c, 'party_high'); // (Task 22 fix 3) the party's shaders were warmed behind the start button (the chapter's script)
-  const walks = FRIENDS8.map(who => {
-    const actor = c[who].raw;
-    const to = stands.party[who].at;
-    const d = Math.hypot(actor.root.position.x - to[0], actor.root.position.z - to[1]);
-    return s.after(0, function* walk() {
-      if (d > 0.3) yield actor.walkTo([to], { speed: Math.min(DOWN.most, Math.max(1.2, d / DOWN.walk)), turnRate: 60 });
-      yield actor.turnTo(stands.party[who].heading, { rate: 60 });
-    });
+  s.after(4, () => {
+    if (c.shotLabel === 'party_high') processionView(c);
+    return null;
   });
-  yield s.all(...walks);
+  const turns = yield* walkToMarks(c, 'party');
   // the half moon peeks up over the sea of cloud behind the top in its party hat, smiles, and blows its blower; the party's light comes
   cut(s, c, 'moon_peek');
   easeLight(world, HATID_LOOKS.night, MOON.light);
   moonAct(s, c, 'peek');
   yield s.wait(MOON_ACTS.peek);
   moonAct(s, c, 'smile', { seconds: MOON.smile });
-  yield s.wait(MOON.smile);
+  yield s.all(s.wait(MOON.smile), turns);
   toTheParty(c);
   toot(s, c, 'partyBlower'); // the recording (assets/audio/hatid/CREDITS.md); the made blower stands in until it has decoded
   yield s.wait(TOOT_GAP);
@@ -440,13 +523,6 @@ function moonAct(s, c, kind, extra = {}) {
 
 /** A star's place k lands (s after the launch) where there is no journal to fly it: as the journal's flight would. */
 const LAUNCH_AT = k => LAUNCH.swell + k * LAUNCH.gap + LAUNCH.seconds;
-
-/** Where Egill comes down: on the ground beside Mosi, DOWN.beside m from him toward her (they dance together from there). */
-function besideMosi(c) {
-  const m = c.mosi.raw.root.position, h = c.gramedla.raw.root.position;
-  const d = Math.hypot(h.x - m.x, h.z - m.z) || 1;
-  return [m.x + ((h.x - m.x) / d) * DOWN.beside, m.z + ((h.z - m.z) / d) * DOWN.beside];
-}
 
 /**
  * The guests to their spots behind Mosi's back (`way` 'in': before her roar, so he stands between them and it) or back to their seats
@@ -612,6 +688,7 @@ function* starsTask(s, c, task, offs) {
         aim(s, c, `star-${friend}`, null);
         const { colour } = FRIENDS.find(f => f.key === friend);
         const drawing = c.skyStars.light(friend, colour);
+        c.fx.light(friend, n);
         c.log({ type: 'lit', friend, colour });
         s.after(0, function* whole() {
           yield s.until(() => drawing.done);
@@ -636,6 +713,7 @@ function* starsTask(s, c, task, offs) {
         // the hundreds come out as the sixth tone sounds
         s.after(Math.max(0, event.at - s.time), () => {
           c.log({ type: 'many' });
+          c.linkAt = s.time;
           easeNight(s, c, 'many', STARS.many);
           return null;
         });
@@ -885,6 +963,7 @@ function onParty(s, c, event) {
     case 'camera': {
       const { cut: shot, then, beat } = event;
       c.partyLog.push({ type: 'cut', beat, shot, at });
+      if (concertView(c, shot, beat)) break;
       const inFlugSolo = !c.reduced && beat >= FLUG_SOLO.startBeat && beat < FLUG_SOLO.startBeat + FLUG_SOLO.beats
         && (shot === 'solo_flugedla' || shot === 'trick_flugedla');
       if (inFlugSolo) {
@@ -1052,7 +1131,6 @@ const REST_BEAT = beatAt(SONG_LENGTH);
 function* seventh(s, c) {
   mark(c, 'seventh');
   prepareRide(s, c); // (ferðin Task 9) the ride's song asks for its file now, a minute before it plays, and its two tones are fetched
-  const { stands } = c;
   unaim(s, c);
   const four = sceneFour(s, c);
   // the song over: everyone cheers (the five their glad clip, Grameðla a nod, Egill a hop) while the stage sinks to rest
@@ -1065,18 +1143,14 @@ function* seventh(s, c) {
   c.log({ type: 'cheer' });
   cut(s, c, 'gather');
   yield s.wait(FOUR.cheer);
-  const walks = FRIENDS8.map(who => {
-    const actor = c[who].raw;
-    const { at: to, heading } = stands.gather[who];
-    const d = Math.hypot(actor.root.position.x - to[0], actor.root.position.z - to[1]);
-    return s.after(0, function* walk() {
-      if (d > 0.3) yield actor.walkTo([to], { speed: Math.min(GATHER.most, Math.max(1.2, d / GATHER.walk)), turnRate: 60 });
-      yield actor.turnTo(heading, { rate: 60 });
-    });
+  s.after(6, () => {
+    if (c.shotLabel === 'gather') closeView(c, 'friends', { distance: 5, bearing: -15, height: 1.2, fov: 49 });
+    return null;
   });
-  yield s.all(...walks);
+  const turns = yield* walkToMarks(c, 'gather');
+  yield turns;
   yield s.wait(GATHER.after);
-  yield* say(s, c, 'mosi', 'h_mosi_thanks');
+  yield* goodbye(c);
   // Þórseðla sees it first, her head high (her liftUp, as when she saw the first star)
   cut(s, c, 'seventh_sky');
   const thor = c.thorsedla.raw;
@@ -1090,6 +1164,8 @@ function* seventh(s, c) {
   // its light falls on him, and lifts him slowly
   liftCut(s, c, 'lift_follow');
   four.shine();
+  c.gateAt = s.time;
+  sound(s, c, 'seventhTwo', { rate: 1, level: .55 });
   yield s.wait(FOUR.light);
   thor.play('idle', { fade: 1.2 });
   const egill = c.egill.raw;
@@ -1117,9 +1193,12 @@ function* seventh(s, c) {
   for (const who of FRIENDS8) if (!['egill', 'mosi', 'gramedla'].includes(who)) cheer(s, c, who, 4);
   c.log({ type: 'waved', who: 'mosi' });
   yield* say(s, c, 'mosi', 'h_mosi_where');
+  closeView(c, 'see_you', { distance: 2.35, bearing: egill.heading + 30, height: -.03, fov: 39 });
   egill.play('wave', { fade: 0.3 });
   c.log({ type: 'waved', who: 'egill' });
   yield* say(s, c, 'egill', 'h_egill_bye');
+  sound(s, c, 'festivalLaugh', { rate: 1, level: .68 });
+  yield s.wait(1.34);
   egill.play('lifted', { fade: 0.5 });
   // over him as he comes to the top of his rise, the top glowing below: Mosi's call comes up from there
   liftCut(s, c, 'rise_above');
@@ -1131,6 +1210,12 @@ function* seventh(s, c) {
   c.log({ type: 'hand', at: s.time });
   c.handState = liftedState(c);
   c.hand = hand;
+  checkpoint(s, 'ride');
+  yield* finishRide(s, c, hand);
+}
+
+function* finishRide(s, c, hand) {
+  c.fx.dispose();
   yield* rideBack(s, c, hand);
   // The story is told. The ride left the screen black, and black it stays behind the book: said to the page in this same frame,
   // so its small loading star does not breathe on a black that waits for nothing (main.js starInTheBlack).
@@ -1208,15 +1293,14 @@ function sceneFour(s, c, { at = null } = {}) {
 function liftCut(s, c, name) {
   const base = c.seventh.base;
   const egill = () => c.egill.raw.root.position;
-  // lift_side's lens brought nearer him (FOUR.near of the way), so he is more than a speck in front of Grameðla
-  const side = new THREE.Vector3(...SHOTS.toppur.lift_side.position);
-  const lens = side.clone().sub(base).multiplyScalar(FOUR.near).add(base).setY(side.y);
+  // Keep the portal face-on with a sliver of the arc of friends on either side.
+  const lens = base.clone().add(new THREE.Vector3(4.28, 1.23, 4.96));
   // over him toward Mosi below, who calls up to him (not toward the stage: Uggeðla stood under him there)
   const [mx, mz] = c.stands.gather.mosi.at;
   const toMosi = new THREE.Vector3(mx - base.x, 0, mz - base.z).normalize();
   const specs = {
     lift_follow: {
-      position: out => out.copy(lens).add(new THREE.Vector3(0, (egill().y - base.y) * FOUR.follow, 0)),
+      position: out => out.copy(lens).add(new THREE.Vector3(0, (egill().y - base.y) * FOUR.follow, 0)), aerial: true,
       target: out => out.copy(egill()).add(new THREE.Vector3(0, 1.4, 0)), fov: SHOTS.toppur.lift_side.fov,
     },
     rise_above: {
@@ -1399,7 +1483,15 @@ function showSun(c) {
 /** A shot of hatid-route.js SHOTS.toppur, its upright frame where it has one (tallShot), labelled. */
 function cut(s, c, name, options = { check: false }) {
   c.shotLabel = name;
-  const tall = c.world.camera.aspect < 1 ? tallShot(name) : null;
+  const aspect = c.world.camera.aspect;
+  const tall = aspect < 1 ? tallShot(name) : null;
+  // The director stops widening at portrait tablet size. Leave room at the
+  // edges for the long neck, the moon and the outermost star on phones.
+  if (aspect < 0.625 && ['arrive_thorsedla', 'stars_wide', 'chorus_sky'].includes(name)) {
+    const shot = tall ?? SHOTS.toppur[name];
+    const fov = Math.min(60, Math.atan(Math.tan(shot.fov * deg / 2) * 0.625 / aspect) * 2 / deg);
+    return s.camera.cut({ ...shot, label: name, fov }, options);
+  }
   return s.camera.cut(tall ? { ...tall, label: name } : name, options);
 }
 
@@ -1481,12 +1573,17 @@ function setUp(s) {
   c.lines = helpLines(s, c);
   c.sfx = (name, detail) => sound(s, c, name, detail);
   c.footfall = () => sound(s, c, 'gramedlaThump', { level: 0.5 });
-  // (Task 20) the recordings the festival plays, decoded before they are wanted: her roar and breath, her footfall, the wind, and
-  // the party's table (hatid-score.js PARTY_SOUNDS)
-  preloadSamples(world.sound?.context ?? null, [...new Set(['gramedlaRoar', 'gramedlaExhale', 'gramedlaThump', 'mountainWind', 'seventh', ...PARTY_SOUNDS.map(r => r.sample)])]);
+  // Fetch these before the first cue, even when resuming right at the goodbye.
+  const storySamples = world.chapter?.id === 'hatid'
+    ? ['frogSplash', 'gladeHum', 'festivalLaugh', 'seventh', 'seventhTwo']
+    : [];
+  preloadSamples(world.sound?.context ?? null, [...new Set([
+    'gramedlaRoar', 'gramedlaExhale', 'gramedlaThump', 'mountainWind', 'wingbeat', ...storySamples,
+    ...PARTY_SOUNDS.map(row => row.sample),
+  ])]);
   c.her = gramedlaLife(s, c);
   c.sky = greySky(c);
-  c.seat = createSeat(c.gramedla.raw, HEAD_SEAT); // Egill's place on her head (the party alone has it too, unused)
+  c.seat = headSeat(c);
   c.top = world.forest;
   c.stands = standsOf(c.top);
   // the arrival's tools (hatid-arrival.js) and the guests (hatid-guests.js: built with the top, drawn every frame from here)
@@ -1494,12 +1591,25 @@ function setUp(s) {
   c.say = (speaker, id, options) => say(s, c, speaker, id, options);
   c.sound = (name, detail) => sound(s, c, name, detail);
   const horn = hornOf(world);
-  c.horn = seconds => { c.log({ type: 'sound', name: 'sloedlaHorn', clear: true }); horn(seconds); };
+  c.horn = seconds => {
+    const saved = s.journal.tune.map(i => GROUPS[i]).filter(Boolean);
+    const tune = saved.length ? saved : MELODY[3];
+    const gap = Math.min(.47, 6 / tune.length);
+    c.log({ type: 'sound', name: 'sloedlaHorn', clear: true, tune });
+    tune.forEach((key, i) => s.after(i * gap, () => {
+      if (!s.seeking && !c.ended) horn(i === tune.length - 1 ? Math.min(seconds, 1.24) : gap * .9, key);
+      c.hornBeat = s.time;
+      return null;
+    }));
+  };
   c.guests = guestsOf(s, c);
   // (Task 18) the hero butterfly on Mosi's horn from the first frame (hatid-seventh.js createMoth), drawn every frame from here
   c.moth = createMoth(world, { horn: mosiHornOf(c.mosi.raw), heading: () => c.mosi.raw.heading });
   // after the actors each frame (main.js: the actors, then the effects), so it is where his horn is this frame, not the last
-  world.effects?.add?.({ label: 'hátíð moth', update() { c.moth.update(s.time); return !c.ended; } });
+  world.effects?.add?.({ label: 'hátíð moth', update() {
+    if (!c.onHand) c.moth.update(s.time);
+    return !c.ended;
+  } });
   // the song, held with the game's sound (a book open, a hidden tab) as chapter 5's set is
   const context = world.sound?.context ?? null;
   const output = world.sound?.output ?? null;
@@ -1526,6 +1636,7 @@ function setUp(s) {
   };
   world.chapterState = c;
   c.run = () => {
+    c.fx = festivalLights(c);
     s.after(0, function* songFrames() {
       while (!c.ended) {
         if (ours) c.song.update();
@@ -1534,7 +1645,9 @@ function setUp(s) {
     });
     return () => {
       c.ended = true;
-      c.cinemaSet?.dispose();
+      c.partyWarm?.dispose();
+      c.endGreetings?.();
+      c.fx.dispose();
       for (const name of Object.keys(c.aims)) aim(s, c, name, null);
       unbeckon(c);
       c.song.stop(0.5);
@@ -1584,7 +1697,7 @@ function guestsOf(s, c) {
   s.after(0, function* drawGuests() {
     while (running && !c.ended) {
       const time = c.partyStart != null && c.partyBeat != null ? c.partyBeat * BEAT : s.time;
-      core.update(world.camera, time);
+      core.update(world.camera, time, c.inParty ? c.partyBeat : null);
       yield;
     }
   });
@@ -1690,12 +1803,11 @@ export const chapter = {
       if (c.kambedla?.raw && c.world.renderer?.compileAsync) c.world.renderer.compileAsync(c.kambedla.raw.root, c.world.camera, c.world.scene).catch(() => {});
       if (c.uggedla?.raw && c.world.renderer?.compileAsync) c.world.renderer.compileAsync(c.uggedla.raw.root, c.world.camera, c.world.scene).catch(() => {});
       // (ferðin Task 9) and what the ride back draws that the festival has not (warmRide), handed in with them
-      c.warmLater = () => Promise.all([warmParty(c)?.settled, warmRide(c)?.settled]);
+      c.warmLater = () => Promise.all([warmParty(c, c.fx.warm)?.settled, warmRide(c)?.settled]);
       yield s.camera.cut('top_empty', { check: false });
       yield s.ready(); // the start button; immediate in captures
       c.warmLater(); // a tap before the button's wait made them: at the tap, under the black (else it is the one already made)
       if (demoAsked()) startDemoChild(s, c); // a child's hands for the owner's videos (?hatid=pikk)
-      yield s.fade(0, 0.8);
       yield* story(s, c);
     } finally {
       close();
@@ -1733,6 +1845,35 @@ function asParty(s, c) {
   if (!c.plates && c.kambedla?.raw && world.effects) c.plates = world.effects.add(addPlateGlow(c.kambedla.raw, { colour: '#ab85c1', dull: 0 }));
   if (!c.sail && c.uggedla?.raw) c.sail = addSailGlow(c.uggedla.raw);
   warmParty(c, [c.kambedla?.raw?.root, c.uggedla?.raw?.root].filter(Boolean));
+}
+
+// Same cast, puppets and set in the book's music room. No story generator,
+// checkpoint, voiced line or backing track ever runs in this mode.
+export function festivalStudio(s) {
+  const c = setUp(s);
+  c.restAfter = true;
+  const close = c.run();
+  asParty(s, c);
+  c.inParty = true;
+  c.dance = createDance(c);
+  c.band = createBand(c);
+  c.stage = createStage(c);
+  const shadows = noShadows(c, BUDGET.noShadow);
+  c.frame = beat => {
+    c.partyBeat = beat;
+    c.band.update(beat);
+    c.dance.update(beat);
+    c.stage.update(beat);
+    c.moon.update(s.time);
+  };
+  c.close = () => {
+    c.band.dispose();
+    c.dance.dispose();
+    shadows.restore();
+    close();
+  };
+  c.frame(72);
+  return c;
 }
 
 export const party = {

@@ -75,6 +75,35 @@ test('Fannar’s letter and the trail stamp reappear only after being found, wit
   b.book.close();
 });
 
+test('the festival activities open after the gathering, independently of the locked bonus film', () => {
+  const { book, save, root, tap } = savedRig();
+  book.open('games', 'child');
+  const tile = root.findAll(e => e.classList.contains('festival-book'))[0];
+  const badge = tile.findAll(e => e.classList.contains('badge-new'))[0];
+  save.addSeen('hatid');
+  for (const id of STARS.slice(0, -1)) save.addStar(id);
+  book.refresh();
+  assert.ok(tile.hidden);
+  tap(tile);
+  assert.equal(book.showPlayer.isOpen, false);
+  save.addStar(STARS.at(-1));
+  book.refresh();
+  assert.equal(tile.hidden, false);
+  assert.equal(badge.hidden, false);
+  tap(tile);
+  assert.equal(book.showPlayer.isOpen, true);
+  assert.match(book.showPlayer.frame.src, /chapter=stjornusmidja&syning=1/);
+  assert.equal(badge.hidden, true);
+  book.showPlayer.close();
+  assert.ok(save.get().seen.includes('festival-play'));
+  assert.ok(!save.get().seen.includes('story-complete'));
+
+  const before = savedRig(s => STARS.forEach(id => s.addStar(id)));
+  before.book.open('games', 'child');
+  assert.ok(before.root.findAll(e => e.classList.contains('festival-book'))[0].hidden);
+});
+
+
 test('three different discoveries earn the ferry ticket only after the frog, including across chapter replays', () => {
   const save = createSave(null), sounds = [];
   const journal = { hasSeen: id => save.get().seen.includes(id), seen: id => save.addSeen(id) };

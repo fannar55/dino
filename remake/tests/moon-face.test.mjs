@@ -34,6 +34,18 @@ function topOf(face, camera) {
 const moon = (extra = {}) => createMoonFace({ scene: new THREE.Scene(), texture: null, sheet: null, ...SKY.moon, ...extra });
 const PEEK_SHOTS = [['party_wide', SHOTS.toppur.party_wide], ['moon_peek', SHOTS.toppur.moon_peek]];
 
+test('a hard cut puts the face and the hat at the same distance on the first frame', () => {
+  const face = moon({ ...SKY.partyMoon });
+  for (const shot of ['moon_close', 'party_wide', 'solo_flugedla', 'chorus_sky']) {
+    const camera = cameraOf(SHOTS.toppur[shot], 1.6);
+    face.update(camera);
+    const centre = new THREE.Vector3().setFromMatrixPosition(face.sprite.matrixWorld);
+    assert.ok(centre.equals(new THREE.Vector3().setFromMatrixPosition(face.overlay.matrixWorld)));
+    assert.ok(Math.abs(centre.distanceTo(camera.position) - SUN_DISTANCE) < 1e-5);
+  }
+  face.dispose();
+});
+
 test('at rise 0 the whole moon is under the sea\'s horizon from party_wide and moon_peek; at 1 it is above it, hat and all, behind the stage', () => {
   assert.deepEqual(MOON, { radiusDeg: 3.4, under: -6, hat: 0.9, hand: 0.6 });
   for (const [name, shot] of PEEK_SHOTS) {

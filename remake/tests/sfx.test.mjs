@@ -450,6 +450,25 @@ test('a chapter 6 sample with no file plays its made sound, and asks for no file
   });
 });
 
+test('Mosi’s hum fades before the next speaker without lowering the other sounds', async () => {
+  const { fetch } = fakeFetch();
+  await withFetch(fetch, async () => {
+    const context = createFakeContext({ state: 'running' });
+    const sfx = createSfx({ context, theme: THEME, random: seeded(5), recorded: true });
+    sfx.preload();
+    await settle();
+    context.advance(6);
+    assert.ok(sfx.play('gladeHum', { rate: 1, level: .56, fadeAfter: 3.78 }));
+    const first = context.of('gain').at(-1).gain;
+    assert.ok(sfx.play('festivalLaugh', { rate: 1, level: .68 }));
+    const second = context.of('gain').at(-1).gain;
+    const at = context.currentTime + 3.78;
+    assert.ok(first.valueAt(at) > first.valueAt(at + .22));
+    assert.equal(first.valueAt(at + .56), 0);
+    assert.ok(second.valueAt(at + .56) > 0);
+  });
+});
+
 test('a recorded sample plays through a low-pass when the play asks for one, and its level and side as asked', async () => {
   const { fetch } = fakeFetch();
   await withFetch(fetch, async () => {

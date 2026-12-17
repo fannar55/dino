@@ -790,6 +790,9 @@ export function createMoonFace({ scene, texture = drawMoonFrames(), sheet = draw
   const turn = new THREE.Quaternion();
   function update(camera) {
     sprite.position.copy(camera.position).addScaledVector(direction, SUN_DISTANCE);
+    // Stjörnuhátíðin hangs the sky from onBeforeRender, after the scene's
+    // matrix pass. The face and its hat must use the same camera on a cut.
+    sprite.updateMatrixWorld();
     overlay.position.copy(sprite.position);
     camera.getWorldQuaternion(turn);
     right.set(1, 0, 0).applyQuaternion(turn);

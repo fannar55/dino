@@ -303,7 +303,8 @@ export function handsOn(rider, grips) {
       for (const arm of arms) {
         arm.upperTurn.copy(arm.upper.quaternion);
         arm.lowerTurn.copy(arm.lower.quaternion);
-        target.lerpVectors(arm.hand.getWorldPosition(wrist), arm.grip, weight);
+        // A seated rider can let go with one hand to wave.
+        target.lerpVectors(arm.hand.getWorldPosition(wrist), arm.grip, weight * (arm.grip.weight ?? 1));
         reachTwoBones(arm.upper, arm.lower, arm.hand, target);
       }
       applied = true;
@@ -515,12 +516,13 @@ export function floatTo(rider, saddle, { duration = 2.2, carryLegs = false, sit 
  * `spot` ([x, z] on the ground, or a point spec taken where it is now) over `duration` seconds, playing `lifted` with a trail of
  * sparkles, and lands standing (idle) facing `heading` (degrees; when left out, the way he faces now, read by headingOf from the
  * turn a ride has given him, since his own heading reads wrong past 90 degrees while he rides). It takes him over from a
- * ride, which ends. The curve and its timing are floatTo's reversed, so a spot a float up may start from is one he may land on
+ * ride, which ends. By default the curve reverses floatTo. For a broad head, `clearance` (m) lifts the seated rider
+ * vertically first, before his legs unfold or he moves sideways.
  * (LOOK_CAPS above: the host's looks are capped until he is down). Returns a Handle that finishes with him on the ground, given
  * back (actor.control(null)), so footing has his feet from there.
  */
 const LEGS_OFF = 0.4; // seconds his legs take to come off a saddle's pad as he rises off it (floatDown)
-export function floatDown(rider, saddle, spot, { duration = 2.2, heading = headingOf(rider.root.quaternion) } = {}) {
+export function floatDown(rider, saddle, spot, { duration = 2.2, clearance = 0, heading = headingOf(rider.root.quaternion) } = {}) {
   const world = rider.world;
   if (!world?.effects) throw new Error('floatDown needs the rider\'s world.effects (engine/effects.js), which main.js updates');
   const handle = new Handle(`${rider.name} floats down`);
@@ -531,19 +533,27 @@ export function floatDown(rider, saddle, spot, { duration = 2.2, heading = headi
   const lift = new V3();
   const over = new V3();
   const legs = saddle.knees && saddle.ankles ? legsOn(rider, saddle.ankles, saddle.knees, { lean: saddle.lean ?? 0, flatFeet: Boolean(saddle.flatFeet) }) : null;
-  let t = 0;
   let standing = false;
+  const rise = clearance > 0 ? Math.min(1.05, duration * 0.2) : 0;
+  let lifted = !rise;
+  let t = 0;
   const controller = {
     drive(dt) {
       if (!handle.cancelled) t += dt;
       legs?.restore();
       const seat = saddle.update();
-      const u = duration > 0 ? clamp01(t / duration) : 1;
+      if (!lifted && t >= rise * 0.8) {
+        lifted = true;
+        rider.play('lifted', { fade: FLOAT_SIT });
+      }
+      const u = duration > rise ? clamp01((t - rise) / (duration - rise)) : 1;
       const k = smooth(u);
-      lift.copy(seat).addScaledVector(UP, FLOAT_HOVER);
-      over.set(ground.x, seat.y + FLOAT_HOVER, ground.z);
+      const above = rise ? clearance * smooth(clamp01(t / rise)) : 0;
+      lift.copy(seat).addScaledVector(UP, FLOAT_HOVER + above);
+      over.set(ground.x, seat.y + FLOAT_HOVER + above, ground.z);
       const a = (1 - k) ** 3, b = 3 * (1 - k) ** 2 * k, c = 3 * (1 - k) * k * k, e = k ** 3;
       rider.root.position.set(0, 0, 0).addScaledVector(seat, a).addScaledVector(lift, b).addScaledVector(over, c).addScaledVector(ground, e);
+      rider.root.position.y += a * above;
       rider.root.quaternion.slerpQuaternions(startTurn, facing, smooth(clamp01((u - 0.3) / 0.7)));
       if (!standing && t >= duration - FLOAT_SIT) {
         standing = true;
@@ -563,7 +573,7 @@ export function floatDown(rider, saddle, spot, { duration = 2.2, heading = headi
   };
   take(rider, controller);
   const uncap = capLooks(saddle.host);
-  rider.play('lifted', { fade: FLOAT_SIT });
+  if (lifted) rider.play('lifted', { fade: FLOAT_SIT });
   const trail = new V3();
   sparkleTrail(world, () => rider.centre(trail), { duration: 0.9 * duration, seed: `${rider.name} float down` });
   return handle;

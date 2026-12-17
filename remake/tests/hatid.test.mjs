@@ -14,6 +14,7 @@ import { createFakeContext } from './fake-audio.mjs';
 import { topEnd } from '../chapters/kafli6-route.js';
 import { ARRIVALS, BUDGET, FRIENDS8, LENGTH as BODY, STAGE, FLOOR, SKY } from '../chapters/hatid-route.js';
 import { SEVENTH, hornOf } from '../chapters/hatid-seventh.js';
+import { fingerOf, muzzleOf } from '../chapters/hatid-moments.js';
 import { GUESTS, guestSeat, createGuests, hideSpot } from '../chapters/hatid-guests.js';
 import { SUNSET, lookAt, HATID_LOOKS } from '../chapters/hatid-looks.js';
 import { DRAW_SECONDS } from '../chapters/hatid-stars.js';
@@ -89,6 +90,7 @@ function playIt(module, { aspect = 1.6, reduced = false, child = null, pauses = 
       watchArrival(world, c, frame, seen);
       watchNight(world, c, seen);
       watchFour(world, c, frame, seen);
+      watchPaths(world, c, seen);
       child?.(c, frame, seen);
     },
   }).then(run => ({ ...run, watched: seen }));
@@ -222,6 +224,35 @@ function watchArrival(world, c, { sunFace }, seen) {
 // Þórseðla sees the first star, the first star's light, where the guests and Mosi are as she roars, each constellation as it is
 // drawn whole, the hundreds of stars, Egill's float down, and the moon.
 const LIGHTS = ['PointLight', 'SpotLight', 'RectAreaLight'];
+// Walk the actual clips and curves, including their starts, stops and turns.
+// The marks alone were already clear when bodies crossed between them.
+function watchPaths(world, c, seen) {
+  const party = c.scene === 'stars' && ['party_high', 'crossing', 'together', 'moon_peek'].includes(c.shotLabel);
+  const gather = c.scene === 'seventh' && ['gather', 'friends'].includes(c.shotLabel);
+  if (party || gather) {
+    const walk = (seen[party ? 'toParty' : 'toCircle'] ??= { frames: 0, gap: Infinity });
+    walk.frames++;
+    for (const [i, a] of FRIENDS8.entries()) {
+      const p = world.actors.get(a).root.position;
+      for (let j = 0; j < i; j++) {
+        const b = FRIENDS8[j], q = world.actors.get(b).root.position;
+        const gap = Math.hypot(p.x - q.x, p.z - q.z) - (BODY[a] + BODY[b]) / 2;
+        if (gap < walk.gap) Object.assign(walk, { gap, pair: a + '/' + b, at: c.s.time });
+      }
+    }
+  }
+  if (c.scene !== 'seventh' || c.thanksAt == null || c.lifted) return;
+  const mosi = world.actors.get('mosi');
+  const bone = name => mosi.model.getObjectByName(name).getWorldPosition(new THREE.Vector3());
+  const feet = ['FrontFootL', 'FrontFootR', 'BackFootL', 'BackFootR'].map(bone);
+  const height = feet.map(p => p.y - world.heightAt(p.x, p.z));
+  const local = name => mosi.root.worldToLocal(bone(name));
+  (seen.kneel ??= []).push({
+    time: c.s.time, height, shoulder: local('Shoulders').y, hip: local('Body').y,
+    fold: Math.min(...['L', 'R'].map(side => local('FrontLeg' + side).x - local('FrontFoot' + side).x)),
+  });
+}
+
 function watchNight(world, c, seen) {
   if (c.scene !== 'stars') return;
   const n = (seen.night ??= { dark: [], heads: [], first: [], roar: null, whole: {}, many: [], egill: [], atMoon: null, moon: [], logs: 0 });
@@ -254,7 +285,11 @@ function watchNight(world, c, seen) {
   n.many.push({ time, many: c.many ?? 0 });
   if (shot === 'egill_down') {
     const egill = world.actors.get('egill').root.position;
-    n.egill.push({ time, y: egill.y, ground: world.heightAt(egill.x, egill.z), floating: Boolean(c.floating) });
+    const host = c.gramedla.raw.root;
+    const seat = host.worldToLocal(c.seat.update().clone());
+    const delta = host.worldToLocal(egill.clone()).sub(seat);
+    n.egill.push({ time, y: egill.y, ground: world.heightAt(egill.x, egill.z), floating: Boolean(c.floating),
+      rise: delta.y, side: delta.z });
   }
   if (c.moon) n.moon.push({ time, rise: c.moon.pose.rise, mouth: c.moon.pose.mouth });
 }
@@ -273,7 +308,10 @@ function watchFour(world, c, { ui }, seen) {
   if (c.moth && world.actors.get('mosi')) {
     const horn = world.resolvePoint(HORN(world.actors.get('mosi')), new THREE.Vector3());
     const egill = world.actors.get('egill').centre(new THREE.Vector3());
-    f.moth.push({ time: c.s.time, scene: c.scene, horn: c.moth.at.distanceTo(horn), egill: c.moth.at.distanceTo(egill) });
+    const finger = fingerOf(c.egill.raw)(new THREE.Vector3());
+    const nose = muzzleOf(c.mosi.raw)(new THREE.Vector3());
+    f.moth.push({ time: c.s.time, scene: c.scene, horn: c.moth.at.distanceTo(horn), egill: c.moth.at.distanceTo(egill),
+      finger: c.moth.at.distanceTo(finger), touch: finger.distanceTo(nose) });
   }
   if (c.scene !== 'seventh' && c.scene !== 'end') return;
   const turns = {};
@@ -720,6 +758,30 @@ test('the hundreds come out only when the sixth is lit, and then Mosi wishes a g
   }
 });
 
+test('Egill clears the crown before drifting across, and all eight leave room on both walks', async () => {
+  for (const { watched } of [await untouched(), await upright()]) {
+    const down = watched.night.egill.filter(f => f.floating);
+    assert.ok(down.some(f => f.rise > 0.5 && f.side < 0.05), 'lifts vertically off the crown');
+    assert.ok(down.some(f => f.side > 5 && f.rise < -1), 'lands on the open side');
+    assert.ok(down.every(f => f.side < 0.1 || f.side > 2 || f.rise > 0.5), 'never cuts through the skull');
+    for (const walk of [watched.toParty, watched.toCircle]) {
+      assert.ok(walk.frames > 300, 'observed the crossing');
+      assert.ok(walk.gap >= 0, walk.pair + ' at ' + walk.at + ' s, gap ' + walk.gap);
+    }
+  }
+});
+
+test('Mosi folds both forelegs and keeps his feet on the ground to thank Egill', async () => {
+  for (const run of [await untouched(), await upright()]) {
+    const from = logOf(run, 'touch')[0].at, to = logOf(run, 'perch')[0].at;
+    const frames = run.watched.kneel.filter(p => p.time >= from && p.time < to);
+    assert.ok(frames.length > 30);
+    assert.ok(frames.every(p => p.height.every(y => y > 0.04 && y < 0.4)), 'four ankles above the local surface');
+    assert.ok(frames.every(p => p.hip > 2 && p.shoulder < 1.9 && p.fold > 0.6), 'chest bows, rear stays up');
+    assert.ok(run.watched.kneel.at(-1).shoulder > 2.3, 'stands up again for the ride');
+  }
+});
+
 test('Egill is on the ground beside Mosi before the moon rises, and never falls: his feet come down under 1 m/s', async () => {
   for (const [what, run] of [['wide', await untouched()], ['upright', await upright()]]) {
     const { atMoon, egill } = run.watched.night;
@@ -1025,11 +1087,18 @@ test('Egill rises slowly (never over 2 m/s), waves, and says his two lines; Mosi
   assert.ok(Math.max(...ys) - Math.min(...ys) < 0.3, 'Mosi stays on the ground');
 });
 
-test('the moth sits on Mosi\'s horn from the first frame to the lift and is within 3 m of Egill from then on', async () => {
+test('the butterfly flies from his horn to the hand that strokes his nose and stays with Egill into the lift', async () => {
   const run = await untouched();
   const at = liftedAt(run);
   const { moth } = fourOf(run);
-  const sitting = moth.filter(m => m.time < at);
+  const [touch] = logOf(run, 'touch'), [perch] = logOf(run, 'perch');
+  const sitting = moth.filter(m => m.time < perch.at);
+  const hand = moth.filter(m => m.time >= perch.at + 2.4 && m.time < at);
+  assert.ok(hand.length > 40);
+  assert.ok(Math.max(...hand.map(m => m.finger)) < .09, 'on his fingers');
+  const contact = moth.filter(m => m.time >= touch.at && m.time < perch.at);
+  const distance = Math.max(...contact.map(m => m.touch));
+  assert.ok(contact.length > 20 && distance < .18, 'nose to hand ' + distance);
   assert.ok(sitting.length > 1000 && sitting[0].time < 0.1, 'watched from the first frame');
   const off = Math.max(...sitting.map(m => m.horn));
   assert.ok(off < 0.05, `on his horn, at the most ${off.toFixed(3)} m off`);
