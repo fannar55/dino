@@ -343,7 +343,9 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
   const festivalBadge = make('span', 'badge-new');
   festivalBadge.textContent = 'Nýtt!';
   festival.append(festivalTitle, festivalCaption, festivalBadge);
-  gamesRight.append(sheet, pond, cave, festival);
+  const tickets = make('div', 'concert-tickets');
+  tickets.setAttribute('aria-label', 'Tónleikar Egils');
+  gamesRight.append(sheet, tickets, pond, cave, festival);
 
   // Each content ribbon's own "Nýtt!", while a newly unlocked card, game, fossil or video has not been tapped yet (renderRibbonNew).
   const ribbonBadges = new Map(['dinosaurs', 'animals', 'games', 'fossils', 'videos'].map(name => {
@@ -574,6 +576,20 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     sheet.hidden = false; // Litla Yatzy is open from the start, and every minigame awards stickers
     gamesLeft.setAttribute('data-open', String(places));
     pond.hidden = !state.stars.includes(SLOEDLA_STAR);
+    const concerts = pond.hidden ? [] : save.getTickets?.() ?? [];
+    tickets.hidden = !concerts.length;
+    gamesRight.classList.toggle('has-tickets', !tickets.hidden);
+    tickets.replaceChildren(...concerts.map(({ song, stars, best }) => {
+      const stub = make('span', 'concert-ticket');
+      stub.setAttribute('data-track', song);
+      const title = make('strong', 'ticket-name');
+      title.textContent = song === 'sloedla' ? 'Lag Slóeðlu' : 'Stattu upp';
+      const detail = make('small', 'ticket-detail');
+      detail.textContent = '★'.repeat(stars) + ' · ' + best + ' í röð';
+      stub.setAttribute('aria-label', title.textContent + ', ' + stars + ' af 5 stjörnum, ' + best + ' í röð');
+      stub.append(title, detail);
+      return stub;
+    }));
     pondBadge.hidden = state.seen.includes('pond-play');
     gamesRight.classList.toggle('has-pond', !pond.hidden);
     cave.hidden = !state.stars.includes('k6_gramedla');

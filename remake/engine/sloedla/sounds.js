@@ -105,6 +105,80 @@ export function createSongSounds({ context, output, room = null, random = Math.r
   const INSTRUMENTS = Object.fromEntries(Object.entries(instruments ?? {}).map(([name, make]) => [name, make({ context, outlet, release, tone, puff, random })]));
 
   return {
+    // The sound check, recovery cues and the little layer over a star-powered beat.
+    instrument(role, root = 220, gain = 1, at = context.currentTime + 0.006) {
+      if (role === 'c') {
+        tone({ frequency: 55, scoop: 3.2, bend: 0.072, at, length: 0.48, level: 0.31 * gain, attack: 0.003, hold: 0.1, pan: 0.23 });
+        puff({ at, length: 0.14, level: 0.08 * gain, frequency: 1350, end: 190, q: 0.9, pan: 0.23 });
+      } else if (role === 'b') {
+        tone({ frequency: root / 2, scoop: 1.1, type: 'triangle', at, length: 0.68, level: 0.21 * gain, hold: 0.2, pan: -0.3 });
+        tone({ frequency: root, at, length: 0.44, level: 0.09 * gain, pan: -0.28 });
+      } else {
+        tone({ frequency: root * 1.5, scoop: 0.91, type: 'triangle', at, length: 0.66, level: 0.14 * gain, attack: 0.032, send: 0.28 });
+        tone({ frequency: root * 3, at, length: 0.5, level: 0.034 * gain, attack: 0.051 });
+        bell(root * 2, at + 0.22, 0.032 * gain);
+      }
+    },
+    // The bells ascend through the song's major pentatonic scale, resolving at the octave.
+    contact(root, role, run, strong) {
+      const pan = role === 'b' ? -.42 : role === 'c' ? .42 : 0;
+      const at = context.currentTime + .004;
+      const freq = root * [1, 1.125, 1.25, 1.5, 1.667, 2][Math.min(5, Math.max(0,run-1))];
+      if (run) bell(freq*2, at, .026, .18, pan);
+      if (run >= 3) bell(freq*3, at + .042, .013, .21, -pan);
+      if (strong && role !== 'a') {
+        tone({ at, frequency: role === 'b' ? root/4 : 61, scoop: role === 'b' ? 1.15 : 2.7,
+          length:.17, level:.062, decay:.06, hold:.3, attack:.003, pan });
+      }
+    },
+    scratch(at, beat, count) {
+      // The hand rocks the record back and forth in eighths, alternating a squeak and vinyl hiss.
+      for (let i=0; i<count; i++) {
+        const back = i % 2, t = at + i * beat/2, pan = back ? -.4 : .4;
+        const length = beat * (back ? .46 : .34);
+        puff({ at:t, length, level:.115, frequency:back ? 3100 : 510, end:back ? 320 : 4200, q:2.6, pan });
+        tone({ at:t, frequency:back ? 164 : 1050, scoop:back ? 5.2 : .24, type:'triangle',
+          bend:length*.74, length, level:.05, hold:.62, pan });
+      }
+    },
+    roll(at, beat) {
+      for (let i=0; i<4; i++) {
+        const t = at+i*beat/4;
+        puff({ at:t, length:.115, level:.033+i*.015, frequency:1750+i*450, end:480, q:.6 });
+        tone({ at:t, frequency:150+i*9, length:.09, level:.047, scoop:1.55, bend:.04 });
+      }
+    },
+    launch(root) {
+      const at = context.currentTime + .005;
+      tone({ at, frequency:55, scoop:4, bend:.21, length:.66, level:.19, decay:.2, hold:.5 });
+      puff({ at, length:.74, level:.12, frequency:380, end:7900, attack:.085, q:.25 });
+      [1,1.25,1.5,2,3,4].forEach((ratio,i) => bell(root*ratio,at+i*.047,.049,.87,i%2 ? -.4 : .4));
+    },
+    snore() {
+      const at = context.currentTime + .01;
+      puff({ at, length:.46, attack:.22, frequency:440, end:1020, level:.07, q:2.8 });
+      tone({ at, type:'triangle', frequency:122, scoop:.55, bend:.26, length:.43, level:.049, attack:.18 });
+      puff({ at:at+.48, length:.28, frequency:920, end:490, level:.046 });
+    },
+    whistle(at) {
+      tone({ at, frequency:1975, length:.22, scoop:.66, bend:.155, attack:.028, pan:-.66, level:.022, send:.6 });
+      tone({ at:at+.195, frequency:1280, length:.31, scoop:1.54, bend:.25, pan:-.64, level:.02, send:.6 });
+    },
+    // A soft "ah" behind the last refrain, following the original horn part, including unmarked notes.
+    choir(freq, at, duration) {
+      for (const side of [-1,1]) {
+        const fundamental = freq*(1+side*.006);
+        for (const [n, level] of [[1,.019],[2,.011],[3,.006]]) {
+          tone({ at:at+.017*side, frequency:fundamental*n, length:duration+.12,
+            type:n===1?'triangle':'sine', attack:.072, hold:.67, scoop:.958, bend:.095,
+            level, pan:side*.54, send:.42 });
+        }
+      }
+    },
+    powerBeat(root, beat, at, gain) {
+      puff({ at, length: 0.078, level: 0.02 * gain, frequency: 6100, end: 3450, q: 0.5, pan: beat % 2 ? -0.45 : 0.45 });
+      if (beat % 2 === 0) bell(root * (beat % 4 ? 3 : 2), at, 0.017 * gain, 0.36);
+    },
     /**
      * The instrument called `instrument` (one of the song's own) plays a note: its options as they are, `step` too (the scale
      * step, which a drum kit of a song's own reads as which drum), `at` not before now. `tapped`: the child tapped it (struck hard);

@@ -8449,6 +8449,66 @@
    "duration": 1.21,
    "model": "eleven_v4"
   },
+  "tonleikar/sl_hurra": {
+   "key": "875f35cb85c9d35dd54fef2cec13db76967a7c3af12d3d5d7024382b1e28ed0d",
+   "mp3": "332252940546e685b9824988f8ccf638ac51031951993d07e4a6f718d0dd05ea",
+   "duration": 2.49,
+   "model": "eleven_v4"
+  },
+  "tonleikar/sl_ja": {
+   "key": "dcc6709bf0a57ab0e19fa9ee86260abaca7ba1791d5082b8c90d066e1c2a4033",
+   "mp3": "1e64e2f2f315a7013fc13d45b36d53fdbb335e2c9b29fc1895f8162cf368fd39",
+   "duration": 2.49,
+   "model": "eleven_v4"
+  },
+  "tonleikar/sl_pabbi": {
+   "key": "86b564c761c1587d4bb3fee7e2e07257afdc20caed0620c164599033dc7fd346",
+   "mp3": "7f036eeb657bf9d3936626b9cd9713ace53b9c3720cd74863ccdc880a572db25",
+   "duration": 5.931,
+   "model": "eleven_v4"
+  },
+  "tonleikar/sl_profa": {
+   "key": "417a5f7c80c27fc14862ef56dc9a4ef730cc6429a81c84f060395d817cd9d7db",
+   "mp3": "4f647a5f7351c6a2727c79ae85d87832c8e6bfe39a0549513ebe239621ddf128",
+   "duration": 2.49,
+   "model": "eleven_v4"
+  },
+  "tonleikar/sl_saman": {
+   "key": "b5be07b149a68c2b5377f3052734d2004172167f052eb11e9f6e5ff7c9e32efb",
+   "mp3": "4bdc128e00ec360c09055e7dc17acc4fa8b5c1ed7e592385a949ac1dea2c8aa3",
+   "duration": 2.57,
+   "model": "eleven_v4"
+  },
+  "tonleikar/sl_solo": {
+   "key": "f6820d3aa6ade0d4a1cf046710816072c4d64bf76cf0c6f5188bc37a5883a6ae",
+   "mp3": "5889b86f61902d50c393d316c0b1d6ad8ee815632bafc2bc30e1d4d9ee572739",
+   "duration": 2.25,
+   "model": "eleven_v4"
+  },
+  "tonleikar/sl_stapp": {
+   "key": "fbeafbd82e86ec0930f7a54648e74cf2d3deb6bb2f25644bf0862a9db3e0ed2f",
+   "mp3": "fd140ba1b3bc10965bd006a65bf4fbb2891b1ebebd65613a57d017e8539833c4",
+   "duration": 5.69,
+   "model": "eleven_v4"
+  },
+  "tonleikar/sl_svid": {
+   "key": "0130fa42985dccceebe1f6d4789bd787a62dc609a3b63bb35d316255e4e99fee",
+   "mp3": "8827764a6d49803ba8747b0a890d929369d1be92fcf73254cfb4be95a384ac81",
+   "duration": 5.29,
+   "model": "eleven_v4"
+  },
+  "tonleikar/sl_takk": {
+   "key": "6ec95c6d5161c442256fbb2f51d9fd796c165f4dbad500dda09c7714cc15c850",
+   "mp3": "c93bc1dbf413710bb31859c94951a92c0167161f5e46d850c7d19ad0d589686c",
+   "duration": 2.33,
+   "model": "eleven_v4"
+  },
+  "tonleikar/sl_thu": {
+   "key": "4582c7fdda5188644e72d869a8954d96a3d6b81b67aef01396287fda4782cd14",
+   "mp3": "8035b0809b47d14cc4a5251a8d5da68319b1527cc349ca4a442107fb4a32ebda",
+   "duration": 1.37,
+   "model": "eleven_v4"
+  },
   "veiddu/veiddu_egill_ask_brunnklukka": {
    "key": "967f5f55813e6618f0f63ac5bc871593a64e922b97a12c2bbff4a507e105b9bf",
    "mp3": "2d0da172d33e1434ea20cb294a2ca3bb344d26108b1ca2819b01b764e565c197",

@@ -384,6 +384,21 @@ const tile = () => play('tile', () => playIt({ ...veisla }, {
 }));
 
 const logOf = (run, type) => run.world.chapterState.chapterLog.filter(e => e.type === type);
+
+test('the best concert adds an encore after the personal pond tune at the festival', async () => {
+  const run = await playIt(hatid, { savedWith: save => {
+    EARNED.forEach(id => save.addStar(id));
+    save.setTune([4,3,2,1,0]);
+    save.addSticker('sloedla', { song: 'sloedla', stars: 4, share: .75, best: 35 });
+    save.addSticker('sloedla', { song: 'stattu-upp', stars: 5, share: .96, best: 31 });
+  } });
+  const sounds = logOf(run, 'sound').filter(e => e.scene === 'arrival');
+  assert.deepEqual(sounds.find(e => e.name === 'sloedlaHorn').tune, ['flyers','lizards','frogs','turtles','grazers']);
+  const encore = sounds.filter(e => e.name === 'concertEncore');
+  assert.equal(encore.length, 1);
+  assert.equal(encore[0].song, 'stattu-upp');
+  assert.deepEqual(encore[0].tune, ['grazers','frogs','grazers','turtles']);
+});
 const tasks = (run, task, type) => run.world.chapterState.taskLog.filter(e => e.task === task && (!type || e.type === type));
 const ended = (run, what) => {
   const { task, stage, world } = run;

@@ -3,7 +3,7 @@
   position: fixed; inset: 0; z-index: 5; touch-action: manipulation; color: var(--cream);
   display: flex; flex-direction: column; align-items: center; justify-content: space-between;
   padding: max(env(safe-area-inset-top), 2vh) max(2vw, env(safe-area-inset-left)) max(3vh, env(safe-area-inset-bottom));
-  font: 900 clamp(14px, 2.9vmin, 23px)/1.1 Nunito, sans-serif; user-select: none;
+  font-family: "Nunito", sans-serif; font-weight: 900; font-size: clamp(14px, 2.9vmin, 23px); line-height: 1.1; user-select: none;
   background: linear-gradient(#0c092046, transparent 20%, transparent 66%, #0a082484);
 }
 .festival-studio [hidden] { display: none !important; }
@@ -949,7 +949,7 @@ body.ferdin-i-gangi .journal-button { opacity: var(--ferdin-bok, 0); pointer-eve
   max-height: 100dvh;
   border: none;
   color: #472937;
-  font: 900 clamp(16px, 3.25vmin, 25px)/1.16 Nunito, sans-serif;
+  font-family: "Nunito", sans-serif; font-weight: 900; font-size: clamp(16px, 3.25vmin, 25px); line-height: 1.16;
   text-align: center;
   user-select: none;
   -webkit-tap-highlight-color: transparent;

@@ -121,10 +121,10 @@ test('the song lobby offers the free dinosaurs, asks a level and closes at three
   const card = room.doc.getElementById('saman');
   assert.equal(card.hidden, false, 'the QR card is on the stage');
   assert.equal(card.querySelectorAll('.sl-saman-letter').map(el => el.textContent).join(''), 'GULL');
-  host.update({ lanes: 2, mine: 'a', level: 'barn', song: 'pixel' });
+  host.update({ lanes: 2, mine: 'a', level: 'barn', song: 'sloedla' });
   const [, change] = room.calls.at(-1);
   assert.deepEqual([change.offer, change.max], [['thorsedla'], 2]);
-  assert.deepEqual(change.note, { text: 'Pixlaferð', picture: 'assets/sloedla/valmynd/pixel.webp' });
+  assert.deepEqual(change.note, { text: 'Lag Slóeðlu', picture: 'assets/sloedla/valmynd/sloedla.webp' });
 });
 
 test('a guest\'s level act sets her seat\'s level', () => {
@@ -251,8 +251,8 @@ function fakeTime(start = 10000) {
   };
 }
 
-const SONG = { id: 'boogie', name: 'Rokkhopp', bpm: 150, length: 90 };
-const BOOGIE = { name: 'Rokkhopp', picture: 'assets/sloedla/valmynd/boogie.webp' };
+const SONG = { id: 'stattu-upp', name: 'Stattu upp', bpm: 130, length: 177 };
+const STATTU_UPP = { name: 'Stattu upp', picture: 'assets/sloedla/valmynd/stattu-upp.webp' };
 
 /** Egill on Slóeðla (a grown-up), guests from their phones; the round's game and clock as fakes that keep what they are told. */
 function bandRound(guests = [['g1', 'Anna', 'thorsedla']]) {
@@ -263,7 +263,7 @@ function bandRound(guests = [['g1', 'Anna', 'thorsedla']]) {
   const lineup = lineupOf({ lanes: 3, mine: 'a', level: 'fullordinn', seats: room.seats.list() });
   const game = { taps: [], lineups: [], tap(lane, at) { this.taps.push([lane, at]); }, setLineup(next) { this.lineups.push(next); } };
   const clock = { time: () => 20 };
-  host.ready('boogie');
+  host.ready('stattu-upp');
   const begin = () => host.beginRound({ song: SONG, lineup, clock, level: 'fullordinn', game });
   const songs = n => room.calls.filter(([name, seatN]) => name === 'sendSong' && seatN === n).map(([, , body]) => body);
   return { room, time, host, game, begin, songs };
@@ -303,12 +303,12 @@ test('three silent seconds give her dinosaur to Egill at his level; heard again 
   band.room.alive(1);
   band.room.alive(1);
   const late = band.room.calls.filter(([name, n, body]) => name === 'send' && n === 1 && body.phase === 'late');
-  assert.deepEqual(late, [['send', 1, { screen: 'sloedla', phase: 'late', song: BOOGIE }]], 'told once');
+  assert.deepEqual(late, [['send', 1, { screen: 'sloedla', phase: 'late', song: STATTU_UPP }]], 'told once');
 });
 
 test('a decided section and every verdict reach every phone', () => {
   const band = bandRound([['g1', 'Anna', 'thorsedla'], ['g2', 'Bjarni', 'kambedla']]);
-  assert.deepEqual(band.room.calls.find(([name]) => name === 'broadcast'), ['broadcast', { screen: 'sloedla', phase: 'ready', song: BOOGIE }]);
+  assert.deepEqual(band.room.calls.find(([name]) => name === 'broadcast'), ['broadcast', { screen: 'sloedla', phase: 'ready', song: STATTU_UPP }]);
   band.host.decided([{ t: 2.4, role: 'a' }, { t: 2.8, role: 'c' }], { index: 0, start: 0, variant: 'normal', transpose: 0 }); // before the round
   band.begin();
   band.host.decided([{ t: 8.2, role: 'b' }, { t: 8.6, role: 'c' }], { index: 1, start: 8, variant: 'big', transpose: 0 });
@@ -364,7 +364,7 @@ test('a phone back mid-song with „Tilbúin!“ again gives her dinosaur to Egi
   assert.equal(band.host.lineup()[2].name, 'Egill');
   assert.equal(band.game.lineups.length, 1);
   const late = band.room.calls.filter(([name, n, body]) => name === 'send' && n === 1 && body.phase === 'late');
-  assert.deepEqual(late, [['send', 1, { screen: 'sloedla', phase: 'late', song: BOOGIE }]]);
+  assert.deepEqual(late, [['send', 1, { screen: 'sloedla', phase: 'late', song: STATTU_UPP }]]);
 });
 
 test('the band card says Fjölspil þarf net in place of the code while the network is down', () => {

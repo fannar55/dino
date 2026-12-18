@@ -792,8 +792,10 @@
 .book-leaf[data-tab="games"] .book-tiles.sticker-page {
   display: flex;
   flex-direction: column;
+  flex-wrap: nowrap;
   justify-content: center;
   align-items: center;
+  gap: 1.65cqh;
 }
 .sticker-page.has-pond .sticker-sheet {
   --sticker: min((100cqw - 2 * var(--pad-x)) / 5.95, (100cqh - var(--pad-top) - var(--pad-bottom)) / 6.7, 100px);
@@ -832,6 +834,32 @@
   display: flex; flex-wrap: wrap; justify-content: center; align-content: center; align-items: center;
   gap: calc(var(--sticker) * .2); max-width: calc(var(--sticker) * 5.9);
 }
+.sticker-page.has-tickets .sticker-sheet {
+  --sticker: min((100cqw - 2 * var(--pad-x)) / 6, (100cqh - var(--pad-top) - var(--pad-bottom)) / 12, 72px);
+}
+.sticker-page.has-festival .sticker-sheet {
+  --sticker: min(13cqw, 7.3cqh, 78px);
+}
+.sticker-page.has-festival.has-tickets .sticker-sheet {
+  --sticker: min(13cqw, 5.65cqh, 68px);
+}
+.sticker-page.has-festival .pond-book {
+  margin: 0;
+  min-height: 11.4cqh;
+  padding-block: .45cqh;
+  font-size: clamp(11px, 4.2cqmin, 26px);
+}
+.sticker-page.has-festival .pond-book .badge-new { font-size: .64em; }
+.sticker-page .sticker-sheet, .sticker-page .concert-tickets { flex: none; }
+.concert-tickets:not([hidden]) { display:flex; align-items:center; justify-content:center; gap:2cqw; margin:1cqh 0; width:100%; }
+.concert-ticket {
+  display:grid; text-align:center; width:42%; padding:.8cqh 1cqw; color:#342452;
+  background:linear-gradient(125deg,#d9faff,#95cdff); border-radius:1.6cqh; transform:rotate(-3deg);
+  box-shadow:inset 0 0 0 2px #fff9d8,0 .6cqh 1cqh #40201424; line-height:1.1;
+  font-size:clamp(10px,3.8cqmin,21px); font-weight:900;
+}
+.concert-ticket[data-track="stattu-upp"] { background:linear-gradient(130deg,#fff1ad,#f7b762); transform:rotate(3deg); }
+.ticket-detail { font-weight:850; font-size:.74em; border-top:1px dashed #51426d80; padding-top:.35cqh; margin-top:.3cqh; }
 .book-sticker { /* Kambeðla on a round die-cut sticker with a shine */
   position: relative; flex: none; width: var(--sticker); aspect-ratio: 1; border-radius: 50%;
   background:

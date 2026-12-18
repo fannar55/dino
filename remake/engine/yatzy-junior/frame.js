@@ -20,7 +20,7 @@ export function createJuniorFrame(doc, { onPause = null, onClose = null, onWin =
 
   function onMessage(event) {
     if (event.origin !== win.location.origin || event.source !== frame?.contentWindow) return;
-    if (event.data?.type === 'mosi:sticker') onWin?.(event.data.game);
+    if (event.data?.type === 'mosi:sticker') onWin?.(event.data.game, event.data.ticket);
     if (event.data?.type === closeType) requestClose();
   }
   function onKey(event) {

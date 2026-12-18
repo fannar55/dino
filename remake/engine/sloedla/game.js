@@ -99,12 +99,15 @@ const APPROACH = 0.9; // s before a note arrives that its ring starts closing on
  * is dim, its notes resolved only by verdict() (the big screen's word: a dim burst or a grey puff); one lane (a phone) has a
  * button about a third of the screen across. verdict() also settles her own lane's notes: the word she saw stands.
  */
-export function createSongGame({ canvas, cast, conductor, fall, clock, windows = LEVELS.barn, lineup = null, mode = 'band', onJudged = null, chimes = null, crowd = null, claps = null, dj = null, backdrop = null, hands = null, stars3d = null, bestBefore = { stars: 0, points: 0 }, endNow = null, random = Math.random, onEnd = () => {}, debug = false }) {
+export function createSongGame({ canvas, cast, conductor, fall, clock, windows = LEVELS.barn, lineup = null, mode = 'band', onJudged = null, chimes = null, crowd = null, claps = null, dj = null, backdrop = null, hands = null, stars3d = null, festival = null, bestBefore = { stars: 0, points: 0 }, endNow = null, random = Math.random, onEnd = () => {}, debug = false }) {
   const guest = mode === 'guest';
   const ctx = canvas.getContext('2d');
   hands?.reset();
   const lanes = cast.length;
+  const reduced = festival?.show.reduced;
+  let recordCalled = false, closeSpace = 0;
   const notes = conductor.chart; // grows a section at a time
+  const finalNote = note => note === notes.at(-1) && note.section === festival.show.set.sections.length - 1;
   // each lane's rules: alone, the child's (`windows`, `fall`); in a band, its player's (laneRules), changed by setLineup
   const ruleOf = lane => ({ ...(lane ? laneRules(lane) : { windows, fall, grace: 0 }), player: lane?.player ?? 0, name: lane?.name ?? null, judged: lane?.judged ?? 'here' });
   const outside = i => laneRule[i]?.judged === 'outside'; // another player's lane on a guest's tablet: dim, judged on the big screen
@@ -212,7 +215,8 @@ export function createSongGame({ canvas, cast, conductor, fall, clock, windows =
     laneX = Array.from({ length: lanes }, (_, i) => x0 + laneW / 2 + i * (laneW + gap));
     dinoR = Math.min(laneW * 0.5, h * 0.13);
     hitY = h - dinoR - Math.max(14, h * 0.035);
-    const barW = Math.min(w * (portrait ? 0.7 : 0.42), 520);
+    closeSpace = festival?.show.closeInset() ?? 0;
+    const barW = Math.min(w * (portrait ? 0.7 : 0.42), 520, Math.max(w*.36,w-closeSpace*2));
     bar = { x: (w - barW) / 2, y: Math.max(22, h * 0.045), w: barW, h: Math.max(22, Math.min(32, h * 0.036)) };
     stars3d?.resize(w, h);
     topY = bar.y + bar.h + h * 0.06;
@@ -234,6 +238,12 @@ export function createSongGame({ canvas, cast, conductor, fall, clock, windows =
     paintBackground();
     paintSprites();
     cachedEndSpots = endSpots({ w, h, portrait });
+    if (festival) {
+      // Leave space for the receipt or the band's row, even on a phone turned sideways.
+      const cy = portrait ? .256 : .215;
+      const oldY = h * (portrait ? .33 : .31);
+      cachedEndSpots = cachedEndSpots.map(p => ({ ...p, y: h*cy + (p.y-oldY)*.88, size:p.size*.88 }));
+    }
     tagCache.length = 0;
     pointsWidest = 0;
     lastPointsText = '';
@@ -448,7 +458,7 @@ export function createSongGame({ canvas, cast, conductor, fall, clock, windows =
       inner.addColorStop(1, light);
       g.fillStyle = inner;
       g.fillRect(-r, -r, r * 2, r * 2);
-      if (image?.naturalWidth) {
+      if (!festival && image?.naturalWidth) {
         const scale = (r * 2.25) / Math.max(image.naturalWidth, image.naturalHeight * 1.25);
         const iw = image.naturalWidth * scale, ih = image.naturalHeight * scale;
         g.drawImage(image, -iw / 2, -ih / 2 + r * 0.06, iw, ih);
@@ -584,6 +594,7 @@ export function createSongGame({ canvas, cast, conductor, fall, clock, windows =
     if (!dj) return;
     const line = djCueOf(event, lastTime, djMemory, random);
     if (!line) return;
+    if (festival) return festival.cue(event, line, lastTime, random);
     if (lastTime < djBusyUntil || djPending.length) {
       if (djPending.length >= 2) djPending.shift();
       djPending.push({ line, until: Math.max(lastTime, djPending.at(-1)?.until ?? djBusyUntil) + DJ_WAIT });
@@ -647,6 +658,22 @@ export function createSongGame({ canvas, cast, conductor, fall, clock, windows =
       result.grade = grade; // a guest's phone vibrates harder for the best words
       grades[lane] = { grade, at: time, points: POINTS[grade] * (starMode ? 2 : 1) };
       count(score, { ...result, grade, double: starMode });
+      if (festival) {
+        const final = finalNote(result.note);
+        festival.hit({ time, grade, role, streak:score.streak, final, joined });
+        if (final) {
+          hops.fill(time);
+          if (!reduced) for (let i=0; i<6; i++) {
+            firework(w*(.06+i*.176), h*(.18+.08*(i%3)), [GOLD,'#ff9aca','#91f3ff'][i%3]);
+          }
+        } else if (starMode && grade==='perfect' && !reduced) {
+          const side = laneX[0] - laneW/2;
+          if (side > 62) {
+            const x = side*(.28+random()*.42);
+            firework(score.hits%2 ? x : w-x, h*(.15+random()*.36), cast[lane].light);
+          }
+        }
+      }
       laneScores[lane].points += grades[lane].points;
       if (grade === 'perfect' || grade === 'great') laneScores[lane].great++;
       onJudged?.({ index: result.index, lane, role: result.note.role, kind: 'hit', grade });
@@ -694,6 +721,7 @@ export function createSongGame({ canvas, cast, conductor, fall, clock, windows =
       conductor.stray(role);
       if (result.kind === 'stray' && notes.length && time > notes[0].t - 1 && time < conductor.length) {
         breakRun(time, false);
+        festival?.miss(time, false);
         count(score, result);
         spillMeter(fillOf(lane));
         setTier();
@@ -712,6 +740,7 @@ export function createSongGame({ canvas, cast, conductor, fall, clock, windows =
     if (!starMode && meter >= 1) {
       starMode = true;
       starAt = time;
+      festival?.launch();
       clapFrom = time + beatLength * CLAP_AFTER;
       clapping = false;
       if (claps) hands?.start(Math.ceil(clapFrom / beatLength)); // they come up to land on the first clap
@@ -772,11 +801,13 @@ export function createSongGame({ canvas, cast, conductor, fall, clock, windows =
       if (time <= next.until) speak(next.line);
     }
     if (phase === 'play') {
-      if (!djStarted && time >= -0.2) { djStarted = true; call({ kind: 'start' }); }
+      if (!djStarted && time >= -0.2 && endNow === null) { djStarted = true; call({ kind: 'start' }); }
       starTime(time, dt);
       for (const index of judge.sweep(time)) {
         const note = notes[index];
+        const awake = festival && conductor.isOpen(note.role);
         conductor.miss(note);
+        festival?.miss(time, awake && !conductor.isOpen(note.role));
         missPuff(note.lane, time);
         breakRun(time, true);
         count(score, { kind: 'miss' });
@@ -790,6 +821,9 @@ export function createSongGame({ canvas, cast, conductor, fall, clock, windows =
         const before = constellations.find(c => c.section === lastSection);
         if (before && before.lit >= before.stars.length * 0.75) { before.good = true; before.flashAt = time; }
         lastSection = section.index;
+        if (festival && section.variant !== 'big' && ['drop', 'vidlag', 'lagid'].includes(section.name)) {
+          cheer('big', .52);
+        }
         if (section.variant === 'big') {
           for (let i = 0; i < 4; i++) firework(w * (0.15 + 0.7 * random()), h * (0.12 + random() * 0.25), [GOLD, '#ff7eb6', '#7fe3ff', '#b8ff8a'][i]);
           for (let i = 0; i < 3; i++) meteor();
@@ -851,11 +885,21 @@ export function createSongGame({ canvas, cast, conductor, fall, clock, windows =
         lastTick = time;
       }
       shownCount = counted;
+      if (!recordCalled && festival && !festival.show.preview && t>=endPlan.countTo && !mashed(score) &&
+          isNewBest({stars:endStars,points:pointsOf(score)},bestBefore)) {
+        festival.record(time);
+        recordCalled=true;
+        if (!reduced) for (const x of [.1,.9]) firework(w*x,h*.19,GOLD);
+      }
       if (t >= endPlan.done) {
         phase = 'done';
         onEnd(result());
       }
     }
+    festival?.tick(time, dt, {
+      streak:score.streak, meter, power:starMode, starAt, clapFrom:starMode ? clapFrom : Infinity,
+      playing:phase==='play', section:conductor.sectionAt(time),
+    }, dj, spoken);
     // glitter about the gold stars, as about Mario's: a twinkle now and then, more about the end's
     frameStars = guest ? [] : starStates(time);
     for (const s of frameStars) {
@@ -926,9 +970,9 @@ export function createSongGame({ canvas, cast, conductor, fall, clock, windows =
   function draw(time) {
     const g = ctx;
     const since = time - shakeAt;
-    const shake = since >= 0 && since < 0.18 ? (1 - since / 0.18) * 5 : 0;
+    const shake = !reduced && since >= 0 && since < 0.18 ? (1 - since / 0.18) * 5 : 0;
     const leaned = time >= punchAt ? punchAmp * Math.exp(-(time - punchAt) * 9) : 0;
-    const zoom = 1 + leaned;
+    const zoom = reduced ? 1 : 1 + leaned;
     const sx = shake ? (random() - 0.5) * shake : 0, sy = shake ? (random() - 0.5) * shake : 0;
     g.setTransform(dpr * zoom, 0, 0, dpr * zoom, (sx + (w / 2) * (1 - zoom)) * dpr, (sy + (h / 2) * (1 - zoom)) * dpr);
     g.drawImage(background, 0, 0, w, h);
@@ -945,14 +989,20 @@ export function createSongGame({ canvas, cast, conductor, fall, clock, windows =
     drawConstellations(g, time);
     drawBeams(g, time, kick);
     drawGround(g, time);
+    if (festival) {
+      // Move the scenery with the bass. The note tracks keep their exact position.
+      g.setTransform(dpr,0,0,dpr,0,0);
+      festival.draw(g, { w,h,topY,hitY,laneX,laneW,dinoR,kick,bar,meterAt,spark });
+    }
     hands?.draw(g, { time, beatLength, w, h, dpr, portrait, laneX, laneW, top: topY - 30, bottom: hitY }); // behind the lanes, notes and buttons
     drawLanes(g, time, pulse);
     drawDinosaurs(g, time);
-    drawNotes(g, time, kick);
+    if (!festival) drawNotes(g, time, kick);
     drawOutside(g, time);
     if (phase !== 'play') drawEndVeil(g, time);
     drawEffects(g, time);
-    if (!guest) {
+    if (festival && phase==='play') drawNotes(g, time, kick);
+    if (!guest && (!festival || phase==='play')) {
       drawBar(g, time);
       drawMeter(g, time);
     }
@@ -1027,7 +1077,7 @@ export function createSongGame({ canvas, cast, conductor, fall, clock, windows =
   // Northern lights: three curtains over the sky with rays hanging from them, swaying slowly, brightening on the beat and with the
   // run, quieter when calm
   function drawAurora(g, time, pulse, big, calm) {
-    const strength = (calm ? 0.06 : 0.11) + tierNow * 0.05 + (big ? 0.08 : 0) + pulse * 0.05;
+    const strength = (calm ? 0.06 : 0.11) + tierNow * 0.05 + (big ? 0.08 : 0) + pulse * 0.05 + (festival?.show.mood ?? 0)*.05;
     const colours = tierNow >= 3 ? ['#ffd36b', '#ff9de0', '#8ff7c1'] : ['#5effa0', '#4fd8ff', '#b07cff'];
     g.save();
     g.globalCompositeOperation = 'lighter';
@@ -1251,13 +1301,23 @@ export function createSongGame({ canvas, cast, conductor, fall, clock, windows =
         g.fill();
         continue;
       }
-      const sprite = gold ? goldGlow : glows[note.lane];
+      const last = festival && finalNote(note);
+      const sprite = gold || last ? goldGlow : glows[note.lane];
+      if (last) {
+        const x=laneX[note.lane];
+        g.drawImage(goldGlow,x-size*.32,y-size*2,size*.64,size*2.15);
+        for (let k=0;k<12;k++) {
+          const u=(k/12+(reduced ? 0 : time*1.65))%1;
+          const r=size*(.18-.11*u);
+          g.drawImage(spark,x+Math.sin(k*13+u*5)*size*.21-r/2,y-u*size*1.8-r/2,r,r);
+        }
+      }
       // a comet's tail above the note, the way it came
       g.globalAlpha = Math.max(0, alpha) * 0.3;
       g.drawImage(sprite, laneX[note.lane] - size * 0.22, y - size * 1.05, size * 0.44, size * 1.1);
       g.globalAlpha = Math.max(0, alpha);
       g.drawImage(sprite, laneX[note.lane] - size / 2, y - size / 2, size, size);
-      g.fillStyle = gold ? '#7a4e00' : cast[note.lane].dark;
+      g.fillStyle = gold || last ? '#7a4e00' : cast[note.lane].dark;
       g.font = `900 ${Math.round(size * 0.24)}px Nunito, ui-rounded, sans-serif`;
       g.textAlign = 'center';
       g.textBaseline = 'middle';
@@ -1287,15 +1347,15 @@ export function createSongGame({ canvas, cast, conductor, fall, clock, windows =
       // a dinosaur who is in the song dances on every beat; one who is out sits still, asleep
       const playing = conductor.isOpen(cast[i].role);
       const step = playing ? Math.max(0, 1 - beatNow.phase * 4) : 0;
-      const y = hitY - hop * dinoR * 0.32 - step * dinoR * 0.07;
-      const s = 1 + hop * 0.08 + step * 0.03;
+      const y = festival ? hitY : hitY - hop * dinoR * 0.32 - step * dinoR * 0.07;
+      const s = festival ? 1 : 1 + hop * 0.08 + step * 0.03;
       // squash under the finger, then a springy bounce back
       const pressed = time - flashes[i];
-      const spring = pressed >= 0 && pressed < 0.5 ? Math.exp(-pressed * 9) * Math.cos(pressed * 34) : 0;
+      const spring = !reduced && pressed >= 0 && pressed < 0.5 ? Math.exp(-pressed * 9) * Math.cos(pressed * 34) : 0;
       const sxScale = s * (1 + spring * 0.12), syScale = s * (1 - spring * 0.12);
       // a miss: she shakes her head, gently
       const missed = time - missAt[i];
-      const turn = missed >= 0 && missed < 0.6 ? Math.sin(missed * 30) * 0.1 * Math.exp(-missed * 6) : 0;
+      const turn = !reduced && missed >= 0 && missed < 0.6 ? Math.sin(missed * 30) * 0.1 * Math.exp(-missed * 6) : 0;
       if (ahead < APPROACH || tierNow >= 2) {
         const soon = Math.abs(ahead);
         const glow = Math.max(soon < 0.6 ? 1 - soon / 0.6 : 0, tierNow >= 2 ? 0.35 + 0.1 * tierNow : 0);
@@ -1323,14 +1383,20 @@ export function createSongGame({ canvas, cast, conductor, fall, clock, windows =
       }
       const { canvas: button, size } = buttons[i];
       g.save();
-      g.translate(x + strayShake(time - strayAt[i]) * dinoR, y); // a tap at no note: a light "no" sideways
+      g.translate(x + (reduced ? 0 : strayShake(time - strayAt[i]) * dinoR), y);
       if (turn) g.rotate(turn);
       g.drawImage(button, (-size * sxScale) / 2, (-size * syScale) / 2, size * sxScale, size * syScale);
+      if (festival) {
+        g.save();
+        g.scale(sxScale,syScale);
+        festival.portrait(g, cast[i], i, playing, since, dinoR);
+        g.restore();
+      }
       // a hit: the button flashes white for a moment
       const lit = time - hitAt[i];
       if (lit >= 0 && lit < 0.14) {
         g.globalCompositeOperation = 'lighter';
-        g.globalAlpha = (1 - lit / 0.14) * 0.55;
+        g.globalAlpha = (1 - lit / 0.14) * (festival ? .28 : .55);
         g.fillStyle = '#ffffff';
         g.beginPath();
         g.ellipse(0, 0, dinoR * sxScale, dinoR * syScale, 0, 0, Math.PI * 2);
@@ -1347,6 +1413,7 @@ export function createSongGame({ canvas, cast, conductor, fall, clock, windows =
       }
       g.restore();
       g.globalAlpha = 1;
+      if (festival && grades[i]) festival.contact(g, { x,y,r:dinoR,entry:grades[i],friend:cast[i] });
       if (!playing) {
         // z z z rising from her, slowly
         for (let z = 0; z < 3; z++) {
@@ -1504,8 +1571,12 @@ export function createSongGame({ canvas, cast, conductor, fall, clock, windows =
       const next = words[i + 1];
       const giving = next && time >= next.at ? Math.max(0, 1 - (time - next.at) / 0.2) : 1;
       if (giving <= 0) { words.splice(i, 1); continue; }
-      drawWord(g, word.text, word.x, word.y - k * 30, Math.round(word.size * (1 + 0.08 * Math.sin(age * 9) * Math.exp(-age * 3))), {
-        style: word.style, time, age, wave: 0.05, alpha: (k > 0.8 ? (1 - k) / 0.2 : 1) * giving, fit: w * 0.92,
+      const side = laneX[0] - laneW / 2;
+      if (festival && (side < 120 || phase !== 'play' || rises.some(r => time-r.at < RISE_LIFE-.4))) continue;
+      const x = festival ? w - side / 2 : word.x;
+      const y = festival ? h * (.64 - .06*k) : word.y - k * 30;
+      drawWord(g, word.text, x, y, Math.round(word.size * (1 + 0.08 * Math.sin(age * 9) * Math.exp(-age * 3))), {
+        style: word.style, time, age, wave: 0.05, alpha: (k > 0.8 ? (1 - k) / 0.2 : 1) * giving, fit: (festival ? side : w) * 0.92,
       });
     }
     drawGrades(g, time);
@@ -1533,10 +1604,13 @@ export function createSongGame({ canvas, cast, conductor, fall, clock, windows =
       }
     }
     const right = bar.x + bar.w;
-    const beside = w - right - 24 >= pointsWidest + 12;
-    const x = beside ? right + 22 + lastPointsWide / 2 : w - 12 - lastPointsWide / 2;
-    const y = beside ? bar.y + bar.h / 2 + 1 : counterY;
-    drawWord(g, text, x, y, size, { style: starMode ? 'rainbow' : 'gold', time, pop: 0, glow: starMode });
+    const room = w - closeSpace - right - 24;
+    const beside = room >= (festival ? Math.min(72,pointsWidest+12) : pointsWidest+12);
+    const fit = !festival ? Infinity : beside ? room : w * .215;
+    const half = Math.min(fit,lastPointsWide) / 2;
+    const x = beside ? right + 22 + half : w - 12 - half;
+    const y = beside ? bar.y + bar.h / 2 + 1 : Math.max(counterY, closeSpace + baseSize * .7 + 4);
+    drawWord(g, text, x, y, size, { style: starMode ? 'rainbow' : 'gold', time, pop: 0, glow: starMode, fit });
   }
 
   // The word over each dinosaur for her last tapped note: it pops up over the button, drifts up a little and fades
@@ -1564,8 +1638,7 @@ export function createSongGame({ canvas, cast, conductor, fall, clock, windows =
     });
   }
 
-  // A run's milestones: they rise from the dinosaurs to the middle of the screen, the letters popping in one by one and bobbing
-  // as they go, then fade; the number big (a six-year-old reads numbers to a hundred more easily than words)
+  // A run's milestones rise in the wings. On a narrow screen the live counter does this job.
   function drawRises(g, time) {
     for (let i = rises.length - 1; i >= 0; i--) {
       const r = rises[i];
@@ -1573,11 +1646,13 @@ export function createSongGame({ canvas, cast, conductor, fall, clock, windows =
       if (age < 0 || age > RISE_LIFE) { if (age > RISE_LIFE) rises.splice(i, 1); continue; }
       const k = Math.min(1, age / 1.3);
       const eased = 1 - (1 - k) ** 3;
-      const from = hitY - dinoR * 0.3, to = h * 0.5;
+      const side = laneX[0] - laneW / 2;
+      if (festival && (side < 120 || phase !== 'play')) continue;
+      const from = festival ? h * .74 : hitY - dinoR * 0.3, to = festival ? h * .57 : h * .5;
       const size = Math.round((portrait ? 44 : 60) * (1 + 0.12 * Math.sin(age * 6) * Math.exp(-age * 2)));
-      drawWord(g, [[String(r.count), 1.4], [' í röð!', 0.85]], w / 2, from + (to - from) * eased, size, {
+      drawWord(g, [[String(r.count), 1.4], [' í röð!', 0.85]], festival ? w - side / 2 : w / 2, from + (to - from) * eased, size, {
         style: r.style, time, age, stagger: 0.05, pop: 0.28, wave: 0.07,
-        alpha: age > RISE_LIFE - 0.5 ? (RISE_LIFE - age) / 0.5 : 1, fit: w * 0.9,
+        alpha: age > RISE_LIFE - 0.5 ? (RISE_LIFE - age) / 0.5 : 1, fit: (festival ? side : w) * 0.9,
       });
     }
   }
@@ -1610,7 +1685,7 @@ export function createSongGame({ canvas, cast, conductor, fall, clock, windows =
       g.stroke();
       g.globalAlpha = 1;
     }
-    drawWord(g, `${score.streak} í röð`, w / 2, counterY, Math.round(size * (1 + pop)), { style: score.streak >= 20 ? 'rainbow' : score.streak >= 10 ? 'gold' : 'cream', time, pop: 0, glow: score.streak >= 10 });
+    drawWord(g, `${score.streak} í röð`, w / 2, counterY, Math.round(size * (1 + pop)), { style: score.streak >= 20 ? 'rainbow' : score.streak >= 10 ? 'gold' : 'cream', time, pop: 0, glow: score.streak >= 10, fit: festival ? w * .43 : Infinity });
   }
 
   function drawBar(g, time) {
@@ -1677,7 +1752,7 @@ export function createSongGame({ canvas, cast, conductor, fall, clock, windows =
     }
     const kick = Math.max(0, 1 - beatNow.phase * 4);
     const since = time - meterPop;
-    const pop = 1 + (since >= 0 ? 0.14 * Math.exp(-since * 9) : 0) + (starMode ? kick * 0.06 : 0);
+    const pop = 1 + (since >= 0 ? 0.14 * Math.exp(-since * 9) : 0) + (starMode ? kick * 0.06 : meterShown>.75 && !reduced ? kick*.12 : 0);
     const ready = !starMode && meterShown > 0.75;
     g.save();
     g.translate(x, y);
@@ -1773,26 +1848,28 @@ export function createSongGame({ canvas, cast, conductor, fall, clock, windows =
     const t = time - endAt;
     const spots = cachedEndSpots ?? (cachedEndSpots = endSpots({ w, h, portrait }));
     // under the arc: the word, the points large and gold, then the notes, the longest run and a new best smaller
-    const below = spots[0].y + spots[0].size + spots[2].size * 0.75;
-    const line = portrait ? [0, 52, 98, 128, 168] : [0, 66, 120, 156, 202];
+    const below = festival ? h*(portrait ? .39 : .367) : spots[0].y + spots[0].size + spots[2].size * .75;
+    const line = festival ? [0,.084,.151,.202,.26].map(p=>p*h) : portrait ? [0, 52, 98, 128, 168] : [0, 66, 120, 156, 202];
+    const font = (size, fraction) => Math.round(festival ? Math.min(size, h*fraction) : size);
     if (t >= endPlan.countFrom - 0.2) {
       const style = endLine === 'fullkominn' || endStars === 5 ? 'rainbow' : endLine === 'fullthus' || endStars === 4 ? 'gold' : 'lilac';
-      drawWord(g, DJ_LINES[endLine][0], w / 2, below, portrait ? 40 : 52, { style, time, age: t - endPlan.countFrom + 0.2, wave: 0.05, fit: w * 0.92 });
+      drawWord(g, DJ_LINES[endLine][0], w / 2, below, font(portrait ? 40 : 52,.075), { style, time, age: t - endPlan.countFrom + 0.2, wave: 0.05, fit: w * 0.92 });
       const shown = countUp(t, endPlan.countFrom, endPlan.countTo, pointsOf(score));
       const pop = t < endPlan.countTo ? 1 + 0.08 * Math.max(0, 1 - ((time - lastTick) / 0.08)) : 1;
-      drawWord(g, `${pointsText(shown)} stig`, w / 2, below + line[1], Math.round((portrait ? 36 : 46) * pop), { style: 'gold', time, pop: 0, fit: w * 0.9 });
+      drawWord(g, `${pointsText(shown)} stig`, w / 2, below + line[1], font((portrait ? 36 : 46)*pop, .062*pop), { style: 'gold', time, pop: 0, fit: w * 0.9 });
     }
     if (t >= endPlan.countTo) {
       const k = Math.min(1, (t - endPlan.countTo) / 0.3);
       const total = score.total;
       g.globalAlpha = k;
-      outlined(g, `Þú spilaðir ${score.hits} af ${total} ${total % 10 === 1 && total % 100 !== 11 ? 'tóni' : 'tónum'}`, w / 2, below + line[2], portrait ? 21 : 26, '#e7e0ff');
-      outlined(g, `Lengsta röð: ${score.best}`, w / 2, below + line[3], portrait ? 19 : 23, '#fff6c8');
+      const noteLine = `Þú spilaðir ${score.hits} af ${total} ${total % 10 === 1 && total % 100 !== 11 ? 'tóni' : 'tónum'}`;
+      outlined(g, noteLine, w / 2, below + line[2], font(Math.min(w*.058,portrait ? 21 : 26),.041), '#e7e0ff');
+      outlined(g, `Lengsta röð: ${score.best}`, w / 2, below + line[3], font(portrait ? 19 : 23,.036), '#fff6c8');
       g.globalAlpha = 1;
       // (a round the stray taps took every star from is no record: chart.js mashed)
-      if (!mashed(score) && isNewBest({ stars: endStars, points: pointsOf(score) }, bestBefore) && t >= endPlan.countTo + 0.3) {
+      if (!festival?.show.preview && !mashed(score) && isNewBest({ stars: endStars, points: pointsOf(score) }, bestBefore) && t >= endPlan.countTo + 0.3) {
         const ny = below + line[4];
-        drawWord(g, 'Nýtt met!', w / 2, ny, portrait ? 30 : 38, { style: 'rainbow', time, age: t - endPlan.countTo - 0.3, wave: 0.08, fit: w * 0.8 });
+        drawWord(g, 'Nýtt met!', w / 2, ny, font(portrait ? 30 : 38,.05), { style: 'rainbow', time, age: t - endPlan.countTo - 0.3, wave: 0.08, fit: w * 0.8 });
         if (random() < 0.3) sparks.push({ x: w / 2 + (random() - 0.5) * 90, y: ny + (random() - 0.5) * 30, vx: 0, vy: -30, life: 0, max: 0.5, size: 9, gravity: 0 });
       }
     }
@@ -1806,6 +1883,7 @@ export function createSongGame({ canvas, cast, conductor, fall, clock, windows =
     const list = [];
     const t = endPlan ? time - endAt : -Infinity;
     STAR_SHARES.forEach((least, index) => {
+      if (festival && endPlan && index >= endStars) return;
       if (endPlan && index < endStars && t >= endPlan.launches[index]) return; // it has flown to the end's row
       const lit = shareNow() >= least && !flyers.some(f => f.index === index);
       const at = barStar(index);
@@ -1815,6 +1893,12 @@ export function createSongGame({ canvas, cast, conductor, fall, clock, windows =
       const k = Math.min(1, Math.max(0, (time - f.at) / FLY));
       const at = flyer({ k, from: f, to: barStar(f.index), width: w });
       list.push({ id: `fly-${f.index}`, x: at.x, y: at.y, size: barStarSize() * at.scale, spin: k * 4 * Math.PI, tilt: 0, gold: 1, flash: 0, shine: 0, glass: false });
+    }
+    if (festival && starMode && !reduced && time>=starAt && time-starAt<1.38) {
+      const k = Math.min(1,Math.max(0,(time-starAt)/1.38));
+      const {x,y,r} = meterAt;
+      list.push({ id:'power', x,y, size:r*(.88+.48*Math.sin(Math.PI*k))*Math.min(1,(1-k)*7),
+        spin:Math.PI*2*(1-(1-k)**3), tilt:Math.sin(k*Math.PI*2)*.22, gold:1, flash:(1-k)**4, shine:1-k, glass:false });
     }
     if (endPlan) {
       for (let i = 0; i < STAR_SHARES.length; i++) {
@@ -1833,7 +1917,7 @@ export function createSongGame({ canvas, cast, conductor, fall, clock, windows =
       // while the round plays only the bar's slow stars are there: every other frame is enough (a tablet's frame rate), but
       // never while one flies up or has just been reached; the end draws every frame
       starFrame++;
-      const busy = phase !== 'play' || flyers.length || barLitAt.some(at => time - at < 0.6);
+      const busy = phase !== 'play' || flyers.length || time-starAt<1.45 || barLitAt.some(at => time - at < 0.6);
       if (busy || starFrame % 2 === 0) stars3d.draw(list);
       return;
     }

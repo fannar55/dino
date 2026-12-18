@@ -17,9 +17,10 @@ const FOLDER = new URL('../assets/audio/sloedla/v2/sloedla/', import.meta.url);
 const stepOf = degree => degree - 1;
 const entry = () => SONGS_V2.find(song => song.id === 'sloedla');
 
-test('Lag Slóeðlu is in the song game\'s list, last, in her blue', () => {
+test('Lag Slóeðlu leads the two concert choices, in her blue', async () => {
   assert.ok(entry(), 'a song called sloedla');
-  assert.equal(SONGS_V2.at(-1).id, 'sloedla', 'the newest song is last');
+  assert.deepEqual(SONGS_V2.map(s => s.id), ['sloedla', 'stattu-upp']);
+  assert.equal(await loadSongV2('pixel'), null);
   assert.equal(entry().name, 'Lag Slóeðlu');
   assert.equal(entry().hue, '#6793d0', 'her blue, as on her card and her tile');
   assert.ok(DJ_LINES['lag-sloedla']?.length >= 2 && DJ_LINES['lag-sloedla'].every(line => line.includes('Lag Slóeðlu')), 'the DJ names it');

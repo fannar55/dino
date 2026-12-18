@@ -15,6 +15,7 @@
 import { ROLES, timelineOf } from './format.js';
 import { partNotes, pitchOfKey } from './parts.js';
 import { bandChart, expectedOf } from './chart.js';
+import { sourceTime } from '../concert.js';
 
 const LOOKAHEAD = 0.15; // s of song scheduled ahead of the audio clock
 const TICK = 25; // ms between scheduling passes
@@ -262,7 +263,7 @@ export function createPlayer({ context, song, clock, sounds, out, level = 'barn'
     edge.gain.setTargetAtTime(0, when + ACCENT_ATTACK, EDGE_TAU);
     const source = play(layer.buffer, {
       at: when,
-      from: offset + note.t + (when - at),
+      from: offset + sourceTime(song.cuts, note.t) + (when - at),
       to: body,
       length: seconds,
       after: () => { body.disconnect?.(); edge.disconnect?.(); },
@@ -283,7 +284,20 @@ export function createPlayer({ context, song, clock, sounds, out, level = 'barn'
           console.warn(`Slóeðla: ${song.id} plays without ${layer.stem} (it could not be loaded)`);
           continue;
         }
-        if (fileStart >= now) play(layer.buffer, { at: fileStart, from: 0, to: layers[layer.id] });
+        if (song.cuts) {
+          // Short crossfades at the edits. Each source shares the audio clock down to the sample.
+          for (const cut of layer.voice && song.vocalCuts ? song.vocalCuts : song.cuts) {
+            const fade = 0.014;
+            const at = zero + cut.start, end = zero + cut.until;
+            const env = gain(0, layers[layer.id]);
+            env.gain.setValueAtTime(0, at - fade);
+            env.gain.linearRampToValueAtTime(1, at);
+            env.gain.setValueAtTime(1, end - fade);
+            env.gain.linearRampToValueAtTime(0, end);
+            play(layer.buffer, { at: at - fade, from: offset + cut.from - fade, length: end - at + fade,
+              to: env, after: () => env.disconnect() });
+          }
+        } else if (fileStart >= now) play(layer.buffer, { at: fileStart, from: 0, to: layers[layer.id] });
         else play(layer.buffer, { at: now, from: now - fileStart, to: layers[layer.id] });
       }
       decide(0);
@@ -354,7 +368,7 @@ export function createPlayer({ context, song, clock, sounds, out, level = 'barn'
         sounds.play(layer.part.instrument, { freq: pitchOfKey(song.key, transpose)(0, layer.part.octave ?? 0), step: 0, at: now, soft: true, into: loose });
         return;
       }
-      const from = offset + (now - zero);
+      const from = offset + sourceTime(song.cuts, now - zero);
       if (from < 0 || from + STRAY_LENGTH > layer.buffer.duration) return;
       const envelope = gain(0, loose);
       envelope.gain.setValueAtTime(0, now);

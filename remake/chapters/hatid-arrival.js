@@ -309,8 +309,8 @@ const COMING = {
     her.root.visible = true;
     if (her.clips.has('call')) her.play('call', { fade: 0.3 });
     c.log({ type: 'sign', friend: 'sloedla', sign: 'horn' });
-    c.horn(seconds);
-    yield s.wait(seconds + after);
+    const throughEncore = c.horn(seconds);
+    yield s.wait(Math.max(seconds + after, throughEncore || 0));
     sunk.ease(0, 3);
     c.guests?.come('grazers', 9);
     yield* walkHome(s, c, 'sloedla', [wayPoint(c, 'sloedla', 0), wayPoint(c, 'sloedla', -8)], PACE.sloedla);

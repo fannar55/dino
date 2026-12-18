@@ -15,6 +15,23 @@ const friend = name => [`${name} er með!`, `${name} er komin aftur!`, `Velkomin
 
 /** Every line the DJ has: a key, and the ways of saying it (the first is the line the words on the screen match). */
 export const DJ_LINES = Object.freeze({
+  // Flugeðla's live set. Keep earlier take numbers stable for existing recordings.
+  maettur: ['Egill er mættur! Nú verður stuð!', 'Ertu með mér, Egill? Koma svo!'],
+  telja: ['Einn, tveir, þrír, koma svo!', 'Halló, Stjörnuhátíð! Eru allir tilbúnir?'],
+  flug: ['Hann er ekki að fara að stoppa!', 'Þetta er geggjað, Egill!', 'Er einhver að telja þetta?', 'Hvað er að gerast hérna?!'],
+  kraftur: ['Ég trúi þessu ekki!', 'Vá, þessi taktur!'],
+  afturmed: ['Þarna ertu!', 'Já! Kominn aftur!', 'Og við höldum áfram!'],
+  spenna: ['Ertu tilbúinn, Egill?', 'Sjáið þið stjörnuna!'],
+  skogur: ['Allur skógurinn! Hendur upp!', 'Ég vil heyra í ykkur!'],
+  hver: ['Hver er bestur?', 'Hver stjórnar stuðinu?'],
+  heyri: ['Ég heyri ekki í ykkur!', 'Aftur! Hærra!'],
+  svar: ['Það er Egill!', 'Það er hann Egill!'],
+  standa: ['Stattu upp!', 'Hey! Stattu upp!'],
+  platan: ['Ég vil sjá alla standa upp!', 'Allir á fætur! Stattu upp!'],
+  ludur: ['Og núna kemur Slóeðla!', 'Tökum vel á móti Slóeðlu!'],
+  met: ['Nýtt met! Klappið fyrir Agli!', 'Þetta er nýtt met! Vá!'],
+  fagna: ['Fimm stjörnur! Fullt hús! Klappið fyrir Agli!', 'Fullt hús! Fimm stjörnur! Egill!'],
+  hundrad: ['Vá, hundrað í röð! Þú ert óstöðvandi, Egill!', 'Heil hundrað í röð! Ég trúi þessu ekki!'],
   byrjun: ['Jæja krakkar, nú byrjar fjörið!', 'Halló halló! Eru allir tilbúnir?', 'Velkomin á Stjörnuhátíðina!', 'Hæ öll sömul, nú skulum við dansa!', 'Upp með hendurnar, hér kemur lagið!'],
   ...Object.fromEntries(Object.keys(NUMBERS).map(n => [`r${n}`, milestone(Number(n))])),
   flott: ['Flott!', 'Flott hjá þér!', 'Já, flott!', 'Glæsilegt!'],
@@ -125,14 +142,14 @@ const MENU_KEYS = new Set([
   ...Object.keys(DJ_LINES).filter(key => key.startsWith('lag-')),
 ]);
 
-export function createDj({ context, output, src, level = 1.2, random = Math.random, onTalk = () => {} }) {
+export function createDj({ context, output, crowd = null, src, level = 1.2, random = Math.random, onTalk = () => {} }) {
   const bus = context.createGain();
   bus.gain.value = level;
   bus.connect(output);
   const buffers = {}; // id -> AudioBuffer
   const queued = new Set(); // ids already scheduled for decode
   const last = {}; // key -> the id said last
-  let current = null; // { source, level } of the line he is saying
+  let current = null; // one line or a small unison crowd answering it
   let saidText = '';
   let disposed = false;
   let queue = Promise.resolve();
@@ -145,51 +162,80 @@ export function createDj({ context, output, src, level = 1.2, random = Math.rand
         if (disposed || context.state === 'closed') return;
         try {
           const response = await fetch(src(id));
+          if (!response.ok) throw new Error('Missing DJ take');
           if (disposed || context.state === 'closed') return;
           const bytes = await response.arrayBuffer();
           if (disposed || context.state === 'closed') return;
           buffers[id] = await context.decodeAudioData(bytes);
-        } catch { /* that take stays quiet */ }
+        } catch { queued.delete(id); } // a later play or round can try again
       });
     }
     return queue;
   }
   /** Loads menu takes first so the start screen speaks promptly without decoding all round lines up front. */
   function load() {
-    return enqueue(DJ_TAKES.filter(take => MENU_KEYS.has(take.key)));
+    const opening = new Set(['maettur', 'telja', 'byrjun']);
+    return enqueue(DJ_TAKES.filter(({ key }) => opening.has(key) || (MENU_KEYS.has(key) &&
+      (!key.startsWith('lag-') || key === 'lag-sloedla' || key === 'lag-stattu-upp'))));
   }
   /** Loads round takes lazily when a round begins. */
   function loadRound() {
-    return enqueue(DJ_TAKES.filter(take => !MENU_KEYS.has(take.key)));
+    return enqueue(DJ_TAKES.filter(({ key }) => !MENU_KEYS.has(key) && (crowd || (key !== 'svar' && key !== 'standa'))));
   }
-  function play(key, { delay = 0.05 } = {}) {
+  function play(key, { delay = 0.05, answer = false, loud = false, maxSeconds = Infinity } = {}) {
     if (disposed || context.state === 'closed') return 0;
-    const ready = DJ_TAKES.filter(take => take.key === key && buffers[take.id]);
+    if (answer && !crowd) return 0;
+    const ready = DJ_TAKES.filter(take => take.key === key && buffers[take.id] &&
+      buffers[take.id].duration / (answer ? .93 : 1) + delay <= maxSeconds);
     if (!ready.length) {
       enqueue(DJ_TAKES.filter(take => take.key === key));
       return 0;
     }
+    // A quick return to the menu can interrupt the last word of the results announcement.
+    if (current) hush();
     const fresh = ready.length > 1 ? ready.filter(take => take.id !== last[key]) : ready;
     const take = fresh[Math.floor(random() * fresh.length)];
     last[key] = take.id;
     saidText = take.text;
     const buffer = buffers[take.id];
     const at = context.currentTime + delay;
-    const source = context.createBufferSource();
-    source.buffer = buffer;
     const level = context.createGain();
-    source.connect(level);
-    level.connect(bus);
-    source.start(at);
-    const saying = { source, level };
+    level.connect(answer ? crowd : bus);
+    const saying = { sources: new Set(), level };
     current = saying;
-    source.onended = () => {
-      source.disconnect();
-      level.disconnect();
-      if (current === saying) current = null;
-    };
-    onTalk(at, buffer.duration);
-    return buffer.duration + delay;
+    // Same words across the forest, with a loose attack and different voices at the edges.
+    const rates = answer ? [.93, 1.00, 1.08, 1.13, .98, 1.19, 1.04] : [1];
+    let duration = 0;
+    rates.forEach((rate, i) => {
+      const source = context.createBufferSource();
+      source.buffer = buffer;
+      const lag = i * .013;
+      const nodes = [source];
+      if (answer) {
+        source.playbackRate.value = rate;
+        const gain = context.createGain();
+        gain.gain.value = (loud ? .37 : .27) * (i === 1 ? 1.2 : .82);
+        nodes.push(gain);
+        if (context.createStereoPanner) {
+          const pan = context.createStereoPanner();
+          pan.pan.value = (i - 3) * .28;
+          nodes.push(pan);
+        }
+      }
+      nodes.forEach((node, n) => node.connect(nodes[n+1] ?? level));
+      saying.sources.add(source);
+      source.onended = () => {
+        for (const node of nodes) node.disconnect();
+        saying.sources.delete(source);
+        if (saying.sources.size) return;
+        level.disconnect();
+        if (current === saying) current = null;
+      };
+      source.start(at + lag);
+      duration = Math.max(duration, lag + buffer.duration / rate);
+    });
+    onTalk(at, duration);
+    return duration + delay;
   }
   /** Stops the line he is saying (a quick fade), so a new one never talks over it; the music comes back up. */
   function hush() {
@@ -197,7 +243,7 @@ export function createDj({ context, output, src, level = 1.2, random = Math.rand
     const now = context.currentTime;
     current.level.gain.setValueAtTime(current.level.gain.value, now);
     current.level.gain.linearRampToValueAtTime(0, now + HUSH);
-    current.source.stop(now + HUSH);
+    for (const source of current.sources) source.stop(now + HUSH);
     current = null;
     onTalk(now, 0);
   }

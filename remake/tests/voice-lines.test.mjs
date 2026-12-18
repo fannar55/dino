@@ -488,6 +488,7 @@ test('the chapters, book, games, invitations, 3D shows and finale each have thei
     kafli2: 'remake/assets/audio/kafli2', veiddu: 'remake/assets/audio/veiddu', kafli4: 'remake/assets/audio/kafli4',
     kafli5: 'remake/assets/audio/kafli5', kafli6: 'remake/assets/audio/kafli6', gramedla3d: 'remake/assets/audio/gramedla3d',
     leikbod: 'remake/assets/audio/leikbod',
+    tonleikar: 'remake/assets/audio/tonleikar',
     flugedla3d: 'remake/assets/audio/flugedla3d', tjorn3d: 'remake/assets/audio/tjorn3d', hatid: 'remake/assets/audio/hatid',
   });
   assert.equal(REMAKE_AUDIO, SETS.kafli1, 'the chapter stays the default');

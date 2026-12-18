@@ -7548,5 +7548,55 @@
   "src": "assets/audio/leikbod/bod_haetta.mp3",
   "duration": 1.61,
   "mouth": "bdffa003ff79da4000dfec00000000000"
+ },
+ "sl_svid": {
+  "src": "assets/audio/tonleikar/sl_svid.mp3",
+  "duration": 5.29,
+  "mouth": "9fdfea4000000000000006bfeb500ffb4aa50a6032fdea4000000000000000039c00000ca6000bc40db09fe00b5365000000000000"
+ },
+ "sl_profa": {
+  "src": "assets/audio/tonleikar/sl_profa.mp3",
+  "duration": 2.49,
+  "mouth": "0000ffb3004deb007cc0000000b700f7000530000000000000"
+ },
+ "sl_stapp": {
+  "src": "assets/audio/tonleikar/sl_stapp.mp3",
+  "duration": 5.69,
+  "mouth": "00cfb5000fbdec9b000fe37009cb868936008c2000a70300ffa0000000000000000000000403beeed003f406dca99d900ffb50000000000000"
+ },
+ "sl_thu": {
+  "src": "assets/audio/tonleikar/sl_thu.mp3",
+  "duration": 1.37,
+  "mouth": "0efefb0009ca5000000000000000"
+ },
+ "sl_ja": {
+  "src": "assets/audio/tonleikar/sl_ja.mp3",
+  "duration": 2.49,
+  "mouth": "6bdfbfa4000000000005ddddffb0aeec987400300000000000"
+ },
+ "sl_saman": {
+  "src": "assets/audio/tonleikar/sl_saman.mp3",
+  "duration": 2.57,
+  "mouth": "08f600efecfc490a7000cfffb740000099643000000000000000"
+ },
+ "sl_solo": {
+  "src": "assets/audio/tonleikar/sl_solo.mp3",
+  "duration": 2.25,
+  "mouth": "003fc0000febb90000000000700dfa00ea50000000000"
+ },
+ "sl_pabbi": {
+  "src": "assets/audio/tonleikar/sl_pabbi.mp3",
+  "duration": 5.931,
+  "mouth": "0ffffb6000000000000007f800dbedb66803ae30e9074c000c605655000000000000000ec9ef00bd90000000cb4000cdaf900000000000000000000"
+ },
+ "sl_takk": {
+  "src": "assets/audio/tonleikar/sl_takk.mp3",
+  "duration": 2.33,
+  "mouth": "00d92039ee900dffdfb078640000ab84000000000000000"
+ },
+ "sl_hurra": {
+  "src": "assets/audio/tonleikar/sl_hurra.mp3",
+  "duration": 2.49,
+  "mouth": "efdb00cfda5007dedda700000000009fecbdec985000000000"
  }
 }

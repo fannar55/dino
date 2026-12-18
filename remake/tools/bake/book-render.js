@@ -159,7 +159,7 @@ const shot = structuredClone(SHOTS[WHO]);
 const look = { ...structuredClone(LOOK), ...structuredClone(shot.look ?? {}) };
 const aspect = FULL[0] / FULL[1];
 for (const [key, value] of params) {
-  if (['who', 'width', 'quality', 'preview', 'bg'].includes(key)) continue;
+  if (['who', 'width', 'quality', 'preview', 'bg', 'sloedla'].includes(key)) continue;
   if (['key', 'fill', 'hemi', 'env'].includes(key.split('.')[0])) setPath(look, key, value);
   else if (['exposure', 'shadow', 'blur'].includes(key)) look[key] = Number(value);
   else setPath(shot, key, value);
@@ -224,7 +224,7 @@ async function stand(spec) {
     }
   }
   root.updateMatrixWorld(true);
-  return { root, model };
+  return { root, model, mixer, clip };
 }
 
 /** Every vertex of the characters as they stand, in world space, as a flat list of numbers. */
@@ -413,9 +413,15 @@ try {
   ground.receiveShadow = true;
   scene.add(ground);
 
-  renderer.render(scene, camera);
-  const full = renderer.domElement;
-  const picture = resize(full, WIDTH);
+  let picture;
+  if (params.get('sloedla') === '1') {
+    const { portraits } = await import('./sloedla-cast.js');
+    picture = portraits({ who: WHO, actor: actors[0], camera, scene, renderer, width: WIDTH, rotateBoneWorld,
+      fit: points => frame(camera, points, { ...shot.camera, fill: [.96, .95] }), posedPoints });
+  } else {
+    renderer.render(scene, camera);
+    picture = resize(renderer.domElement, WIDTH);
+  }
   const blob = await new Promise(resolve => picture.toBlob(resolve, 'image/webp', QUALITY));
   window.__demoStats = { who: WHO, width: picture.width, height: picture.height, bytes: blob.size, distance, triangles: renderer.info.render.triangles };
   console.log('[book-render]', JSON.stringify(window.__demoStats));

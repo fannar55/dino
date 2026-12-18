@@ -60,7 +60,9 @@ export function validateSong(song) {
   for (const section of song.sections) if (!(Number.isInteger(section.bars) && section.bars >= 1)) say(`section ${section.name}: bars must be a whole number from 1`);
   if (problems.length) return problems;
   const { beat, length } = timelineOf(song);
-  if (!(length >= 60 && length <= 240)) say(`length: ${length.toFixed(1)} s is outside 60-240 s`);
+  const min = song.concert && song.short ? 45 : 60;
+  const max = song.concert && song.short ? 60 : 240;
+  if (!(length >= min && length <= max)) say(`length: ${length.toFixed(1)} s is outside ${min}-${max} s`);
 
   const layers = song.layers ?? [];
   const names = new Set(song.sections.map(s => s.name));

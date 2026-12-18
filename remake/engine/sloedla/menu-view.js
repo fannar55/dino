@@ -15,6 +15,7 @@ import { SONG_AVATARS, canTwoLanes } from './lineup.js';
 import { bounce, loadingDone, nearestFriend, ringStep } from './stage-motion.js';
 import { drawWord, pointsText } from './text.js';
 import { FRIENDS } from './friends.js';
+import { durationLabel, recordId } from './concert.js';
 
 const LINE_GAP = 0.45; // s between two players' lines rising at a band's end
 const LINE_BELLS = [880, 988, 1175]; // Hz: each line's bell, a little higher than the one before
@@ -36,7 +37,7 @@ const QR_MARK = '<svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" s
  * changed); `onTogether()`, `onAlone()` and `onMine(role)` are "Spilum saman", "Spila einn" and a dinosaur tapped on the stage.
  * Returns { useStage, screen, showLoading, showStart, showEnd, enter, setBand, welcome }.
  */
-export function createMenuView({ root = document, menu, songs, best, dj = null, brot = null, sparks = null, chimes = null, reduced = false, asset, onPlay, onUnlock = () => {}, save = () => {}, onTogether = () => {}, onAlone = () => {}, onMine = () => {} }) {
+export function createMenuView({ lengthChoice = { short: false }, onTry = () => {}, root = document, menu, songs, best, dj = null, brot = null, sparks = null, chimes = null, reduced = false, asset, onPlay, onUnlock = () => {}, save = () => {}, onTogether = () => {}, onAlone = () => {}, onMine = () => {} }) {
   const $ = selector => root.querySelector(selector);
   const all = selector => [...root.querySelectorAll(selector)];
   const win = root.defaultView ?? globalThis;
@@ -73,7 +74,7 @@ export function createMenuView({ root = document, menu, songs, best, dj = null, 
   const skyStars = Array.from({ length: 140 }, () => ({ x: Math.random(), y: Math.random() * 0.55, r: Math.random() * 1.6 + 0.4, p: Math.random() * 6 }));
   const portrait = () => win.innerHeight > win.innerWidth;
   // (on an upright screen while together, under the QR card)
-  const TITLE = { text: 'Söngur Slóeðlu', style: 'rainbow', y: () => win.innerHeight * (portrait() ? (band.together ? 0.33 : 0.2) : 0.17), size: () => Math.min(win.innerWidth * 0.09, portrait() ? 54 : 84) };
+  const TITLE = { text: 'Söngur Slóeðlu', style: 'rainbow', y: () => win.innerHeight * (portrait() ? (band.together ? 0.33 : 0.2) : 0.17), size: () => Math.min(win.innerWidth * (portrait() ? .09 : .063), win.innerHeight * .11, portrait() ? 54 : 84) };
   const setWords = list => { words = list.filter(Boolean).map(word => ({ ...word, at: clock })); };
   // "Spilum saman" until Egill has his dinosaur: the question in the title's place (lower on an upright screen, under the QR card)
   const ASK = { text: 'Hvaða eðlu spilar þú?', style: 'rainbow', y: () => win.innerHeight * (portrait() ? 0.33 : 0.17), size: () => Math.min(win.innerWidth * 0.075, portrait() ? 40 : 64) };
@@ -246,9 +247,9 @@ export function createMenuView({ root = document, menu, songs, best, dj = null, 
     const t = (now - endFrom) / 1000;
     const g = endCanvas.getContext('2d');
     g.clearRect(0, 0, win.innerWidth, win.innerHeight);
-    const size = Math.min(win.innerWidth * 0.07, 34);
+    const size = Math.min(win.innerWidth * 0.053, win.innerHeight * .043, 28);
     // a band's end has the players' lines where these words would stand (the words stay in #end-words, read aloud)
-    if (!endLines) drawWord(g, endText?.textContent ?? '', win.innerWidth / 2, win.innerHeight * (portrait() ? 0.655 : 0.785), size, { style: 'cream', time: reduced ? 0 : t, age: reduced ? 9 : t, stagger: 0.05, pop: 0.35, wave: reduced ? 0 : 0.08, fit: win.innerWidth * 0.9 });
+    if (!endLines) drawWord(g, endText?.textContent ?? '', win.innerWidth / 2, win.innerHeight * (portrait() ? 0.747 : 0.758), size, { style: 'cream', time: reduced ? 0 : t, age: reduced ? 9 : t, stagger: 0.05, pop: 0.35, wave: reduced ? 0 : 0.08, fit: win.innerWidth * 0.9 });
     if (endLines > 0 || reduced) return;
     endRaf = win.requestAnimationFrame(drawEnd);
   }
@@ -367,6 +368,10 @@ export function createMenuView({ root = document, menu, songs, best, dj = null, 
     const name = document.createElement('span');
     name.className = 'sl-cardname';
     name.textContent = song.name;
+    const duration = document.createElement('span');
+    duration.className = 'sl-duration';
+    duration.textContent = durationLabel(song, lengthChoice.short);
+    pic.append(duration);
     card.append(pic, name);
     if (song.by) {
       const by = document.createElement('span');
@@ -394,7 +399,9 @@ export function createMenuView({ root = document, menu, songs, best, dj = null, 
     }
     for (const card of all('[data-song]')) {
       card.setAttribute('aria-pressed', String(card.dataset.song === s.song));
-      const { stars: n, points } = best.get(card.dataset.song, s.level);
+      const { stars: n, points } = best.get(recordId(card.dataset.song, lengthChoice.short), s.level);
+      const entry = songs.find(song => song.id === card.dataset.song);
+      card.querySelector('.sl-duration').textContent = durationLabel(entry, lengthChoice.short);
       const stars = card.querySelector('.sl-stars');
       const won = document.createElement('b'); // the stars won, gold; the rest faint
       won.textContent = '★'.repeat(n);
@@ -405,6 +412,9 @@ export function createMenuView({ root = document, menu, songs, best, dj = null, 
       met.textContent = points > 0 ? `Met: ${pointsText(points)}` : '';
       met.hidden = !(points > 0);
     }
+    for (const button of all('[data-length]')) button.setAttribute('aria-pressed', String(lengthChoice.short === (button.dataset.length === 'short')));
+    const lesson = $('[data-lesson-go]');
+    if (lesson) lesson.hidden = s.together;
     renderBand();
     cards.classList.toggle('has-pick', Boolean(s.song));
     play.classList.toggle('show', Boolean(s.song)); // it pops in when it first shows
@@ -448,6 +458,13 @@ export function createMenuView({ root = document, menu, songs, best, dj = null, 
     onPlay(menu.play(), { again });
   }
 
+  for (const button of all('[data-length]')) button.addEventListener('click', () => {
+    lengthChoice.short = button.dataset.length === 'short';
+    chimes?.sparkle(880);
+    newBest = null;
+    save(menu.state());
+    render();
+  });
   for (const button of all('#start [data-option]')) {
     button.addEventListener('click', () => {
       run(menu.choose(...button.dataset.option.split('=')));
@@ -462,6 +479,7 @@ export function createMenuView({ root = document, menu, songs, best, dj = null, 
     });
   }
   $('[data-to-songs]')?.addEventListener('click', () => {
+    stage?.setChoice(menu.state());
     const cues = menu.toSongs();
     if (!cues) return; // "Spilum saman": Egill picks his dinosaur first
     run(cues, 'hvadalag');
@@ -492,18 +510,21 @@ export function createMenuView({ root = document, menu, songs, best, dj = null, 
   });
   // while together in step 1, a tap on the stage over a friend's feet picks her for Egill (the page decides whether she is free)
   stageRoot?.addEventListener('pointerdown', event => {
-    if (!band.together || screenName !== 'hver' || start.hidden || !stage) return;
+    const rehearsing = stageRoot.hasAttribute('data-lesson');
+    if (screenName !== 'hver' || !stage || (start.hidden && !rehearsing)) return;
     if (event.target?.closest?.('button, .sl-saman, .sl-dj')) return;
     const box = castBox?.getBoundingClientRect() ?? { left: 0, top: 0 };
-    const feet = stage.feet().filter(foot => !foot.out);
+    const feet = stage.feet().filter(foot => rehearsing || !foot.out);
     const role = nearestFriend(feet, event.clientX - box.left, event.clientY - box.top, { reach: win.innerWidth * 0.12 });
-    if (role) onMine(role);
+    if (!role) return;
+    if (band.together) onMine(role);
+    else onTry(role);
   });
   // a card picked: it pops and sparks with a bell (also when it is tapped again; then nothing else happens), its line and its bit
   cards.addEventListener('click', event => {
     const card = event.target.closest('[data-song]');
     if (!card) return;
-    run(menu.pick(card.dataset.song), `lag-${card.dataset.song}`);
+    run(menu.pick(card.dataset.song), 'lag-' + card.dataset.song);
     save(menu.state());
     render();
     chimes?.sparkle(990);
@@ -554,6 +575,8 @@ export function createMenuView({ root = document, menu, songs, best, dj = null, 
 
   return {
     /** The stage to draw the cast on (stage.js, or stage-flat.js in its place); it takes the current choice, with no reactions. */
+    pick(role) { stage?.pick(role); scheduleFrame(); },
+    tryAll() { stage?.setChoice({ level: 'barn', lanes: 3 }); },
     useStage(next) {
       stage = next;
       const { level, lanes } = menu.state();
@@ -582,10 +605,10 @@ export function createMenuView({ root = document, menu, songs, best, dj = null, 
       if (discImg) discImg.src = song.card ? asset(`sloedla/valmynd/${song.card}`) : '';
       stageRoot?.toggleAttribute('data-again', again); // "Spilum aftur": only the disc and "Byrjum!", the DJ quiet and away
       screen('hlada');
-      const below =() => discY() + discD() / 2 + Math.min(54, win.innerHeight * 0.07);
+      const below = () => discY() + discD() / 2 + Math.min(54, win.innerHeight * .065);
       setWords(again ? [] : [
-        { text: song.name, style: 'rainbow', y: below, size: () => Math.min(win.innerWidth * 0.1, 60) },
-        song.by && { text: song.by, style: 'cream', y: () => below() + Math.min(46, win.innerHeight * 0.055), size: () => Math.min(win.innerWidth * 0.06, 30), wave: 0.03 },
+        { text: song.name, style: 'rainbow', y: below, size: () => Math.min(win.innerWidth * .1, win.innerHeight * .078, 60) },
+        song.by && { text: song.by, style: 'cream', y: () => below() + Math.min(54, win.innerHeight * .077), size: () => Math.min(win.innerWidth * .06, win.innerHeight * .042, 30), wave: 0.03 },
       ]);
       let resolve;
       const finished = new Promise(r => { resolve = r; });

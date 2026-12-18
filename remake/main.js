@@ -433,7 +433,7 @@ const sloedla = createJuniorFrame(document, {
   label: 'Söngur Slóeðlu',
   closeType: 'sloedla:close',
   isMuted: () => !playing,
-  onWin: () => { save.addSticker('sloedla'); book.refresh(); },
+  onWin: (_, ticket) => { save.addSticker('sloedla', ticket); book.refresh(); },
   onPause: paused => {
     holdClock('sloedla', paused);
     hold('sloedla', paused);

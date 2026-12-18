@@ -50,11 +50,12 @@ function page(fails = {}) {
     assert.ok(modules[url], `an address the page has: ${url}`);
     return modules[url];
   };
-  const run = new Function('load', 'document', 'bookAudio', 'save', 'audio', 'output', 'theme', 'lines', 'playing', 'holdClock', 'hold', 'book', 'console',
+  const run = new Function('load', 'document', 'bookAudio', 'save', 'audio', 'output', 'theme', 'lines', 'playing', 'holdClock', 'hold', 'book', 'console', 'confirmExit',
     `${lines.replaceAll('import(', 'load(')}\nreturn { eitt, veiddu, fjolspil, loadFjolspil };`);
-  const got = run(load, {}, {}, {}, null, null, null, {}, false, () => {}, () => {}, { refresh() {} }, { error: (...said) => errors.push(said.map(String).join(' ')) });
+  const confirmExit = close => close();
+  const got = run(load, {}, {}, {}, null, null, null, {}, false, () => {}, () => {}, { refresh() {} }, { error: (...said) => errors.push(said.map(String).join(' ')) }, confirmExit);
   const count = url => asks.filter(a => a === url).length;
-  return { ...got, asks, errors, made, count };
+  return { ...got, asks, errors, made, count, confirmExit };
 }
 
 test('Fjölspil fails to load once: that tap opens nothing, the next tap opens the game', async () => {
@@ -103,6 +104,7 @@ test('a load that comes is asked for once: one import of each module, one game, 
   assert.deepEqual([p.count(FJOLSPIL), p.count(EITT), p.count(VEIDDU)], [1, 1, 1], 'each address once');
   assert.deepEqual([p.made.fjolspil.length, p.made.eitt.length, p.made.veiddu.length], [1, 1, 1], 'each thing made once');
   assert.equal(p.made.eitt[0].opens, 3, 'the one game opened each time');
+  for (const game of [p.made.eitt[0], p.made.veiddu[0]]) assert.equal(game.options.confirmExit, p.confirmExit);
   assert.deepEqual(p.errors, []);
 });
 

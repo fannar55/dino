@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Söngur Slóeðlu — tilraunasíða</title>
+<title>Söngur Slóeðlu — Tónleikar við tjörnina</title>
 <link rel="icon" href="data:,">
 <link rel="preload" href="./assets/fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="./sloedla.css">
 <script type="importmap">{"imports":{"three":"../dist/vendor/three.module.js"}}</script>
-<!-- Slóeðla's song game (engine/sloedla/): a page of its own, never linked from the game, to prove the play and the sound.
+<!-- Slóeðla's concerts, standalone or inside the book. Use ?stutt=1 for the shorter arrangements.
      The menu (menu.js, menu-view.js) on a stage in the evening Fen (stage.js: the cast in 3D; stage-flat.js: in pictures):
      step 1 who plays, step 2 the song cards, the DJ in the corner; .sl's data-screen says which screen shows. The options are in
      engine/sloedla/lab.js: ?lag=<id>, ?stig=barn|fullordinn, ?brautir=3|2, ?seinkun=<ms>, ?debug=1, ?sjalf=1|illa, ?upptaka=1, ?hljod=0.
@@ -45,13 +45,14 @@
   <section class="sl-saman" id="saman" aria-label="Spilum saman" hidden></section>
 
   <div class="sl-dj" aria-live="polite">
-    <span class="sl-dj-pic"><img src="./assets/sloedla/valmynd/dj.webp" alt="DJ-inn"></span>
+    <span class="sl-dj-pic"><img src="./assets/sloedla/pteranodon.webp" alt="DJ Flugeðla"></span>
     <p class="sl-dj-say" data-say></p>
   </div>
 
   <section class="sl-menu" id="start" data-step="hver">
     <div class="sl-step" data-step-view="hver">
       <h1 class="sl-title">Söngur Slóeðlu</h1>
+      <button type="button" class="sl-lesson-go" data-lesson-go>♫ Hljóðprufa</button>
       <div class="sl-ui1">
         <div class="sl-pick" role="group" aria-label="Hver spilar?">
           <button type="button" class="sl-choice" data-option="stig=barn"><span class="sl-face" aria-hidden="true">🧒</span>Barn</button>
@@ -69,6 +70,10 @@
     <div class="sl-step sl-step-songs" data-step-view="lag" hidden>
       <div class="sl-ui2">
         <div class="sl-cards" data-cards></div>
+        <div class="sl-pick sl-length" role="group" aria-label="Lengd tónleika">
+          <button type="button" class="sl-choice" data-length="short">Stuttir tónleikar</button>
+          <button type="button" class="sl-choice" data-length="full">Heilir tónleikar</button>
+        </div>
         <div class="sl-row2">
           <button type="button" class="sl-back" data-back>← Til baka</button>
           <!-- "Spila!" keeps its place, unseen until a song is picked (.show) -->
@@ -78,6 +83,19 @@
           </button>
         </div>
       </div>
+    </div>
+  </section>
+
+  <section class="sl-rehearsal" data-rehearsal aria-label="Hljóðprufa" hidden>
+    <p aria-live="polite"></p>
+    <div class="sl-try">
+      <button type="button" data-try="b">Kambeðla</button>
+      <button type="button" data-try="a">Slóeðla</button>
+      <button type="button" data-try="c">Þórseðla</button>
+    </div>
+    <div class="sl-lesson-actions">
+      <button type="button" class="sl-back" data-skip>Veljum lag</button>
+      <button type="button" class="sl-go" data-lesson-next>Prófa taktinn</button>
     </div>
   </section>
 

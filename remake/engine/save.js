@@ -94,21 +94,39 @@ function stickersOf(value) {
  * Tells the book over an iframe game ({ type: 'mosi:sticker', game }) that a round was won, or records it directly in
  * localStorage when the game is played on its own tab. Never throws.
  */
-export function awardSticker(game, win = globalThis.window) {
+export function awardSticker(game, win = globalThis.window, ticket = null) {
   if (!STICKER_GAMES.includes(game)) return;
   try {
     if (win && win.parent && win.parent !== win) {
-      win.parent.postMessage({ type: 'mosi:sticker', game }, win.location.origin);
+      win.parent.postMessage({ type: 'mosi:sticker', game, ...(ticket && { ticket }) }, win.location.origin);
       return;
     }
   } catch {
     // fall back to localStorage
   }
   try {
-    createSave().addSticker(game);
+    createSave().addSticker(game, ticket);
   } catch {
     // storage blocked
   }
+}
+
+// A ticket is the child's best concert for a song, independent of how long the arrangement was.
+export function concertTickets(values) {
+  const found = [];
+  for (const t of Array.isArray(values) ? values : []) {
+    if (!['sloedla', 'stattu-upp'].includes(t?.song) || !Number.isInteger(t.stars) || t.stars < 1 || t.stars > 5 ||
+        !Number.isFinite(t.share) || t.share < 0 || !Number.isInteger(t.best) || t.best < 0) continue;
+    const ticket = { song: t.song, stars: t.stars, share: Math.min(1, t.share), best: Math.min(10000, t.best) };
+    const i = found.findIndex(x => x.song === t.song);
+    if (i === -1) found.push(ticket);
+    else {
+      const prev = found[i];
+      if (ticket.stars > prev.stars || ticket.stars === prev.stars && ticket.share > prev.share) found[i] = ticket;
+      found[i].best = Math.max(prev.best, ticket.best);
+    }
+  }
+  return found.sort((a, b) => b.stars - a.stars || b.share - a.share);
 }
 
 /**
@@ -135,6 +153,7 @@ export function createSave(storage = defaultStorage(), key = 'mosi-remake-v1') {
   let valley = null; // Last safe landing in chapter 3. Older saves have none.
   let tune = []; // Animal keys in Tjörnin mín. Never audio from the microphone.
   let constellation = [];
+  let tickets = [];
   let lastRaw = null; // last JSON string read from or written to `storage`, to detect cross-tab/iframe writes
   let storageWritable = true; // cleared if storage refuses/ignores writes (quota full or read-only mock)
 
@@ -166,6 +185,7 @@ export function createSave(storage = defaultStorage(), key = 'mosi-remake-v1') {
     if (preserve !== 'valley') valley = typeof stored.valley === 'string' ? stored.valley : null;
     if (preserve !== 'tune') tune = pondTune(stored.tune);
     if (preserve !== 'constellation') constellation = starPoints(stored.constellation);
+    tickets = concertTickets([...tickets, ...concertTickets(stored.tickets)]);
   }
 
   function sync(preserve = null) {
@@ -198,6 +218,7 @@ export function createSave(storage = defaultStorage(), key = 'mosi-remake-v1') {
         valley = typeof stored.valley === 'string' ? stored.valley : null;
         tune = pondTune(stored.tune);
         constellation = starPoints(stored.constellation);
+        tickets = concertTickets(stored.tickets);
       }
     }
   } catch {
@@ -208,7 +229,7 @@ export function createSave(storage = defaultStorage(), key = 'mosi-remake-v1') {
     // Merge any external iframe/tab writes before persisting so we never silently clobber another window's progress.
     sync(section);
     try {
-      const nextRaw = JSON.stringify({ ...data, ...(constellation.length && { constellation }), ...(tune.length && { tune }), ...(valley && { valley }), ...(eitt && { eitt }), ...(veiddu && { veiddu }), ...(hals && { hals }), ...(stickers && { stickers }) });
+      const nextRaw = JSON.stringify({ ...data, ...(tickets.length && { tickets }), ...(constellation.length && { constellation }), ...(tune.length && { tune }), ...(valley && { valley }), ...(eitt && { eitt }), ...(veiddu && { veiddu }), ...(hals && { hals }), ...(stickers && { stickers }) });
       storage?.setItem(key, nextRaw);
       // Confirm storage retained the write; read-only/no-op/quota-full stores must not clobber live memory on next sync().
       if (storage && storage.getItem(key) === nextRaw) {
@@ -317,9 +338,11 @@ export function createSave(storage = defaultStorage(), key = 'mosi-remake-v1') {
       stickers = stickersOf({ ...stickers, ...changes });
       write('stickers');
     },
-    addSticker(game) {
+    getTickets() { sync(); return concertTickets(tickets); },
+    addSticker(game, ticket = null) {
       if (!STICKER_GAMES.includes(game)) throw new TypeError(`Unknown sticker game ${String(game)}`);
       sync();
+      if (game === 'sloedla' && ticket) tickets = concertTickets([...tickets, ticket]);
       stickers = stickersOf({ ...stickers, [game]: (stickers?.[game] ?? 0) + 1 });
       write('stickers');
     },
