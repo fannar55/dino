@@ -859,6 +859,8 @@
   font-size:clamp(10px,3.8cqmin,21px); font-weight:900;
 }
 .concert-ticket[data-track="stattu-upp"] { background:linear-gradient(130deg,#fff1ad,#f7b762); transform:rotate(3deg); }
+.concert-ticket[data-track="froskadjamm"] { background:linear-gradient(130deg,#d7ffbe,#67e4bf); transform:rotate(1.5deg); }
+.concert-tickets:has(> :nth-child(3)) .concert-ticket { width:31%; min-width:0; font-size:clamp(9px,3cqmin,18px); padding-inline:.5cqw; }
 .ticket-detail { font-weight:850; font-size:.74em; border-top:1px dashed #51426d80; padding-top:.35cqh; margin-top:.3cqh; }
 .book-sticker { /* Kambeðla on a round die-cut sticker with a shine */
   position: relative; flex: none; width: var(--sticker); aspect-ratio: 1; border-radius: 50%;

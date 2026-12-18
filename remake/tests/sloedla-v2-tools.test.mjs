@@ -20,7 +20,7 @@ test('variety: taps, form and likeness; every v2 song is its own', async () => {
   assert.equal(taps[3], 'b0,c4');
   assert.equal(tapLikeness(['a0', 'b4'], ['a0', 'c4']), 0.5);
   const fresh = await Promise.all(SONGS_V2.filter(madeNew).map(async entry => (await entry.load()).default));
-  assert.deepEqual(fresh.map(song => song.id), ['sloedla', 'stattu-upp']);
+  assert.deepEqual(fresh.map(song => song.id), ['sloedla', 'stattu-upp', 'froskadjamm']);
   assert.deepEqual(varietyProblems(fresh, fresh), []);
   assert.ok(varietyProblems([song], [song, { ...song, id: 'twin' }]).some(p => p.includes('twin')), 'a twin is caught');
 });

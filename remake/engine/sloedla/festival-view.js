@@ -310,6 +310,66 @@ function fireflyTune(g, s, { w, h, laneX, laneW, spark }) {
   g.restore();
 }
 
+// The pond sits opposite the DJ, above the streak counter. Its replies are part
+// of the recording, so a missed note or a second player never shifts the hops.
+const replies = {
+  inngangur: [5, 6, 12, 14],
+  vidlag: [0.5, 2, 16.5, 18],
+  svar: [4, 5, 6, 7, 8, 9, 10, 11],
+  kvakk: [0.5, 2, 3, 5, 6, 7, 8.5, 9.5, 11],
+  solo: [0.5, 2, 3, 4, 5, 6, 7, 8.5, 9.5, 11],
+  hopp: [0.5, 2, 5.5, 8, 12],
+  utgangur: [0.5, 2, 4, 5, 6, 7, 8, 9, 10, 11, 15],
+  endir: [0, 2.3],
+};
+function pondGuest(g, s, { w, h, topY, laneX, laneW, bar }) {
+  const frog = s.portraits.frog;
+  const calls = replies[s.section?.name];
+  if (!frog || !calls) return;
+  const margin = laneX[0] - laneW / 2;
+  const compact = margin < 85;
+  // On a phone the score moves below the star bar. Fit the lily to the
+  // outside of the last note path, just below the score and close button.
+  const size = compact ? Math.min((w - laneX.at(-1)) * .56, h * .1, 76) : Math.min(margin * .85, h * .22);
+  if (size < 22) return;
+  const x = w - (compact ? size * .64 : margin * .5);
+  const y = compact ? Math.max(topY, bar.y + bar.h + 36) + size * 1.15 + 14 : h * .43;
+  const t = (s.time - s.section.start) / s.beat;
+  const last = calls.findLast(b => b <= t);
+  const age = s.reduced || last === undefined ? 1 : clamp((t - last) / .95);
+  const hop = 4 * age * (1 - age);
+  g.save();
+  g.translate(x, y);
+  g.scale(size, size);
+  g.globalAlpha = s.reduced ? 1 : clamp(Math.min(t, (s.section.end - s.time) / s.beat) * 4);
+  halo(g, 0, -.38, .77, '#47f7bf9c');
+  oval(g, 0, 0, .47, .086, '#1ba6d7bd');
+  oval(g, 0, 0, .48, .09, '#99fbff', .014);
+  if (age < 1) {
+    g.save();
+    g.globalAlpha *= 1 - age;
+    oval(g, 0, 0, .43 + age * .19, .09 + age * .14, '#acfff5', .024);
+    for (let i = 0; i < 6; i++) {
+      const dx = (i % 2 ? 1 : -1) * (.23 + .25 * age + .04 * (i % 3));
+      const dy = -hop * (.14 + (i % 3) * .13);
+      oval(g, dx, dy, .024, .04, '#c9ffff');
+    }
+    g.restore();
+  }
+  // The first cell is the lily. The frog crouches, then extends its legs
+  // through the take-off poses rendered from the pond model's leap.
+  const cellSize = frog.naturalWidth / 5;
+  const frame = i => g.drawImage(frog, (i % 5) * cellSize, Math.floor(i / 5) * cellSize,
+    cellSize, cellSize, -.5, -.5, 1, 1);
+  g.translate(0, -.42);
+  g.scale(-1, 1);
+  frame(0);
+  const crouch = !s.reduced && calls.some(b => b > t && b - t < .13);
+  g.translate(0, -hop * (compact ? .18 : .35));
+  frame(crouch ? 1 : 2 + Math.round(7 * hop));
+  g.restore();
+}
+
 export function drawFestival(g, s, layout) {
   const { w, h, kick, meterAt, laneX, laneW } = layout;
   if (!s.playing) return;
@@ -364,6 +424,7 @@ export function drawFestival(g, s, layout) {
   g.restore();
   fireflyTune(g, s, layout);
   audience(g, s, layout);
+  if (s.set.pond) pondGuest(g, s, layout);
   flier(g, s, layout);
 }
 const byte = (k) =>

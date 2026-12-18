@@ -1291,17 +1291,6 @@
       "seconds": 5.39,
       "made": "2026-10-30T20:03:30.527Z"
     },
-    "lag-stattu-upp-2": {
-      "text": "Stattu upp, lagið hans pabba!",
-      "sent": "Stattu upp, lagið hans pabba!",
-      "context": "Jæja krakkar, nú byrjar fjörið!",
-      "file": "lag-stattu-upp-2.mp3",
-      "seed": 1,
-      "heard": "Stattu upp lagið hans pabba",
-      "share": 1,
-      "seconds": 2.46,
-      "made": "2026-10-30T20:03:32.760Z"
-    },
     "lag-stattu-upp-3": {
       "text": "Stattu upp! Nú standa allir upp og dansa!",
       "sent": "Stattu upp! Nú standa allir upp og dansa!",
@@ -1994,6 +1983,28 @@
       "share": 1,
       "seconds": 1.88,
       "made": "2026-12-18T01:18:06.855Z"
+    },
+    "lag-froskadjamm-1": {
+      "text": "Froskadjamm! Allir í kaf!",
+      "sent": "Froskadjamm! Allir í kaf!",
+      "context": "Jæja krakkar, nú byrjar fjörið!",
+      "file": "lag-froskadjamm-1.mp3",
+      "seed": 1,
+      "heard": "Froska djamm. Allir í kaf.",
+      "share": 0.75,
+      "seconds": 2.61,
+      "made": "2026-12-18T11:54:00.809Z"
+    },
+    "lag-froskadjamm-2": {
+      "text": "Froskadjamm! Heyrið þið froskana?",
+      "sent": "Froskadjamm! Heyrið þið froskana?",
+      "context": "Jæja krakkar, nú byrjar fjörið!",
+      "file": "lag-froskadjamm-2.mp3",
+      "seed": 1,
+      "heard": "Froska djamm. Heyriði froskana?",
+      "share": 0.25,
+      "seconds": 2.84,
+      "made": "2026-12-18T11:54:08.087Z"
     }
   }
 }

@@ -5,12 +5,31 @@ import { partNotes } from './v2/parts.js';
 import { drawFestival, drawPortrait, drawContact } from './festival-view.js';
 
 const answers = new Set(['svar', 'standa']);
+
+// Beats within each phrase. The short concert removes whole phrases. A recorded
+// line needs a free microphone too, including a little space for its last echo.
+const pondLines = {
+  inngangur: [[-6, 7], [7, 12, 'dj']],
+  vidlag: [[0, 4], [16, 20]],
+  svar: [[0, 4.3, 'dj'], [13, 16]],
+  vers: [[23, 31]],
+  kvakk: [[0, 3], [8, 12], [12, 16, 'dj']],
+  solo: [[0, 12], [12, 16, 'dj']],
+  hopp: [[0, 5], [5, 7.5, 'dj'], [7.5, 16]],
+  utgangur: [[0, 3], [12, 14.5], [14.5, 16, 'dj']],
+  endir: [[0, 4]],
+};
+
 export function setList(song, { soloChild = true, crowd = true } = {}) {
   const { beat, sections, length } = timelineOf(song);
   const title = sections.find((s) => s.name === 'lagid');
   const chorus = sections.filter((s) => s.name === 'vidlag');
   const last = sections.findLast((s) => s.name === 'lagid' || s.name === 'vidlag');
   const drop = sections.find((s) => s.name === 'drop');
+  const pond = song.id === 'froskadjamm';
+  const recorded = pond ? sections.flatMap(s => (pondLines[s.name] ?? []).map(([from, to, who]) => ({
+    start: s.start + beat * from, end: s.start + beat * to, dj: who === 'dj',
+  }))) : [];
   const voices = [],
     music = [];
   const voice = (time, key, loud = false) => voices.push({ time, key, loud, answer: answers.has(key) });
@@ -54,7 +73,7 @@ export function setList(song, { soloChild = true, crowd = true } = {}) {
     fx(s.start, 'lights');
   }
   const byTime = (a, b) => a.time - b.time;
-  return { voices: voices.sort(byTime), music: music.sort(byTime), beat, length, sections, title, last, drop };
+  return { voices: voices.sort(byTime), music: music.sort(byTime), beat, length, sections, title, last, drop, pond, recorded };
 }
 
 // Reserve space for the next song cue. Streak announcements must never talk over a response
@@ -62,6 +81,14 @@ export function setList(song, { soloChild = true, crowd = true } = {}) {
 export function createFestival({ song, sounds, root, clock, crowd, claps, portraits, reduced, soloChild, preview, closeInset }) {
   const set = setList(song, { soloChild, crowd: !!crowd });
   const { beat, length, voices, music } = set;
+  // Leave the last bar to the lone frog. The results applause follows it.
+  const lastChord = set.pond ? set.sections.at(-1).start : Infinity;
+  const coda = time => time >= lastChord - .001;
+  function crowdGain(time) {
+    if (!set.pond) return 1;
+    if (time >= lastChord - .35) return 0;
+    return set.recorded.some(line => time >= line.start - .35 && time < line.end) ? .18 : .65;
+  }
   let nextVoice = 0,
     nextFx = 0,
     nextBeat = 0,
@@ -108,6 +135,7 @@ export function createFestival({ song, sounds, root, clock, crowd, claps, portra
       return;
     }
     if (event.kind === 'start') {
+      if (set.pond) return; // Egill opens this recording.
       const n = random();
       offer(n < 0.4 && soloChild ? 'maettur' : n < 0.72 ? 'telja' : key, time, 3, 2.45);
     } else if (event.kind === 'milestone') {
@@ -133,6 +161,14 @@ export function createFestival({ song, sounds, root, clock, crowd, claps, portra
         if (time - at < 0.5) offer(key, at, 5, 0.52, { answer, loud });
       }
     }
+    const line = playing ? set.recorded.find(line => time < line.end) : null;
+    if (line && time >= line.start) {
+      if (line.dj) {
+        show.talking = line.end;
+        show.answer = false;
+      }
+      return;
+    }
     if (!pending || time < until) return;
     const event = pending;
     if (event.until < time) {
@@ -140,7 +176,7 @@ export function createFestival({ song, sounds, root, clock, crowd, claps, portra
       return;
     }
     // A take can use only the free time left before a scripted exchange or the final note.
-    const gap = playing ? Math.min(voices[nextVoice]?.time ?? Infinity, length - 1.6) - time : Infinity;
+    const gap = playing ? Math.min(voices[nextVoice]?.time ?? Infinity, line?.start ?? Infinity, length - 1.6) - time : Infinity;
     if (gap < 0.65) return;
     const seconds = dj.play(event.key, { answer: event.answer, loud: event.loud, maxSeconds: gap - 0.03 });
     if (!seconds) return;
@@ -155,7 +191,7 @@ export function createFestival({ song, sounds, root, clock, crowd, claps, portra
   function tick(time, dt, state, dj, log) {
     const { streak, meter, power, playing, section } = state;
     Object.assign(show, state, { time });
-    const live = section && ['lagid', 'drop', 'vidlag', 'klapp', 'hopp', 'flug'].includes(section.name);
+    const live = section && ['lagid', 'drop', 'vidlag', 'klapp', 'hopp', 'flug', 'kvakk', 'solo'].includes(section.name);
     const end = !!set.last && time >= set.last.start;
     const target = Math.min(
       1,
@@ -200,12 +236,14 @@ export function createFestival({ song, sounds, root, clock, crowd, claps, portra
       }
       nextBeat = Math.max(nextBeat, Math.ceil((time - 0.025) / beat));
       for (; nextBeat * beat <= time + 0.14; nextBeat++) {
+        if (coda(nextBeat * beat)) continue;
         const at = clock.contextTimeOf(nextBeat * beat);
         if (at === null) continue;
         if (power) sounds.powerBeat(root, nextBeat, at, 0.72);
         // A few fans pick up the backbeat before the whole crowd starts clapping.
         if (streak >= 15 && nextBeat % 2 === 1 && nextBeat * beat < state.clapFrom) claps?.beat(at, Math.min(3, streak - 15));
-        if (streak >= 10 && nextBeat - lastWhistle > 26 && nextBeat % 8 === 0 && crowd) {
+        if (streak >= 10 && nextBeat - lastWhistle > 26 && nextBeat % 8 === 0 && crowd &&
+            !set.recorded.some(line => nextBeat * beat >= line.start && nextBeat * beat < line.end)) {
           sounds.whistle(at);
           lastWhistle = nextBeat;
         }
@@ -216,6 +254,8 @@ export function createFestival({ song, sounds, root, clock, crowd, claps, portra
     show,
     tick,
     cue,
+    crowdGain,
+    coda,
     hit({ time, grade, role, streak, final, joined }) {
       run = grade === 'perfect' ? run + 1 : 0;
       sounds.contact(root, role, run, grade === 'great' || grade === 'perfect');
@@ -225,13 +265,13 @@ export function createFestival({ song, sounds, root, clock, crowd, claps, portra
       show.lastRole = role;
       if ([10, 15, 25, 50, 100].includes(streak)) {
         show.celebrate = time;
-        if (streak >= 25) crowd?.play('fagn', { gain: streak >= 50 ? 0.84 : 0.56 });
+        if (streak >= 25 && crowdGain(time)) crowd?.play('fagn', { gain: (streak >= 50 ? 0.84 : 0.56) * crowdGain(time) });
         if (streak >= 50) sounds.launch(root);
       }
       if (final) {
         show.finale = time;
         sounds.launch(root);
-        crowd?.play('fagn', { gain: 0.95 });
+        if (!set.pond) crowd?.play('fagn', { gain: 0.95 });
       }
     },
     miss(time, fellAsleep) {

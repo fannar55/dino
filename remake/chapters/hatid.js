@@ -1603,17 +1603,21 @@ function setUp(s) {
     }));
     // Let the pond tune ring out in full before the encore. No change to a first visit without a concert.
     const song = s.journal.concert;
-    const echo = song === 'sloedla' ? MELODY[0] : song === 'stattu-upp' ? ['grazers', 'frogs', 'grazers', 'turtles'] : null;
-    if (!echo) return 0;
+    const encore = {
+      sloedla: { tune: MELODY[0], step: .48 },
+      'stattu-upp': { tune: ['grazers', 'frogs', 'grazers', 'turtles'], step: 30 / 130 },
+      froskadjamm: { tune: ['lizards', 'flyers', 'grazers', 'frogs', 'turtles'], step: 30 / 112, beats: [0, 1, 2, 4, 5] },
+    }[song];
+    if (!encore) return 0;
+    const { tune: echo, step, beats } = encore;
     const start = (tune.length - 1) * gap + Math.min(seconds, 1.24) + .16;
-    const step = song === 'sloedla' ? .48 : 30 / 130;
     c.log({ type: 'sound', name: 'concertEncore', song, tune: echo });
-    echo.forEach((key, i) => s.after(start + i * step, () => {
+    echo.forEach((key, i) => s.after(start + (beats?.[i] ?? i) * step, () => {
       if (!s.seeking && !c.ended) horn(i === echo.length - 1 ? .75 : step * .88, key);
       c.hornBeat = s.time;
       return null;
     }));
-    return start + (echo.length - 1) * step + .8;
+    return start + (beats?.at(-1) ?? echo.length - 1) * step + .8;
   };
   c.guests = guestsOf(s, c);
   // (Task 18) the hero butterfly on Mosi's horn from the first frame (hatid-seventh.js createMoth), drawn every frame from here

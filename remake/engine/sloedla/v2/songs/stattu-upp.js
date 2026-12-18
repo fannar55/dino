@@ -1,9 +1,9 @@
-// "Stattu upp": a song by Egill's dad, as he released it (the owner gave it 2026-10-30), a song of the new kind (v2/format.js).
+// "Stattu upp": original recording supplied 2026-10-30 (v2/format.js).
 // The release was split into stems by ElevenLabs (vocals, drums, bass, guitar, piano, other), which come 1105 samples (25.06 ms, an
 // mp3 encoder's delay) after the release; the guitar, the piano, the synths and the rest (the release minus the six stems, so that
 // nothing of it is lost) are mixed into one, lagid.mp3, since they always play together. The four together are the release
 // (32 dB under it). Each of three is a dinosaur's:
-//   Slóeðla (a)   the singing: she sings his song, and the child's notes are the words' first sounds; a voice (format.js):
+//   Slóeðla (a)   the singing: the child's notes are the words' first sounds. A voice (format.js):
 //                 a hit does not push it up, only a few misses in a row muffle it
 //   Kambeðla (b)  the bass
 //   Þórseðla (c)  the drums
@@ -39,7 +39,7 @@ export default {
   ],
   instruments: {},
   layers: [
-    { id: 'songur', owner: 'a', stem: 'vocals.mp3', voice: true }, // his voice: never pushed up at a hit, only a few misses muffle it
+    { id: 'songur', owner: 'a', stem: 'vocals.mp3', voice: true }, // only a few misses in a row muffle the vocal
     { id: 'bassi', owner: 'b', stem: 'bass.mp3', accent: 5 },
     { id: 'trommur', owner: 'c', stem: 'drums.mp3', accent: 2.5 },
     { id: 'lagid', owner: null, stem: 'lagid.mp3' },

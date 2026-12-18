@@ -17,9 +17,9 @@ const FOLDER = new URL('../assets/audio/sloedla/v2/sloedla/', import.meta.url);
 const stepOf = degree => degree - 1;
 const entry = () => SONGS_V2.find(song => song.id === 'sloedla');
 
-test('Lag Slóeðlu leads the two concert choices, in her blue', async () => {
+test('Lag Slóeðlu leads the concert choices, in her blue', async () => {
   assert.ok(entry(), 'a song called sloedla');
-  assert.deepEqual(SONGS_V2.map(s => s.id), ['sloedla', 'stattu-upp']);
+  assert.deepEqual(SONGS_V2.map(s => s.id), ['sloedla', 'stattu-upp', 'froskadjamm']);
   assert.equal(await loadSongV2('pixel'), null);
   assert.equal(entry().name, 'Lag Slóeðlu');
   assert.equal(entry().hue, '#6793d0', 'her blue, as on her card and her tile');

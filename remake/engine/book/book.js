@@ -1,4 +1,5 @@
 import { pressable, reducedMotion } from './fx.js';
+import { CONCERT_TITLES } from '../save.js';
 import { createKeepsakes } from './keepsakes.js';
 import { ICONS } from './icons.js';
 import { createZoom } from './zoom.js';
@@ -583,7 +584,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
       const stub = make('span', 'concert-ticket');
       stub.setAttribute('data-track', song);
       const title = make('strong', 'ticket-name');
-      title.textContent = song === 'sloedla' ? 'Lag Slóeðlu' : 'Stattu upp';
+      title.textContent = CONCERT_TITLES[song];
       const detail = make('small', 'ticket-detail');
       detail.textContent = '★'.repeat(stars) + ' · ' + best + ' í röð';
       stub.setAttribute('aria-label', title.textContent + ', ' + stars + ' af 5 stjörnum, ' + best + ' í röð');

@@ -7584,11 +7584,6 @@
   "duration": 2.25,
   "mouth": "003fc0000febb90000000000700dfa00ea50000000000"
  },
- "sl_pabbi": {
-  "src": "assets/audio/tonleikar/sl_pabbi.mp3",
-  "duration": 5.931,
-  "mouth": "0ffffb6000000000000007f800dbedb66803ae30e9074c000c605655000000000000000ec9ef00bd90000000cb4000cdaf900000000000000000000"
- },
  "sl_takk": {
   "src": "assets/audio/tonleikar/sl_takk.mp3",
   "duration": 2.33,

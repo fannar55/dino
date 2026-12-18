@@ -6,6 +6,8 @@
 // stjörnur!" ...). Each has a few ways of saying it, and he never says the same one twice in a row. While he talks, the music dips a little
 // under him, as on the radio (the page's `onTalk`).
 
+import { SONGS_V2 } from './v2/songs/index.js';
+
 const NUMBERS = { 10: 'Tíu', 15: 'Fimmtán', 20: 'Tuttugu', 25: 'Tuttugu og fimm', 30: 'Þrjátíu', 35: 'Þrjátíu og fimm', 40: 'Fjörutíu', 45: 'Fjörutíu og fimm', 50: 'Fimmtíu', 60: 'Sextíu', 70: 'Sjötíu', 80: 'Áttatíu', 90: 'Níutíu', 100: 'Hundrað' };
 const milestone = n => {
   const say = NUMBERS[n];
@@ -65,13 +67,16 @@ export const DJ_LINES = Object.freeze({
   'lag-pixel': ['Pixlaferð! Beint inn í tölvuleikinn!', 'Pixlaferð, bíp bíp búp!', 'Pixlaferð! Hoppum milli pixlanna!'],
   'lag-boogie': ['Rokkhopp! Hoppum og skoppum!', 'Rokkhopp, rokk og ról!', 'Rokkhopp! Upp með hendurnar!'],
   'lag-fonk': ['Fönkhopp! Dillum okkur!', 'Fönkhopp, nú verður fönkí!', 'Fönkhopp! Allir að dilla sér!'],
-  'lag-stattu-upp': ['Blár ópal! Stattu upp, svo gott að það ætti að vera bannað!', 'Stattu upp, lagið hans pabba!', 'Stattu upp! Nú standa allir upp og dansa!'],
+  'lag-stattu-upp': ['Blár ópal! Stattu upp, svo gott að það ætti að vera bannað!', 'Stattu upp! Nú standa allir upp og dansa!'],
   // chapter 5's song (v2/songs/sloedla.js): the tune the animals found for her
   'lag-sloedla': ['Lag Slóeðlu! Lagið sem dýrin fundu!', 'Lag Slóeðlu, beint úr sefinu!', 'Lag Slóeðlu! Nú syngur allur skógurinn með!'],
+  'lag-froskadjamm': ['Froskadjamm! Allir í kaf!', 'Froskadjamm! Heyrið þið froskana?'],
 });
 
-/** The recordings, one a way of saying a line: [{ id: 'r10-2', key: 'r10', text }]. */
-export const DJ_TAKES = Object.freeze(Object.entries(DJ_LINES).flatMap(([key, texts]) => texts.map((text, i) => ({ id: `${key}-${i + 1}`, key, text }))));
+// Keep existing audio URLs stable when a take is retired. Browsers may still cache the old file.
+const takeNumbers = { 'lag-stattu-upp': [1, 3] };
+export const DJ_TAKES = Object.freeze(Object.entries(DJ_LINES).flatMap(([key, texts]) =>
+  texts.map((text, i) => ({ id: `${key}-${takeNumbers[key]?.[i] ?? i + 1}`, key, text }))));
 
 const TIERS = ['', 'flott', 'va', 'stjornukraftur'];
 const FRIENDS = { a: 'sloedla', b: 'kambedla', c: 'thorsedla' };
@@ -176,7 +181,7 @@ export function createDj({ context, output, crowd = null, src, level = 1.2, rand
   function load() {
     const opening = new Set(['maettur', 'telja', 'byrjun']);
     return enqueue(DJ_TAKES.filter(({ key }) => opening.has(key) || (MENU_KEYS.has(key) &&
-      (!key.startsWith('lag-') || key === 'lag-sloedla' || key === 'lag-stattu-upp'))));
+      (!key.startsWith('lag-') || SONGS_V2.some(song => key === 'lag-' + song.id)))));
   }
   /** Loads round takes lazily when a round begins. */
   function loadRound() {

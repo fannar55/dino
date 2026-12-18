@@ -111,11 +111,13 @@ export function awardSticker(game, win = globalThis.window, ticket = null) {
   }
 }
 
+export const CONCERT_TITLES = { sloedla: 'Lag Slóeðlu', 'stattu-upp': 'Stattu upp', froskadjamm: 'Froskadjamm' };
+
 // A ticket is the child's best concert for a song, independent of how long the arrangement was.
 export function concertTickets(values) {
   const found = [];
   for (const t of Array.isArray(values) ? values : []) {
-    if (!['sloedla', 'stattu-upp'].includes(t?.song) || !Number.isInteger(t.stars) || t.stars < 1 || t.stars > 5 ||
+    if (typeof t?.song !== 'string' || !Object.hasOwn(CONCERT_TITLES, t.song) || !Number.isInteger(t.stars) || t.stars < 1 || t.stars > 5 ||
         !Number.isFinite(t.share) || t.share < 0 || !Number.isInteger(t.best) || t.best < 0) continue;
     const ticket = { song: t.song, stars: t.stars, share: Math.min(1, t.share), best: Math.min(10000, t.best) };
     const i = found.findIndex(x => x.song === t.song);

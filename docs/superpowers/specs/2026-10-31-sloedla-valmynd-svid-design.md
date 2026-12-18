@@ -59,7 +59,7 @@ Ein sena undir allri valmyndinni, sama kvöldið og í umferðinni:
 - Sviðið rennur upp; **spjöldin fljúga inn** neðan frá, eitt af öðru (um 0,09 s á milli), og bjalla hringir þegar hvert lendir,
   hærra og hærra.
 - **Spjaldið:** dökkt gler í lit lagsins með ljósri brún og ljóma. Myndin stendur upp úr spjaldinu ofan við brúnina, á ljóshring
-  í lit lagsins. Undir henni nafn lagsins, „Lag eftir pabba“ ef lagið á slíka línu, metið í **fimm stjörnum** (unnar gylltar og
+  í lit lagsins. Undir henni nafn lagsins, stutt lýsing ef hún er til, metið í **fimm stjörnum** (unnar gylltar og
   glóandi, hinar daufar) og „Met: 7.480“ ef það er til. Í breiðum skjá standa spjöldin í einni röð, á síma tvö og tvö.
 - **Pikkað á spjald:**
   - Það lyftist, skoppar og glóir; hin dofna og minnka aðeins. Neistar í lit lagsins (`menu-sparks.js`).
@@ -81,7 +81,7 @@ Ein sena undir allri valmyndinni, sama kvöldið og í umferðinni:
 - **Diskur lagsins** svífur upp á mitt sviðið ofan við persónurnar: mynd lagsins á kringlu í lit lagsins, sem vaggar, með ljóma
   í kring. **Gylltur hringur** um diskinn fyllist eftir því sem rásirnar koma inn (hlutfall rása sem eru komnar), með **stjörnu á
   oddinum**, og lítil bjalla tifar, hærra og hærra, á hverjum tíunda hluta.
-- **Nafn lagsins** í regnbogaletri undir diskinum, og „Lag eftir pabba“ undir því ef lagið á línuna.
+- **Nafn lagsins** í regnbogaletri undir diskinum og stutt lýsing undir nafninu ef hún er til.
 - **DJ-inn:** ný lína, `tilbuin` (sjá 8). „Byrjum!“ er án raddar, af því leikurinn lætur hann segja byrjunarlínu um leið og
   lagið hefst (`byrjun`); annars talaði hann tvisvar í röð.
 - **Þegar allt er komið:** „Byrjum!“ í stórum regnbogastöfum yfir diskinum, `star(5)`-hljómurinn, neistar, allir fagna. Eftir um

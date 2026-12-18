@@ -1,13 +1,14 @@
 // The songs of the new kind (v2/format.js) in Slóeðla's song game, by id, in the order the lab offers them.
 // Each module's default export is a song. A slot whose `file` is not there yet is skipped by the tests. `by`, if there, is a line
-// the lab shows under the songs while that song is chosen (whose song it is). `brot`: the song time (s) of its preview in the
+// shown under the song title on its card and loading screen. `brot`: the song time (s) of its preview in the
 // menu, its chorus (tools/sloedla-brot.mjs makes its brot.mp3 from there). `card`: its picture in assets/sloedla/valmynd/
 // (KREDIT.md), `hue`: the card's glow. `bpm`: its tempo, the same as the song's own (the menu dances to its preview without
 // loading the song).
 export const SONGS_V2 = [
   // chapter 5's song: its preview is her tune's first round (bar 25 of the record)
   { id: 'sloedla', name: 'Lag Slóeðlu', by: 'Lagið sem dýrin fundu', card: 'sloedla.webp', hue: '#6793d0', bpm: 125, brot: 46.08, file: 'sloedla.js', load: () => import('./sloedla.js'), bars: 100, shortBars: 28 },
-  { id: 'stattu-upp', name: 'Stattu upp', by: 'Lag eftir pabba', card: 'stattu-upp.webp', hue: '#ffd76a', bpm: 130, brot: 81.23, file: 'stattu-upp.js', load: () => import('./stattu-upp.js'), bars: 96, shortBars: 32 },
+  { id: 'stattu-upp', name: 'Stattu upp', card: 'stattu-upp.webp', hue: '#ffd76a', bpm: 130, brot: 81.23, file: 'stattu-upp.js', load: () => import('./stattu-upp.js'), bars: 96, shortBars: 32 },
+  { id: 'froskadjamm', name: 'Froskadjamm', by: 'Kvakk, kvakk!', card: 'froskadjamm.webp', hue: '#59e5a4', bpm: 112, brot: 23.57, file: 'froskadjamm.js', load: () => import('./froskadjamm.js'), bars: 57, shortBars: 25 },
 ];
 
 /** The v2 song called `id`, or null. */

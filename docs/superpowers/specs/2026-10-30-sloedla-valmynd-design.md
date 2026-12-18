@@ -35,7 +35,7 @@ lagaval á flottum spjöldum með mynd og nafni, og DJ-inn í viðmótinu, sem s
 **Skref 2: „Veldu lag“**
 - DJ-inn spyr „Hvaða lag viltu spila?“.
 - **Spjöldin í röð:** ein röð upp að fimm lögum, tvær raðir upp að tíu; fleiri renna til hliðar. Hvert spjald: mynd lagsins (efri
-  tveir þriðju), nafn, lína um lagið ef það á hana (`by`: „Lag eftir pabba“), og **bestu stjörnurnar** sem hafa unnist í laginu á
+  tveir þriðju), nafn, stutt lýsing á laginu ef hún er til (`by`) og **bestu stjörnurnar** sem hafa unnist í laginu á
   þessu tæki á völdu stigi (☆☆☆ til ★★★).
 - **Pikkað á spjald:** það lyftist, hallast og glóir í lit lagsins og sendir frá sér neista; hin dofna aðeins; DJ-inn segir línu
   lagsins; lagabrotið spilar lágt undir honum; stór hnappur **„Spila!“** skoppar inn. Pikkað á annað spjald skiptir um val.
@@ -60,7 +60,7 @@ Sama rödd og í leiknum („DJ 1“, ElevenLabs Voice Design, `tools/sloedla-dj
 |---|---|
 | Skref 1 (eftir fyrsta pikk, eða þegar komið er aftur) | „Hæ! Hver ætlar að spila í dag?“ |
 | Inn í skref 2 | „Hvaða lag viltu spila?“ · „Veldu lag!“ · „Hvaða lag eigum við að taka?“ |
-| Stattu upp valið | „Blár ópal! Stattu upp, svo gott að það ætti að vera bannað!“ · „Stattu upp, lagið hans pabba!“ · „Stattu upp! Nú standa allir upp og dansa!“ |
+| Stattu upp valið | „Blár ópal! Stattu upp, svo gott að það ætti að vera bannað!“ · „Stattu upp! Nú standa allir upp og dansa!“ |
 | Pixlaferð valin | „Pixlaferð! Beint inn í tölvuleikinn!“ · „Pixlaferð, bíp bíp búp!“ · „Pixlaferð! Hoppum milli pixlanna!“ |
 | Rokkhopp valið | „Rokkhopp! Hoppum og skoppum!“ · „Rokkhopp, rokk og ról!“ · „Rokkhopp! Upp með hendurnar!“ |
 | Fönkhopp valið | „Fönkhopp! Dillum okkur!“ · „Fönkhopp, nú verður fönkí!“ · „Fönkhopp! Allir að dilla sér!“ |
@@ -89,7 +89,7 @@ Sama rödd og í leiknum („DJ 1“, ElevenLabs Voice Design, `tools/sloedla-dj
 - **Ferlið:** Claude finnur 2–3 kosti fyrir hvert spjald og fyrir DJ-inn og sýnir í vafraflipa hugmyndanna, með nafni, uppruna, leyfi
   og stærð; eigandinn velur; ekkert hlaðið niður fyrr en hann samþykkir. Myndirnar eru minnkaðar í webp (um 512 px) og geymdar í
   `assets/sloedla/valmynd/` með `KREDIT.md`.
-- **Rammi spjaldanna** í CSS: ávalur, í lit lagsins með ljóma; Stattu upp fær gylltan ramma og „Lag eftir pabba“.
+- **Rammi spjaldanna** er ávalur og glóir í lit lagsins. Stattu upp fær gylltan ramma.
 
 ## 7. Juice
 

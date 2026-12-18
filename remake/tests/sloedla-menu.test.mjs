@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createBest } from '../engine/sloedla/best.js';
 import { createMenu } from '../engine/sloedla/menu.js';
-import { DJ_LINES, createDj } from '../engine/sloedla/dj.js';
+import { DJ_LINES, DJ_TAKES, createDj } from '../engine/sloedla/dj.js';
 import { SONGS_V2 } from '../engine/sloedla/v2/songs/index.js';
 import { createFakeContext } from './fake-audio.mjs';
 import fs from 'node:fs';
@@ -152,6 +152,9 @@ test('every song has the DJ\'s line, more than one way of saying it', () => {
   for (const { id } of SONGS_V2) assert.ok(DJ_LINES[`lag-${id}`]?.length >= 2, id);
   assert.ok(DJ_LINES.hverspilar?.length >= 1 && DJ_LINES.hvadalag?.length >= 2);
   assert.equal(DJ_LINES['lag-stattu-upp'][0], 'Blár ópal! Stattu upp, svo gott að það ætti að vera bannað!');
+  assert.equal(SONGS_V2.find(song => song.id === 'stattu-upp').by, undefined);
+  assert.deepEqual(DJ_TAKES.filter(take => take.key === 'lag-stattu-upp').map(take => take.id),
+    ['lag-stattu-upp-1', 'lag-stattu-upp-3']);
 });
 
 test('hush stops the line he is saying', async () => {

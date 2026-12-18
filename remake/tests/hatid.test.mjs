@@ -399,6 +399,15 @@ test('the best concert adds an encore after the personal pond tune at the festiv
   assert.equal(encore[0].song, 'stattu-upp');
   assert.deepEqual(encore[0].tune, ['grazers','frogs','grazers','turtles']);
 });
+test('Froskadjamm brings the five-note pond reply to the festival', async () => {
+  const run = await playIt(hatid, { limit: 90, savedWith: save => {
+    EARNED.forEach(id => save.addStar(id));
+    save.addSticker('sloedla', { song: 'froskadjamm', stars: 5, share: .98, best: 60 });
+  } });
+  const echo = logOf(run, 'sound').find(e => e.name === 'concertEncore');
+  assert.equal(echo.song, 'froskadjamm');
+  assert.deepEqual(echo.tune, ['lizards', 'flyers', 'grazers', 'frogs', 'turtles']);
+});
 const tasks = (run, task, type) => run.world.chapterState.taskLog.filter(e => e.task === task && (!type || e.type === type));
 const ended = (run, what) => {
   const { task, stage, world } = run;

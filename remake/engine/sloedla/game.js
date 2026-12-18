@@ -585,6 +585,8 @@ export function createSongGame({ canvas, cast, conductor, fall, clock, windows =
   /** The crowd answers now and then (crowd.js cueOf decides when). */
   function cheer(event, gain = 1) {
     if (!crowd) return;
+    if (event !== 'end') gain *= festival?.crowdGain?.(lastTime) ?? 1;
+    if (!gain) return;
     const sound = cueOf(event, lastTime, crowdMemory, random);
     if (sound && crowd.play(sound, { gain })) heard.push([Number(lastTime.toFixed(2)), sound]);
   }
@@ -778,6 +780,7 @@ export function createSongGame({ canvas, cast, conductor, fall, clock, windows =
     for (; nextClapBeat * beatLength <= time + 0.25; nextClapBeat++) {
       const k = nextClapBeat;
       const t = k * beatLength;
+      if (festival?.coda?.(t)) continue;
       const at = clock.contextTimeOf(t);
       if (at === null || t < time - 0.02) continue;
       // the crowd as it is this many beats in: a few people first, more as it goes on (claps.js)
