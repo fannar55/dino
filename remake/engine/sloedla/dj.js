@@ -71,6 +71,7 @@ export const DJ_LINES = Object.freeze({
   // chapter 5's song (v2/songs/sloedla.js): the tune the animals found for her
   'lag-sloedla': ['Lag Slóeðlu! Lagið sem dýrin fundu!', 'Lag Slóeðlu, beint úr sefinu!', 'Lag Slóeðlu! Nú syngur allur skógurinn með!'],
   'lag-froskadjamm': ['Froskadjamm! Allir í kaf!', 'Froskadjamm! Heyrið þið froskana?'],
+  'lag-jordin-hristist': ['Jörðin hristist! Stapp, stapp, klapp!', 'Jörðin hristist! Passið tærnar!'],
 });
 
 // Keep existing audio URLs stable when a take is retired. Browsers may still cache the old file.

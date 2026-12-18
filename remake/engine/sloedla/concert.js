@@ -1,7 +1,12 @@
 import { timelineOf } from './v2/format.js';
 
 // Whole bars, including the original cadence. Indices into the master, not elapsed seconds.
-const SHORT = { sloedla: [0, 8, 12, 13, 14], 'stattu-upp': [0, 9, 10, 11], froskadjamm: [0, 5, 6, 7, 8, 10] };
+const SHORT = {
+  sloedla: [0, 8, 12, 13, 14],
+  'stattu-upp': [0, 9, 10, 11],
+  froskadjamm: [0, 5, 6, 7, 8, 10],
+  'jordin-hristist': [0, 5, 6, 7, 8],
+};
 export const recordId = (id, short) => short ? id + '-stutt' : id;
 export const durationLabel = (entry, short) => {
   const seconds = Math.round(240 * (short ? entry.shortBars : entry.bars) / entry.bpm);

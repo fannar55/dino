@@ -2005,6 +2005,28 @@
       "share": 0.25,
       "seconds": 2.84,
       "made": "2026-12-18T11:54:08.087Z"
+    },
+    "lag-jordin-hristist-1": {
+      "text": "Jörðin hristist! Stapp, stapp, klapp!",
+      "sent": "Jörðin hristist! Stapp, stapp, klapp!",
+      "context": "Jæja krakkar, nú byrjar fjörið!",
+      "file": "lag-jordin-hristist-1.mp3",
+      "seed": 1,
+      "heard": "Jörðin hristist. Stapp, stapp, klapp",
+      "share": 1,
+      "seconds": 3.8,
+      "made": "2026-12-18T16:30:08.794Z"
+    },
+    "lag-jordin-hristist-2": {
+      "text": "Jörðin hristist! Passið tærnar!",
+      "sent": "Jörðin hristist! Passið tærnar!",
+      "context": "Jæja krakkar, nú byrjar fjörið!",
+      "file": "lag-jordin-hristist-2.mp3",
+      "seed": 1,
+      "heard": "Jörðin hristist. Passið tærnar",
+      "share": 1,
+      "seconds": 3.1,
+      "made": "2026-12-18T16:30:12.429Z"
     }
   }
 }

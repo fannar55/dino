@@ -408,6 +408,15 @@ test('Froskadjamm brings the five-note pond reply to the festival', async () => 
   assert.equal(echo.song, 'froskadjamm');
   assert.deepEqual(echo.tune, ['lizards', 'flyers', 'grazers', 'frogs', 'turtles']);
 });
+test('Jörðin hristist brings two footfalls and a clap to the festival', async () => {
+  const run = await playIt(hatid, { limit: 90, savedWith: save => {
+    EARNED.forEach(id => save.addStar(id));
+    save.addSticker('sloedla', { song: 'jordin-hristist', stars: 5, share: .98, best: 72 });
+  } });
+  const echo = logOf(run, 'sound').find(e => e.name === 'concertEncore');
+  assert.equal(echo.song, 'jordin-hristist');
+  assert.deepEqual(echo.tune, ['grazers', 'grazers', 'flyers']);
+});
 const tasks = (run, task, type) => run.world.chapterState.taskLog.filter(e => e.task === task && (!type || e.type === type));
 const ended = (run, what) => {
   const { task, stage, world } = run;

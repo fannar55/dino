@@ -780,7 +780,7 @@ export function createSongGame({ canvas, cast, conductor, fall, clock, windows =
     for (; nextClapBeat * beatLength <= time + 0.25; nextClapBeat++) {
       const k = nextClapBeat;
       const t = k * beatLength;
-      if (festival?.coda?.(t)) continue;
+      if (festival?.quietBeat?.(t)) continue;
       const at = clock.contextTimeOf(t);
       if (at === null || t < time - 0.02) continue;
       // the crowd as it is this many beats in: a few people first, more as it goes on (claps.js)

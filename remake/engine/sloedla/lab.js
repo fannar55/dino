@@ -250,7 +250,7 @@ async function start({ again = false } = {}) {
     band.ready(entry.id);
   }
   dj?.loadRound();
-  if (entry.id === 'froskadjamm' && !portraits.frog) {
+  if ((entry.id === 'froskadjamm' || entry.id === 'jordin-hristist') && !portraits.frog) {
     loadImage(asset('sloedla/froskadjamm.webp')).then(image => { portraits.frog = image; });
   }
   // the song (v2/format.js) owns everything it plays and has a player of its own (v2/player.js); an unknown id plays the first

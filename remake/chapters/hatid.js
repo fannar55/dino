@@ -1607,6 +1607,7 @@ function setUp(s) {
       sloedla: { tune: MELODY[0], step: .48 },
       'stattu-upp': { tune: ['grazers', 'frogs', 'grazers', 'turtles'], step: 30 / 130 },
       froskadjamm: { tune: ['lizards', 'flyers', 'grazers', 'frogs', 'turtles'], step: 30 / 112, beats: [0, 1, 2, 4, 5] },
+      'jordin-hristist': { tune: ['grazers', 'grazers', 'flyers'], step: 60 / 104 },
     }[song];
     if (!encore) return 0;
     const { tune: echo, step, beats } = encore;

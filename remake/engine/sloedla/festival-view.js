@@ -322,9 +322,43 @@ const replies = {
   utgangur: [0.5, 2, 4, 5, 6, 7, 8, 9, 10, 11, 15],
   endir: [0, 2.3],
 };
+// The frog rides the drum opposite the DJ. Cue jumps from the recording,
+// even if a player misses, and use the same poses as the pond song.
+const leaps = {
+  inngangur: [8, 12], vers: [21, 22, 29.33], vidlag: [4, 6, 12, 14, 20, 22, 26, 30],
+  klapp: [0, 2, 4, 6, 8, 10, 12, 14], froskur: [6.67, 14.75, 29.45],
+  solo: [4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30],
+  utgangur: [0, 2], endir: [0, 6.12, 7.31, 9.2],
+};
+function drum(g, age, clap) {
+  if (age < 1) {
+    g.save();
+    g.globalAlpha *= 1 - age;
+    for (let j = 0; j < 2; j++) {
+      const r = .42 + age * (.3 + j * .18);
+      oval(g, 0, -.15, r, r * .34, clap ? '#ffe892' : '#ffae60', .025);
+    }
+    for (let k = 0; k < 8; k++) {
+      const a = k * 2.4, r = .36 + age * .28;
+      const x = Math.cos(a) * r, y = -.16 - Math.abs(Math.sin(a)) * r;
+      oval(g, x, y, .025, .04, k % 2 ? '#fff2b0' : '#ff9845');
+    }
+    g.restore();
+  }
+  g.fillStyle = '#b32e48';
+  g.fillRect(-.42, -.14, .84, .15);
+  oval(g, 0, 0, .42, .09, '#b32e48');
+  oval(g, 0, 0, .42, .09, gold, .023);
+  g.beginPath();
+  for (let i = -4; i <= 4; i++) g.lineTo(i * .102, (i % 2 ? -.075 : .075) - i * i * .004);
+  g.stroke();
+  oval(g, 0, -.15, .43, .1, '#fff0bd');
+  oval(g, 0, -.15, .43, .1, '#ffb346', .037);
+}
 function pondGuest(g, s, { w, h, topY, laneX, laneW, bar }) {
   const frog = s.portraits.frog;
-  const calls = replies[s.section?.name];
+  const stomp = s.set.stomp;
+  const calls = (stomp ? leaps : replies)[s.section?.name];
   if (!frog || !calls) return;
   const margin = laneX[0] - laneW / 2;
   const compact = margin < 85;
@@ -336,16 +370,22 @@ function pondGuest(g, s, { w, h, topY, laneX, laneW, bar }) {
   const y = compact ? Math.max(topY, bar.y + bar.h + 36) + size * 1.15 + 14 : h * .43;
   const t = (s.time - s.section.start) / s.beat;
   const last = calls.findLast(b => b <= t);
-  const age = s.reduced || last === undefined ? 1 : clamp((t - last) / .95);
+  const flying = stomp && s.section.name === 'vers' && last === leaps.vers.at(-1);
+  const age = s.reduced || last === undefined ? 1 : clamp((t - last) / (flying ? 2.4 : .95));
   const hop = 4 * age * (1 - age);
   g.save();
   g.translate(x, y);
   g.scale(size, size);
-  g.globalAlpha = s.reduced ? 1 : clamp(Math.min(t, (s.section.end - s.time) / s.beat) * 4);
-  halo(g, 0, -.38, .77, '#47f7bf9c');
-  oval(g, 0, 0, .47, .086, '#1ba6d7bd');
-  oval(g, 0, 0, .48, .09, '#99fbff', .014);
-  if (age < 1) {
+  // The drum stays on stage through the cuts, including the first beat of the finale.
+  const edge = stomp ? Math.min(s.time, s.set.length - s.time) : Math.min(s.time - s.section.start, s.section.end - s.time);
+  g.globalAlpha = s.reduced ? 1 : clamp(edge * 4 / s.beat);
+  halo(g, 0, -.38, .77, stomp ? '#ff8b359c' : '#47f7bf9c');
+  if (stomp) drum(g, age, last % 4 === 2);
+  else {
+    oval(g, 0, 0, .47, .086, '#1ba6d7bd');
+    oval(g, 0, 0, .48, .09, '#99fbff', .014);
+  }
+  if (!stomp && age < 1) {
     g.save();
     g.globalAlpha *= 1 - age;
     oval(g, 0, 0, .43 + age * .19, .09 + age * .14, '#acfff5', .024);
@@ -361,11 +401,11 @@ function pondGuest(g, s, { w, h, topY, laneX, laneW, bar }) {
   const cellSize = frog.naturalWidth / 5;
   const frame = i => g.drawImage(frog, (i % 5) * cellSize, Math.floor(i / 5) * cellSize,
     cellSize, cellSize, -.5, -.5, 1, 1);
-  g.translate(0, -.42);
+  g.translate(0, stomp ? -.53 : -.42);
   g.scale(-1, 1);
-  frame(0);
+  if (!stomp) frame(0);
   const crouch = !s.reduced && calls.some(b => b > t && b - t < .13);
-  g.translate(0, -hop * (compact ? .18 : .35));
+  g.translate(0, -hop * (compact ? .18 : flying ? .75 : .35));
   frame(crouch ? 1 : 2 + Math.round(7 * hop));
   g.restore();
 }
@@ -424,7 +464,7 @@ export function drawFestival(g, s, layout) {
   g.restore();
   fireflyTune(g, s, layout);
   audience(g, s, layout);
-  if (s.set.pond) pondGuest(g, s, layout);
+  if (s.set.pond || s.set.stomp) pondGuest(g, s, layout);
   flier(g, s, layout);
 }
 const byte = (k) =>

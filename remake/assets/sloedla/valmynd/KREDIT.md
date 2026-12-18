@@ -3,6 +3,8 @@
 `froskadjamm.webp` er mynd af þrívíddarfroski leiksins (`assets/critters/froskur.glb`) á vatnalilju með nótum og sápukúlum, teiknuð í Three.js.
 Hreyfirammarnir á sviðinu (`../froskadjamm.webp`) eru úr sama líkani.
 
+`jordin-hristist.webp` er teiknuð í Three.js og Canvas fyrir leikinn. Þórseðla (`assets/characters/brontosaurus.glb`) stappar á trommu og froskurinn (`assets/critters/froskur.glb`) fer á flug.
+
 Aðrar myndir eru af Openclipart (https://openclipart.org), almenningseign (CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/).
 Eigandinn valdi þær 30. október 2026; sóttar sem SVG og gerðar að 512 px webp (ferningur, gegnsær bakgrunnur).
 

@@ -480,7 +480,7 @@ html, body {
   .sl-cards .sl-cardpic {width:85%;margin-top:-3vh;}
   .sl-cardname { font-size:clamp(15px,4.6vw,22px); }
   .sl[data-screen="lag"] .sl-dj {max-width:77vw;}
-  .sl[data-screen="lag"] .sl-cast,.sl[data-screen="lag"] .sl-lights {transform:translateY(-15vh) scale(.9);}
+  .sl[data-screen="lag"] .sl-cast,.sl[data-screen="lag"] .sl-lights {transform:translateY(-20vh) scale(.88);}
   .sl-length .sl-choice { font-size:clamp(13px,4vw,20px);padding:8px 2.8vw; }
   .sl-duration {right:-8%;}
   .sl-ui4 { gap:1vh;bottom:3vh; }
@@ -513,20 +513,25 @@ html, body {
 }
 @media (prefers-reduced-motion: reduce) { .sl-rehearsal * {animation:none!important;} }
 
-/* Keep the trio and both sets of controls in view with all three songs. */
+/* Make room for the song cards without obscuring the band or the length choices. */
+@media (orientation:landscape) {
+  .sl-cards { gap:min(1.7vw,24px); }
+  .sl-cards .sl-songcard { width:min(21.3vw,36vh,255px); }
+  .sl-cards .sl-cardname { font-size:clamp(15px,1.98vw,24px); }
+}
 @media (orientation:portrait) {
   .sl-cards {
     display:grid; grid-template-columns:1fr; gap:clamp(6px,1.1vh,12px);
     width:min(89vw,510px); padding:0;
   }
   .sl-cards .sl-songcard {
-    width:100%; margin:0; padding:0 3% 0 1%; height:clamp(62px,11.5vh,116px);
+    width:100%; margin:0; padding:0 3% 0 1%; height:clamp(54px,9.3vh,110px);
     display:grid; grid-template-columns:26% 1fr 27%; grid-template-rows:55% 45%;
     text-align:left; column-gap:2%; border-radius:clamp(17px,5vw,25px);
     background:radial-gradient(65% 160% at 0% 50%,color-mix(in srgb,var(--hue) 65%,#241d5c),#19143f);
   }
   .sl-cards.has-pick .sl-songcard[aria-pressed="true"] { transform:scale(1.025); }
-  .sl-cards .sl-cardpic { width:min(100%,11vh); margin:0; grid-row:1/3; justify-self:center; }
+  .sl-cards .sl-cardpic { width:min(100%,9.1vh); margin:0; grid-row:1/3; justify-self:center; }
   .sl-cards .sl-cardpic img { width:100%; height:100%; }
   .sl-cards .sl-duration { bottom:0; right:-6%; font-size:clamp(10px,2.9vw,14px); padding:1px 5px; }
   .sl-cards .sl-cardname { font-size:clamp(14px,4.35vw,24px); margin:0; align-self:end; }
@@ -538,5 +543,12 @@ html, body {
   .sl-cards .sl-stars:has(+ .sl-met:empty) { grid-row:1/3; align-self:center; }
 }
 @media (orientation:landscape) and (max-height:520px) {
-  .sl-cards .sl-songcard { width:min(28vw,166px); }
+  .sl-cards .sl-songcard { width:min(21vw,166px); }
+  .sl-cards .sl-cardname { font-size:clamp(12px,1.85vw,15px); }
+}
+@media (orientation:portrait) and (max-height:740px) {
+  .sl[data-screen="lag"] :is(.sl-cast,.sl-lights) { transform:translateY(-23vh) scale(.8); }
+  .sl-ui2 { gap:8px; bottom:2vh; }
+  .sl-length .sl-choice { padding:6px 2vw; min-height:38px; }
+  .sl-ui2 .sl-go { padding:8px 24px; }
 }
