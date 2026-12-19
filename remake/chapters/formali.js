@@ -1,13 +1,13 @@
 // The first press of Byrja starts the prologue. A single decoded mix keeps
 // the storyteller, the music and the cuts together even on a missed frame.
 import { createFilm } from './formali-film.js';
-import { CUE, LENGTH, TITLE, captionAt } from './formali-score.js';
+import { CUE, LENGTH, TITLE, OPENING_NAME, captionAt } from './formali-score.js';
 import { DOOR_CUE } from './byrjun-score.js';
 import { openingClock } from './opening-audio.js';
 export { openingSound, openingClock } from './opening-audio.js';
 
 export function startOpening({ world, context, output, buffer, finish, doc = document,
-  cover = null, doorSound = null, prologue = true, paused = false }) {
+  cover = null, doorSound = null, prologue = true, paused = false, replay = false }) {
   const film = prologue ? cover?.takeFilm() ?? createFilm(world, doc) : null;
   const lead = cover ? { buffer: doorSound, duration: DOOR_CUE.land } : null;
   const player = openingClock(context, output, buffer, undefined, lead);
@@ -26,7 +26,8 @@ export function startOpening({ world, context, output, buffer, finish, doc = doc
   introTitle.className = 'formali-titill';
   caption.className = 'formali-texti';
   caption.hidden = true;
-  layer.append(skip, caption, introTitle);
+  if (!replay) layer.append(skip); // the book's player has its own close button here
+  layer.append(caption, introTitle);
   doc.body.append(layer);
   let closed = false, held = paused;
   function close(seen) {
@@ -65,9 +66,14 @@ export function startOpening({ world, context, output, buffer, finish, doc = doc
     }
     const line = captionAt(time);
     if (caption.textContent !== line) {
+      caption.className = line && time < OPENING_NAME.end ? 'formali-heiti' : 'formali-texti';
       caption.textContent = line;
       caption.hidden = !line;
     }
+    if (time < OPENING_NAME.end) {
+      const fade = Math.min((time - OPENING_NAME.start) / .55, (OPENING_NAME.end - time) / .75);
+      caption.style.opacity = String(Math.max(0, Math.min(1, fade)));
+    } else if (caption.style.opacity) caption.style.opacity = '';
   }
   skip.addEventListener('click', () => close(true));
   doc.addEventListener('visibilitychange', sync);

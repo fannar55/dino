@@ -77,7 +77,7 @@ test('kafli3 hands over to kafli4, and kafli4 to kafli5', () => {
 
 test('the chapter as data: the Fen first, then the white tree, in the early afternoon, with Flugeðla in the cast', () => {
   assert.equal(chapter.id, 'kafli4');
-  assert.equal(chapter.title, 'Boð til Flugeðlu');
+  assert.equal(chapter.title, 'Hærra en skýin');
   assert.equal(chapter.look, 'earlyAfternoon');
   assert.ok(LOOKS[chapter.look], 'a look engine/looks.js has');
   assert.equal(chapter.theme, 'kafli2/theme.json', 'chapter 2\'s song until the owner\'s flight theme');

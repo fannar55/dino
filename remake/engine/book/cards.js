@@ -1,3 +1,5 @@
+import { storyComplete } from './map-chapters.js';
+
 // The book's cards (spec sections 3 and 6): one per dinosaur the child meets, animal the child finds and fossil the child digs up,
 // each with 3 to 10 short pages that the narrator reads (the dinosaurs' have nine or ten, the animals' six or seven, the fossils' three; a page's picture
 // may be of any kind, a photograph as well as a drawing, and page one's is also the tile's). A dinosaur whose card is not written
@@ -16,6 +18,7 @@
 //   unlock   { start: true } from the start, { found: '<id>' } with the find a chapter passes to s.found, { star: '<id>' } with the
 //            star it passes to s.star, { place: '<id>' } with a place on the book's map (the save's places: sloedla, flugedla,
 //            uggedla, fen) or { fossil: '<kind>' } with a fossil of "Háls og hali" in the collection (the save's getHals().found)
+//   altUnlock (optional) a second way to open the card, e.g. its chapter's star if the child missed the animal
 //   refind   (optional) the page, from 1, the card opens on the first time the child opens it after its animal was found again in
 //            a new place (chapter 2's frog, in the Fen, whose seventh page is the Fen's); its last page when it says none
 //   spread   which spread of the Dýrin page its tile is on, from 1 (chapter 1's animals, which say no spread) up: a spread holds
@@ -172,6 +175,9 @@ function matchesUnlock(unlock, state) {
 }
 
 export function isUnlocked(card, state) {
+  // Reading the whole book after the ending must not grant discoveries
+  // or fossil stickers. Those still belong to the trail and Háls og hali.
+  if (card.group && storyComplete(state)) return true;
   return matchesUnlock(card.unlock, state) || matchesUnlock(card.altUnlock, state);
 }
 

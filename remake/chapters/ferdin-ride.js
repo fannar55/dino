@@ -48,6 +48,7 @@ import { photosAt, layoutOf, createPhotos } from './ferdin-photos.js';
 import { createGreetings, BOOK_MARK, bookLightAt } from './ferdin-kvedjur.js';
 import { travellerSkin, createTraveller, reachAt } from './ferdin-egill.js';
 import { LETTER } from '../engine/book/keepsakes.js';
+import { titleOf, titleVoice } from '../engine/book/story-titles.js';
 import {
   shootingStarsAt, auroraColoursAt, stopColourAt, mothRideAt, cameraJuiceAt,
   createRideParticles, createRideChimes, createTouchMagic,
@@ -66,6 +67,9 @@ import { preloadSamples } from '../engine/audio/sfx.js';
 import { floatTo } from '../engine/riding.js';
 
 const SONG_BASE = new URL('../assets/audio/ferdin/', import.meta.url).href;
+// In the story only, over the instrumental opening. No extra cut or wait
+// between Mosi's farewell and the climb. The standalone singalong stays clean.
+const EPILOGUE_AT = 2.15;
 
 /** `lead`: the one frame the tile's asLifted takes before the song starts (the tests hold it against the run). */
 export const RIDE = { seconds: RIDE_SECONDS, lead: 1 / 30, fadeIn: 0.8 };
@@ -420,6 +424,12 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
 
   // the page: one overlay under the black
   const root = doc?.createElement('div') ?? null;
+  const epilogue = world.chapter?.id === 'hatid' ? doc?.createElement('p') : null;
+  if (epilogue) {
+    epilogue.className = 'ferdin-titill';
+    epilogue.textContent = titleOf('ferdin');
+    root.append(epilogue);
+  }
   let laid = null, stops = null, photos = null, text = null, card = null, light = null, core = null, rays = null, bookMark = null, seventhBadge = null;
   const words = { reduced };
   const loading = (world.loading ??= new Set());
@@ -558,6 +568,10 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
     }
     // the page
     const sung = textAt(seconds, laid, words);
+    if (epilogue) {
+      const age = seconds - EPILOGUE_AT;
+      epilogue.style.opacity = String(Math.max(0, Math.min(1, (age + .66) / .66, (3.18 - age) / .85)));
+    }
     const up = photosAt(seconds);
     text?.update(seconds);
     photos?.update(seconds);
@@ -765,6 +779,7 @@ export function prepareRide(s, c) {
   let element = null;
   const song = createSong({
     context: world.sound?.context ?? null, output: world.sound?.output ?? null, clock, src: SONG.src, base: SONG_BASE,
+    speaking: () => Boolean(world.sound?.speaking),
     ...(make ? { createElement: () => (element = make()) } : {}),
   });
   // held with the game's sound (a book open, a hidden tab): its playhead and the ride's second stand still and go on together
@@ -802,6 +817,10 @@ export function* ride(s, c, hand) {
   c.rideStart = s.time;
   c.rideLog = [];
   c.rideSong = song;
+  if (world.chapter?.id === 'hatid') {
+    s.after(EPILOGUE_AT, () => s.say('narrator', { text: titleOf('ferdin'), audio: titleVoice('ferdin') },
+      { caption: false, listen: false, hold: 0 }));
+  }
   // (Task 9) not while a capture seeks (?t=): its element would play on, unheard but busy, under the frozen playhead and be pulled
   // back to it again and again until the tap that lets the game go on (a stutter on a page that may sound before a touch); it starts
   // on the first frame that plays, on the ride's second there

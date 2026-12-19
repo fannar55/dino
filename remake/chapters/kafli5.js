@@ -25,6 +25,7 @@
 // Scene 6's set alone is the book's tile "Djamm skógarins" (`show`, at the end of this file; ?chapter=djamm).
 import { FAR_POOL } from './kafli4-route.js';
 import { inviteGame } from './game-invitations.js';
+import { titleOf } from '../engine/book/story-titles.js';
 import { lineQueue } from './kafli4-flight-play.js';
 import { CHOIR, GROUPS, STEPS, SPOTS, WADE, WEST, SHOTS, SHOWS, seatsOf, around, headingTo } from './kafli5-pool.js';
 import { MELODY, TEMPO, LAYER_LEVELS, PHRASE_LAYERS, CALM } from './kafli5-song.js';
@@ -1026,7 +1027,7 @@ export { SHOWS };
 
 export const chapter = {
   id: 'kafli5',
-  title: 'Boð til Slóeðlu',
+  title: titleOf('kafli5'),
   next: 'kafli6', // "Áfram": the invitation for Grameðla
   look: 'goldenAfternoon',
   // Her song's own tempo and key, and no file: the page plays no theme under this chapter (the band's loop and Flugeðla's set are

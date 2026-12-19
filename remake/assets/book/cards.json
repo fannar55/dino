@@ -681,6 +681,9 @@
       "unlock": {
         "found": "butterfly"
       },
+      "altUnlock": {
+        "star": "k1_kambedla"
+      },
       "pages": [
         {
           "image": "kalligrammatid-life",
@@ -753,6 +756,9 @@
       "unlock": {
         "found": "beetle"
       },
+      "altUnlock": {
+        "star": "k1_kambedla"
+      },
       "pages": [
         {
           "image": "stag-beetle",
@@ -818,6 +824,9 @@
       "group": "animal",
       "unlock": {
         "found": "frog"
+      },
+      "altUnlock": {
+        "star": "k1_kambedla"
       },
       "refind": 7,
       "pages": [
@@ -892,6 +901,9 @@
       "unlock": {
         "found": "snail"
       },
+      "altUnlock": {
+        "star": "k1_kambedla"
+      },
       "pages": [
         {
           "image": "snail-garden",
@@ -964,6 +976,9 @@
       "unlock": {
         "found": "birds"
       },
+      "altUnlock": {
+        "star": "k1_kambedla"
+      },
       "pages": [
         {
           "image": "robin",
@@ -1032,6 +1047,9 @@
       "unlock": {
         "found": "waterBeetle"
       },
+      "altUnlock": {
+        "star": "k2_uggedla"
+      },
       "spread": 2,
       "pages": [
         {
@@ -1095,6 +1113,9 @@
       "unlock": {
         "found": "waterStrider"
       },
+      "altUnlock": {
+        "star": "k2_uggedla"
+      },
       "spread": 2,
       "pages": [
         {
@@ -1155,6 +1176,9 @@
       "group": "animal",
       "unlock": {
         "found": "salamander"
+      },
+      "altUnlock": {
+        "star": "k2_uggedla"
       },
       "spread": 2,
       "pages": [
@@ -1218,6 +1242,9 @@
       "group": "animal",
       "unlock": {
         "found": "dragonfly"
+      },
+      "altUnlock": {
+        "star": "k2_uggedla"
       },
       "spread": 2,
       "pages": [
@@ -1284,6 +1311,9 @@
       "unlock": {
         "found": "turtle"
       },
+      "altUnlock": {
+        "star": "k2_thorsedla"
+      },
       "spread": 2,
       "pages": [
         {
@@ -1348,6 +1378,9 @@
       "unlock": {
         "found": "fish"
       },
+      "altUnlock": {
+        "star": "k2_thorsedla"
+      },
       "spread": 2,
       "pages": [
         {
@@ -1411,6 +1444,9 @@
       "group": "animal",
       "unlock": {
         "found": "earlyBird"
+      },
+      "altUnlock": {
+        "star": "k2_thorsedla"
       },
       "spread": 2,
       "pages": [

@@ -780,5 +780,18 @@
  { "id": "book_formali_5", "speaker": "narrator", "text": "En það var eitt sem hann vissi ekki." },
  { "id": "book_formali_6", "speaker": "narrator", "text": "Að ein þeirra hafði beðið eftir honum …" },
  { "id": "book_formali_7", "speaker": "narrator", "text": "… í mjög, mjög langan tíma." },
+ { "id": "book_formali_nafn", "speaker": "narrator", "text": "Ævintýri Egils." },
+ { "id": "book_formali_bok", "speaker": "narrator", "text": "Bók eitt.", "say": "Bók eitt.", "context": "Ævintýri Egils.", "fixes": ["eitt-inni"] },
+ { "id": "book_formali_leidangur", "speaker": "narrator", "text": "Risaeðluleiðangurinn." },
+ { "id": "book_mosi_hatid", "speaker": "mosi", "text": "Viltu fara á Stjörnuhátíðina?" },
+ { "id": "book_titill_formali", "speaker": "narrator", "text": "Leynileiðin." },
+ { "id": "book_titill_kafli1", "speaker": "narrator", "text": "Áður en sólin sest." },
+ { "id": "book_titill_kafli2", "speaker": "narrator", "text": "Halló, bátur!" },
+ { "id": "book_titill_kafli3", "speaker": "narrator", "text": "Þórseðla og minnsta ljósið." },
+ { "id": "book_titill_kafli4", "speaker": "narrator", "text": "Hærra en skýin." },
+ { "id": "book_titill_kafli5", "speaker": "narrator", "text": "Hvar er lagið mitt?" },
+ { "id": "book_titill_kafli6", "speaker": "narrator", "text": "Þar sem sporin enda." },
+ { "id": "book_titill_hatid", "speaker": "narrator", "text": "Stjörnuhátíðin." },
+ { "id": "book_titill_ferdin", "speaker": "narrator", "text": "Ferðin til baka." },
  { "id": "book_k1_letter", "speaker": "narrator", "text": "Til Egils, besta landkönnuðar skógarins. Haltu áfram að vera forvitinn. Kveðja, Fannar" }
 ]

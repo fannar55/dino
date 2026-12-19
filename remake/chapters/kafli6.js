@@ -25,6 +25,7 @@
 //   7 Egill onto her head, the march up, out of the clouds onto the top; the book
 import * as THREE from 'three';
 import { inviteGame } from './game-invitations.js';
+import { titleOf } from '../engine/book/story-titles.js';
 import { FAR_POOL } from './kafli4-route.js';
 import { SPOTS, WADE, WEST, headingTo, SHOTS as POOL_SHOTS } from './kafli5-pool.js';
 import { COURAGE, sloedlaLife } from './kafli5-sloedla.js';
@@ -1526,7 +1527,7 @@ export { SHOWS };
 
 export const chapter = {
   id: 'kafli6',
-  title: 'Boð til Grameðlu',
+  title: titleOf('kafli6'),
   next: 'hatid', // the festival (chapters/hatid.js): it follows Grameðla's star
   look: 'lowSun', // the sun's place, the sky's light on things and the fog's baked glow; the light itself is kafli6-looks.js's from the first frame
   theme: 'kafli2/theme.json', // Mosi's travelling theme, at the ford and on the slope; none in the cloud, and back, bigger, after the roar

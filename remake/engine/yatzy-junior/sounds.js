@@ -23,7 +23,7 @@ export const JUNIOR_SFX = [
   // Holding dice, and what a roll came to.
   'hold', 'unhold', 'rollGood', 'rollGreat', 'rollBad',
   // The cards.
-  'shimmer', 'sparkle', 'choose', 'stamp', 'oh', 'swoosh', 'tally', 'land',
+  'shimmer', 'sparkle', 'choose', 'cardStamp', 'oh', 'swoosh', 'tally', 'land',
   // Turns.
   'drum', 'yourTurn', 'think', 'tada', 'aww',
   // Rounds and the end.
@@ -42,7 +42,7 @@ export const JUNIOR_SFX = [
 export const JUNIOR_GAPS = {
   pickup: 0.4, gather: 0.4, rattle: 0.035, pour: 0.5, clack: 0, knock: 0, rimRoll: 0.08, cupDown: 0.4, calmRoll: 0.3,
   hold: 0.05, unhold: 0.05, rollGood: 0.5, rollGreat: 0.5, rollBad: 0.5,
-  shimmer: 0.5, sparkle: 0.4, choose: 0.3, stamp: 0.3, oh: 0.4, swoosh: 0.4, tally: 0.3, land: 0.2,
+  shimmer: 0.5, sparkle: 0.4, choose: 0.3, cardStamp: 0.3, oh: 0.4, swoosh: 0.4, tally: 0.3, land: 0.2,
   drum: 0.6, yourTurn: 0.6, think: 0.5, tada: 0.6, aww: 0.6,
   pip: 0.3, fanfare: 1, confetti: 1, warm: 1, draw: 1,
   tap: 0.05, bubble: 0.3, open: 0.2, close: 0.2, pause: 0.3, resume: 0.3,
@@ -244,7 +244,7 @@ export function juniorSounds({ tone, noise, bell, key }, args = () => ({})) {
       [key[0], key[2], key[4]].forEach((hz, i) => bell(hz * 2, { delay: d + 0.06 + i * 0.03, level: 0.045, duration: 1 }));
     },
     // A card is used for nothing: the stamp alone.
-    stamp() {
+    cardStamp() {
       stampDown(at());
     },
     // The child used a card for 0: a soft, friendly "oh", one round low bell (no fail states, nothing sad).
@@ -554,7 +554,7 @@ export function createJuniorAudio({ theme: givenTheme } = {}) {
           sounded = play('choose', { player, points });
           if (player === 1 && points >= WELL) play('tada', { delay: 0.32 });
         } else {
-          sounded = play('stamp', { player });
+          sounded = play('cardStamp', { player });
           if (player === 1) play('aww', { delay: 0.18 });
           else queueMicrotask(() => { if (!awwed) play('oh', { delay: 0.18 }); }); // Mosi's own "aww" for the child, if he reacts, is enough
         }

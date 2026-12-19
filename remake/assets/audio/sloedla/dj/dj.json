@@ -2049,6 +2049,28 @@
       "share": 1,
       "seconds": 2.88,
       "made": "2026-12-19T00:27:11.544Z"
+    },
+    "lag-eg-bid-eftir-ther-1": {
+      "text": "Ég bíð eftir þér. Göngum saman!",
+      "sent": "Ég bíð eftir þér. Göngum saman!",
+      "context": "Jæja krakkar, nú byrjar fjörið!",
+      "file": "lag-eg-bid-eftir-ther-1.mp3",
+      "seed": 1,
+      "heard": "Ég bíð eftir þér. Göngum saman",
+      "share": 1,
+      "seconds": 2.78,
+      "made": "2026-12-19T05:06:32.779Z"
+    },
+    "lag-eg-bid-eftir-ther-2": {
+      "text": "Ég bíð eftir þér. Eitt stórt skref og þrjú lítil!",
+      "sent": "Ég bíð eftir þér. Eitt stórt skref og þrjú lítil!",
+      "context": "Jæja krakkar, nú byrjar fjörið!",
+      "file": "lag-eg-bid-eftir-ther-2.mp3",
+      "seed": 1,
+      "heard": "Ég bíð eftir þér. Eitt stórt skref og þrjú lítil",
+      "share": 1,
+      "seconds": 4.25,
+      "made": "2026-12-19T05:06:34.842Z"
     }
   }
 }

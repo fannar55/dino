@@ -27,6 +27,7 @@
 // Actors are global: each is where the chapter's script puts it.
 import { chapter as kafli3 } from './kafli3.js';
 import { inviteGame } from './game-invitations.js';
+import { titleOf } from '../engine/book/story-titles.js';
 import { thorsedlaLife, leafWarm } from './kafli3-thorsedla.js';
 import { perch, holdHer, flyPath, watchHer, landingTime } from './kafli4-flugedla.js';
 import { theWind } from './kafli4-wind.js';
@@ -1007,7 +1008,7 @@ function mark(c, scene) {
 
 export const chapter = {
   id: 'kafli4',
-  title: 'Boð til Flugeðlu',
+  title: titleOf('kafli4'),
   next: 'kafli5', // Boð til Slóeðlu: the far pool, as this chapter leaves it (kafli5.js)
   look: 'earlyAfternoon',
   // Chapter 2's song, out from the take-off till the last look at the far reed: the flight has its own (kafli4-flight.js SONG)

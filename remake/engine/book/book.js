@@ -8,6 +8,7 @@ import { createAnimalsPage } from './animals-page.js';
 import { isUnlocked, bookState } from './cards.js';
 import { renderMap, MAP_PICTURES } from './map-page.js';
 import { createMapAsk } from './map-ask.js';
+import { createContents } from './contents-page.js';
 import { chapterAsked, hasAllChapterStars, STORY_COMPLETE } from './map-chapters.js';
 import { placeHue } from '../scene/journal-data.js';
 import { createMuseumPage } from './museum-page.js';
@@ -20,8 +21,8 @@ import { validateGame } from '../hals/rules.js';
 // spread, with Task 1's look (book.css). This is its shell: the spread, the ribbons that turn between its pages, the close, and the
 // open and close that grow it out of the journal's button and shrink it back in.
 //
-// Pages (Landkönnuðabók, stage 1). The ribbons are Risaeðlur, Dýrin, Leikir, Kortið and Safnið; the Stjörnur page is gone, a star being
-// the friend's yes that opens the next chapter and nothing the book shows (the journal's button keeps its star slots). Each ribbon
+// The ribbons are Risaeðlur, Dýrin, Leikir, Kortið, Safnið, Myndbönd and Kaflar.
+// The contents show earned stars and the next chapter, following the map's checkpoints. Each ribbon
 // has a leaf (.book-leaf[data-tab]) of two pages, each with a .book-tiles box for what the page shows. The Risaeðlur leaf, first, is
 // the animals page (animals-page.js) over the dinosaur cards (cards.js, group 'dinosaur'): seven tiles, four on the left page and
 // three on the right, Mosi, Kambeðla and the five friends in order. A friend the child has met (her star, or her place on the map,
@@ -74,8 +75,8 @@ import { validateGame } from '../hals/rules.js';
 // A fast second tap cuts the motion under way short and starts its own from there. Where the page has no animations, or the tablet
 // asks for less motion, the book opens and turns at once (it fades in and out).
 
-const TABS = ['dinosaurs', 'animals', 'games', 'map', 'fossils', 'videos'];
-const LABELS = { dinosaurs: 'Risaeðlur', animals: 'Dýrin', games: 'Leikir', map: 'Kortið', fossils: 'Safnið', videos: 'Myndbönd' };
+const TABS = ['dinosaurs', 'animals', 'games', 'map', 'fossils', 'videos', 'contents'];
+const LABELS = { dinosaurs: 'Risaeðlur', animals: 'Dýrin', games: 'Leikir', map: 'Kortið', fossils: 'Safnið', videos: 'Myndbönd', contents: 'Kaflar' };
 const festivalOpen = state => hasAllChapterStars(state.stars) &&
   (state.seen.includes('hatid') || state.seen.includes(STORY_COMPLETE));
 const DINOSAUR_FIND_ME = 'book_mosi_later'; // Mosi, for a dinosaur not met yet: "Hana hittum við seinna!"
@@ -87,12 +88,12 @@ const VEIDDU_SEEN = 'veiddu'; // kept in the save's seen list once the game has 
 const STICKERS_SHOWN = 20; // the sticker page holds this many; a child who has won more sees the count
 const STICKERS_EACH = 5; // and when it is full, a game that has won keeps up to this many of its stickers on it
 const STICKER_KINDS = [
-  { cls: 'book-sticker', one: 'kambeðlulímmiði', many: 'kambeðlulímmiðar', read: save => save.getEitt?.().wins ?? 0 },
-  { cls: 'book-sticker uggedla', one: 'uggeðlulímmiði', many: 'uggeðlulímmiðar', read: save => save.getVeiddu?.().wins ?? 0 },
-  { cls: 'book-sticker thorsedla', one: 'þórseðlulímmiði', many: 'þórseðlulímmiðar', read: save => save.getStickers?.().hals ?? 0 },
-  { cls: 'book-sticker mosi', one: 'mosalímmiði', many: 'mosalímmiðar', read: save => save.getStickers?.().junior ?? 0 },
-  { cls: 'book-sticker sloedla', one: 'slóeðlulímmiði', many: 'slóeðlulímmiðar', read: save => save.getStickers?.().sloedla ?? 0 },
-  { cls: 'book-sticker flugedla', one: 'flugeðlulímmiði', many: 'flugeðlulímmiðar', read: save => save.getStickers?.().minnisspil ?? 0 },
+  { game: 'eitt', cls: 'book-sticker', one: 'kambeðlulímmiði', many: 'kambeðlulímmiðar', read: save => save.getEitt?.().wins ?? 0 },
+  { game: 'veiddu', cls: 'book-sticker uggedla', one: 'uggeðlulímmiði', many: 'uggeðlulímmiðar', read: save => save.getVeiddu?.().wins ?? 0 },
+  { game: 'hals', cls: 'book-sticker thorsedla', one: 'þórseðlulímmiði', many: 'þórseðlulímmiðar', read: save => save.getStickers?.().hals ?? 0 },
+  { game: 'yatzy-junior', cls: 'book-sticker mosi', one: 'mosalímmiði', many: 'mosalímmiðar', read: save => save.getStickers?.().junior ?? 0 },
+  { game: 'sloedla', cls: 'book-sticker sloedla', one: 'slóeðlulímmiði', many: 'slóeðlulímmiðar', read: save => save.getStickers?.().sloedla ?? 0 },
+  { game: 'minnisspil', cls: 'book-sticker flugedla', one: 'flugeðlulímmiði', many: 'flugeðlulímmiðar', read: save => save.getStickers?.().minnisspil ?? 0 },
 ];
 
 function stickersShown(counts, max = STICKERS_SHOWN, each = STICKERS_EACH) {
@@ -121,7 +122,7 @@ export const HALS_STAR = 'k2_thorsedla'; // the star that opens "Háls og hali":
 const HALS_SEEN = 'hals'; // kept in the save's seen list once the game has been opened, so its tile is new no more
 const JUNIOR_SEEN = 'yatzy-junior'; // kept in the save's seen list once Litla Yatzy has been opened
 export const SLOEDLA_STAR = 'k5_sloedla'; // the star that opens "Söngur Slóeðlu": Slóeðla's (chapter 5)
-const SLOEDLA_SEEN = 'sloedla'; // kept in the save's seen list once Söngur Slóeðlu has been opened, so its tile is new no more
+const SLOEDLA_SEEN = 'sloedla-play'; // 'sloedla' belongs to her dinosaur card, which can be read independently
 const SLOEDLA_PICTURE = new URL('../../assets/eitt/parasaurolophus.webp', import.meta.url).href;
 const GAME_TILES = [
   {
@@ -196,7 +197,7 @@ export function halsOpen(save) {
  * this page plays (null where it plays none: the lab) and `onChapter(id)` hears the child's yes to the map's question, with the chapter to go to
  * ('kafli2'); `win` is the window (less
  * motion, the screen's shape); `liveMap` makes the map's living layers (createLiveMap's signature, map-life.js: a test gives its own). Returns
- *   open(tab, by, { find, nod })  opens it on 'dinosaurs', 'animals', 'games', 'map' or 'fossils', as the child's (by 'child', which
+ *   open(tab, by, { find, nod })  opens it on any of TABS, as the child's (by 'child', which
  *                      holds the game) or a script's (by 'script', which does not); an open book turns to the tab instead, and a child's
  *                      open makes it the child's. On the animals, `find` (a finding's id, the journal's newest) opens the spread of the
  *                      card it unlocks and nods its tile; without it the first spread. `nod` is a card's id (a dinosaur's, on
@@ -489,7 +490,18 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     ...(liveMap ? { liveMap } : {}),
   });
 
-  const stateKey = () => JSON.stringify([save.get(), STICKER_KINDS.map(kind => kind.read(save)), halsOpen(save)]);
+  const contents = createContents(leaves.get('contents'), {
+    save, audio, win, chapterId, onResume: close,
+    onReplay: (id, title) => {
+      // The opening runs live over the book. Its bonus video stays on Myndbönd.
+      if (id === 'formali') showPlayer.open({ chapter: id, title });
+      else videosPage.replay(id);
+    },
+    onAsk: row => mapAsk.open(row, row.place
+      ? { picture: MAP_PICTURES[row.place], hue: placeHue(row.place) }
+      : { picture: MOSI_RIBBON_PICTURE, hue: '#dd9836' }),
+  });
+  const stateKey = () => JSON.stringify([bookState(save), save.getValley?.(), STICKER_KINDS.map(kind => kind.read(save)), halsOpen(save)]);
   let renderedKey = null;
 
   /** Shows what the save holds: the dinosaurs met and the animals found and new, the games that are open and their stickers, the fossils, the videos. */
@@ -500,16 +512,17 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     animals.render();
     renderCorners(state);
     renderGameTiles(state);
-    renderStickerSheet();
     map.render();
     museum.render();
     videosPage.render();
+    if (tab === 'contents') contents.render(state);
     renderRibbonNew(state);
     renderedKey = stateKey();
   }
 
   function renderIfNeeded() {
     if (renderedKey !== stateKey()) render();
+    else if (tab === 'contents') contents.render(bookState(save));
   }
 
   /** A spread the child can turn to: the first always, and a later one once an animal on it is found. */
@@ -561,9 +574,10 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
 
   /** Renders all Leikir game tiles, their badges and slot visibility/order (`data-open` / `data-place`). */
   function renderGameTiles(state) {
-    let places = 0;
+    const opened = new Set();
     for (const { spec, tile, badge, slot } of gameEntries) {
       const open = spec.isOpen(state, save);
+      if (open) opened.add(spec.id);
       const fresh = open && spec.ribbonNew && !state.seen.includes(spec.seen);
       tile.classList.toggle('found', open && !fresh);
       tile.classList.toggle('new', fresh);
@@ -572,11 +586,12 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
       if (fresh && badge.parentNode !== tile) tile.append(badge);
       if (!fresh) badge.remove();
       slot.hidden = !open;
-      slot.setAttribute('data-place', String(open ? ++places : 0));
+      slot.setAttribute('data-place', String(open ? opened.size : 0));
     }
     sheet.hidden = false; // Litla Yatzy is open from the start, and every minigame awards stickers
-    gamesLeft.setAttribute('data-open', String(places));
-    pond.hidden = !state.stars.includes(SLOEDLA_STAR);
+    gamesLeft.setAttribute('data-open', String(opened.size));
+    renderStickerSheet(opened);
+    pond.hidden = !opened.has('sloedla');
     const concerts = pond.hidden ? [] : save.getTickets?.() ?? [];
     tickets.hidden = !concerts.length;
     gamesRight.classList.toggle('has-tickets', !tickets.hidden);
@@ -605,8 +620,9 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
    * Each round won is a sticker on the right page. The page holds STICKERS_SHOWN: past it a game keeps at least STICKERS_EACH of
    * its own on it (the newest game does not push the older one's off, nor the other way round) and the count says how many there are.
    */
-  function renderStickerSheet() {
-    const counts = STICKER_KINDS.map(kind => kind.read(save));
+  function renderStickerSheet(opened) {
+    // Older saves can have wins ahead of the story. Keep them until the game's tile opens.
+    const counts = STICKER_KINDS.map(kind => opened.has(kind.game) ? kind.read(save) : 0);
     const key = counts.join('/');
     if (sheet.getAttribute('data-wins') === key) return; // nothing new for the sticker sheet
     sheet.setAttribute('data-wins', key);
@@ -894,6 +910,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     ribbons.get(next)?.classList.remove('beckon');
     if (next === tab) return;
     const from = tab;
+    if (from === 'contents') audio?.stop?.();
     finishTurn(); // a turn still under way lands where it was going
     putCardAway();
     museum.stop(); // a celebration's sparkles still to come do not follow the child to another page

@@ -1,5 +1,8 @@
 # Myndir valmyndarinnar (Söngur Slóeðlu)
 
+`eg-bid-eftir-ther.webp` sýnir Egil, Þórseðlu og litlu ljósfluguna. Myndin er gerð í Three.js og Canvas úr líkönum leiksins (`assets/characters/egill.glb` og `assets/characters/brontosaurus.glb`).
+Á sviðinu (`../eg-bid-eftir-ther.webp`) situr ljósflugan á snoppu Þórseðlu og flýgur svo af stað.
+
 `froskadjamm.webp` er mynd af þrívíddarfroski leiksins (`assets/critters/froskur.glb`) á vatnalilju með nótum og sápukúlum, teiknuð í Three.js.
 Hreyfirammarnir á sviðinu (`../froskadjamm.webp`) eru úr sama líkani.
 

@@ -1,5 +1,14 @@
 // The page's one audio context, and the one chain every sound goes through on its way to the speakers.
 
+// Some browsers leave resume() pending until a touch in the frame. Show a play button then.
+export async function soundAwake(context, ms = 500) {
+  if (!context || context.state === 'running') return true;
+  try {
+    await Promise.race([context.resume(), new Promise(resolve => setTimeout(resolve, ms))]);
+  } catch { /* refused: it waits for a touch */ }
+  return context.state === 'running';
+}
+
 /**
  * A new audio context, or null where the browser has none or will not make one: the game then goes on without sound.
  * The browser keeps it asleep until the player touches the page (music.start wakes it).

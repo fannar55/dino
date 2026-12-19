@@ -1,3 +1,7 @@
+import { storyComplete } from './map-chapters.js';
+import { ICONS } from './icons.js';
+import { formatVideoTime } from './video-player.js';
+
 // The page can be reopened in any chapter. The save holds only the
 // discovery flags. Replaying a recording never advances the chapter.
 export const LETTER = 'k1-letter';
@@ -69,6 +73,65 @@ export function note(doc, stamp = false) {
   return panel;
 }
 
+// Native video toolbars add their own volume and subtitle switches. Keep
+// playback and scrubbing, with captions following the film even across seeks.
+function clipPlayer(doc, movie) {
+  const player = doc.createElement('div');
+  player.className = 'egill-clip';
+  const bar = doc.createElement('div');
+  bar.className = 'egill-clip-bar';
+  const toggle = doc.createElement('button');
+  toggle.type = 'button';
+  toggle.className = 'egill-clip-play';
+  const seek = doc.createElement('input');
+  seek.type = 'range';
+  seek.min = '0';
+  seek.step = '0.01';
+  seek.setAttribute('aria-label', 'Spóla í myndbandi');
+  const time = doc.createElement('span');
+  function position() {
+    const duration = Number.isFinite(movie.duration) ? movie.duration : 0;
+    seek.disabled = !duration;
+    seek.max = String(duration);
+    seek.value = String(movie.currentTime || 0);
+    time.textContent = formatVideoTime(movie.currentTime) + ' / ' + formatVideoTime(duration);
+    seek.setAttribute('aria-valuetext', time.textContent);
+  }
+  function status() {
+    const playing = !movie.paused && !movie.ended;
+    toggle.innerHTML = playing ? ICONS.pause : ICONS.play;
+    toggle.setAttribute('aria-label', playing ? 'Gera hlé á myndbandi' : 'Spila myndband');
+  }
+  function playPause() {
+    if (movie.paused || movie.ended) movie.play()?.catch(status);
+    else movie.pause();
+  }
+  for (const event of ['play', 'pause', 'ended']) movie.addEventListener(event, status);
+  for (const event of ['durationchange', 'timeupdate', 'seeked']) movie.addEventListener(event, position);
+  movie.addEventListener('click', playPause);
+  toggle.addEventListener('click', playPause);
+  seek.addEventListener('input', () => { movie.currentTime = Number(seek.value); });
+  bar.append(toggle, seek, time);
+  if (player.requestFullscreen && doc.fullscreenEnabled) {
+    const expand = doc.createElement('button');
+    expand.type = 'button';
+    expand.innerHTML = '<svg aria-hidden="true" viewBox="0 0 32 32"><path d="M5 13V5h8m6 0h8v8m0 6v8h-8m-6 0H5v-8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>';
+    expand.setAttribute('aria-label', 'Fylla skjá');
+    expand.addEventListener('click', () => {
+      const request = doc.fullscreenElement === player ? doc.exitFullscreen() : player.requestFullscreen();
+      request.catch(() => {});
+    });
+    player.addEventListener('fullscreenchange', () => {
+      expand.setAttribute('aria-label', doc.fullscreenElement === player ? 'Minnka myndband' : 'Fylla skjá');
+    });
+    bar.append(expand);
+  }
+  player.append(movie, bar);
+  status();
+  position();
+  return player;
+}
+
 export function createKeepsakes(doc, { root, spread, save, audio, claim, press }) {
   const bar = doc.createElement('div');
   bar.className = 'egill-keepsakes';
@@ -113,15 +176,13 @@ export function createKeepsakes(doc, { root, spread, save, audio, claim, press }
       card.innerHTML = golden ? '<header>' + leaf + '<span>Hátt yfir trjánum</span></header>' : '<header>' + ticket + '<span>Ferjumiði Egils</span></header>';
       movie = doc.createElement('video');
       movie.setAttribute('aria-label', golden ? 'Egill á hálsi Þórseðlu' : 'Laumufarþeginn á horni Mosa');
-      movie.controls = true;
       movie.playsInline = true;
       movie.muted = Boolean(audio?.muted);
       movie.src = golden ? 'assets/book/videos/gulllauf.mp4' : 'assets/book/videos/ferjumidi.mp4';
-      // Native CC follows the system video preferences. No extra request
-      // or caption timer is needed when the film pauses or is scrubbed.
       const Cue = doc.defaultView?.VTTCue;
       if (movie.addTextTrack && Cue) {
         const cc = movie.addTextTrack('captions', 'Íslenska', 'is');
+        cc.mode = 'showing';
         if (golden) {
           for (const cue of LEAF_CAPTIONS) cc.addCue(new Cue(...cue));
         } else {
@@ -132,7 +193,7 @@ export function createKeepsakes(doc, { root, spread, save, audio, claim, press }
         }
       }
       doc.addEventListener?.('visibilitychange', hold);
-      card.append(movie);
+      card.append(clipPlayer(doc, movie));
       if (golden) {
         const words = doc.createElement('p');
         words.textContent = '„Stundum þarf maður að fara svolítið hátt upp til að sjá hvað heimurinn er stór og fallegur.“ — Þórseðla';
@@ -166,17 +227,20 @@ export function createKeepsakes(doc, { root, spread, save, audio, claim, press }
     dialog.addEventListener('click', e => { if (e.target === dialog) close(); });
     spread.inert = true;
     root.append(dialog);
-    movie?.play()?.catch(() => {}); // A browser may require the native play button.
+    movie?.play()?.catch(() => {}); // The play button can retry after a blocked start.
     x.focus?.({ preventScroll: true });
   }
   function render() {
-    const seen = save.get().seen ?? [];
+    const state = save.get();
+    const complete = storyComplete(state);
     for (const [id, label, icon] of [
       [LETTER, 'Bréf frá Fannari', envelope], [STAMP, 'Gullstimpill', seal],
       [TICKET, 'Ferjumiði Egils', ticket], [LEAF, 'Gulllauf Þórseðlu', leaf],
       [FIREFLY, MARKS.firefly, firefly],
     ]) {
-      if (!seen.includes(id)) {
+      // The letter, clips and firefly can be revisited after the story.
+      // The trail stamp still certifies the three actual discoveries.
+      if (!state.seen?.includes(id) && (!complete || id === STAMP)) {
         items.get(id)?.remove();
         items.delete(id);
         continue;

@@ -10,6 +10,8 @@ import * as hatid from '../chapters/hatid.js';
 import * as veisla from '../chapters/veisla.js';
 import { playUnattended } from './chapter-harness.mjs';
 import { defaultChapter } from '../engine/save.js';
+import { bookState } from '../engine/book/cards.js';
+import { BOOK_VIDEOS, BOOK_SHOWS, BOOK_3D, isVideoUnlocked } from '../engine/book/videos.js';
 import { createFakeContext } from './fake-audio.mjs';
 import { topEnd } from '../chapters/kafli6-route.js';
 import { ARRIVALS, BUDGET, FRIENDS8, LENGTH as BODY, STAGE, FLOOR, SKY } from '../chapters/hatid-route.js';
@@ -425,6 +427,15 @@ test('Upp með vængina climbs from the lowest voice to the flyers in the encore
   const echo = logOf(run, 'sound').find(e => e.name === 'concertEncore');
   assert.equal(echo.song, 'upp-med-vaengina');
   assert.deepEqual(echo.tune, ['grazers', 'turtles', 'frogs', 'lizards', 'flyers']);
+});
+test('Ég bíð eftir þér echoes one big step and three small ones at the festival', async () => {
+  const run = await playIt(hatid, { limit: 90, savedWith: save => {
+    EARNED.forEach(id => save.addStar(id));
+    save.addSticker('sloedla', { song: 'eg-bid-eftir-ther', stars: 5, share: 1, best: 32 });
+  } });
+  const echo = logOf(run, 'sound').find(e => e.name === 'concertEncore');
+  assert.equal(echo.song, 'eg-bid-eftir-ther');
+  assert.deepEqual(echo.tune, ['grazers', 'frogs', 'lizards', 'flyers']);
 });
 const tasks = (run, task, type) => run.world.chapterState.taskLog.filter(e => e.task === task && (!type || e.type === type));
 const ended = (run, what) => {
@@ -1230,10 +1241,19 @@ test('a child who leaves during the ride has still seen the festival', async () 
   const run = await kept();
   const left = run.watched.twoAfter;
   assert.ok(left, 'the save 2 s after the lift');
+  const epilogue = run.seen.said.filter(e => e.id?.audio === 'book_titill_ferdin');
+  assert.equal(epilogue.length, 1, 'one title over the instrumental introduction');
+  assert.equal(epilogue[0].id.text, 'Ferðin til baka');
+  const rideAt = logOf(run, 'ride')[0].at;
+  assert.ok(epilogue[0].at > rideAt && epilogue[0].at < rideAt + 4);
   assert.ok(left.seen.includes('hatid'), 'the festival replay and the seventh slot are open');
   assert.equal(defaultChapter({ get: () => left }), 'hatid', 'a new visit returns to the unfinished finale');
   assert.ok(!left.seen.includes('story-complete'), 'leaving at the lift does not count as finishing the game');
   assert.ok(run.saveAtEnd.get().seen.includes('story-complete'), 'playing to the end with all six stars does');
+  const end = bookState(run.saveAtEnd);
+  const shelf = [...BOOK_VIDEOS, ...BOOK_SHOWS, ...BOOK_3D];
+  assert.deepEqual(shelf.filter(v => !isVideoUnlocked(v, left)).map(v => v.id), ['formali', 'ferdin-til-baka']);
+  assert.deepEqual(shelf.filter(v => !isVideoUnlocked(v, end)).map(v => v.id), []);
   assert.deepEqual(left.stars, EARNED, 'and its six stars');
 });
 

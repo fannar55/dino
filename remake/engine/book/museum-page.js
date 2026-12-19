@@ -1,11 +1,12 @@
 import { pressable, reducedMotion, sparkle } from './fx.js';
-import { bookState } from './cards.js';
+import { bookState, isUnlocked } from './cards.js';
 import { FOSSIL_KINDS } from '../hals/rules.js';
 import { FOSSIL_ART, FOSSIL_HUES } from '../hals/fossil-art.js';
 
 // The Safnið page (Landkönnuðabók, stage 1): the fossil collection, Steingervingasafn. It is the eight finds of "Háls og hali"
 // (engine/hals/rules.js FOSSIL_KINDS), four on each page as taped stickers (engine/hals/fossil-art.js), in colour once found (the
-// save's getHals().found) and a soft silhouette with a "?" until then. book.js makes it for its Safnið leaf and asks it three things.
+// save's getHals().found). After the story even the missing fossils have
+// readable cards. The counter, stickers and celebration still require real finds.
 //
 //   New. A fossil that is found and whose `fossil:<kind>` is not in the save's seen list wears "Nýtt!" (a .badge-new, as an animal's tile
 //        does), glows and rocks as a new tile does, and the Safnið ribbon wears a small "Nýtt!" of its own while any is (hasNew, which
@@ -48,6 +49,12 @@ export function createMuseumPage(leaf, { save, audio = null, win = globalThis.wi
   };
   const fossilCards = cards.filter(card => card.group === 'fossil' && card.pages?.length > 0);
   const cardOf = kind => fossilCards.find(card => card.unlock.fossil === kind.id) ?? null;
+  function access({ kind, card }, state) {
+    const found = state.fossils.includes(kind.id);
+    const open = found || Boolean(card && isUnlocked(card, state));
+    const seen = found ? seenId(kind.id) : 'guide:' + kind.id;
+    return { found, open, seen, fresh: open && !state.seen.includes(seen) };
+  }
 
   const stickers = FOSSIL_KINDS.map(kind => {
     const tile = make('button', 'tile fossil-tile');
@@ -61,7 +68,7 @@ export function createMuseumPage(leaf, { save, audio = null, win = globalThis.wi
     badge.textContent = 'Nýtt!';
     badge.setAttribute('aria-hidden', 'true');
     tile.append(picture, name);
-    return { tile, picture, name, badge, kind };
+    return { tile, picture, name, badge, kind, card: cardOf(kind) };
   });
   const title = make('h2', 'fossil-title');
   title.textContent = 'Steingervingasafn';
@@ -81,17 +88,18 @@ export function createMuseumPage(leaf, { save, audio = null, win = globalThis.wi
   const waiting = new Set(); // the timers of a celebration's sparkles
   let nameTimer = 0;
 
-  /** The fossils found, in colour with their names (and "Nýtt!" until tapped); the rest are soft silhouettes with a "?". */
   function render() {
     const state = bookState(save);
-    for (const { tile, name, badge, kind } of stickers) {
-      const has = state.fossils.includes(kind.id);
-      const fresh = has && !state.seen.includes(seenId(kind.id));
-      tile.classList.toggle('found', has && !fresh);
+    for (const sticker of stickers) {
+      const { tile, name, badge, kind } = sticker;
+      const { found, open, fresh } = access(sticker, state);
+      tile.classList.toggle('found', found && !fresh);
+      tile.classList.toggle('guide', open && !found);
       tile.classList.toggle('new', fresh);
-      tile.classList.toggle('unfound', !has);
-      name.textContent = has ? kind.name : '?';
-      tile.setAttribute('aria-label', has ? kind.name : 'Ófundinn steingervingur');
+      tile.classList.toggle('unfound', !open);
+      name.textContent = open ? kind.name : '?';
+      const label = found ? kind.name : kind.name + ', lesa um steingerving sem á eftir að finna í Hálsi og hala';
+      tile.setAttribute('aria-label', open ? label : 'Ófundinn steingervingur');
       if (fresh && badge.parentNode !== tile) tile.append(badge);
       if (!fresh) badge.remove();
     }
@@ -101,7 +109,7 @@ export function createMuseumPage(leaf, { save, audio = null, win = globalThis.wi
 
   function hasNew() {
     const state = bookState(save);
-    return FOSSIL_KINDS.some(kind => state.fossils.includes(kind.id) && !state.seen.includes(seenId(kind.id)));
+    return stickers.some(sticker => access(sticker, state).fresh);
   }
 
   /** An unfound sticker wiggles (and says so with its sound), as a tile does that waits for its animal. */
@@ -138,15 +146,15 @@ export function createMuseumPage(leaf, { save, audio = null, win = globalThis.wi
    * fact, shows its name over it and sparkles. An unfound one wiggles.
    */
   function tap(sticker) {
-    const { tile, kind } = sticker;
-    if (tile.classList.contains('unfound')) {
+    const { tile, kind, card } = sticker;
+    const { open, seen } = access(sticker, bookState(save));
+    if (!open) {
       wiggle(tile);
       return;
     }
-    const wasNew = save.addSeen(seenId(kind.id));
+    const wasNew = save.addSeen(seen);
     render();
     if (wasNew) onChange?.();
-    const card = cardOf(kind);
     if (card) {
       audio?.sfx?.('tile');
       onOpenCard?.(card, sticker.picture.getBoundingClientRect());

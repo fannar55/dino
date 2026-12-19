@@ -55,7 +55,9 @@ const prefs=read(PREFS)||{},EXAMPLES={pair:[2,2],twoPairs:[2,2,4,4],threeKind:[3
 const LINES=Object.freeze({...VOICE_LINES,...MULTI_LINES});
 // Full Icelandic speech is separate from its brief reading support.
 const CAPTIONS={welcomeMenu:'Hæ! Spilum saman.',yourTurn:'Þú átt leik!',mosiTurn:'Mosi á leik.',hold:'Geymdur!',release:'Laus aftur.',choose:'Veldu kort.',lastRoll:'Eitt kast eftir.',noRolls:'Veldu laust kort.',allHeld:'Allir geymdir!',zero:'Nota kortið fyrir 0 stig?',scored:'Stigin þín!',mosiScored:'Stigin hans Mosa!',good:'Gott kast!',great:'Vá!',bad:'Prófum aftur.',youWin:'Þú vannst!',mosiWin:'Mosi vann!',tie:'Jafntefli!',help:'Kasta · geyma · velja kort',pause:'Mosi bíður.',resume:'Höldum áfram!',pairHelp:'Par = 2 eins.',twoPairsHelp:'Tvö pör = 2 eins + 2 aðrir eins.',threeKindHelp:'Þrír teningar eins.',smallStraightHelp:'Röð: 1 · 2 · 3 · 4 · 5',yatzyHelp:'Yatzy = 5 eins.',yourTotal:'Þú fékkst',mosiTotal:'Mosi fékk'};
-let muted=prefs.muted===true||new URLSearchParams(location.search).get('hljod')==='0',reduced=typeof prefs.reduced==='boolean'?prefs.reduced:matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Only silent previews start muted. A previous pause-menu choice must not silence future games.
+const muted=new URLSearchParams(location.search).get('hljod')==='0';
+let reduced=typeof prefs.reduced==='boolean'?prefs.reduced:matchMedia('(prefers-reduced-motion: reduce)').matches;
 const audio=createJuniorAudio();audio.mute(muted);
 let world,opponent,dice,effects,pick,voice,voiceManifest={},state=createGame(),saved=soloSave(read(SAVE));
 let phase='intro',timer=0,elapsed=0,last=performance.now(),frame=0,started=false,paused=true,disposed=false,qaFrozen=false,resizeObserver;
@@ -158,8 +160,8 @@ const settled=()=>!!world&&phase!=='rolling'&&pendingDiceView<0&&!settlingView()
 const allowed=(action,value)=>!lesson||(!voice?.unavailable&&allowsAction(step(),action,value));
 // A game of seats is kept under its own key with its seats, and let go when it ends; the solo save stays the child's.
 function save(){if(lesson)return;if(multi){if(state.status==='finished')forgetFjolspil(local());else keepFjolspil(local(),{state,seats:fjolspil.seats.snapshot()});return;}write(SAVE,state);saved=restoreGame(state);}
-function savePrefs(){write(PREFS,{muted,reduced});$('sound-label').textContent=muted?'Hljóð af':'Hljóð á';$('sound').setAttribute('aria-pressed',String(muted));$('sound').setAttribute('aria-label',muted?'Kveikja á hljóði':'Slökkva á hljóði');$('motion').textContent=reduced?'Venjuleg hreyfing':'Rólegri hreyfing';$('motion').setAttribute('aria-pressed',String(reduced));cupButton.dataset.motion=reduced?'reduced':'full';$('game').dataset.motion=reduced?'reduced':'full';}
-function enableNarration(){muted=false;audio.mute(false);voice?.mute(false);audio.unlock();savePrefs();}
+function savePrefs(){write(PREFS,{reduced});$('motion').textContent=reduced?'Venjuleg hreyfing':'Rólegri hreyfing';$('motion').setAttribute('aria-pressed',String(reduced));cupButton.dataset.motion=reduced?'reduced':'full';$('game').dataset.motion=reduced?'reduced':'full';}
+function enableNarration(){audio.mute(false);voice?.mute(false);audio.unlock();}
 function syncVoiceRecovery(){
   const recovery=$('voice-recovery'),unavailable=Boolean(voice?.unavailable);
   if(recovery.hidden===unavailable)recovery.hidden=!unavailable;
@@ -532,7 +534,6 @@ cupButton.addEventListener('click',event=>{
   if(!isHuman()||cupButton.hidden||cupButton.disabled)return;
   if(state.rollCount>0){if(!settled())return;if(event.detail>0){const rect=canvas.getBoundingClientRect(),x=event.clientX-rect.left,y=event.clientY-rect.top;for(let i=0;i<5;i++){const b=dieButtons[i],p=pixels[i];if(!b.hidden&&!b.disabled&&Math.abs(x-p.x)<=p.width*.5+8&&Math.abs(y-p.y)<=p.height*.5+8)return;}}}beginRoll();
 });
-$('sound').addEventListener('click',()=>{muted=!muted;audio.mute(muted);voice.mute(muted);audio.unlock();savePrefs();if(!muted&&voice.unavailable)voice.replay();renderUI();});
 $('motion').addEventListener('click',()=>{reduced=!reduced;dice.setReducedMotion(reduced);if(reduced){effects.clear();view(pendingDiceView>=0?'dice':world.getViewState().mode,true);}savePrefs();markDirty(.85);});
 $('pause').addEventListener('click',()=>{if(started)openDialog('pause-dialog');});
 $('help').addEventListener('click',()=>{enableNarration();openDialog('help-dialog','help');});

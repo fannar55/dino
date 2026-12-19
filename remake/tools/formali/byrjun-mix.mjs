@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { seededRandom } from '../../engine/random.js';
 import { DOOR_CUE as cue, LOOP_SECONDS } from '../../chapters/byrjun-score.js';
 import { CUES } from '../../chapters/kaflaskil-score.js';
+import { titleVoice } from '../../engine/book/story-titles.js';
 
 const sr=44100, tau=2*Math.PI;
 const {sin,cos,min,max,exp,round}=Math;
@@ -169,7 +170,7 @@ function encode(name,pcm,extra){
 }
 // Seven orchestrations of the book's call, landing in the key of the
 // chapter behind the lettering. The last two beats follow the falling star.
-function invitation(tonic, melody, chord){
+function invitation(id, tonic, melody, chord){
   const {write,pluck,air,render}=studio(CUES.land,false);
   const {chime,release}=CUES;
   for(const [i,n] of [tonic-24,tonic-12,tonic-5,...chord.map(d=>tonic+d)].entries()){
@@ -192,7 +193,60 @@ function invitation(tonic, melody, chord){
   }
   air(.02,1.67,.053,-.32,720,3600,.69);
   air(chime+.23,1.62,.092,.16,280,1740,.41);
+  // A pair of birds in the clearing, three rising bubbles, then the
+  // flicker of little lights above the mirror lake. Leave the centre to the voice.
+  if(id==='kafli1'){
+    for(const [at,pitch,pan] of [[.06,1800,-.66],[.22,2380,-.48],[2.43,1700,.48],[2.61,1930,.63],[2.86,2200,.68]]){
+      write(at,.17,.072,pan,(t,f)=>sin(PI*f)**2*sin(tau*pitch*t*(1+.36*f-.32*f*f)));
+    }
+  }else if(id==='kafli2'){
+    for(const [at,pitch,pan] of [[.14,410,-.7],[2.29,590,.52],[2.51,730,.68]]){
+      write(at,.18,.18,pan,(t,f)=>sin(tau*pitch*t*(1+1.6*f))*exp(-27*t)*(1-exp(-165*t)));
+    }
+  }else if(id==='kafli3'){
+    for(const [i,d] of [16,19,24,28,31,36].entries()){
+      pluck(2.27+.111*i,tonic+d,.055,(i-2.5)*.28,.6,true);
+    }
+  }else if(id==='kafli4'){
+    air(.78,2.52,.38,.62,320,2400,.6);
+  }else if(id==='kafli5'){
+    for(const [i,d] of [0,4,7,9,12].entries()){
+      pluck(2.05+.162*i,tonic+d,.16,(i-2)*.24,.39);
+    }
+  }else if(id==='kafli6'){
+    air(.02,3.35,.24,-.3,103,570,.35);
+  }else if(id==='hatid'){
+    for(let i=0;i<32;i++)pluck(1.95+random()*.85,tonic+12+[0,4,7,12,16,19][i%6],.027,random()*2-1,.35,true);
+  }
   return render();
+}
+
+// Reuse the game's own lake, wings, frogs, footsteps and distant fireworks.
+// One offline mix per chapter keeps voice, score and title on the same
+// pause/seek clock even when the browser is in the background.
+const scenes={
+  kafli2:[['kafli4/hljod/skim-1',.015,.46]],
+  kafli4:[['kafli4/hljod/wing-1',.01,.36],['kafli4/hljod/wing-2',2.24,.52]],
+  kafli5:[['kafli5/hljod/frogs-1',.005,.34],['kafli5/hljod/frogs-2',2.44,.38]],
+  kafli6:[['gramedla3d/hljod/thump',.01,.69],['gramedla3d/hljod/thump',2.26,.59],['kafli2/gramedla-roar',1.68,.22]],
+  hatid:[['hatid/hljod/firework-1',.76,.29]],
+};
+function mixChapter(id,...notes){
+  const inputs=['-i',file('../../assets/audio/book/'+titleVoice(id)+'.mp3')];
+  const graph=[
+    "[0:a]volume='0.43+0.28*max(0,1-t/.35)+0.4*clip((t-2.36)/.47,0,1)':eval=frame[score]",
+    '[1:a]aresample=44100,aformat=channel_layouts=stereo,highpass=f=78,volume=1.28,adelay=410:all=1[voice]',
+  ];
+  const tracks=['[score]','[voice]'];
+  for(const [src,at,level] of scenes[id]??[]){
+    inputs.push('-i',file('../../assets/audio/'+src+'.mp3'));
+    const i=tracks.length, name='[fx'+i+']';
+    graph.push('['+i+':a]aresample=44100,aformat=channel_layouts=stereo,volume='+level+
+      ',adelay='+round(1000*at)+':all=1,afade=out:st=2.95:d=0.5'+name);
+    tracks.push(name);
+  }
+  graph.push(tracks.join('')+'amix=inputs='+tracks.length+':duration=first:normalize=0,alimiter=limit=.84:level=0:latency=1');
+  encode(id,invitation(id,...notes),[...inputs,'-filter_complex',graph.join(';')]);
 }
 
 if(process.argv.includes('--chapters')){
@@ -204,7 +258,7 @@ if(process.argv.includes('--chapters')){
     ['kafli5',57,[12,9,4,0,7,16,14,12],[0,4,9]],
     ['kafli6',58,[-12,-5,0,3,7,15,14,12],[0,3,7]],
     ['hatid',58,[0,4,7,12,16,19,16,24],[4,7,12]],
-  ])encode(id,invitation(tonic,melody,chord),['-af','alimiter=limit=.82:level=0:latency=1']);
+  ])mixChapter(id,tonic,melody,chord);
 }else{
   encode('forsida',cover(),['-af','volume=1.14']);
   const orchestra='[1:a]atrim=start='+(54.68-cue.rush)+':duration=4.88,asetpts=PTS-STARTPTS,'+

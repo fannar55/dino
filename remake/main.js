@@ -32,7 +32,7 @@ import { createGameInvite } from './engine/book/game-invite.js';
 import { parseCards } from './engine/book/cards.js';
 import { parseManifest, parseModels } from './engine/book/media.js';
 import { createJuniorFrame } from './engine/yatzy-junior/frame.js';
-import { createAudioContext, createOutput, panElement } from './engine/audio/output.js';
+import { createAudioContext, createOutput, panElement, soundAwake } from './engine/audio/output.js';
 import { createMusic } from './engine/audio/music.js';
 import { createSfx } from './engine/audio/sfx.js';
 import { loadTheme } from './engine/audio/theme.js';
@@ -742,19 +742,6 @@ function warmPrepared(name, forest) {
   return warmChapterInParts(chapter.locations[name].warmUp ?? [], name, forest);
 }
 
-/**
- * Whether sound may begin now with no touch in this page: the audio context runs, or wakes when asked (a browser that wants a touch
- * first leaves it asleep, or never answers: half a second is waited for, no more). A page with no sound at all may begin.
- */
-async function soundAwake(context, ms = 500) {
-  if (!context) return true;
-  if (context.state === 'running') return true;
-  try {
-    await Promise.race([context.resume(), new Promise(resolve => setTimeout(resolve, ms))]);
-  } catch { /* refused: it waits for a touch */ }
-  return context.state === 'running';
-}
-
 /** Everything that is done behind the black before the start button shows: the start place and the chapter, drawn once. */
 /** Until every load in `loading` (world.loading: a set each load leaves as it settles) has settled, those added meanwhile too. */
 async function settled(loading) {
@@ -1048,7 +1035,11 @@ if (shotName || !chapter.script) {
         ui.setFade(1);
         begin();
       }
-      Promise.all([introduction, awake]).then(async ([intro]) => {
+      // On a very quick first tap let the narrator finish loading alongside audio unlock.
+      // A slow or offline request must still hand the page to the child.
+      const titleReady = !automatic && card?.ready
+        ? Promise.race([card.ready, new Promise(resolve => setTimeout(resolve, 1500))]) : null;
+      Promise.all([introduction, awake, titleReady]).then(async ([intro]) => {
         if (!automatic) return finish(false);
         // A missing cover asset must not skip the child's first story.
         if (!intro) {

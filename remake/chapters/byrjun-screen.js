@@ -26,13 +26,12 @@ function mount({ world, context, output, prologue, melody, button, resume, doc =
   const stage = createBookScene(world, doc);
   let film;
   const door = doc.getElementById('byrjun-dyr');
-  const note = doc.getElementById('byrjun-stef');
   let waiting = null, waitTimer = null;
   const events = new AbortController();
   const options = { signal: events.signal };
   const dom = world.renderer.domElement;
   let age = 0, lastSize = '', held = false, tapped = false, disposed = false;
-  let sound = null, playing = null, wanted = true, position = 0;
+  let sound = null, playing = null, position = 0;
   function hush(fade = .12) {
     if (!playing) return;
     const { source, gain, start } = playing;
@@ -47,7 +46,7 @@ function mount({ world, context, output, prologue, melody, button, resume, doc =
   }
   function sync() {
     if (disposed || tapped) return;
-    const allowed = wanted && !held && !doc.hidden && context?.state === 'running';
+    const allowed = !held && !doc.hidden && context?.state === 'running';
     if (!allowed) hush();
     if (allowed && sound && !playing) {
       const source = context.createBufferSource();
@@ -63,8 +62,9 @@ function mount({ world, context, output, prologue, melody, button, resume, doc =
       source.start(start, position);
       playing = { source, gain, start };
     }
-    note.setAttribute('aria-pressed', String(Boolean(playing)));
-    note.setAttribute('aria-label', playing ? 'Slökkva á tónlist forsíðunnar' : 'Spila tónlist forsíðunnar');
+  }
+  function wake() {
+    if (context?.state === 'suspended' && !held && !doc.hidden) context.resume().catch(() => {});
   }
   function clearWait() {
     clearTimeout(waitTimer);
@@ -88,8 +88,7 @@ function mount({ world, context, output, prologue, melody, button, resume, doc =
   function hide() {
     tapped = true;
     events.abort();
-    door.hidden = note.hidden = true;
-    note.setAttribute('aria-pressed', 'false');
+    door.hidden = true;
     doc.body.classList.add('byrjun-fer');
     hush(.42);
     sound = null;
@@ -125,17 +124,13 @@ function mount({ world, context, output, prologue, melody, button, resume, doc =
     door.addEventListener('click', () => button.click(), options);
     if (resume) button.textContent = 'Halda áfram';
     button.setAttribute('aria-label', button.textContent + ' · ' + TITLE[0]);
-    note.addEventListener('click', () => {
-      wanted = !playing;
-      if (wanted && context.state !== 'running') context.resume().then(sync).catch(() => {});
-      sync();
-    }, options);
+    // Browsers that block autoplay can wake the theme on a tap anywhere on the cover.
+    doc.addEventListener('click', wake, options);
     context?.addEventListener('statechange', sync, options);
     doc.addEventListener('visibilitychange', sync, options);
     melody.then(buffer => {
       if (!buffer || tapped) return;
       sound = buffer;
-      note.hidden = false;
       sync();
     }).catch(error => console.warn('[forsíða]', error));
     return {

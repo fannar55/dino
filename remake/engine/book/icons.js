@@ -3,6 +3,7 @@
 // zoom (zoom.js) share them. The Risaeðlur ribbon has no drawn icon: it shows Mosi's render (book.js).
 
 export const ICONS = {
+  contents: '<svg class="book-icon" viewBox="0 0 48 48" aria-hidden="true"><path class="icon-fill" d="M24 13Q15 7 4 10v27q11-3 20 2 9-5 20-2V10Q33 7 24 13Z"/><path d="M24 13v26M10 18q4-1 9 1m-9 5q4-1 9 1m10-6q5-2 9-1m-9 7q5-2 9-1" stroke-width="2.8"/></svg>',
   animals: '<svg class="book-icon" viewBox="0 0 48 48" aria-hidden="true"><ellipse class="icon-fill" cx="24" cy="34" rx="10.5" ry="9.5"/><ellipse class="icon-fill" cx="24" cy="11" rx="5.4" ry="7.2"/><ellipse class="icon-fill" cx="11.6" cy="16.6" rx="5.2" ry="7" transform="rotate(-30 11.6 16.6)"/><ellipse class="icon-fill" cx="36.4" cy="16.6" rx="5.2" ry="7" transform="rotate(30 36.4 16.6)"/></svg>',
   games: '<svg class="book-icon" viewBox="0 0 48 48" aria-hidden="true"><rect class="icon-fill" x="7" y="11" width="21" height="29" rx="4.5" transform="rotate(-13 17.5 25.5)"/><rect class="icon-fill" x="20" y="8" width="21" height="29" rx="4.5" transform="rotate(11 30.5 22.5)"/><path d="M30.5 15.8l2 4.1 4.5.6-3.3 3.2.8 4.4-4-2.1-4 2.1.8-4.4-3.3-3.2 4.5-.6z" fill="#f2b630" stroke="#3b2f25" stroke-width="1.8" transform="rotate(11 30.5 22.5)"/></svg>',
   // A compass rose: the map's ribbon, Kortið; its north point in the journal's orange.

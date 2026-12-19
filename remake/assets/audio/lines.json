@@ -7593,5 +7593,70 @@
   "src": "assets/audio/tonleikar/sl_hurra.mp3",
   "duration": 2.49,
   "mouth": "efdb00cfda5007dedda700000000009fecbdec985000000000"
+ },
+ "book_titill_formali": {
+  "src": "assets/audio/book/book_titill_formali.mp3",
+  "duration": 1.37,
+  "mouth": "09bffeedb9887405400000000000"
+ },
+ "book_titill_kafli1": {
+  "src": "assets/audio/book/book_titill_kafli1.mp3",
+  "duration": 2.17,
+  "mouth": "afffd5de978ec300ab99aba003730000000000000000"
+ },
+ "book_titill_kafli2": {
+  "src": "assets/audio/book/book_titill_kafli2.mp3",
+  "duration": 1.77,
+  "mouth": "00cffeed950000005ffd006b300000000000"
+ },
+ "book_titill_kafli3": {
+  "src": "assets/audio/book/book_titill_kafli3.mp3",
+  "duration": 2.49,
+  "mouth": "00ffc3409eeecdc7200bcdcdffb00098674000000000000000"
+ },
+ "book_titill_kafli4": {
+  "src": "assets/audio/book/book_titill_kafli4.mp3",
+  "duration": 2.01,
+  "mouth": "008ffbcaefda406ef90000aba8776300000000000"
+ },
+ "book_titill_kafli5": {
+  "src": "assets/audio/book/book_titill_kafli5.mp3",
+  "duration": 1.85,
+  "mouth": "030ffddef4ceeffeedaa75000000000000000"
+ },
+ "book_titill_kafli6": {
+  "src": "assets/audio/book/book_titill_kafli6.mp3",
+  "duration": 2.25,
+  "mouth": "00eff600ed3000bffdacdd807bb500540000000000000"
+ },
+ "book_titill_hatid": {
+  "src": "assets/audio/book/book_titill_hatid.mp3",
+  "duration": 1.69,
+  "mouth": "0000bff900bc8389000744300000000000"
+ },
+ "book_titill_ferdin": {
+  "src": "assets/audio/book/book_titill_ferdin.mp3",
+  "duration": 1.77,
+  "mouth": "000ffe98ffd600cb00d96035300000000000"
+ },
+ "book_mosi_hatid": {
+  "src": "assets/audio/book/book_mosi_hatid.mp3",
+  "duration": 2.65,
+  "mouth": "2ae9008a07dc9bcceb9602fc70bfffed34ccccbca000000000000"
+ },
+ "book_formali_nafn": {
+  "src": "assets/audio/book/book_formali_nafn.mp3",
+  "duration": 1.85,
+  "mouth": "bfffaefc00ccec08db7540000000000000000"
+ },
+ "book_formali_bok": {
+  "src": "assets/audio/book/book_formali_bok.mp3",
+  "duration": 1.53,
+  "mouth": "0effc000000ba400000000000000000"
+ },
+ "book_formali_leidangur": {
+  "src": "assets/audio/book/book_formali_leidangur.mp3",
+  "duration": 2.01,
+  "mouth": "07cfff900cd8dca6ba79977740724300000000000"
  }
 }

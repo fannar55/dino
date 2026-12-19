@@ -11,6 +11,7 @@ export const SONGS_V2 = [
   { id: 'froskadjamm', name: 'Froskadjamm', by: 'Kvakk, kvakk!', card: 'froskadjamm.webp', hue: '#59e5a4', bpm: 112, brot: 23.57, file: 'froskadjamm.js', load: () => import('./froskadjamm.js'), bars: 57, shortBars: 25 },
   { id: 'jordin-hristist', name: 'Jörðin hristist!', by: 'Stapp, stapp, klapp!', card: 'jordin-hristist.webp', hue: '#ff9258', bpm: 104, brot: 29.42, file: 'jordin-hristist.js', load: () => import('./jordin-hristist.js'), bars: 52, shortBars: 24 },
   { id: 'upp-med-vaengina', name: 'Upp með vængina!', by: 'Tökum dýfu!', card: 'upp-med-vaengina.webp', hue: '#74e7ff', bpm: 148, brot: 63 * 60 / 148, file: 'upp-med-vaengina.js', load: () => import('./upp-med-vaengina.js'), bars: 74, shortBars: 34 },
+  { id: 'eg-bid-eftir-ther', name: 'Ég bíð eftir þér', by: 'Hlið við hlið', card: 'eg-bid-eftir-ther.webp', hue: '#ffb1ca', bpm: 84, brot: 49 * 60 / 84, file: 'eg-bid-eftir-ther.js', load: () => import('./eg-bid-eftir-ther.js'), bars: 46, shortBars: 20 },
 ];
 
 /** The v2 song called `id`, or null. */

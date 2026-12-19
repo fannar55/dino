@@ -271,7 +271,6 @@ body:has(dialog[open]) .bubble,#lesson-center.bubble[hidden]{opacity:0;visibilit
 .big:active:not(:disabled){transform:translateY(4px);box-shadow:0 3px 0 var(--green-deep),0 3px 0 3px var(--ink),0 6px 8px 1px rgb(40 24 10 / .3)}
 .plain{font-size:clamp(22px,2.8vmin,28px);padding:0 1em;color:var(--ink);-webkit-text-stroke:0;background:var(--paper);box-shadow:var(--raise)}
 .plain svg{width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
-#sound[aria-pressed="false"] .off,#sound[aria-pressed="true"] .on{display:none}
 
 /* ---- The dialogs: taped cards in the journal, the backdrop a soft ink tint ---- */
 .panel{width:min(580px,calc(100vw - 40px));max-width:none;max-height:calc(100dvh - 32px);margin:auto;padding:clamp(24px,4vh,40px) clamp(24px,3.6vw,44px) clamp(28px,4.4vh,44px);border:0;border-radius:30px;overflow:visible;

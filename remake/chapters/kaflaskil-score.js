@@ -1,8 +1,8 @@
-// The book map owns the order. The celebration is an epilogue, outside
+// The book map owns the order. The celebration is a finale, outside
 // the six invitations, and has no corresponding numbered star.
 import { chapterRow } from '../engine/book/map-chapters.js';
+import { chapterLabel } from '../engine/book/story-titles.js';
 
-const numerals = ['I', 'II', 'III', 'IV', 'V', 'VI'];
 const hues = [0x349e96, 0x278cca, 0xd89053, 0x79bbed, 0x956ddd, 0xd35762];
 export const CUES = { chime: 1.38, release: 2.19, land: 3.48 };
 
@@ -11,7 +11,7 @@ export function chapterMark(id) {
   const row = chapterRow(id);
   if (!row) return null;
   const i = row.number - 1;
-  return { label: numerals[i] + '. KAFLI', color: hues[i] };
+  return { label: chapterLabel(row.number), color: hues[i] };
 }
 
 // Waiting at Byrja and playing the transition have independent clocks.

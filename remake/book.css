@@ -134,6 +134,13 @@
 
 /* ---- The spread: a cloth cover with leather corners, the pages lying open on it --------------------------------- */
 
+/* Leave the bottom edge free for the keepsakes, including both bonus films on small screens. */
+.book-spread:has(> .egill-keepsakes:not([hidden])) {
+  --token-size: clamp(44px, 8vmin, 64px);
+  --gap-bottom: calc(var(--token-size) + 2px + env(safe-area-inset-bottom));
+}
+.book-spread .egill-keepsakes { bottom: calc(8px - var(--token-size)); }
+.book-spread .egill-token { width: var(--token-size); height: var(--token-size); }
 .book-spread {
   --edge: clamp(10px, 1.5cqmin, 18px); /* how much of the cover shows round the pages */
   position: relative;
@@ -244,16 +251,18 @@
 /* ---- Ribbons: tabs of satin standing up out of the pages, a swallowtail at the top ------------------------------ */
 
 .book-ribbons {
-  position: absolute; z-index: 2; left: max(var(--edge) + 4%, 40px);
+  position: absolute; z-index: 2; left: max(var(--edge) + 2.5%, 20px); right: max(72px, 6%);
   top: calc(var(--edge) - var(--ribbon-size) * 4.05); /* the ribbons come up from under the pages' top edge */
-  display: flex; align-items: flex-end; gap: calc(var(--ribbon-size) * .55);
+  display: grid; align-items: end; gap: min(1cqw, .55em); container-type: inline-size;
+  grid-template-columns: 1.28fr .84fr .84fr .87fr .9fr 1.34fr .87fr;
+  max-width: 43em;
   font-size: var(--ribbon-size);
 }
 .ribbon {
-  min-width: var(--book-target); min-height: var(--book-target);
+  min-width: 0; min-height: var(--book-target);
   --ribbon: var(--book-teal);
   position: relative; isolation: isolate;
-  width: 5.4em; height: 5.2em; /* the lower part of the hit area lies on the page, under the ribbon's end */
+  width: 100%; height: 5.2em; /* the lower part of the hit area lies on the page, under the ribbon's end */
   padding: .45em .3em 1.3em; border: 0; background: none;
   display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: .1em;
   font-size: 1em; line-height: 1;
@@ -295,11 +304,12 @@
   0%, 100% { opacity: .45; }
   50% { opacity: 1; }
 }
-.ribbon-label { white-space: nowrap; }
+.ribbon-label { white-space: nowrap; font-size: min(1em, 2.9cqw); }
+.ribbon[data-tab="contents"] { --ribbon: #b24951; }
 .ribbon-new { /* the Safnið ribbon's "Nýtt!", while a fossil there is new: a text badge as .badge-new is, on the band's top corner */
   position: absolute; z-index: 4; top: -.2em; right: -.4em; pointer-events: none;
   padding: .14em .42em .2em; border-radius: 999px;
-  font-size: max(24px, .86em); line-height: 1; white-space: nowrap; /* never under STYLE.md's 24 px */
+  font-size: min(max(24px, .86em), 2.8cqw); line-height: 1; white-space: nowrap;
   color: var(--book-card); background: #d0682e;
   -webkit-text-stroke: .13em var(--book-ink); paint-order: stroke fill;
   box-shadow: 0 0 0 2px var(--book-card), 0 0 0 4px var(--book-ink), 0 5px 8px 2px rgb(59 47 37 / .3);
@@ -749,6 +759,55 @@
   margin: 0; font: inherit; font-weight: 800; color: var(--book-ink); text-align: center; white-space: nowrap;
   font-size: clamp(16px, var(--tile-w) * .13, 28px); line-height: 1.1;
 }
+/* Short pages still need five readable rows. Keep a gold edge and a small
+   orange dot for new films so neither the play button nor the title is covered. */
+@container (max-height: 340px) {
+  .video-tiles.with-3d.with-show.four-shows {
+    --gap: 5px;
+    --pad-x: 4cqw;
+    --column: calc(var(--wide) - 4px);
+    --shelf: calc(100cqw - 2 * var(--pad-x) - var(--column));
+  }
+  .video-tiles.with-3d.with-show.four-shows > .video-tile,
+  .video-tiles.with-3d.with-show.four-shows:has(> .video-bonus) > .video-tile:not(.video-bonus) {
+    --tile-w: calc(var(--shelf) / 2 - 6px);
+    height: 100%;
+  }
+  .video-tiles.with-3d.with-show.four-shows > .video-tile:not(.video-bonus),
+  .video-tiles.with-3d.with-show.four-shows .video-tile-3d {
+    padding: 2px 3px;
+    gap: 1px;
+  }
+  .video-tiles.with-3d.with-show.four-shows .video-tile-3d {
+    --tile-w: calc(var(--column) - 10px);
+    flex: 1 1 0;
+    min-height: 0;
+  }
+  .video-tiles.with-3d.with-show.four-shows .video-tile:not(.video-bonus) .tile-picture {
+    flex: 1 1 0; min-height: 0; aspect-ratio: auto;
+  }
+  .video-tiles.with-3d.with-show.four-shows .video-tile:not(.video-bonus) .tile-name {
+    min-height: 0; margin: 0 -2px; font-size: clamp(7.5px, 3.2cqmin, 10px); line-height: 1;
+    letter-spacing: -.025em;
+  }
+  .video-tiles.with-3d.with-show .video-3d-head { font-size: clamp(8px, 3cqw, 10px); }
+  .video-tiles.with-3d.with-show.four-shows .video-tile::before { display: none; }
+  .video-tiles.with-3d.with-show.four-shows .video-tile.new::after { box-shadow: 0 0 0 2px var(--book-gold); }
+  .video-tiles.with-3d.with-show.four-shows .video-tile .badge-new {
+    top: 1px; right: 1px; width: 9px; height: 9px; padding: 0; font-size: 0;
+    box-shadow: 0 0 0 1px var(--book-card), 0 0 0 2px var(--book-ink);
+  }
+  .video-tiles.with-3d.with-show .video-tile:not(.video-bonus) .video-play-badge {
+    width: 14px; height: 14px; border-width: 1px;
+    box-shadow: 0 1px 0 1px var(--book-ink);
+  }
+  .video-tiles.with-3d .video-3d-badge { font-size: 8px; border-width: 1px; padding: 1px 2px; }
+  .video-tiles.with-3d.with-show > .video-bonus .tile-name { font-size: clamp(8px, 3.4cqmin, 11px); }
+  .video-bonus-tag { padding: .08em .4em; }
+}
+@container (max-width: 250px) and (max-height: 260px) {
+  .video-tiles.with-3d.with-show.four-shows .video-3d-column { padding-top: 22px; }
+}
 .glasses-3d {
   display: inline-block; font-weight: 900; letter-spacing: .02em; color: var(--book-ink);
   text-shadow: -.07em 0 0 rgb(226 54 46 / .85), .07em 0 0 rgb(30 184 200 / .85);
@@ -769,6 +828,20 @@
 .fossil-tile .tile-picture svg { width: 72%; height: 92%; display: block; overflow: visible; }
 .fossil-tile.unfound .tile-picture svg { filter: brightness(0); opacity: .16; } /* a soft silhouette, under the "?" */
 .fossil-tile.unfound .tile-name { letter-spacing: .1em; }
+/* The guide is readable at the end of the story. Only a fossil
+   actually collected in Háls og hali gets a full-colour sticker. */
+.fossil-tile.guide .tile-picture {
+  background: #f5ead4;
+  outline: 2px dashed #9b7954;
+  outline-offset: -2px;
+}
+.fossil-tile.guide .tile-picture svg { filter: sepia(.8); opacity: .7; }
+.fossil-tile.guide .tile-picture::after {
+  content: "Lesa"; position: absolute; bottom: 5%; left: 5%;
+  padding: .18em .55em; border-radius: 1em;
+  color: #fff9db; background: #1b615d;
+  font-size: clamp(10px, var(--tile-w) * .10, 22px); font-weight: 900; line-height: 1.1;
+}
 .fossil-tile .tile-name {
   white-space: normal; text-wrap: balance; overflow-wrap: break-word;
   font-size: clamp(14px, var(--tile-w) * .105, 32px); line-height: 1.08;
@@ -862,6 +935,7 @@
 .concert-ticket[data-track="froskadjamm"] { background:linear-gradient(130deg,#d7ffbe,#67e4bf); transform:rotate(1.5deg); }
 .concert-ticket[data-track="jordin-hristist"] { background:linear-gradient(130deg,#ffe4bb,#ff926f); transform:rotate(-2deg); }
 .concert-ticket[data-track="upp-med-vaengina"] { background:linear-gradient(130deg,#c7faff,#b19bff); transform:rotate(2deg); }
+.concert-ticket[data-track="eg-bid-eftir-ther"] { background:linear-gradient(130deg,#fff1b7,#ffabd1); transform:rotate(-1.5deg); }
 .concert-tickets:has(> :nth-child(3)) .concert-ticket { width:31%; min-width:0; font-size:clamp(9px,3cqmin,18px); padding-inline:.5cqw; }
 .concert-tickets:has(> :nth-child(4)) { gap:1cqw; }
 .concert-tickets:has(> :nth-child(4)) .concert-ticket { width:24%; font-size:clamp(8px,2.52cqmin,16px); overflow-wrap:anywhere; }
@@ -1618,10 +1692,8 @@ body:has(:is(.eitt, .veiddu, .hals, .junior-frame):not([hidden])) #book *::after
   }
   .book-tiles { --pad-x: 7cqw; --pad-top: 6.5cqh; --pad-bottom: 6cqh; }
   .tile-name { white-space: normal; text-wrap: balance; overflow-wrap: break-word; font-size: clamp(15px, var(--tile-w) * .125, 42px); line-height: 1.1; }
-  .book-ribbons { left: max(var(--edge) + 1.5%, 18px); gap: 6px; } /* six ribbons and the close fit across a tablet held upright */
-  .ribbon { width: 3.9em; padding-inline: .15em; }
-  .ribbon[data-tab="dinosaurs"], .ribbon[data-tab="videos"] { width: 4.3em; } /* "Risaeðlur" and "Myndbönd" are the longest labels */
-  .ribbon-label { font-size: .82em; }
+  .book-ribbons { left: max(var(--edge) + 1.5%, 18px); gap: 6px; }
+  .ribbon { padding-inline: .15em; }
   .book-leaf[data-tab="map"] .book-tiles { --pad-x: 4cqw; --pad-top: 3.6cqh; --pad-bottom: 3.6cqh; }
   .map-half[data-half] { justify-self: center; }
 
@@ -1659,7 +1731,7 @@ body:has(:is(.eitt, .veiddu, .hals, .junior-frame):not([hidden])) #book *::after
 .junior-close svg { width: 44%; height: 44%; }
 .junior-close:active { transform: translateY(4px); box-shadow: 0 3px 0 #e3d4b5, 0 3px 0 3px #3b2f25, 0 6px 8px 1px rgb(40 24 10 / .3); }
 
-/* ---- Mobile phones (portrait <= 600 px and landscape <= 480 px height): keep all 6 ribbons, pages, and Card Viewer inside the screen ---- */
+/* ---- Mobile phones (portrait <= 600 px and landscape <= 480 px height): keep all ribbons, pages, and Card Viewer inside the screen ---- */
 
 @media (max-width: 600px) {
   .book {
@@ -1677,7 +1749,7 @@ body:has(:is(.eitt, .veiddu, .hals, .junior-frame):not([hidden])) #book *::after
   .book-close { top: -20px; right: -6px; }
   .book-ribbons {
     left: 4px; right: 48px; top: -46px;
-    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); align-items: end; gap: 3px;
+    gap: 3px;
     font-size: 13px;
   }
   .ribbon,
@@ -1690,7 +1762,7 @@ body:has(:is(.eitt, .veiddu, .hals, .junior-frame):not([hidden])) #book *::after
   .ribbon::before, .ribbon::after { bottom: 10px; clip-path: polygon(0 0, 50% 6px, 100% 0, 100% 100%, 0 100%); }
   .ribbon .book-icon { width: 19px; height: 19px; }
   .ribbon .ribbon-pic { width: 26px; height: 19px; }
-  .ribbon-label { font-size: clamp(8.5px, 2.35vw, 11px); letter-spacing: -.02em; }
+  .ribbon-label { font-size: min(11px, 3.06cqw); letter-spacing: -.025em; }
   .ribbon-new {
     top: -6px; right: -2px; padding: 2px 5px;
     font-size: 9.5px; -webkit-text-stroke: .1em var(--book-ink);
@@ -1776,7 +1848,7 @@ body:has(:is(.eitt, .veiddu, .hals, .junior-frame):not([hidden])) #book *::after
   .book-close { top: -18px; right: -12px; }
   .book-ribbons {
     left: 12px; right: 48px; top: -44px;
-    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); align-items: end; gap: 5px;
+    gap: 5px;
     font-size: 13px;
   }
   .ribbon,
@@ -1789,7 +1861,7 @@ body:has(:is(.eitt, .veiddu, .hals, .junior-frame):not([hidden])) #book *::after
   .ribbon::before, .ribbon::after { bottom: 9px; clip-path: polygon(0 0, 50% 6px, 100% 0, 100% 100%, 0 100%); }
   .ribbon .book-icon { width: 18px; height: 18px; }
   .ribbon .ribbon-pic { width: 26px; height: 18px; }
-  .ribbon-label { font-size: 11px; }
+  .ribbon-label { font-size: min(11px, 3cqw); }
   .ribbon-new {
     top: -6px; right: -2px; padding: 2px 5px; font-size: 10px;
     -webkit-text-stroke: .1em var(--book-ink);
@@ -1860,6 +1932,93 @@ body:has(:is(.eitt, .veiddu, .hals, .junior-frame):not([hidden])) #book *::after
   .map-ask-answer { min-width: 120px; min-height: 48px; font-size: 24px; }
   .next-chapter { font-size: 22px; min-height: 48px; padding: .14em .8em; right: 12px; bottom: 10px; }
   .junior-close { width: 52px; height: 52px; top: max(8px, env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right)); }
+}
+
+/* The nine entries read down each page. The spine turns horizontal in portrait. */
+@media (orientation: landscape) and (max-height: 795px) {
+  /* Keep the close beside the ribbons, clear of the first row of the right page. */
+  .book-close { top: calc(var(--book-target) * -.88); }
+}
+.book[data-tab="contents"]:not([hidden]) + .next-chapter { visibility: hidden; }
+.book-leaf[data-tab="contents"] .book-tiles {
+  --pad-x: 6cqw; --pad-top: 9cqh; --pad-bottom: 7cqh;
+  --accent: #9d4937;
+  display: grid; grid-template: repeat(5, minmax(0, 1fr)) / minmax(0, 1fr); gap: 1.65cqh;
+  font-size: clamp(12px, min(5.35cqw, 4.5cqh), 42px); line-height: 1.05;
+}
+.contents-heading {
+  display: flex; align-items: center; justify-content: center; gap: .45em; margin: 0;
+  font-size: 1.53em; font-weight: 900; color: #763d2b;
+  text-shadow: 0 2px #fff3cf;
+}
+.contents-heading::before, .contents-heading::after {
+  content: "✦"; color: #d89320; font-size: .82em; text-shadow: 0 1px #8f4e27;
+}
+.chapter-entry {
+  display: flex; align-items: center; position: relative; min-width: 0;
+  border-radius: .6em; background: linear-gradient(102deg,#fffaf0, #fff5dcde);
+  box-shadow: inset 0 0 0 max(1px,.055em) #98532744, 0 .11em .13em #8a521527;
+}
+.chapter-entry[data-status="current"] {
+  --accent: #176f65; background: linear-gradient(105deg, #ddf5d6, #fffbea);
+  box-shadow: inset 0 0 0 .115em #438f78, 0 .13em #286b5950;
+}
+.chapter-entry[data-status="locked"] {
+  --accent: #886b49; background: #e5ce992b; box-shadow: none; border: max(1px, .06em) dashed #b78f5a99;
+}
+.chapter-open, .chapter-hear {
+  display: flex; align-items: center; height: 100%; min-width: 0; padding: 0;
+  border: none; background: none; border-radius: .5em; text-align: left;
+}
+.chapter-open { flex: 1; }
+.chapter-words { display: grid; gap: .16em; min-width: 0; }
+.chapter-number {
+  color: var(--accent); font-size: .58em; letter-spacing: .095em;
+  text-transform: uppercase; font-weight: 900; white-space: nowrap;
+}
+.chapter-name { font-weight: 900; text-wrap: balance; letter-spacing: -.024em; }
+.chapter-memory, .chapter-seal {
+  width: min(15cqw, 11.6cqh); aspect-ratio: 1; flex: none; margin: 0 .55em 0 .4em;
+  position: relative; display: grid; place-items: center; border-radius: 50%;
+}
+.chapter-memory {
+  background: #b24951; color: #fff3d4; border: max(2px, .11em) solid #fffcf4;
+  box-shadow: 0 .075em .16em #54381577, 0 0 0 1px #b88a47;
+}
+.chapter-scene { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+.chapter-memory > svg { width: 72%; }
+.chapter-pin {
+  position: absolute; bottom: -7%; right: -9%; width: 46%; aspect-ratio: 1;
+  display: grid; place-items: center; filter: drop-shadow(0 1px 1px #67441c73);
+}
+.chapter-pin svg { width: 100%; fill: #ffce37; stroke: #91531a; stroke-width: 2; }
+.chapter-pin .book-icon { background: #287c70; fill: #fff8dc; stroke: #fff8dc; border-radius: 50%; border: 1px solid #fff9db; }
+.chapter-seal { color: #a88a5b; }
+.chapter-seal svg { width: 58%; }
+.chapter-dots { flex: 1; margin: 0 1em 0 .65em; border-bottom: .12em dotted #b5996e99; }
+.chapter-hear {
+  flex: none; justify-content: center; width: max(44px, min(18cqw, 14cqh)); color: #286f67;
+}
+.chapter-hear .book-icon {
+  width: min(72%, 9cqh); aspect-ratio: 1; padding: .15em; border-radius: 50%;
+  background: #d4efdf; box-shadow: 0 .07em #71a792, inset 0 0 0 .06em #8dbbaa;
+}
+.chapter-hear .icon-fill { fill: currentColor; }
+.chapter-entry button:focus-visible { outline-offset: -2px; }
+@media (hover: hover) {
+  button.chapter-open:hover .chapter-name { color: #167468; }
+  .chapter-hear:hover .book-icon { background: #b2e9ce; }
+}
+@container (max-height: 330px) {
+  .book-leaf[data-tab="contents"] .book-tiles { --pad-top: 7cqh; --pad-bottom: 5.5cqh; --pad-x: 5cqw; gap: 1.25cqh; }
+  .chapter-words { gap: .05em; }
+  .chapter-number { font-size: max(8px, .62em); }
+  .chapter-hear .book-icon { width: min(75%, 12cqh); }
+}
+@container (max-width: 285px) {
+  .chapter-name { font-size: .92em; }
+  .chapter-memory, .chapter-seal { margin: 0 .4em; }
+  .chapter-hear { width: 16cqw; }
 }
 
 /* ---- Less motion, when the tablet asks for it: the book holds still, its look and words unchanged --------------- */

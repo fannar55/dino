@@ -13,6 +13,7 @@
 // Actors are global: each is where the chapter's script puts it.
 import { bringClearingToLife } from './kafli1-touch.js';
 import { inviteGame } from './game-invitations.js';
+import { titleOf } from '../engine/book/story-titles.js';
 import { VALLEY, visitValley, resumeValley, checkpoint, helpFirefly } from './kafli3-valley.js';
 import { islandTouch, landfall, stomp, breath, scent } from './kafli3-island.js';
 import { createSaddle, ride, floatDown } from '../engine/riding.js';
@@ -513,7 +514,7 @@ function mark(c, scene) {
 
 export const chapter = {
   id: 'kafli3',
-  title: 'Þórseðla og minnsta ljósið',
+  title: titleOf('kafli3'),
   next: 'kafli4', // Boð til Flugeðlu: main.js puts an "Áfram" over the book when the script ends
   look: 'lateMorning',
   theme: 'kafli3/theme.json',

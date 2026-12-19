@@ -73,6 +73,7 @@ export const DJ_LINES = Object.freeze({
   'lag-froskadjamm': ['Froskadjamm! Allir í kaf!', 'Froskadjamm! Heyrið þið froskana?'],
   'lag-jordin-hristist': ['Jörðin hristist! Stapp, stapp, klapp!', 'Jörðin hristist! Passið tærnar!'],
   'lag-upp-med-vaengina': ['Upp með vængina! Hver vill fljúga með mér?', 'Upp með vængina! Tökum dýfu!'],
+  'lag-eg-bid-eftir-ther': ['Ég bíð eftir þér. Göngum saman!', 'Ég bíð eftir þér. Eitt stórt skref og þrjú lítil!'],
 });
 
 // Keep existing audio URLs stable when a take is retired. Browsers may still cache the old file.

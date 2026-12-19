@@ -487,6 +487,73 @@ function pondGuest(g, s, { w, h, topY, laneX, laneW, bar }) {
   g.restore();
 }
 
+// The light lands on Þórseðla's nose while he speaks. Leave the last
+// lane clear on a phone by showing just the light at the edge.
+function friends(g, s, { w, h, topY, laneX, laneW, bar, spark }) {
+  const { section, reduced, time, beat } = s;
+  if (!section || time < 0) return;
+  const margin = laneX[0] - laneW / 2;
+  const compact = margin < 85;
+  const size = compact ? Math.min((w - laneX.at(-1)) * .45, h * .06) : Math.min(margin * .93, h * .29);
+  const x = w - (compact ? size * .63 : margin * .5);
+  const y = compact ? Math.max(topY, bar.y + bar.h + 46) + size : h * .335;
+  const b = (time - section.start) / beat;
+  const phase = reduced ? 0 : time / beat;
+  const resting = section.name === 'ljosfluga' ? clamp((b - 5) / 3) * clamp((14 - b) / 2) : 0;
+  const lift = reduced ? 0 : 1 - resting;
+  g.save();
+  g.translate(x, y);
+  g.scale(size, size);
+  if (!compact && s.portraits.friends) {
+    halo(g, 0, 0, .66, '#ff997c8c');
+    g.drawImage(s.portraits.friends, -.5, -.5, 1, 1);
+  }
+  if (section.name === 'vidlag' && !reduced) {
+    // Both choruses have a different pickup to "eitt stórt skref".
+    const step = b - (section.start === s.set.last.start ? 18 : 17);
+    for (let i = 0; i < 4; i++) {
+      const age = step - (i ? 1.5 + .5 * i : 0);
+      if (age < 0 || step > 5) continue;
+      const px = compact ? 0 : -.27 + i * .18;
+      const py = compact ? .8 + i * .45 : .55 + (i % 2) * .06;
+      const r = (compact ? .14 : .075) * (i ? .58 : 1);
+      const colour = i ? '#fff7be' : gold;
+      g.globalAlpha = clamp(5 - step);
+      halo(g, px, py, r * 2.8, '#ffa946cf');
+      oval(g, px, py, r, r * .78, colour);
+      for (let toe = -1; toe <= 1; toe++)
+        oval(g, px + toe * r * .67, py - r * (toe ? .82 : 1.15), r * .27, r * .36, colour);
+      g.globalAlpha *= clamp(1 - age);
+      oval(g, px, py, r * (1 + age * 2), r * (.4 + age), colour, r * .1);
+    }
+    g.globalAlpha = 1;
+  }
+  const fx = compact ? 0 : .063 + lift * (.18 * Math.sin(phase * .72) - .08);
+  const fy = compact ? 0 : -.17 + lift * (.1 * Math.cos(phase * 1.24) - .2);
+  g.translate(fx, fy);
+  const r = compact ? .18 : .037;
+  const flap = .68 + .27 * lift * Math.sin(phase * 17);
+  halo(g, 0, 0, r * (5 + lift * Math.cos(phase * Math.PI)), '#fff671');
+  for (const sign of [-1, 1]) {
+    g.save();
+    g.rotate(sign * flap);
+    oval(g, 0, -r * 1.6, r * .62, r * 1.35, '#dcffffe0');
+    g.restore();
+  }
+  oval(g, 0, -r * .7, r * .7, r * .68, '#6d354f');
+  oval(g, 0, r * .44, r, r * 1.22, gold);
+  oval(g, 0, r * .55, r * .77, r * .9, '#fffde4');
+  if (!reduced && section.name === 'endir' && b >= 10) {
+    const t = clamp((b - 10) / 4);
+    g.globalAlpha = 1 - t;
+    for (let i = 0; i < 12; i++) {
+      const a = i * tau / 12;
+      g.drawImage(spark, .47 * t * Math.cos(a) - .05, .47 * t * Math.sin(a) - .05, .1, .1);
+    }
+  }
+  g.restore();
+}
+
 export function drawFestival(g, s, layout) {
   const { w, h, kick, meterAt, laneX, laneW } = layout;
   if (!s.playing) return;
@@ -543,6 +610,7 @@ export function drawFestival(g, s, layout) {
   audience(g, s, layout);
   if (s.set.pond || s.set.stomp) pondGuest(g, s, layout);
   if (s.set.flight) flight(g, s, layout);
+  if (s.set.promise) friends(g, s, layout);
   flier(g, s, layout);
 }
 const byte = (k) =>

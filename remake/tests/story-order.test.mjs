@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import * as THREE from 'three';
 import { createSave, defaultChapter, STORY_COMPLETE } from '../engine/save.js';
 import { MAP_CHAPTERS, chapterDone, onwardChapter, chapterSearch } from '../engine/book/map-chapters.js';
-import { BOOK_SHOWS, BOOK_VIDEOS, isVideoUnlocked } from '../engine/book/videos.js';
+import { BOOK_3D, BOOK_SHOWS, BOOK_VIDEOS, isVideoUnlocked } from '../engine/book/videos.js';
+import { bookState, isUnlocked, parseCards } from '../engine/book/cards.js';
 import { showAddress } from '../engine/book/show-player.js';
 import { wantsOpening } from '../chapters/formali-score.js';
 import { chapterMark } from '../chapters/kaflaskil-score.js';
@@ -11,6 +13,52 @@ import { warmRide, prepareRide } from '../chapters/ferdin-ride.js';
 import { chapter as replay } from '../chapters/ferdin.js';
 import { lifted } from '../chapters/hatid.js';
 import { emptyWorld } from './characters.mjs';
+
+test('the whole book opens on a story-only playthrough, even after reloading between chapters', () => {
+  const cards = parseCards(JSON.parse(fs.readFileSync(new URL('../assets/book/cards.json', import.meta.url), 'utf8')));
+  const videos = [...BOOK_VIDEOS, ...BOOK_SHOWS, ...BOOK_3D];
+  const values = new Map();
+  const storage = { getItem: key => values.get(key), setItem: (key, value) => values.set(key, value) };
+  const openCards = [], openVideos = [];
+  function check(addedCards, addedVideos) {
+    const state = bookState(createSave(storage));
+    openCards.push(...addedCards);
+    openVideos.push(...addedVideos);
+    assert.deepEqual(cards.filter(c => isUnlocked(c, state)).map(c => c.id).sort(), openCards.sort());
+    assert.deepEqual(videos.filter(v => isVideoUnlocked(v, state)).map(v => v.id).sort(), openVideos.sort());
+    assert.deepEqual([state.findings, state.fossils], [[], []]);
+  }
+  check(['mosi'], ['heimur', 'fidrildi3d']);
+  const chapters = [
+    [['kambedla', 'kalligrammatid', 'beetle', 'frog', 'snail', 'birds'], ['grannar']],
+    [['uggedla', 'waterbeetle', 'waterstrider', 'salamander', 'dragonfly'], ['landrek', 'tjorn3d']],
+    [['thorsedla', 'turtle', 'fish', 'earlybird'], ['thorsedla', 'fuglar', 'mary']],
+    [['flugedla'], ['krakkar', 'raf', 'vaengir', 'flugedla3d']],
+    [['sloedla'], ['fundur', 'steinn', 'djamm']],
+    [['gramedla'], ['gramedla', 'tennur', 'gramedla3d']],
+  ];
+  for (const [i, row] of MAP_CHAPTERS.entries()) {
+    createSave(storage).addStar(row.star);
+    check(...chapters[i]);
+  }
+  createSave(storage).addSeen('hatid');
+  check([], ['loftsteinn', 'veisla', 'ferdin']);
+  createSave(storage).addSeen(STORY_COMPLETE);
+  check(['ammonite', 'trilobite', 'tooth', 'footprint', 'leaf', 'amber', 'egg', 'skeleton'], ['formali', 'ferdin-til-baka']);
+  assert.equal(openCards.length, cards.length);
+  assert.equal(openVideos.length, videos.length);
+});
+
+test('discoveries can still open videos immediately, before the corresponding chapter star', () => {
+  const save = createSave(null);
+  for (const [video, find] of [['fuglar', 'earlyBird'], ['mary', 'ammonite'], ['raf', 'amber'], ['steinn', 'skeleton'], ['tennur', 'tooth']]) {
+    const entry = BOOK_VIDEOS.find(v => v.id === video);
+    assert.equal(isVideoUnlocked(entry, bookState(save)), false, video);
+    if (find === 'earlyBird') save.addFinding(find);
+    else save.addHalsFound(find);
+    assert.equal(isVideoUnlocked(entry, bookState(save)), true, video);
+  }
+});
 
 test('a fresh game has one opening, six invitations and one finale before its two bonus videos', async () => {
   const values = new Map();

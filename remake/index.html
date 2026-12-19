@@ -25,7 +25,6 @@
 <canvas id="view" aria-label="Leikurinn"></canvas>
 <div class="vignette" aria-hidden="true"></div>
 <div id="caption" class="caption" hidden><span class="caption-speaker"></span><p class="caption-text"></p></div>
-<button id="caption-toggle" type="button" aria-label="Skjátextar" aria-controls="caption" aria-pressed="true" hidden>CC</button>
 <div id="choices" class="choices" hidden></div>
 <div id="tray" class="tray" hidden></div>
 <div id="fade" class="fade"></div>
@@ -33,13 +32,6 @@
 <script>/* the star breathes from the page's first paint, through the whole load (main.js runs only once all it imports has come, and puts it away); never in a review picture (shot=, t=) */ { const p = new URLSearchParams(location.search); if (!p.get('shot') && p.get('t') === null) document.getElementById('loading').hidden = false; }</script>
 <button id="start" class="start" type="button" hidden>Byrja</button>
 <button id="byrjun-dyr" type="button" aria-label="Opna dyrnar í skóginum" hidden></button>
-<button id="byrjun-stef" type="button" aria-label="Spila tónlist forsíðunnar" aria-pressed="false" hidden>
-  <svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor">
-    <path d="M13 21.5V10l12-3v12a5.6 4.2 -20 1 0 2.5 3V3.5Q27.5 2 26 2.4L12 6Q10.5 6.4 10.5 8v12a5.6 4.2 -20 1 0 2.5 3Z"/>
-    <path class="byrjun-thogn" d="M4 3l24 26" fill="none" stroke="#0c1b42" stroke-width="6" stroke-linecap="round"/>
-    <path class="byrjun-thogn" d="M4 3l24 26" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round"/>
-  </svg>
-</button>
 <p id="forrit-lina" class="forrit-lina" aria-live="polite" hidden></p>
 <div id="forrit-uppsetning" class="forrit-uppsetning" hidden>
   <div class="forrit-uppsetning-rad">
@@ -73,6 +65,14 @@
 <div id="villa" class="villa" hidden></div>
 <script src="./vendor/qrcode-generator/qrcode.js" defer></script>
 <script>if (new URLSearchParams(location.search).get('syning') === '1') addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); parent?.postMessage('mosi-syning-loka', location.origin); } });</script>
-<script type="module" src="./main.js"></script>
+<script type="module">
+  const params = new URLSearchParams(location.search);
+  // A replay needs the opening's cast and score, without starting a second game behind it.
+  if (params.get('syning') === '1' && params.get('chapter') === 'formali') {
+    await import('./chapters/formali-replay.js');
+  } else {
+    await import('./main.js');
+  }
+</script>
 </body>
 </html>

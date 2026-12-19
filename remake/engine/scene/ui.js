@@ -252,18 +252,9 @@ export function createStageUI(doc = document) {
   // sight meanwhile and back again without taking it from its line: the child's book, which holds the line and its voice (main.js).
   let captionUp = false;
   let captionCovered = false;
-  let captionsOn = true;
-  const toggle = doc.getElementById('caption-toggle');
   const drawCaption = () => {
-    const phrase = captionEl.classList?.contains('phrase');
-    captionEl.hidden = !captionUp || captionCovered || Boolean(phrase && !captionsOn);
-    if (toggle) toggle.hidden = !phrase || !captionUp || captionCovered;
+    captionEl.hidden = !captionUp || captionCovered;
   };
-  toggle?.addEventListener('click', () => {
-    captionsOn = !captionsOn;
-    toggle.setAttribute('aria-pressed', String(captionsOn));
-    drawCaption();
-  });
 
   /**
    * Show a line (speaker name in their colour) and return its id for clearCaption, or hide

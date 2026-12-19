@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mosi — bókin (tilraunasíða)</title>
+<!-- Resolve a show's ?chapter= link to the game, so it opens inside the preview too. -->
+<base href="./">
 <link rel="icon" href="data:,">
 <link rel="preload" href="./assets/fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="./style.css">
@@ -16,6 +18,7 @@
        animals (the default), dinosaurs, fossils   the book open on that ribbon (Risaeðlur, Dýrin, Safnið); it closes into the button, and the
                                       button opens it again
        games                          the Leikir page; ?progress= as for the map (3, the default: four tiles; 4 adds Flugeðla's star: five)
+       contents                       Kaflar with ?story=0 through 6, hatid or end. Chapter choices are local to the preview.
        map                            the Kortið page; ?progress= says how far the child has got, in the order of the painted path (the owner,
                                       2026-10-29), each level with the ones before it: 0 (a fresh save, no trail), 1 (Kambeðla's star, chapter 1),
                                       2 (Uggeðla's star too: piece b, the glade to Uggeðla), 3 (Þórseðla's star too, the default, with the places
@@ -91,6 +94,7 @@
   // asked for have finished moving and the page has drawn; __demoStats then says how big the smallest control within reach is, and
   // how many are off the screen (Review Focus 4).
   import { createBook } from './engine/book/book.js';
+  import { titleVoice } from './engine/book/story-titles.js';
   import { MAP_CHAPTERS, STORY_COMPLETE } from './engine/book/map-chapters.js';
   import { createBookAudio } from './engine/book/book-audio.js';
   import { parseCards } from './engine/book/cards.js';
@@ -103,7 +107,7 @@
 
   const params = new URLSearchParams(location.search);
   const asked = params.get('state');
-  const state = ['dinosaurs', 'animals', 'fossils', 'videos', 'games', 'map', 'journey', 'card', 'zoom', 'info'].includes(asked) ? asked : 'animals';
+  const state = ['dinosaurs', 'animals', 'fossils', 'videos', 'games', 'map', 'contents', 'journey', 'card', 'zoom', 'info'].includes(asked) ? asked : 'animals';
   const leg = params.get('leg') === '2' ? 2 : 1; // the map in the journey: chapter 1's departure or chapter 2's
   const read = async path => (await fetch(path)).json();
   const [cardData, mediaData, theme, lines] = await Promise.all([
@@ -117,22 +121,23 @@
   const modelPage = cards.find(card => card.id === cardId)?.pages[Math.max(0, pageAsked)];
   if (cardAsked && params.has('model') && modelPage) modelPage.model = params.get('model'); // a look at a 3D page
   const save = createSave(null);
-  const progress = state === 'map' || state === 'games' ? Number(params.get('progress') ?? 3) : state === 'journey' ? leg - 1 : 1; // the map's states: how far the child has got (a journey's leg 1 sets out with nothing done)
-  // The painted path's order, one friend a level (the stars are read by their key's friend, so the number in it only aids reading).
-  if (progress >= 1) save.addStar('k1_kambedla');
-  if (progress >= 2) save.addStar('k2_uggedla');
-  if (progress >= 3) { // Þórseðla's star, and what chapter 2 puts on the map today: the Fen and the three far friends found from her head, not yet visited
-    save.addStar('k2_thorsedla');
-    for (const id of ['fen', 'sloedla', 'flugedla', 'uggedla']) save.addPlace(id);
+  // ?story=0..6|hatid|end previews any tab with only the required progress and no optional finds.
+  const story = params.get('story');
+  const festival = story === 'hatid' || story === 'end';
+  const progress = festival ? MAP_CHAPTERS.length : story !== null ? Number(story)
+    : state === 'map' || state === 'games' ? Number(params.get('progress') ?? 3) : state === 'journey' ? leg - 1 : 1;
+  for (const [i, row] of MAP_CHAPTERS.entries()) if (i < progress) save.addStar(row.star);
+  if (state === 'contents') save.addSeen('formali');
+  if (festival) save.addSeen('hatid');
+  if (story === 'end') save.addSeen(STORY_COMPLETE);
+  if (story === null) {
+    if (progress >= 3) for (const id of ['fen', 'sloedla', 'flugedla', 'uggedla']) save.addPlace(id);
+    save.addFinding('butterfly');
+    save.addSeen('mosi');
+    save.addSeen('kambedla');
   }
-  if (progress >= 4) save.addStar('k4_flugedla');
-  if (progress >= 5) save.addStar('k5_sloedla');
-  if (progress >= 6) save.addStar('k6_gramedla');
   if (state === 'journey' && leg === 2) save.addSeen('map-route-a'); // chapter 1's trail is drawn, as it is when chapter 2 sets out
   if (state === 'map' && params.get('seen') === '1') for (const id of ['map-route-a', 'map-route-b', 'map-route-c', 'map-route-d', 'map-route-e', 'map-route-f', 'map-mist-gramedla']) save.addSeen(id);
-  save.addFinding('butterfly');
-  save.addSeen('mosi');
-  save.addSeen('kambedla');
   for (const id of (params.get('find') ?? '').split(',').filter(Boolean)) save.addFinding(id);
   for (const kind of (params.get('fossils') ?? '').split(',').filter(Boolean)) save.addHalsFound(kind);
   if (params.get('found') === 'all') {
@@ -143,7 +148,7 @@
       if (card.unlock.fossil) save.addHalsFound(card.unlock.fossil);
     }
     for (const kind of FOSSIL_KINDS) save.addHalsFound(kind.id);
-    if (state === 'videos') {
+    if (state === 'videos' || state === 'contents') {
       for (const row of MAP_CHAPTERS) save.addStar(row.star);
       save.addSeen('hatid');
       save.addSeen(STORY_COMPLETE); // the full, post-credits shelf in this in-memory preview
@@ -152,7 +157,17 @@
   const context = createAudioContext();
   addEventListener('pointerdown', () => context?.resume?.().catch?.(() => {}), { capture: true });
   const audio = createBookAudio({ context, output: context && createOutput(context), theme, lines });
-  const book = createBook(document, { cards, media: parseManifest(mediaData), models: parseModels(mediaData), save, audio, win: window, onPause: () => {}, chapterId: params.get('playing'), onChapter: id => { window.__went = id; } });
+  const book = createBook(document, {
+    cards, media: parseManifest(mediaData), models: parseModels(mediaData), save, audio, win: window,
+    onPause: () => {}, chapterId: params.get('playing'),
+    onChapter: id => {
+      window.__went = id;
+      if (book.tab === 'contents') {
+        book.mapAsk.close();
+        audio.narrate(titleVoice(id));
+      }
+    },
+  });
   const journal = createJournal(document, save, { book, audio, win: window });
   Object.assign(window, { __book: book, __bookAudio: audio, __save: save, __journal: journal, __moment: journal.mapMoment });
   window.__lifeMs = (frames, every) => timeLiveMaps(frames, every);
@@ -233,7 +248,7 @@
     };
     if (params.get('seen') === '1') for (const id of leg === 2 ? ['map-route-b', 'map-route-c'] : ['map-route-a']) save.addSeen(id);
     window.__journey();
-  } else book.open(state === 'fossils' ? 'fossils' : state === 'videos' ? 'videos' : state === 'games' ? 'games' : state === 'map' ? 'map' : onDinosaurs ? 'dinosaurs' : 'animals', 'child');
+  } else book.open(['contents', 'fossils', 'videos', 'games', 'map'].includes(state) ? state : onDinosaurs ? 'dinosaurs' : 'animals', 'child');
   if (state === 'map' && params.has('at')) { // the trail's drawing held at a moment, to be looked at: the line's, and the dot's riding at its head
     for (const animation of document.getAnimations()) {
       const target = animation.effect?.target;

@@ -38,6 +38,7 @@ import { createSeventh, createMoth, hornOf as mosiHornOf, SEVENTH } from './hati
 import { demoAsked, startDemoChild } from './hatid-demo.js';
 import { FRIENDS } from '../engine/scene/journal-data.js';
 import { STORY_COMPLETE, hasAllChapterStars } from '../engine/book/map-chapters.js';
+import { titleOf } from '../engine/book/story-titles.js';
 import { createSeat, ride, floatTo, floatDown } from '../engine/riding.js';
 import { createSong } from '../engine/audio/song.js';
 import { preloadSamples } from '../engine/audio/sfx.js';
@@ -1609,6 +1610,7 @@ function setUp(s) {
       froskadjamm: { tune: ['lizards', 'flyers', 'grazers', 'frogs', 'turtles'], step: 30 / 112, beats: [0, 1, 2, 4, 5] },
       'jordin-hristist': { tune: ['grazers', 'grazers', 'flyers'], step: 60 / 104 },
       'upp-med-vaengina': { tune: ['grazers', 'turtles', 'frogs', 'lizards', 'flyers'], step: 30 / 148, beats: [0, 2, 4, 5, 6] },
+      'eg-bid-eftir-ther': { tune: ['grazers', 'frogs', 'lizards', 'flyers'], step: 30 / 84, beats: [0, 4, 5, 6] },
     }[song];
     if (!encore) return 0;
     const { tune: echo, step, beats } = encore;
@@ -1775,7 +1777,7 @@ const cast = {
 
 export const chapter = {
   id: 'hatid',
-  title: 'Stjörnuhátíðin',
+  title: titleOf('hatid'),
   next: null, // the ride back is the festival's last scene (hatid-ride.js), and it ends the story
   look: 'sunset', // as chapter 6 ends on the top; the night is eased in by the script
   theme: 'kafli2/theme.json', // Mosi's travel theme, low under the arrival, to nothing as the sun goes; the party has its own song
@@ -1898,7 +1900,7 @@ export function festivalStudio(s) {
 export const party = {
   ...chapter,
   id: 'veisla',
-  title: 'Stjörnuhátíðin',
+  title: titleOf('hatid'),
   next: null,
   lines: Object.fromEntries(Object.values(CALL_LINES).map(id => [id, LINES[id]])), // only Flugeðla's four calls
   startShot: 'moon_peek',
@@ -1972,7 +1974,7 @@ export const party = {
 export const lifted = {
   ...chapter,
   id: 'ferdin',
-  title: 'Ferðin til baka',
+  title: titleOf('ferdin'),
   next: null,
   lines: {}, // nobody speaks in the ride
   startShot: 'gather',

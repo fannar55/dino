@@ -367,6 +367,24 @@
    "duration": 3.371,
    "model": "eleven_v4"
   },
+  "book/book_formali_bok": {
+   "key": "ecd66835032fe874047f432373e86755c239c843dcaa1e908ea70431b99a404b",
+   "mp3": "68456dee81cb868597884091077c90c28d7d806f5206780dfcaa786b9b042764",
+   "duration": 1.53,
+   "model": "eleven_v4"
+  },
+  "book/book_formali_leidangur": {
+   "key": "a2d9b1269e033e7881a3167ce76b0ad7a46ac3f85175e7a9beac07e309dc04df",
+   "mp3": "cd6ff460be249af7c0e77585d82ea7d2da6744aa9c0d50a5b9242a40bc010c0d",
+   "duration": 2.01,
+   "model": "eleven_v4"
+  },
+  "book/book_formali_nafn": {
+   "key": "1141446614951cf54b92cc3000b31cfd885f54fbb71c9e0cf589e00cb115da79",
+   "mp3": "bd34497847317e86fbd9f920959842d6bb0051fcd36f25b4c2d1ccae41a81db9",
+   "duration": 1.85,
+   "model": "eleven_v4"
+  },
   "book/book_frog_1": {
    "key": "19c7e407123d544b8e2786937a2648e5e220981ff65aa412cfdd84105ffc37ae",
    "mp3": "30079d5daf6596d953f53df174a01d024d30e2c5abea1e5fa6d8b72e8a7c26a0",
@@ -653,6 +671,12 @@
    "key": "53a72687059e995403329ed89b764f205827e1b3fc09534780a25ecf35b052b3",
    "mp3": "a6de483957458131aa19563ce232c9ab8124ae96abc9d2f9668ed40726a61481",
    "duration": 5.13,
+   "model": "eleven_v4"
+  },
+  "book/book_mosi_hatid": {
+   "key": "ebf103ae0ee012d2e4a1c922dd0e87b0fd48bedb643b912eeb9d568050af9178",
+   "mp3": "3b25adbf069baa4e29ffdbce98b18c10c5fb9188d1535148fa685c47568e474e",
+   "duration": 2.65,
    "model": "eleven_v4"
   },
   "book/book_mosi_kafli_1": {
@@ -4493,6 +4517,60 @@
    "key": "2fb88c6de7987af41be7711ceb0bbe8b0f9abed544acbdd589c3ed33dd3db2fc",
    "mp3": "ec3a686d1725d60184732e52120e777faff9e4a74a4ba24e2a8d574b6c86e5fa",
    "duration": 7.29,
+   "model": "eleven_v4"
+  },
+  "book/book_titill_ferdin": {
+   "key": "642641bc5a4a273cc9229284479d0a479b86107c9991dcdfe6abdbf1b5f1fd62",
+   "mp3": "0e50b9b4577473b9ec7c187171b69310467f5e50f03083a3b63bb19240fa24e4",
+   "duration": 1.77,
+   "model": "eleven_v4"
+  },
+  "book/book_titill_formali": {
+   "key": "78e1ea60190eb8134c341a60eb85d16782c59c4585b73b1549c328b4dea29c42",
+   "mp3": "39e5b3088858035be3b9c7e7a31b50f1ecb5f52e16ec5ffabfadf01c1eff0996",
+   "duration": 1.37,
+   "model": "eleven_v4"
+  },
+  "book/book_titill_hatid": {
+   "key": "ff4899c7356234196633af1292a41592d8205f0ac003fb0e42e47202f7580b8c",
+   "mp3": "f3bfea1af08d0390e22a69dec123fdb9e8fe5e1434611ef11ead5c41720b89cc",
+   "duration": 1.69,
+   "model": "eleven_v4"
+  },
+  "book/book_titill_kafli1": {
+   "key": "0e662685654fc2ea0ab0c70921671c06622375b98a772614a50a38875553593a",
+   "mp3": "cdb0844d41525de4584358c5ae361916e824e3a72c5f649fa892462ddcde022a",
+   "duration": 2.17,
+   "model": "eleven_v4"
+  },
+  "book/book_titill_kafli2": {
+   "key": "b1961ef5c96e19ad61b6271c866848a0efca49ad26d0016a3383d0886c33a839",
+   "mp3": "42cfb9a3e0469b5c2c55445dec0a75dec0cf7e6b0acab0f7a48b8e13907b96f2",
+   "duration": 1.77,
+   "model": "eleven_v4"
+  },
+  "book/book_titill_kafli3": {
+   "key": "66846f998413b5d556fce22364ad85541e0afff55efc9aa441eb6679fa8545f7",
+   "mp3": "4b249be3082340279e5ac19bf15c114f064fcb57f84339cad1b89c8006f1d042",
+   "duration": 2.49,
+   "model": "eleven_v4"
+  },
+  "book/book_titill_kafli4": {
+   "key": "83db64c27c09202b48791d74da459fb91227c04f0f088e347f7d1bfac83e3f12",
+   "mp3": "51f338b889ee0f8e663a3edb89490988c66decf2f554702e812fd01a692919a5",
+   "duration": 2.01,
+   "model": "eleven_v4"
+  },
+  "book/book_titill_kafli5": {
+   "key": "82daf0810dc49becdea0b404d33285677ad5e206eb5a05d21c53ca305a7293d7",
+   "mp3": "bbdbab1cf41bb6ace7a6c437fbfbc1b269a1c3643fdca89a0bc42182539df216",
+   "duration": 1.85,
+   "model": "eleven_v4"
+  },
+  "book/book_titill_kafli6": {
+   "key": "c9a6ee35c69966b1ab3829f44115aeca2332deeb0c37899b4c8fd747f0050e5a",
+   "mp3": "4be7bc7fc23c7b551f83513d85dad8ee6e6fbefa0884d9b9120b3329061aa259",
+   "duration": 2.25,
    "model": "eleven_v4"
   },
   "book/book_tooth_1": {

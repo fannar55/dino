@@ -47,6 +47,17 @@ const flightLines = {
   endir: [[0, 12]],
 };
 
+// The firefly's first line is a pickup. Leave the walking interlude
+// and the gap between the opening bells and the verse for the DJ.
+const promiseLines = {
+  inngangur: [[-6, 8]],
+  vers: [[0, 30]],
+  vidlag: [[0, 32]],
+  lauf: [[2.7, 30]],
+  ljosfluga: [[-1, 16]],
+  endir: [[0, 16]],
+};
+
 export function setList(song, { soloChild = true, crowd = true } = {}) {
   const { beat, sections, length } = timelineOf(song);
   const title = sections.find((s) => s.name === 'lagid');
@@ -56,7 +67,9 @@ export function setList(song, { soloChild = true, crowd = true } = {}) {
   const pond = song.id === 'froskadjamm';
   const stomp = song.id === 'jordin-hristist';
   const flight = song.id === 'upp-med-vaengina';
+  const promise = song.id === 'eg-bid-eftir-ther';
   function intervals(s) {
+    if (promise) return promiseLines[s.name] ?? [];
     if (flight) return flightLines[s.name] ?? [];
     if (pond) return pondLines[s.name] ?? [];
     if (!stomp) return [];
@@ -105,11 +118,11 @@ export function setList(song, { soloChild = true, crowd = true } = {}) {
   }
   for (const s of sections) {
     if (!['lagid', 'drop', 'vidlag'].includes(s.name)) continue;
-    if (!stomp && !flight) fx(s.start - beat, 'roll'); // The solo and take-off have their own rolls.
+    if (!stomp && !flight && !promise) fx(s.start - beat, 'roll');
     fx(s.start, 'lights');
   }
   const byTime = (a, b) => a.time - b.time;
-  return { voices: voices.sort(byTime), music: music.sort(byTime), beat, length, sections, title, last, drop, pond, stomp, flight, recorded };
+  return { voices: voices.sort(byTime), music: music.sort(byTime), beat, length, sections, title, last, drop, pond, stomp, flight, promise, recorded };
 }
 
 // Reserve space for the next song cue. Streak announcements must never talk over a response
@@ -117,9 +130,10 @@ export function setList(song, { soloChild = true, crowd = true } = {}) {
 export function createFestival({ song, sounds, root, clock, crowd, claps, portraits, reduced, soloChild, preview, closeInset }) {
   const set = setList(song, { soloChild, crowd: !!crowd });
   const { beat, length, voices, music } = set;
-  // Applause follows the spoken ending. In the flight the last chord is on beat three.
-  const dialogue = set.pond || set.stomp || set.flight;
-  const lastChord = dialogue ? set.sections.at(-1).start + (set.flight ? 2 * beat : 0) : Infinity;
+  // Applause follows the spoken ending, on the friends' last step.
+  const dialogue = set.pond || set.stomp || set.flight || set.promise;
+  const landing = set.promise ? 10 : set.flight ? 2 : 0;
+  const lastChord = dialogue ? set.sections.at(-1).start + landing * beat : Infinity;
   const coda = time => time >= lastChord - .001;
   const pauses = [];
   function pause(name, from, to) {
@@ -127,6 +141,12 @@ export function createFestival({ song, sounds, root, clock, crowd, claps, portra
     if (section) pauses.push([section.start + from * beat, section.start + to * beat]);
   }
   if (set.stomp) pauses.push([set.last.start + 26 * beat, set.last.start + 30 * beat]);
+  if (set.promise) {
+    pause('inngangur', -6, 8);
+    pause('vers', 12.8, 16);
+    pause('ljosfluga', -1, 16);
+    pause('endir', -1, 16);
+  }
   if (set.flight) {
     pause('flugtak', 14, 16);
     pause('mosi', -3, 12);
@@ -137,6 +157,7 @@ export function createFestival({ song, sounds, root, clock, crowd, claps, portra
   function crowdGain(time) {
     if (!dialogue) return 1;
     if (quietBeat(time) || quietBeat(time + .35)) return 0;
+    if (set.promise) return .14;
     return set.recorded.some(line => time >= line.start - .35 && time < line.end) ? .18 : .65;
   }
   let nextVoice = 0,
@@ -268,7 +289,7 @@ export function createFestival({ song, sounds, root, clock, crowd, claps, portra
     const direction = visible && side === show.djSide ? 1 : -1;
     show.djLevel = Math.min(1, Math.max(0, show.djLevel + direction * dt * 4));
     if (playing) {
-      if (!power && !build && meter >= 0.77 && time > nextBuild && !quietBeat(time + beat)) {
+      if (!set.promise && !power && !build && meter >= 0.77 && time > nextBuild && !quietBeat(time + beat)) {
         build = true;
         nextBuild = time + 12;
         if (soloChild) offer('spenna', time, 2, 1.1);
@@ -318,7 +339,7 @@ export function createFestival({ song, sounds, root, clock, crowd, claps, portra
       if ([10, 15, 25, 50, 100].includes(streak)) {
         show.celebrate = time;
         if (streak >= 25 && crowdGain(time)) crowd?.play('fagn', { gain: (streak >= 50 ? 0.84 : 0.56) * crowdGain(time) });
-        if (streak >= 50) sounds.launch(root);
+        if (streak >= 50 && !(set.promise && quietBeat(time))) sounds.launch(root);
       }
       if (final) {
         show.finale = time;
@@ -329,12 +350,13 @@ export function createFestival({ song, sounds, root, clock, crowd, claps, portra
     miss(time, fellAsleep) {
       run = 0;
       if (pending && (pending.priority <= 2 || /^r\d+$/.test(pending.key) || pending.key === 'hundrad')) pending = null;
-      if (fellAsleep && time > nextSnore) {
+      if (fellAsleep && time > nextSnore && !(set.promise && quietBeat(time))) {
         sounds.snore();
         nextSnore = time + 11;
       }
     },
     launch() {
+      if (set.promise && quietBeat(show.time)) return;
       sounds.launch(root);
     },
     record(time) {

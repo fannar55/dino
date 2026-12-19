@@ -21,6 +21,7 @@ const labels = {
   sloedla: ['3:12', '0:54'], 'stattu-upp': ['2:57', '0:59'],
   froskadjamm: ['2:02', '0:54'], 'jordin-hristist': ['2:00', '0:55'],
   'upp-med-vaengina': ['2:00', '0:55'],
+  'eg-bid-eftir-ther': ['2:11', '0:57'],
 };
 // The original full-length normal charts, indexed by difficulty and number of lanes.
 const classic = {
@@ -29,6 +30,7 @@ const classic = {
   froskadjamm: { barn: { 2: 69, 3: 88 }, fullordinn: { 2: 211, 3: 272 } },
   'jordin-hristist': { barn: { 2: 68, 3: 85 }, fullordinn: { 2: 180, 3: 255 } },
   'upp-med-vaengina': { barn: { 2: 83, 3: 108 }, fullordinn: { 2: 247, 3: 332 } },
+  'eg-bid-eftir-ther': { barn: { 2: 59, 3: 79 }, fullordinn: { 2: 187, 3: 219 } },
 };
 test('all songs and both arrangements keep their own records alongside old records', async () => {
   assert.deepEqual(
@@ -86,7 +88,7 @@ for (const entry of SONGS_V2)
           const notes = sections.flatMap((s) => sectionChart(song, s.index, 'normal', { level, roles }));
           assert.deepEqual(chartProblems(notes, { beat, level, roles }), []);
           assert.equal(notes.at(-1).role, 'a');
-          const lastBeat = { 'stattu-upp': 24, 'upp-med-vaengina': 2 }[song.id] ?? 0;
+          const lastBeat = { 'stattu-upp': 24, 'upp-med-vaengina': 2, 'eg-bid-eftir-ther': 10 }[song.id] ?? 0;
           near(notes.at(-1).t, sections.at(-1).start + lastBeat * beat);
           for (const n of notes.filter((n) => !n.part)) {
             const original = sourceTime(song.cuts, n.t) / beat;
@@ -238,6 +240,41 @@ function playWithBusyDj(song) {
   }
   return { festival, log };
 }
+
+test('Ég bíð eftir þér keeps the pickup, the footsteps and both friends’ answers in both lengths', async () => {
+  const master = await loadSongV2('eg-bid-eftir-ther');
+  for (const short of [false, true]) {
+    const song = concertSong(master, short);
+    const { beat, sections, length, music, last } = setList(song);
+    const light = sections.find(s => s.name === 'ljosfluga');
+    if (short) {
+      near(song.cuts[0].until, 15 * beat);
+      near(song.cuts[1].start, 15 * beat);
+      near(song.cuts[1].from, 119 * beat);
+    }
+    near(sourceTime(song.cuts, light.start - .19 * beat), 119.81 * beat);
+    near(sourceTime(song.cuts, last.start), 136 * beat);
+    assert.ok(!music.some(e => e.kind === 'roll'));
+    const { festival, log } = playWithBusyDj(song);
+    assert.ok(log.length > 0);
+    for (const t of [beat, 6 * beat, light.start - .19 * beat, light.start + 9 * beat, length - 10 * beat]) {
+      assert.equal(festival.quietBeat(t), true);
+      assert.equal(festival.crowdGain(t), 0);
+    }
+    assert.equal(festival.quietBeat(last.start + 2 * beat), false);
+    for (const chorus of sections.filter(s => s.name === 'vidlag')) {
+      const step = chorus.startBeat + (chorus === last ? 18 : 17);
+      for (const level of ['barn', 'fullordinn']) {
+        const taps = sectionChart(song, chorus.index, 'normal', { level })
+          .filter(n => n.role === 'c' && n.beat >= step && n.beat <= step + 3);
+        assert.deepEqual(taps.map(n => n.beat - step), level === 'barn' ? [0, 2] : [0, 2, 2.5, 3]);
+        near(song.chart[level].at(-1).beat * beat, length - 6 * beat);
+      }
+    }
+    assert.equal(festival.coda(length - 7 * beat), false);
+    assert.equal(festival.coda(length - 6 * beat), true);
+  }
+});
 
 test('Jörðin hristist keeps the drum break, stomp pattern, spoken pause and encore in both lengths', async () => {
   const master = await loadSongV2('jordin-hristist');
@@ -409,6 +446,7 @@ test('tickets follow the saved story, without losing the custom pond tune or acc
   save.addSticker('sloedla', { song: 'froskadjamm', stars: 3, share: 0.7, best: 17 });
   save.addSticker('sloedla', { song: 'jordin-hristist', stars: 2, share: 0.48, best: 12 });
   save.addSticker('sloedla', { song: 'upp-med-vaengina', stars: 2, share: 0.42, best: 10 });
+  save.addSticker('sloedla', { song: 'eg-bid-eftir-ther', stars: 1, share: 0.22, best: 9 });
   save.addSticker('sloedla', { song: 'pixel', stars: 5, share: 1, best: 101 });
   const fresh = createSave(store);
   assert.deepEqual(fresh.getTickets(), [
@@ -417,6 +455,7 @@ test('tickets follow the saved story, without losing the custom pond tune or acc
     { song: 'froskadjamm', stars: 3, share: 0.7, best: 17 },
     { song: 'jordin-hristist', stars: 2, share: 0.48, best: 12 },
     { song: 'upp-med-vaengina', stars: 2, share: 0.42, best: 10 },
+    { song: 'eg-bid-eftir-ther', stars: 1, share: 0.22, best: 9 },
   ]);
   assert.deepEqual(fresh.getTune(), [0, 2, 4]);
   const win = new EventTarget();
@@ -426,10 +465,11 @@ test('tickets follow the saved story, without losing the custom pond tune or acc
   book.open('games');
   book.refresh();
   const tickets = doc.getElementById('book').findAll((el) => el.classList.contains('concert-ticket'));
-  assert.equal(tickets.length, 5);
+  assert.equal(tickets.length, 6);
   assert.equal(tickets[2].children[0].textContent, 'Froskadjamm');
   assert.equal(tickets[3].children[0].textContent, 'Jörðin hristist!');
   assert.equal(tickets[4].children[0].textContent, 'Upp með vængina!');
+  assert.equal(tickets[5].children[0].textContent, 'Ég bíð eftir þér');
   const sent = [];
   awardSticker(
     'sloedla',

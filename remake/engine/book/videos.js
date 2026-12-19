@@ -1,8 +1,9 @@
 import { pressable, reducedMotion } from './fx.js';
 import { ICONS } from './icons.js';
 import { isUnlocked, bookState, FIND_ME } from './cards.js';
-import { STORY_COMPLETE, hasAllChapterStars } from './map-chapters.js';
+import { STORY_COMPLETE, storyComplete } from './map-chapters.js';
 import { FLIGHT } from '../save.js';
+import { titleOf, TITLE_MIX } from './story-titles.js';
 
 // Myndbönd has nine story videos on the left. The right page holds four fossil videos, the game's four live shows
 // (BOOK_SHOWS), two recordings after the story ends and a column of shows for red/cyan glasses (BOOK_3D).
@@ -71,6 +72,7 @@ export const BOOK_VIDEOS = [
     poster: videoUrl('fuglar-thumb.webp'),
     hue: '#d8a23a',
     unlock: { found: 'earlyBird' },
+    altUnlock: { star: 'k2_thorsedla' },
     cards: ['earlybird', 'birds'],
     findMe: 'book_find_me_fen',
   },
@@ -121,7 +123,8 @@ export const BOOK_VIDEOS = [
     cards: [],
     findMe: 'book_mosi_later',
   },
-  // ---- Right page (4): fossil videos unlocked through Háls og hali / Safnið ----
+  // Fossil finds open these early. The stars from chapters 3–6 also
+  // open one film each, even if the child skips Háls og hali.
   {
     id: 'mary', // Mary Anning and the sea reptiles of her shore: unlocked with the ammonite fossil
     name: 'Stelpan sem fann sæskrímslið',
@@ -130,6 +133,7 @@ export const BOOK_VIDEOS = [
     poster: videoUrl('mary-thumb.webp'),
     hue: '#5c9469',
     unlock: { fossil: 'ammonite' },
+    altUnlock: { star: 'k2_thorsedla' },
     cards: ['ammonite'],
     findMe: 'book_mosi_later',
   },
@@ -141,6 +145,7 @@ export const BOOK_VIDEOS = [
     poster: videoUrl('raf-thumb.webp'),
     hue: '#e2833a',
     unlock: { fossil: 'amber' },
+    altUnlock: { star: 'k4_flugedla' },
     cards: ['amber'],
     findMe: 'book_mosi_later',
   },
@@ -152,6 +157,7 @@ export const BOOK_VIDEOS = [
     poster: videoUrl('steinn-thumb.webp'),
     hue: '#b9824a',
     unlock: { fossil: 'skeleton' },
+    altUnlock: { star: 'k5_sloedla' },
     cards: ['skeleton'],
     findMe: 'book_mosi_later',
   },
@@ -163,15 +169,16 @@ export const BOOK_VIDEOS = [
     poster: videoUrl('tennur-thumb.webp'),
     hue: '#c4604a',
     unlock: { fossil: 'tooth' },
+    altUnlock: { star: 'k6_gramedla' },
     cards: ['tooth'],
     findMe: 'book_mosi_later',
   },
   // The two recordings have their own watch history, separate from the playable opening and closing chapters.
   {
     id: 'formali',
-    name: 'Leynileiðin',
-    title: 'Formáli · Leynileiðin',
-    src: '/myndbond/formali.mp4',
+    name: titleOf('formali'),
+    title: 'Formáli · ' + titleOf('formali'),
+    src: '/myndbond/formali.mp4' + TITLE_MIX,
     poster: videoUrl('formali-thumb.webp'),
     hue: '#206173',
     unlock: { seen: STORY_COMPLETE },
@@ -182,8 +189,8 @@ export const BOOK_VIDEOS = [
   },
   {
     id: 'ferdin-til-baka',
-    name: 'Ferðin til baka',
-    title: 'Ferðin til baka',
+    name: titleOf('ferdin'),
+    title: titleOf('ferdin'),
     src: '/myndbond/ferdin-til-baka.mp4',
     poster: videoUrl('ferdin-til-baka-thumb.webp'),
     hue: '#444782',
@@ -270,8 +277,8 @@ export const BOOK_SHOWS = [
   },
   {
     id: 'veisla',
-    name: 'Stjörnuhátíðin',
-    title: 'Stjörnuhátíðin',
+    name: titleOf('hatid'),
+    title: titleOf('hatid'),
     chapter: 'veisla',
     poster: videoUrl('veisla-thumb.webp'),
     hue: '#3d4f9a',
@@ -281,8 +288,8 @@ export const BOOK_SHOWS = [
   {
     // the ride back after the festival (chapters/ferdin.js): the festival from Egill's lift, the owner's song to its end
     id: 'ferdin',
-    name: 'Ferðin til baka',
-    title: 'Ferðin til baka',
+    name: titleOf('ferdin'),
+    title: titleOf('ferdin'),
     chapter: 'ferdin',
     poster: videoUrl('ferdin-thumb.webp'),
     hue: '#2a3a7a',
@@ -295,15 +302,15 @@ export const videoSeenId = id => `video:${id}`;
 
 export function isVideoUnlocked(video, state) {
   if (!video?.unlock) return false;
+  // A finished save also covers missing individual scene markers.
+  if (storyComplete(state)) return true;
+  if (video.bonus) return false;
   if (video.id === 'vaengir') {
     const seen = state?.seen ?? [];
     return !!state?.stars?.includes('k4_flugedla') &&
       (!seen.includes(FLIGHT.invitation) || seen.includes(FLIGHT.landed) || state.stars.includes('k5_sloedla'));
   }
-  if (video.bonus && !hasAllChapterStars(state?.stars)) return false;
-  if (isUnlocked(video, state)) return true;
-  if (video.altUnlock && isUnlocked({ unlock: video.altUnlock }, state)) return true;
-  return false;
+  return isUnlocked(video, state);
 }
 
 export function isVideoNew(video, state) {
@@ -452,7 +459,7 @@ export function createVideosPage(leaf, { save, audio = null, win = globalThis.wi
     item.tile.animate(keyframes, { duration: NOD_MS, delay, easing: 'cubic-bezier(.3, 1.4, .5, 1)' });
   }
 
-  function tap(item) {
+  function tap(item, fromContents = false) {
     const state = bookState(save);
     if (!isVideoUnlocked(item.video, state)) {
       wiggle(item);
@@ -466,10 +473,14 @@ export function createVideosPage(leaf, { save, audio = null, win = globalThis.wi
     render();
     if (wasNew) onChange?.();
     if (item.video.chapter) onOpenShow?.(item.video); // a show the game plays, with glasses or without
-    else onOpenVideo?.(item.video, item.picture.getBoundingClientRect());
+    else onOpenVideo?.(item.video, fromContents ? null : item.picture.getBoundingClientRect());
   }
 
   for (const item of items) pressable(item.tile, { audio, sound: null, win, onTap: () => tap(item) });
   render();
-  return { render, hasNew, nod };
+  function replay(id) {
+    const item = items.find(entry => entry.video.id === id);
+    if (item && storyComplete(bookState(save))) tap(item, true);
+  }
+  return { render, hasNew, nod, replay };
 }

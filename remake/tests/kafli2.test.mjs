@@ -95,7 +95,7 @@ test('every chapter line has a recording and the source\'s words', t => {
 
 test('locations as data: the glade, the trail and Síkið, with who stands where and the shots of each', () => {
   assert.equal(chapter.id, 'kafli2');
-  assert.equal(chapter.title, 'Boð til Uggeðlu');
+  assert.equal(chapter.title, 'Halló, bátur');
   assert.equal(chapter.next, 'kafli3', 'Boð til Þórseðlu follows');
   assert.equal(chapter.look, 'lateMorning');
   assert.ok(LOOKS[chapter.look], 'a look engine/looks.js has, not the morning an unknown name falls back to');

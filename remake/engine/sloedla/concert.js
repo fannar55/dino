@@ -8,6 +8,7 @@ const SHORT = {
   'jordin-hristist': [0, 5, 6, 7, 8],
   // Keep the entire ant exchange and the DJ's call straight into the last chorus.
   'upp-med-vaengina': [0, 5, 6, 7, 11, 12, 13],
+  'eg-bid-eftir-ther': [0, 5, 6, 7],
 };
 export const recordId = (id, short) => short ? id + '-stutt' : id;
 export const durationLabel = (entry, short) => {
@@ -46,6 +47,14 @@ export function concertSong(master, short = false) {
   const song = { ...master, layers, chart, sections: program, concert: true, short };
   const plan = timelineOf(song);
   song.cuts = cuts.map(({start, from}, i) => ({ start, from, until: cuts[i + 1]?.start ?? plan.length }));
+  if (master.id === 'eg-bid-eftir-ther') {
+    // Egill starts "Hérna er hún!" just before the firefly's downbeat.
+    // Move the seam in all four tracks into the rest after the last bell.
+    const [opening, ending] = song.cuts;
+    opening.until -= beat;
+    ending.start -= beat;
+    ending.from -= beat;
+  }
   if (master.id === 'stattu-upp') {
     // The sung phrase has a one-beat pickup. Both vocal passages breathe at beat 31, before
     // the instrumental edit on beat 32. Let the syllable start in that gap, in time with the original drums.

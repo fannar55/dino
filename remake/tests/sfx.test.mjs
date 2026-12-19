@@ -3,12 +3,19 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createSfx, SAMPLES, KAFLI6_PICKED } from '../engine/audio/sfx.js';
+import { juniorSounds, JUNIOR_GAPS } from '../engine/yatzy-junior/sounds.js';
 import { PARTY_SOUNDS } from '../chapters/hatid-score.js';
 import { createScene } from '../engine/scene/scene.js';
 import { DONE } from '../engine/handle.js';
 import { centsFromKey, createFakeContext, peakThrough, pitchesOf } from './fake-audio.mjs';
 
 const THEME = JSON.parse(fs.readFileSync(new URL('../assets/audio/theme.json', import.meta.url), 'utf8'));
+test('Litla Yatzy can start its audio and play its scorecard stamp alongside the story stamp', () => {
+  const context = createFakeContext({ state: 'running' });
+  const sfx = createSfx({ context, theme: THEME, sounds: juniorSounds, gaps: JUNIOR_GAPS });
+  assert.ok(sfx.play('cardStamp'));
+  assert.ok(sfx.play('stamp'));
+});
 const NAMES = ['forest', 'step', 'frog', 'snail', 'beetle', 'birds', 'butterfly', 'flower', 'petal', 'plate', 'plateNote', 'star', 'journal', 'saddle', 'float', 'mapOpen', 'mapPen', 'sloedlaHorn', 'littleRoar', 'starBell', 'blower', 'stageRise', 'fishGulp', 'starShimmer', 'fireworkWhistle'];
 NAMES.push('sunHello', 'cloudPuff', 'grassSwish', 'treeRustle', 'soilPuff', 'firstStarRise', 'starClaim');
 NAMES.push('letter', 'stamp', 'friend', 'whooshIn', 'liftOff', 'bloom', 'bloomHint');

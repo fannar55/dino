@@ -189,13 +189,11 @@
   display: inline-flex; align-items: center; justify-content: center; gap: .32em; padding: 0 .82em 0 .62em;
   font-size: 20px; font-weight: 900;
 }
-.hd-tool.icon-only { padding: 0; }
 .hd-tool::before {
   content: ""; position: absolute; z-index: -1; inset: 14px 0; border-radius: 999px;
   background: var(--card); border: 3px solid var(--ink);
   box-shadow: 0 5px 0 var(--card-deep), 0 5px 0 3px var(--ink), 0 10px 12px 2px rgb(40 24 10 / .25);
 }
-.hd-tool.icon-only::before { inset: 10px; border-radius: 50%; }
 .hd-tool svg { width: 1.42em; height: 1.42em; overflow: visible; }
 .hd-tool[aria-pressed="true"] { color: #fff; }
 .hd-tool[aria-pressed="true"] span { -webkit-text-stroke: .14em var(--ink); paint-order: stroke fill; }
@@ -203,7 +201,6 @@
   background: radial-gradient(circle at 30% 20%, rgb(255 255 255 / .35), transparent 50%), var(--green);
   box-shadow: 0 5px 0 var(--green-deep), 0 5px 0 3px var(--ink), 0 10px 12px 2px rgb(40 24 10 / .25);
 }
-.hd-tool.muted::before { background: radial-gradient(circle at 30% 20%, rgb(255 255 255 / .35), transparent 50%), #e8c7b8; }
 
 .hd-close {
   position: absolute; top: max(12px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right)); z-index: 8;
@@ -610,7 +607,6 @@
   .hd-tools { top: max(8px, env(safe-area-inset-top)); left: max(8px, env(safe-area-inset-left)); gap: 6px; }
   .hd-tool { min-width: 54px; min-height: 54px; font-size: 16px; }
   .hd-tool::before { inset: 4px; border-radius: 50%; }
-  .hd-tool.icon-only::before { inset: 4px; }
   .hd-players { top: calc(max(8px, env(safe-area-inset-top)) + 60px); gap: 10px; }
   .hd-portrait { width: 50px; }
   .hd-shield-badge { width: 24px; height: 24px; font-size: 13px; }
@@ -649,7 +645,6 @@
   .hd-tools { top: 6px; left: 8px; gap: 6px; }
   .hd-tool { min-width: 50px; min-height: 50px; font-size: 15px; }
   .hd-tool::before { inset: 4px; border-radius: 50%; }
-  .hd-tool.icon-only::before { inset: 4px; }
   .hd-players { top: 8px; gap: 10px; }
   .hd-portrait { width: 44px; }
   .hd-square { font-size: 14px; margin-top: -10px; }

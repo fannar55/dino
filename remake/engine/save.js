@@ -114,6 +114,7 @@ export function awardSticker(game, win = globalThis.window, ticket = null) {
 export const CONCERT_TITLES = {
   sloedla: 'Lag Slóeðlu', 'stattu-upp': 'Stattu upp', froskadjamm: 'Froskadjamm', 'jordin-hristist': 'Jörðin hristist!',
   'upp-med-vaengina': 'Upp með vængina!',
+  'eg-bid-eftir-ther': 'Ég bíð eftir þér',
 };
 
 // A ticket is the child's best concert for a song, independent of how long the arrangement was.

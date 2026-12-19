@@ -6,7 +6,7 @@ import { createActor } from '../engine/actor.js';
 import { bodyMesh } from '../engine/clip-probe.js';
 import { emptyWorld, loadCharacter } from './characters.mjs';
 import { createOpeningCast, egillPoseAt } from '../chapters/formali-film.js';
-import { LENGTH, LINES, CUE, TITLE, captionAt, wantsOpening, FIRST_CHIME, SECOND_CHIME } from '../chapters/formali-score.js';
+import { LENGTH, LINES, CUE, TITLE, TITLE_VOICE, captionAt, wantsOpening, FIRST_CHIME, SECOND_CHIME } from '../chapters/formali-score.js';
 import { titleShot } from '../chapters/formali-title.js';
 import { GATE_Z, REVERSE, STEP, guide, passageAt, starGate } from '../chapters/formali-gate.js';
 import { openingClock } from '../chapters/formali.js';
@@ -46,6 +46,26 @@ test('each caption has the words, voice and duration of the corresponding book t
   assert.equal(captionAt(31.5), '', 'let Mosi hum by himself');
   assert.equal(captionAt(LENGTH), '');
   assert.ok(statSync(audio('formali/formali.mp3')).size > 100000);
+});
+
+test('the narrator reads the game title only at the reveal, leaving room for the star and the final chord', () => {
+  const source = JSON.parse(readFileSync(audio('book/lines-source.json')));
+  const takes = JSON.parse(readFileSync(audio('lines.json')));
+  const words = ['Ævintýri Egils.', 'Bók eitt.', TITLE[1] + '.'];
+  assert.equal(TITLE_VOICE.length, words.length);
+  const [name, book, expedition] = TITLE_VOICE;
+  assert.ok(CUE.book <= name.at && name.at < CUE.sweep);
+  assert.ok(CUE.land < book.at && book.at < CUE.glint);
+  assert.ok(CUE.glint < expedition.at);
+  for (const [i, { id, at }] of TITLE_VOICE.entries()) {
+    const line = source.find(row => row.id === id);
+    assert.equal(line.speaker, 'narrator');
+    assert.equal(line.text, words[i]);
+    assert.equal(takes[id].src, 'assets/audio/book/' + id + '.mp3');
+    assert.ok(statSync(audio('book/' + id + '.mp3')).size > 4096);
+    assert.ok(at + takes[id].duration <= (TITLE_VOICE[i + 1]?.at ?? CUE.fade));
+    assert.equal(captionAt(at), '', 'the gold lettering stays unobstructed');
+  }
 });
 
 test('the two-line title follows the narrator and holds for reading before the chapter', () => {

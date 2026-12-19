@@ -18,7 +18,8 @@ test('the cover never gives the game away, even on the page or the install sheet
   for(const name of ['dyr','forsida']){
     assert.ok(statSync(new URL('../assets/audio/formali/'+name+'.mp3',import.meta.url)).size>32768);
   }
-  for(const id of ['start','byrjun-stef','byrjun-dyr']){
+  assert.doesNotMatch(html, /id="(?:byrjun-stef|caption-toggle)"/);
+  for(const id of ['start','byrjun-dyr']){
     assert.match(html,new RegExp('<button id="'+id+'"[^>]+hidden>'));
   }
 });

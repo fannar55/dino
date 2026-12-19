@@ -87,7 +87,7 @@ test('unlocks follow finds, the star and the start', () => {
   const open = state => cards.filter(c => isUnlocked(c, { stars: [], findings: [], seen: [], places: [], fossils: [], ...state })).map(c => c.id);
   assert.deepEqual(open({}), ['mosi'], 'Mosi from the start');
   assert.deepEqual(open({ findings: ['butterfly'] }), ['mosi', 'kalligrammatid'], 'the butterfly the child taps opens the Kalligrammatid');
-  assert.deepEqual(open({ stars: ['k1_kambedla'] }), ['mosi', 'kambedla'], 'Kambeðla with her star');
+  assert.deepEqual(open({ stars: ['k1_kambedla'] }), ['mosi', 'kambedla', 'kalligrammatid', 'beetle', 'frog', 'snail', 'birds'], 'her star also opens the first chapter’s missed animals');
   assert.equal(open({ stars: ['k1_kambedla'], findings: ['beetle', 'frog', 'snail', 'birds', 'butterfly'] }).length, 7, 'every find chapter 1 makes opens its card');
 });
 
@@ -183,7 +183,7 @@ test("the shipped dinosaurs are the seven, in story order; the five after Kambe�
   assert.deepEqual([...new Set(parseCards(SHIPPED).filter(c => c.group !== 'dinosaur').map(c => c.group))], ['animal', 'fossil'], 'the rest are animals, then the fossils');
 });
 
-test('the eight fossil cards are the Safnið stickers, one for each fossil of Háls og hali, three pages each, opened by that fossil alone, and page one says what the narrator says of the fossil in the game', () => {
+test('before the ending each of the eight fossil cards opens with its own Háls og hali sticker and starts with its narrated fact', () => {
   const cards = parseCards(SHIPPED).filter(c => c.group === 'fossil');
   assert.deepEqual(cards.map(c => c.id), ['ammonite', 'trilobite', 'tooth', 'footprint', 'leaf', 'amber', 'egg', 'skeleton']);
   assert.deepEqual(cards.map(c => c.unlock), cards.map(c => ({ fossil: c.id })), 'each opens with its own fossil');

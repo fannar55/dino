@@ -23,6 +23,7 @@
 // The trail's pieces live in kafli2-trail.js and the lake in kafli2-siki.js. The Fen continues in chapter 3.
 import * as THREE from 'three';
 import { inviteGame } from './game-invitations.js';
+import { titleOf } from '../engine/book/story-titles.js';
 import { chapter as kafli1, onBone, POINTS } from './kafli1.js';
 import { bringClearingToLife } from './kafli1-touch.js';
 import { befriend } from './kafli1-friend.js';
@@ -582,7 +583,7 @@ function mark(c, scene) {
 
 export const chapter = {
   id: 'kafli2',
-  title: 'Boð til Uggeðlu',
+  title: titleOf('kafli2'),
   next: 'kafli3', // Boð til Þórseðlu: the Fen, from the hummocks (kafli3.js)
   look: 'lateMorning',
   // Its own song, "Dino Trail" (assets/audio/kafli2/theme.json, read by main.js as the page loads: engine/audio/theme.js); its effects

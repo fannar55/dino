@@ -77,14 +77,15 @@ export function createMapAsk(doc, root, { audio = null, win = globalThis.window,
     openedAt = now();
     image.src = picture;
     if (hue) el.style.setProperty('--hue', hue);
-    words.textContent = askText(row.number);
-    el.setAttribute('aria-label', askText(row.number));
+    const festival = row.chapter === 'hatid';
+    words.textContent = festival ? 'Viltu fara á Stjörnuhátíðina?' : askText(row.number);
+    el.setAttribute('aria-label', words.textContent);
     el.classList.remove('going');
     el.hidden = false;
     if (typeof card.animate === 'function' && !reducedMotion(win)) {
       card.animate([{ scale: '.6', opacity: 0 }, { scale: '1', opacity: 1 }], { duration: POP_MS, easing: 'cubic-bezier(.2, .9, .3, 1.25)' });
     }
-    audio?.narrate?.(askLine(row.number));
+    audio?.narrate?.(festival ? 'book_mosi_hatid' : askLine(row.number));
     try { yes.focus?.({ preventScroll: true }); } catch { /* a page that cannot move the focus */ }
   }
 

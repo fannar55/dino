@@ -82,8 +82,6 @@ const AGAIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12a7 7 0
 const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5l12 7.5-12 7.5z" fill="#fffaf0" stroke="#3b2f25" stroke-width="2.6" stroke-linejoin="round"/></svg>';
 const PHONE = '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="12" y="4" width="24" height="40" rx="6" fill="#2f8f86" stroke="#3b2f25" stroke-width="3.4"/><rect x="16" y="10" width="16" height="25" rx="2.5" fill="#fffaf0"/><circle cx="20.5" cy="15.5" r="2.4" fill="#3b2f25"/><circle cx="24" cy="22.5" r="2.4" fill="#3b2f25"/><circle cx="27.5" cy="29.5" r="2.4" fill="#3b2f25"/><circle cx="24" cy="39.5" r="1.8" fill="#fffaf0"/></svg>';
 const BOARD_ICON = '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="8" width="36" height="32" rx="6" fill="#fffaf0" stroke="#3b2f25" stroke-width="3.4"/><path d="M12 34h24M12 26h24M12 18h24" stroke="#6fae4f" stroke-width="4" stroke-linecap="round"/><path d="M30 33c0-8 4-12 6-15" fill="none" stroke="#e07a3f" stroke-width="3.4" stroke-linecap="round"/></svg>';
-const SOUND_ON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#3b2f25"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="#3b2f25" stroke-width="2.4" stroke-linecap="round"/></svg>';
-const SOUND_OFF = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#3b2f25"/><path d="M16 9l6 6M22 9l-6 6" fill="none" stroke="#b75e2e" stroke-width="2.6" stroke-linecap="round"/></svg>';
 const ARROW_UP = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 40V10M11 22l13-13 13 13" fill="none" stroke="#3b2f25" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 40V10M11 22l13-13 13 13" fill="none" stroke="#fffaf0" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const ARROW_DOWN = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 8v30M11 26l13 13 13-13" fill="none" stroke="#3b2f25" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 8v30M11 26l13 13 13-13" fill="none" stroke="#fffaf0" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const BOOK_ICON = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 14c8-3 15-2 22 3v38c-7-5-14-6-22-3z" fill="#2f8f86" stroke="#3b2f25" stroke-width="3.4" stroke-linejoin="round"/><path d="M54 14c-8-3-15-2-22 3v38c7-5 14-6 22-3z" fill="#3aa79c" stroke="#3b2f25" stroke-width="3.4" stroke-linejoin="round"/><path d="M43 26l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5-3.6-3.5 5-.7z" fill="#f2b630" stroke="#3b2f25" stroke-width="1.6" stroke-linejoin="round"/></svg>';
@@ -177,7 +175,6 @@ export function createHalsGame(doc, {
     <div class="hd-hud">
       <div class="hd-tools">
         <button class="hd-tool hd-overview-btn" type="button" aria-pressed="false" aria-label="Allt fjallið">${BOARD_ICON}<span>Allt fjallið</span></button>
-        <button class="hd-tool icon-only hd-mute-btn" type="button" aria-pressed="false" aria-label="Hljóð">${SOUND_ON}</button>
       </div>
       <div class="hd-players" aria-live="polite"></div>
       <div class="hd-counters">
@@ -263,7 +260,6 @@ export function createHalsGame(doc, {
   const loadMsgEl = $('.hd-loading-msg');
   const floatsEl = $('.hd-floats');
   const overviewBtn = $('.hd-overview-btn');
-  const muteBtn = $('.hd-mute-btn');
   const playersEl = $('.hd-players');
   const starPipEls = [...root.querySelectorAll('.hd-star-pip')];
   const museumCountEl = $('.hd-museum-count');
@@ -335,20 +331,6 @@ export function createHalsGame(doc, {
     adviceText.textContent = info.text;
     adviceText.classList.toggle('long', info.text.length > 36);
     adviceEl.hidden = false;
-  }
-
-  function updateMuteUi() {
-    const m = dalurAudio.muted;
-    muteBtn.innerHTML = m ? SOUND_OFF : SOUND_ON;
-    muteBtn.classList.toggle('muted', m);
-    muteBtn.setAttribute('aria-pressed', String(m));
-  }
-  updateMuteUi();
-
-  function setMuted(m) {
-    dalurAudio.mute(m);
-    voices.muted = m;
-    updateMuteUi();
   }
 
   function updateOverviewUi() {
@@ -1674,7 +1656,6 @@ export function createHalsGame(doc, {
 
   // ---- Wire Controls ----
   pressable?.(overviewBtn);
-  pressable?.(muteBtn);
   pressable?.(hudCloseBtn);
   pressable?.(setupCloseBtn);
   pressable?.(winCloseBtn);
@@ -1694,11 +1675,6 @@ export function createHalsGame(doc, {
     panOffset.set(0, 0);
     userZoom = 1.0;
     updateOverviewUi();
-  });
-
-  muteBtn.addEventListener('click', () => {
-    dalurAudio.unlock();
-    setMuted(!dalurAudio.muted);
   });
 
   mosiBtn.addEventListener('click', () => {
@@ -1885,8 +1861,6 @@ export function createHalsGame(doc, {
       executeRoll();
     } else if ((e.key === 'v' || e.key === 'V') && !modalOpen) {
       overviewBtn.click();
-    } else if ((e.key === 'm' || e.key === 'M') && !modalOpen) {
-      muteBtn.click();
     }
   }, listenerOpts);
 
@@ -2011,7 +1985,7 @@ export function createHalsGame(doc, {
     get world() { return world; },
     get valley() { return valley; },
     get muted() { return dalurAudio.muted; },
-    set muted(v) { setMuted(v); },
+    set muted(v) { dalurAudio.mute(v); voices.muted = v; },
     get calm() { return calm; },
     set calm(v) {
       calm = Boolean(v);

@@ -1,4 +1,4 @@
-import { defaultChapter, valleyUnfinished, flightCheckpoint, pondCheckpoint, mountainCheckpoint } from '../save.js';
+import { defaultChapter, valleyUnfinished, flightCheckpoint, pondCheckpoint, mountainCheckpoint, STORY_COMPLETE } from '../save.js';
 
 // The chapters on the book's map (the owner, 2026-11-23): once a chapter is finished the child can tap its place on the map to go
 // to that chapter again. A tap first asks ("Viltu fara í kafla 2?", map-ask.js) and only a yes starts the chapter.
@@ -29,8 +29,9 @@ export const MAP_CHAPTERS = [
 
 // The festival's 'hatid' mark is earlier than the ending. Only the story can earn this one,
 // after all six chapter stars and the last frame of the journey home.
-export { STORY_COMPLETE } from '../save.js';
+export { STORY_COMPLETE };
 export const hasAllChapterStars = (stars = []) => MAP_CHAPTERS.every(row => stars.includes(row.star));
+export const storyComplete = state => !!state?.seen?.includes(STORY_COMPLETE) && hasAllChapterStars(state.stars);
 
 /** A chapter's row of the table, by its id ('kafli3'); null for a page that is no chapter of the story (a show, the lab). */
 export const chapterRow = id => MAP_CHAPTERS.find(row => row.chapter === id) ?? null;

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createBook, halsOpen, MINNISSPIL_STAR } from '../engine/book/book.js';
-import { LETTER, STAMP, TICKET, LEAF, NARRATION as GIFT_LINE } from '../engine/book/keepsakes.js';
+import { LETTER, STAMP, TICKET, LEAF, FIREFLY, NARRATION as GIFT_LINE } from '../engine/book/keepsakes.js';
 import { ferryTicket } from '../chapters/kafli2-touch.js';
 import { renderMap, MAP_PLACES } from '../engine/book/map-page.js';
 import { TREES, FALL, FOAM, treeBox, lifeClock, createLiveMap, timeLiveMaps, noiseData } from '../engine/book/map-life.js';
@@ -21,7 +21,7 @@ import { playStart } from '../engine/book/show-cards.js';
 import { ICONS } from '../engine/book/icons.js';
 import { createJuniorFrame } from '../engine/yatzy-junior/frame.js';
 import { rockYaw, ROCK_SWING } from '../engine/book/skeleton-view.js';
-import { createSave } from '../engine/save.js';
+import { createSave, STORY_COMPLETE } from '../engine/save.js';
 import { createGame, applyTurn, FOSSIL_KINDS } from '../engine/hals/rules.js';
 import { DONE } from '../engine/handle.js';
 import { FakeDocument, pointerEvent } from './fake-dom.mjs';
@@ -144,7 +144,26 @@ test('three different discoveries earn the ferry ticket only after the frog, inc
     return node;
   };
   book.tap(btn);
-  assert.ok(movies[0].played && movies[0].controls && movies[0].playsInline);
+  assert.ok(movies[0].played && !movies[0].controls && movies[0].playsInline);
+  const control = book.all('egill-clip-play')[0];
+  movies[0].paused = false;
+  movies[0].dispatchEvent(new Event('play'));
+  assert.equal(control.getAttribute('aria-label'), 'Gera hlé á myndbandi');
+  control.dispatchEvent(new Event('click'));
+  assert.ok(movies[0].stopped);
+  movies[0].paused = true;
+  movies[0].dispatchEvent(new Event('pause'));
+  assert.equal(control.getAttribute('aria-label'), 'Spila myndband');
+  movies[0].played = false;
+  control.dispatchEvent(new Event('click'));
+  assert.ok(movies[0].played);
+  const seek = book.all('egill-clip-bar')[0].children[1];
+  movies[0].duration = 9;
+  movies[0].dispatchEvent(new Event('durationchange'));
+  seek.value = '3';
+  seek.dispatchEvent(new Event('input'));
+  assert.equal(movies[0].currentTime, 3);
+  movies[0].stopped = false;
   assert.ok(fs.existsSync(new URL('../' + movies[0].src, import.meta.url)));
   book.all('egill-letter-close')[0].dispatchEvent(new Event('click'));
   assert.ok(movies[0].stopped);
@@ -194,7 +213,7 @@ test('the golden leaf plays only when earned and a replay never awards a star', 
     return node;
   };
   b.tap(btn);
-  assert.ok(clip.played && clip.controls && clip.playsInline);
+  assert.ok(clip.played && !clip.controls && clip.playsInline);
   assert.equal(clip.src, 'assets/book/videos/gulllauf.mp4');
   assert.ok(fs.existsSync(new URL('../' + clip.src, import.meta.url)));
   b.book.close();
@@ -328,7 +347,7 @@ test('the book has a Kortið page with the found places', () => {
     save.addPlace('sloedla');
   });
   const ribbons = root.findAll(e => e.classList.contains('ribbon'));
-  assert.deepEqual(ribbons.map(r => r.getAttribute('data-tab')), ['dinosaurs', 'animals', 'games', 'map', 'fossils', 'videos'], 'the map after the games');
+  assert.deepEqual(ribbons.map(r => r.getAttribute('data-tab')), ['dinosaurs', 'animals', 'games', 'map', 'fossils', 'videos', 'contents'], 'the map after the games');
   const ribbon = ribbons.find(r => r.getAttribute('data-tab') === 'map');
   assert.match(ribbon.innerHTML, /<span class="ribbon-label">Kortið<\/span>/, 'its ribbon says Kortið');
   assert.match(ribbon.innerHTML, /class="book-icon"/, 'with a drawn icon');
@@ -2332,11 +2351,11 @@ test('the book opened after a find lands on the spread that holds the new animal
 // ---------------------------------------------------------------------------------------------
 // The new structure (Landkönnuðabók, stage 1): Risaeðlur first, no Stjörnur, the games that are open, the nod at the chapter's end
 
-test('the ribbons are Risaeðlur, Dýrin, Leikir, Kortið, Safnið and Myndbönd, and there is no Stjörnur page', () => {
+test('the ribbons end in Myndbönd and Kaflar, and there is no Stjörnur page', () => {
   const { root, all, ribbon, book } = rig();
-  assert.deepEqual(all('ribbon').map(r => r.getAttribute('data-tab')), ['dinosaurs', 'animals', 'games', 'map', 'fossils', 'videos']);
+  assert.deepEqual(all('ribbon').map(r => r.getAttribute('data-tab')), ['dinosaurs', 'animals', 'games', 'map', 'fossils', 'videos', 'contents']);
   const labels = all('ribbon').map(r => /<span class="ribbon-label">([^<]*)<\/span>/.exec(r.innerHTML)?.[1]);
-  assert.deepEqual(labels, ['Risaeðlur', 'Dýrin', 'Leikir', 'Kortið', 'Safnið', 'Myndbönd']);
+  assert.deepEqual(labels, ['Risaeðlur', 'Dýrin', 'Leikir', 'Kortið', 'Safnið', 'Myndbönd', 'Kaflar']);
   assert.match(ribbon('dinosaurs').innerHTML, /<img class="book-icon ribbon-pic"[^>]*mosi-render-thumb\.webp[^>]*alt=""/, 'Mosi\'s render, small, is the dinosaurs\' icon');
   assert.equal(root.findAll(e => e.getAttribute('data-tab') === 'stars').length, 0, 'no ribbon, leaf or panel of the stars');
   assert.equal(root.findAll(e => e.classList.contains('star-tile')).length, 0, 'and none of its star tiles');
@@ -2440,7 +2459,7 @@ test("Flugeðla's game (Saman getum við það!) opens with k4_flugedla and Sló
   assert.ok(tile('sloedla').classList.contains('new') && !tile('sloedla').classList.contains('found'), 'new until opened');
   tap(tile('sloedla'));
   assert.deepEqual(played, ['minnisspil', 'sloedla']);
-  assert.ok(save.get().seen.includes('sloedla') && tile('sloedla').classList.contains('found'), 'then seen');
+  assert.ok(save.get().seen.includes('sloedla-play') && tile('sloedla').classList.contains('found'), 'then seen');
 });
 
 test('the book opened for a dinosaur nods its tile once it has grown, and the journal passes the nod on', () => {
@@ -2475,7 +2494,8 @@ test('a save from before this change opens the new book with the right dinosaurs
   assert.deepEqual(unfound('dinosaur'), ['flugedla', 'sloedla', 'gramedla'], 'dinosaurs met so far are open; Flugeðla, Slóeðla and Grameðla wait for chapters 4 to 6');
   assert.ok(state('mosi').contains('found') && state('kambedla').contains('found'), 'Mosi and Kambeðla, seen before, are just found');
   assert.ok(['uggedla', 'thorsedla'].every(id => state(id).contains('new')), 'and Uggeðla and Þórseðla met since are new');
-  assert.deepEqual(unfound('animal'), ['waterstrider', 'salamander', 'dragonfly', 'fish', 'earlybird'], 'every animal found is found; the rest wait');
+  assert.deepEqual(unfound('animal'), ['waterstrider', 'salamander', 'dragonfly'], 'the old star opens the missed animals from Þórseðla’s chapter only');
+  assert.deepEqual(save.get().findings, old.findings, 'chapter access leaves the actual finds intact');
   assert.ok(state('frog').contains('found') && state('beetle').contains('new'), 'with their new and seen as they were');
   assert.deepEqual(save.get().seen, old.seen, 'opening the book marks nothing seen');
   const slot = game => root.findAll(e => e.getAttribute('data-game') === game)[0].parentNode;
@@ -2861,6 +2881,67 @@ test('the tile Ferðin til baka is a "?" until hatid is seen, opens with Nýtt! 
   assert.ok(tile().classList.contains('found') && !tile().classList.contains('new'));
 });
 
+test('a finished save needs no optional finds to read every page and replay every film', () => {
+  const { book, root, save, tile, corner, tap } = fenRig({ fill: s => {
+    STARS.forEach(id => s.addStar(id));
+    s.addSeen('video:raf');
+    s.addSeen(STORY_COMPLETE); // no individual festival or optional find markers
+  } });
+  const all = name => root.findAll(e => e.classList.contains(name));
+  const videos = all('video-tile');
+  assert.deepEqual(videos.map(e => e.getAttribute('data-video')).sort(),
+    [...BOOK_VIDEOS, ...BOOK_3D, ...BOOK_SHOWS].map(v => v.id).sort());
+  assert.ok(videos.every(e => !e.classList.contains('unfound')));
+  assert.ok(videos.find(e => e.getAttribute('data-video') === 'raf').classList.contains('found'));
+  for (const card of CARDS.filter(c => c.group !== 'fossil')) {
+    assert.ok(!tile(card.id).classList.contains('unfound'), card.id);
+  }
+  assert.equal(corner(1, 'next').hidden, false);
+  assert.deepEqual(all('egill-token').map(e => e.getAttribute('data-keepsake')), [LETTER, TICKET, LEAF, FIREFLY]);
+  assert.deepEqual(all('pond-book').map(e => e.hidden), [false, false, false], 'pond, echo and festival are all playable');
+  for (const id of ['eitt', 'veiddu', 'hals', 'yatzy-junior', 'minnisspil', 'sloedla']) {
+    assert.equal(root.findAll(e => e.getAttribute('data-game') === id)[0].parentNode.hidden, false, id);
+  }
+  assert.deepEqual(save.get().seen, ['video:raf', STORY_COMPLETE]);
+  assert.deepEqual(save.get().findings, []);
+  book.open('fossils', 'child');
+  assert.equal(all('guide').length, 8);
+  assert.equal(all('fossil-count')[0].textContent, '0 af 8');
+  const amber = all('fossil-tile').find(e => e.getAttribute('data-fossil') === 'amber');
+  tap(amber);
+  assert.equal(book.cardViewer.card.id, 'amber');
+  assert.ok(save.get().seen.includes('guide:amber'));
+  assert.ok(!save.get().seen.includes('fossil:amber'));
+  assert.deepEqual(save.getHals().found, []);
+  assert.equal(all('card-video')[0].hidden, false);
+  tap(all('card-video')[0]);
+  assert.equal(book.videoPlayer.video.id, 'raf');
+  book.videoPlayer.close(true);
+  book.cardViewer.close(true);
+  save.addHalsFound('amber');
+  book.refresh();
+  assert.equal(all('guide').length, 7);
+  assert.ok(amber.classList.contains('new') && !amber.classList.contains('guide'));
+  assert.equal(all('fossil-count')[0].textContent, '1 af 8');
+  assert.ok(!save.get().seen.includes('fossils-all'));
+});
+
+test('reading Slóeðla and playing her game clear separate Nýtt! badges', () => {
+  for (const readFirst of [true, false]) {
+    const { book, tile, tap, root } = fenRig({ fill: s => s.addStar('k5_sloedla') });
+    const card = tile('sloedla');
+    const game = root.findAll(e => e.getAttribute('data-game') === 'sloedla')[0];
+    const badges = () => [card, game].map(e => e.classList.contains('new'));
+    const read = () => { book.open('dinosaurs', 'child'); tap(card); book.cardViewer.close(true); };
+    const play = () => { book.open('games', 'child'); tap(game); };
+    assert.deepEqual(badges(), [true, true]);
+    if (readFirst) read(); else play();
+    assert.deepEqual(badges(), [!readFirst, readFirst]);
+    if (readFirst) play(); else read();
+    assert.deepEqual(badges(), [false, false]);
+  }
+});
+
 test('Bónusefni stays out of the book until the six stars and the end of the story, independently of show replays', () => {
   const id = 'ferdin-til-baka';
   const { book, root, tap, save, shows } = fenRig();
@@ -2939,7 +3020,7 @@ test('the recorded prologue and sing-along unlock together, with independent wat
   tap(opening);
   assert.deepEqual(shows, []);
   assert.ok(player.isOpen && !player.paused);
-  assert.equal(player.screen.src, '/myndbond/formali.mp4');
+  assert.match(player.screen.src, /^\/myndbond\/formali\.mp4\?v=[a-z0-9-]+$/);
   assert.equal(player.video.title, 'Formáli · Leynileiðin');
   assert.deepEqual(save.get().seen, [...before, 'video:formali']);
   assert.ok(opening.classList.contains('found') && ending.classList.contains('new'));
@@ -3188,7 +3269,7 @@ test('start items have no Nýtt!, unfound tiles keep their name as "?", ribbons 
   assert.deepEqual(ribbonDots('games'), ['Nýtt!']);
   assert.deepEqual(ribbonDots('videos'), ['Nýtt!']);
 
-  // Söngur Slóeðlu stays hidden until k5_sloedla, then opens with Nýtt!, marks 'sloedla' seen, and hands 'sloedla' to onPlay.
+  // Söngur Slóeðlu stays hidden until k5_sloedla, then opens with Nýtt! and hands 'sloedla' to onPlay.
   const sloedla = gameRig.root.findAll(e => e.getAttribute('data-game') === 'sloedla')[0];
   assert.equal(sloedla.parentNode.hidden, true, 'hidden before chapter 5 star');
   gameRig.save.addStar('k5_sloedla');
@@ -3197,7 +3278,7 @@ test('start items have no Nýtt!, unfound tiles keep their name as "?", ribbons 
   gameRig.book.open('games', 'child');
   gameRig.tap(sloedla);
   assert.deepEqual(gameRig.played, ['sloedla']);
-  assert.ok(gameRig.save.get().seen.includes('sloedla') && sloedla.classList.contains('found'));
+  assert.ok(gameRig.save.get().seen.includes('sloedla-play') && sloedla.classList.contains('found'));
 
   // Þrívíddarsafnið (safn3d, proof of concept) is no longer in the book, and chapter-earned 3D shows open ?chapter=<id>&syning=1 once unlocked.
   assert.equal(root.findAll(e => e.getAttribute('data-video') === 'safn3d').length, 0);
@@ -3253,8 +3334,41 @@ test('start items have no Nýtt!, unfound tiles keep their name as "?", ribbons 
   assert.equal(gRig.book.mapAsk.isOpen, true);
 });
 
+test('the games page keeps saved wins out of the picture, count and narration until each game opens', () => {
+  const { save, book, root } = savedRig();
+  save.setEitt({ wins: 1 });
+  save.setVeiddu({ wins: 1 });
+  save.setStickers({ hals: 1, minnisspil: 1, sloedla: 22 });
+  book.open('games', 'child');
+  const sheet = root.findAll(e => e.classList.contains('sticker-sheet'))[0];
+  const labels = () => sheet.findAll(e => e.classList.contains('book-sticker')).map(el => el.className);
+  assert.deepEqual(labels(), ['book-sticker empty']);
+  assert.equal(sheet.getAttribute('aria-label'), 'Engir límmiðar enn');
+  save.addSticker('junior');
+  book.refresh();
+  assert.deepEqual(labels(), ['book-sticker mosi']);
+  for (const [star, counts] of [
+    ['k1_kambedla', '1/0/0/1/0/0'], ['k2_uggedla', '1/1/0/1/0/0'],
+    ['k2_thorsedla', '1/1/1/1/0/0'], ['k4_flugedla', '1/1/1/1/0/1'],
+  ]) {
+    save.addStar(star);
+    book.refresh();
+    assert.equal(sheet.getAttribute('data-wins'), counts);
+    assert.ok(!labels().includes('book-sticker sloedla'));
+    assert.doesNotMatch(sheet.getAttribute('aria-label'), /slóeðlu/i);
+    assert.equal(sheet.findAll(e => e.classList.contains('sticker-count')).length, 0);
+  }
+  save.addStar('k5_sloedla');
+  book.refresh();
+  assert.ok(labels().includes('book-sticker sloedla'));
+  assert.match(sheet.getAttribute('aria-label'), /22 slóeðlulímmiðar/);
+  assert.equal(sheet.findAll(e => e.classList.contains('sticker-count'))[0].textContent, '27');
+  assert.equal(save.getStickers().sloedla, 22);
+});
+
 test('all six minigames award their friend\'s round sticker on the Leikir sticker sheet, keep every earned friend visible past 20, and createJuniorFrame forwards mosi:sticker', () => {
   const { save, book, root } = fenRig();
+  for (const star of ['k1_kambedla', 'k2_uggedla', 'k2_thorsedla', 'k4_flugedla', 'k5_sloedla']) save.addStar(star);
   const sheet = () => root.findAll(e => e.classList.contains('sticker-sheet'))[0];
   const stickers = () => sheet().findAll(e => e.classList.contains('book-sticker'));
   book.open('games', 'child');

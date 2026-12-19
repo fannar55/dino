@@ -20,6 +20,7 @@
 // opening over the clearing, the float, the ride); handheld sway is off whenever the child must tap or choose.
 import * as THREE from 'three';
 import { inviteGame } from './game-invitations.js';
+import { titleOf } from '../engine/book/story-titles.js';
 import { createSaddle, floatTo, floatDown, ride } from '../engine/riding.js';
 import { holdWithHands } from '../engine/hand-hold.js';
 import { addPlateGlow } from '../engine/plate-glow.js';
@@ -1296,7 +1297,7 @@ function setUpGlade(s, c) {
 
 export const chapter = {
   id: 'kafli1',
-  title: 'Boð til kambeðlunnar',
+  title: titleOf('kafli1'),
   next: 'kafli2', // when its script ends, the book shows an "Áfram" into chapter 2 (main.js)
   look: 'morning',
   start: 'rjodur',

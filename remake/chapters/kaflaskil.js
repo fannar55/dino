@@ -8,6 +8,7 @@ import { titleLine } from './formali-type.js';
 import { CUE } from './formali-score.js';
 import { chapterFrame, chapterMark, CUES } from './kaflaskil-score.js';
 import { openingSound, openingClock } from './opening-audio.js';
+import { titleLines, TITLE_MIX } from '../engine/book/story-titles.js';
 
 const { sin, cos, PI, min, max } = Math;
 
@@ -94,10 +95,9 @@ export function createChapterPage(world, doc) {
     camera.right = aspect;
     camera.left = -aspect;
     camera.updateProjectionMatrix();
-    const narrow = aspect < .88;
-    const wrap = narrow && (chapter.title.startsWith('Boð til ') || chapter.id === 'kafli3');
+    const lines = titleLines(chapter.id);
+    const wrap = aspect < .88 && lines.length === 2;
     if (wrap && !split) {
-      const lines = chapter.id === 'kafli3' ? ['Þórseðla og', 'minnsta ljósið'] : ['Boð til', chapter.title.slice('Boð til '.length)];
       split = lines.map(s => titleLine(s, reduced, lite, .18));
       page.add(...split);
     }
@@ -118,7 +118,7 @@ export function createChapterPage(world, doc) {
     }
     letter(numeral, scale, y, 0);
     if (wrap) {
-      const h = min(.174*unit, aspect*1.79/split[1].geometry.userData.width);
+      const h = min(.174*unit, aspect*1.75/max(.86*split[0].geometry.userData.width, split[1].geometry.userData.width));
       letter(split[0], h*.86, y-.167*unit, .04);
       letter(split[1], h, y-.37*unit, .18);
     } else {
@@ -187,10 +187,10 @@ export function createChapterPage(world, doc) {
 export function prepareChapter(world, context, output, doc = document) {
   const { id, title } = world.chapter;
   const description = chapterMark(id).label + ' · ' + title;
-  // Decode during warm-up. A slow connection must never stall Byrja or the
-  // prologue behind a request for three seconds of music.
+  // Decode during warm-up. A direct start gives the recording a short grace
+  // period, while the prologue can start immediately.
   let buffer = null;
-  openingSound(context, new URL('../assets/audio/formali/' + id + '.mp3', import.meta.url))
+  const ready = openingSound(context, new URL('../assets/audio/formali/' + id + '.mp3' + TITLE_MIX, import.meta.url))
     .then(clip => { buffer = clip; });
   return {
     mount() {
@@ -213,6 +213,7 @@ export function prepareChapter(world, context, output, doc = document) {
         page.dispose();
       }
       return {
+        ready,
         show(button) {
           doc.body.classList.add('byrjun');
           button.setAttribute('aria-label', button.textContent + ' · ' + description);

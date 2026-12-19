@@ -195,6 +195,13 @@ test('the stage UI: a caption put out of sight is the same caption when it is ba
   assert.equal(seen(), null);
   ui.coverCaption(false);
   assert.equal(seen(), 'Mosi: Góðan daginn!');
+  ui.pageCaption(first, 'Komdu með mér!', false);
+  assert.equal(seen(), 'Mosi: Komdu með mér!');
+  ui.coverCaption(true);
+  ui.pageCaption(first, 'Hingað!', true);
+  assert.equal(seen(), null);
+  ui.coverCaption(false);
+  assert.equal(seen(), 'Mosi: Hingað!');
 
   // its line ends while it is out of sight (a scene stopped under the book): it does not come back
   ui.coverCaption(true);

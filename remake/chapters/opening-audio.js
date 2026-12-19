@@ -1,4 +1,6 @@
-const track = new URL('../assets/audio/formali/formali.mp3', import.meta.url);
+import { TITLE_MIX } from '../engine/book/story-titles.js';
+
+const track = new URL('../assets/audio/formali/formali.mp3' + TITLE_MIX, import.meta.url);
 
 export async function openingSound(context, url = track) {
   if (!context) return null;

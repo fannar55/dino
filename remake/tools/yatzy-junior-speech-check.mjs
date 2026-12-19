@@ -75,13 +75,14 @@ try{
   await page.goto(url,{waitUntil:'domcontentloaded',timeout:90000});
   await page.waitForFunction(()=>window.__juniorQA||!document.getElementById('error').hidden,undefined,{timeout:90000});
   assert.ok(await page.evaluate(()=>Boolean(window.__juniorQA)),'resources initialize');assert.deepEqual(errors,[]);
-  assert.equal((await voice()).muted,true,'stored mute preference was loaded');
+  assert.equal((await voice()).muted,false,'a retired mute preference cannot silence a new game');
+  assert.equal(await page.locator('#sound').count(),0);
 
   await click('#welcome-voice');report.explicitListen=await audibleProgress('welcomeMenu');
   assert.equal((await voice()).muted,false,'explicit listen unmutes narration');
-  assert.equal(await page.evaluate(key=>JSON.parse(localStorage.getItem(key)).muted,PREFS),false,'explicit listen persists the audible preference');
+  assert.equal(await page.evaluate(key=>JSON.parse(localStorage.getItem(key)).muted,PREFS),undefined,'only the motion setting persists');
   await waitEnded(report.explicitListen.sequence);
-  report.checks.push('Saved mute is respected initially; explicit “Heyra Mosa” unmutes and plays a real MP3 at natural speed with advancing media time.');
+  report.checks.push('Old mute settings are ignored. “Heyra Mosa” plays a real MP3 at natural speed with advancing media time.');
 
   blocked.add('welcomeMenu');await click('#welcome-voice');
   report.dialogFailure=await unavailable('welcomeMenu',{dialog:'welcome'});await capture('speech-dialog-recovery');
