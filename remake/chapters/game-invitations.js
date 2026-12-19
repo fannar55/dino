@@ -37,7 +37,7 @@ function* closeUp(s, c, { friend, distance, offset, aimY = 0 }) {
   return previous;
 }
 
-export function* inviteGame(s, c, id, { flourish } = {}) {
+export function* inviteGame(s, c, id, { flourish, onChoice } = {}) {
   const ui = c.world.gameInvite;
   const game = games[id];
   const { friend, question } = game;
@@ -71,13 +71,34 @@ export function* inviteGame(s, c, id, { flourish } = {}) {
     yield s.wait(c.reduced ? .85 : 1.63);
     s.sfx('starBell', { frequency: 987.77, level: .54 });
     card.reveal();
-    yield s.until(() => card.choice !== null || s.seeking);
+    // Both the lights and the short spoken hint use the scene clock. Leaving
+    // the question (even halfway through a word) cancels the voice as well.
+    const waiting = () => card.choice === null && !s.seeking;
+    const start = s.time;
+    yield s.until(() => !waiting() || s.time - start >= 5);
+    if (waiting() && !card.touched) {
+      const help = s.say('mosi', { text: 'Hér spilum við. Hér höldum við áfram.', audio: 'book_mosi_leikval' },
+        { listen: false, caption: false, hold: 0 });
+      try {
+        yield s.until(() => {
+          if (!waiting() || card.touched || help.done) return true;
+          card.hint?.(s.time - start < 6.7 ? 'play' : 'next');
+          return false;
+        });
+      } finally {
+        help.cancel();
+        card.hint?.(null);
+      }
+    }
+    if (waiting()) yield s.until(() => !waiting());
     const choice = card.choice;
     card.close();
     card = null;
+    if (choice && !s.seeking) onChoice?.(choice);
     if (choice && choice !== 'continue' && !s.seeking) {
       if (!inBook) s.journal.open('games');
-      yield s.journal.playGame(choice, { tutorial: true });
+      const sample = choice === 'eitt' || choice === 'veiddu';
+      yield s.journal.playGame(choice, sample ? { tutorial: true, story: true } : { tutorial: true });
       // The first and fourth chapters end on the games spread.
       if (!inBook && id !== 'eitt' && id !== 'minnisspil') {
         s.journal.close();

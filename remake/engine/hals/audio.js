@@ -384,7 +384,7 @@ export function createDalurAudio({
   function cue(type, valueOrObject = 0) {
     if (!audible()) return false;
     const gap = {
-      tap: 0.06, dice: 0.35, rollSix: 0.35, rollOne: 0.35, step: 0.055, stepNote: 0.08,
+      tap: 0.06, brush: .48, dice: 0.35, rollSix: 0.35, rollOne: 0.35, step: 0.055, stepNote: 0.08,
       neck: 0.45, tail: 0.45, land: 0.08, turn: 0.15, anticipation: 0.3,
       globlom: 0.4, froskur: 0.4, gullegg: 0.4, fidrildi: 0.4, shieldSave: 0.45,
       shard: 0.35, fossil: 0.45, cameraWhoosh: 0.25, poke: 0.18, firework: 0.12, win: 1.5,
@@ -403,7 +403,12 @@ export function createDalurAudio({
       sfxDuck(type === 'win' ? 0.42 : 0.60, type === 'win' ? 2.4 : 1.0);
     }
 
-    if (type === 'tap') {
+    if (type === 'brush') {
+      texture({ duration: .34, frequency: 2850, end: 810, level: level(.103), kind: 'grit', attack: .064, pan: -.18 });
+      texture({ duration: .21, delay: .23, frequency: 1650, end: 640, level: level(.066), kind: 'grit', pan: .21 });
+      bell(659.25, .31, level(.063), .44, pan);
+      bell(987.77, .44, level(.062), .65, pan);
+    } else if (type === 'tap') {
       marimba(659.25, 0, level(0.07), 0.10, pan);
       texture({ duration: 0.03, level: level(0.05), frequency: 2400, kind: 'grit', pan });
     } else if (type === 'dice') {

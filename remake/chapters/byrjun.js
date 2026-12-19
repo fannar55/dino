@@ -17,6 +17,36 @@ const v=(x,y,z)=>new T.Vector3(x,y,z);
 const Z=14.4;
 const pulse=(t,at,width)=>1-ease(Math.abs(t-at),0,width);
 
+// A single path in the set's coordinates. The light climbs the binding,
+// bends over the page, then climbs the fixed jamb as the door swings out.
+function gildedSeam(scene, reduced) {
+  const x = DOOR.x, r = .493;
+  const points = [v(0,.091,1.88),v(0,.093,1.38),v(.06,.149,1.08),v(.37,.287,.79),v(.78,.367,.49),v(x-r,.39,.39),v(x-r,.79,.388)];
+  for(let i=0;i<=24;i++) {
+    const a=PI*(1-i/24);
+    points.push(v(x+r*cos(a),DOOR.y+r*sin(a),.391));
+  }
+  points.push(v(x+r,.77,.39),v(x+r,.355,.39));
+  const curve=new T.CatmullRomCurve3(points);
+  const geo=new T.TubeGeometry(curve,112,.012,5);
+  const line=new T.Mesh(geo,new T.MeshBasicMaterial({color:0xffe786,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));
+  line.renderOrder=3;
+  scene.add(line);
+  return (t,lights)=>{
+    line.visible=t>0 && t<cue.rush;
+    if(!line.visible)return;
+    const u=reduced?1:ease(t,0,cue.wide);
+    const tail=reduced?0:ease(t,cue.latch,cue.rush);
+    const start=Math.floor(tail*112);
+    geo.setDrawRange(start*30,Math.max(0,Math.ceil(u*112)-start)*30);
+    line.material.opacity=ease(t,0,.24)*(1-ease(t,cue.wide,cue.rush));
+    if(!reduced){
+      const p=curve.getPointAt(u);
+      lights.glow(p.x,p.y,p.z+.03,.37,line.material.opacity,0xffcf5a);
+    }
+  };
+}
+
 // Constrain the short edge: on phones the book keeps its full width and
 // the lettering moves up into the sky. The camera path ends inside the arch.
 export function bookView(aspect,t,reduced=false){
@@ -182,6 +212,7 @@ export function createBookScene(world,doc=document){
   const lights=createLights(scene,doc,reduced,{twoSided:true});
   const sky=dawn(scene,true),label=masthead(scene,lite,reduced);
   const paper=popUp(scene,lite);
+  const seam=gildedSeam(scene,reduced);
   const cast=createOpeningCast({actors:new Map([['egill',world.actors.get('egill')]])},scene);
   const veil=sunlight(scene),dust=dustField(lite,reduced);
   const key=new T.DirectionalLight(0xffe6c1,2.1),rim=new T.DirectionalLight(0xffe995,3.64);
@@ -212,6 +243,7 @@ export function createBookScene(world,doc=document){
       turn:-4+8*ease(t,.28,1.33),look:10+2*sin(age*2.4)+10*sin(PI*ease(t,0,.91)),
       palm:.83+.09*sin(age*1.4),tilt:1.7*cos(age*1.6),waveSide:'right',rim:1.04});
     lights.begin(6.595+age);
+    seam(t,lights);
     label(view,t,age,lights);
     dust(lights,view,age,t);
     visitor(lights,age,t,reduced);

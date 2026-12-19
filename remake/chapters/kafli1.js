@@ -20,6 +20,7 @@
 // opening over the clearing, the float, the ride); handheld sway is off whenever the child must tap or choose.
 import * as THREE from 'three';
 import { inviteGame } from './game-invitations.js';
+import { GLADE, gladeCheckpoint } from '../engine/save.js';
 import { titleOf } from '../engine/book/story-titles.js';
 import { createSaddle, floatTo, floatDown, ride } from '../engine/riding.js';
 import { holdWithHands } from '../engine/hand-hold.js';
@@ -34,7 +35,7 @@ import { createFootprints } from '../world/props/footprints.js';
 import { sparkleBurst } from '../world/props/sparkles.js';
 import { WINK_SECONDS } from '../engine/sun-face.js';
 import { bringClearingToLife, shedLeaves } from './kafli1-touch.js';
-import { markTree, readLetter, stamp } from './kafli1-storybook.js';
+import { heartTree, markTree, readLetter, stamp } from './kafli1-storybook.js';
 import { befriend } from './kafli1-friend.js';
 import { magic, guideFlowers } from './kafli1-magic.js';
 import { undergrowth } from './kafli1-undergrowth.js';
@@ -478,6 +479,9 @@ function* hello(s, c) {
 // 4. The Star Festival: Mosi tells of it and asks for help; the camera looks up to the sun, which winks.
 function* festival(s, c) {
   mark(c, 4);
+  // The leaf also finds the book for children who skip the tickle.
+  const pause = c.friend.bookmark();
+  if (pause) yield s.wait(pause);
   const { world, mosi } = c;
   yield s.camera.cut('face');
   butterflyLand(world, onBone(mosi.raw, ...POINTS.mosiHorn), { name: HERO }); // the hero butterfly (its own model) comes to rest on his horn
@@ -1061,6 +1065,7 @@ function* invitation(s, c) {
   s.sfx('firstStarRise', { tune: c.tune });
   c.magic.rise(POINTS.kambedlaPlates);
   risingStardust(c, POINTS.kambedlaPlates);
+  if (!c.replay && !s.seeking && c.world.gameInvite) s.journal.seen(GLADE.invitation);
   const star = s.star('k1_kambedla', POINTS.kambedlaPlates, firstStar(c));
   s.after(SUN_HUGS, () => s.sun.hug());
   yield s.wait(1.4);
@@ -1068,12 +1073,40 @@ function* invitation(s, c) {
   yield s.say('mosi', 'k1_mosi_star');
   yield star;
   c.magic.cinema(false);
+  yield* cardInvitation(s, c);
+}
+
+function* cardInvitation(s, c) {
   // Kambeðla asks the child to play her card game, "Eitt!" (part 3), which her star has just opened in the book.
-  yield kambedla.lookAt('egill.head', { weight: 0.7 });
-  yield* inviteGame(s, c, 'eitt');
+  yield c.kambedla.lookAt('egill.head', { weight: 0.7 });
+  yield* inviteGame(s, c, 'eitt', { onChoice: () => { if (!c.replay) s.journal.seen(GLADE.answered); } });
   s.fade(0.45, 1.6);
   if (!s.journal.isOpen) s.journal.open('games');
   yield s.say('mosi', 'k1_mosi_next');
+}
+
+// Return directly to the lit plates, with the three friends still standing
+// where Egill fed her. No flowers, star or tutorial are awarded a second time.
+function* returnToGlade(s, c) {
+  const { world, mosi, egill, kambedla } = c;
+  mark(c, 10);
+  yield s.goTo('burknalaut', { fade: 0 });
+  s.releaseLocation?.('rjodur');
+  mosi.place(MOSI_GLADE.position[0], MOSI_GLADE.position[2], MOSI_GLADE.heading);
+  c.saddle.show();
+  kambedla.place(KAMBEDLA_GLADE.position[0], KAMBEDLA_GLADE.position[2], KAMBEDLA_GLADE.heading);
+  kambedla.raw.root.visible = true;
+  c.glow.setAll(1, { duration: 0 });
+  const spot = world.resolvePoint(EGILL_FEEDS);
+  egill.place(spot.x, spot.z, KAMBEDLA_GLADE.heading + 180);
+  yield mosi.lookAt('kambedla.head', { weight: .7 });
+  yield egill.lookAt('kambedla.head', { weight: .8, maxPitch: 40 });
+  // Fade directly into the close-up over Egill's shoulder, pointed at her
+  // face, so the invitation doesn't rush the camera across the clearing.
+  yield s.camera.cut({ position: BURKNALAUT_SHOTS.overEgill.position, target: 'kambedla.head', fov: 40 }, { check: false });
+  s.sfx('forest');
+  yield s.fade(0, .8);
+  yield* cardInvitation(s, c);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1210,6 +1243,7 @@ const STEPS_FAR = 40;
 /** The clearing's critters and butterflies, ready to tap; `leave()` takes them away again. */
 function setUpClearing(s, c) {
   const { world } = c;
+  c.heartTree = heartTree(world, RJODUR_SHOTS.waiting.position);
   const ground = (x, z) => [x, world.heightAt(x, z), z];
   const critters = createCritters(world, {
     spots: PATH_CRITTERS.map(({ name, kind, at: [x, z], heading, scale }) => ({ name, kind, position: ground(x, z), heading, scale })),
@@ -1234,6 +1268,8 @@ function setUpClearing(s, c) {
   return {
     critters,
     leave() {
+      c.heartTree?.dispose();
+      c.heartTree = null;
       for (const stop of stops) stop();
       for (const t of [...critters.targets, ...(world.forest.butterflies?.targets ?? [])]) s.target(t.name, null);
       critters.dispose();
@@ -1309,6 +1345,10 @@ export const chapter = {
         clearing: { center: [0, 0], radius: 15 },
         forestEdge: 21,
         path: [[-54, 16], [-32, 9.6], [-16, 4], [-4.8, 1], [6.4, -1.6], [22.4, -6.4], [48, -16]],
+        woodland: [
+          { id: 'stubbur', position: [3.3, 6.55], rot: -1.38 },
+          { id: 'raetur', position: [-11.4, -18.2], rot: .8 },
+        ],
         // A bend beyond the snail, where the path used to run straight into the flat silhouette of the far forest.
         plants: [
           { name: 'broadleaf', position: [46, -20.5], scale: 0.95 },
@@ -1498,6 +1538,15 @@ export const chapter = {
     c.saddle = createSaddle(mosi.raw); // hidden until it pops on in scene 5
     c.glow = world.effects.add(addPlateGlow(kambedla.raw, { colour: '#ba7be5', base: 1.18, sweep: !reduced }));
     c.glow.setPulse({ hz: 0.42, swing: reduced ? 0 : 0.16 });
+    const stars = s.journal.stars;
+    c.resume = gladeCheckpoint({ stars, seen: Object.values(GLADE).filter(id => s.journal.hasSeen(id)) });
+    c.replay = stars.includes('k1_kambedla') && !c.resume;
+    if (c.resume) {
+      yield s.camera.cut('dawn');
+      yield s.ready();
+      yield* returnToGlade(s, c);
+      return;
+    }
     c.rjodur = setUpClearing(s, c);
     c.magic = magic(c);
     c.clearBank = undergrowth(c);
@@ -1517,6 +1566,7 @@ export const chapter = {
       yield* story(s, c);
     } finally {
       c.friend.stop();
+      c.heartTree?.dispose();
       stopTouches();
       c.magic.stop();
       c.clearBank();

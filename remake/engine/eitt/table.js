@@ -8,6 +8,7 @@ import { createVoice } from '../scene/voice.js';
 import { eittSounds, EITT_GAPS, createEittMusic } from './eitt-sounds.js';
 import { avatarOf } from '../fjolspil/seats.js';
 import { wayElement, setWay } from './way.js';
+import { firstRound } from '../book/first-round.js';
 
 // The table of "Eitt!" (spec sections 5 to 9): the round the child plays with Kambeðla, rendered into eitt.css's classes (the class
 // list is at the top of eitt.css, which is the game's whole look). The rules, Kambeðla's choices, her skill and Mosi's advice are the
@@ -1126,9 +1127,14 @@ export function createEittGame(doc, {
   }
 
   /** The tutorial from the start: its first deal, and Mosi's first step. */
-  function startTutorial() {
-    tutorial = { step: -1, live: null, check: null, wrong: 0, lit: null };
-    run(deal(tutorialGame(TUTORIAL_DEALS.cards)));
+  let firstPanel = null;
+  function startTutorial(sample = false) {
+    tutorial = { sample, step: -1, live: null, check: null, wrong: 0, lit: null };
+    const cards = TUTORIAL_DEALS.cards;
+    // Red on red, she replies with a red eight, then blue eight on red eight.
+    // Leave her two cards so there is no "Eitt!" challenge during the lesson.
+    const hands = sample ? cards.hands.map((hand, seat) => hand.slice(0, seat === CHILD ? 2 : 3)) : cards.hands;
+    run(deal(tutorialGame({ ...cards, hands })));
   }
 
   /** Egill says "Eitt!" (or "Grípa!") with the child, in a caption by the button (his voice only if no other is speaking, or soon after). */
@@ -1235,6 +1241,12 @@ export function createEittGame(doc, {
 
   function tapCard(id) {
     poke();
+    // The sample lights the card as Mosi names it. A correct early tap
+    // answers him immediately, even before he finishes the sentence.
+    if (tutorial?.sample && tutorial.live === id && childMoves() && talking) {
+      hush();
+      voice.stop();
+    }
     if (!childMoves() || (tutorial && talking)) return;
     if (tutorial?.live === 'check' && id !== tutorial.check) return wrongAnswer(id);
     if (tutorial && tutorial.live !== 'check' && tutorial.live !== id) return;
@@ -1405,6 +1417,19 @@ export function createEittGame(doc, {
   async function afterPlay(before, who, card, { coloured = false, called = false } = {}) {
     const token = round;
     sync();
+    if (who === CHILD && card.kind === 'number' && !multi) {
+      // One steady colour for a colour match. For a shared number the
+      // plates change from the previous card's colour to the child's.
+      const same = before.colour === card.colour;
+      view?.glow(before.colour, { hold: same ? 1.35 : .47 });
+      if (!same) later(420, () => view?.glow(card.colour, { hold: .95 }));
+      const mark = make('span', 'eitt-match');
+      mark.textContent = same ? 'Sami litur' : 'Sama tala · ' + card.value;
+      mark.dataset.colour = card.colour;
+      frameEl.querySelector('.eitt-match')?.remove();
+      frameEl.append(mark);
+      later(1560, () => mark.remove());
+    }
     if (isWild(card) && game.winner === null && !coloured) {
       // Kambeðla picked the colour: her plates glow in it and she says it (another seat's colour only shows).
       wave(game.colour);
@@ -2019,6 +2044,7 @@ export function createEittGame(doc, {
 
   async function deal(start = newGame({ random })) {
     const token = ++round;
+    frameEl.querySelector('.eitt-match')?.remove();
     for (const id of timers) clearTimeout(id);
     timers.clear();
     hush();
@@ -2090,6 +2116,21 @@ export function createEittGame(doc, {
   }
 
   async function endRound() {
+    if (tutorial?.sample) {
+      busy = true;
+      settleChild();
+      hideAdvice(true);
+      skipEl.hidden = true;
+      sfx('sparkle');
+      view?.hop();
+      firstPanel = firstRound(doc, root, 'Þú lagðir bæði spilin!', () => {
+        firstPanel = null;
+        tutorial = null;
+        quickNext = true;
+        run(deal());
+      }, requestClose);
+      return;
+    }
     if (tutorial) return endTutorial(); // the tutorial's game won: no sticker, no win or loss for her skill, and the first real round comes
     const token = round;
     busy = true;
@@ -2142,7 +2183,7 @@ export function createEittGame(doc, {
     }
   }
 
-  function open({ tutorial: teachFirst = false } = {}) {
+  function open({ tutorial: teachFirst = false, story = false } = {}) {
     if (isOpen) return;
     isOpen = true;
     root.hidden = false;
@@ -2150,7 +2191,7 @@ export function createEittGame(doc, {
     pause(true);
     music.start();
     startView();
-    if (teachFirst || !eittState().tutorialDone) startTutorial();
+    if (teachFirst || !eittState().tutorialDone) startTutorial(story);
     else if (fjolspil) showSetup(); // after the tutorial, with the page's host session: this tablet, "Fjölspil" or the round kept
     else {
       tutorial = null;
@@ -2161,6 +2202,8 @@ export function createEittGame(doc, {
   function close() {
     if (!isOpen) return;
     isOpen = false;
+    firstPanel?.remove();
+    firstPanel = null;
     ending = false;
     round++; // the round under way is dropped, with no penalty
     for (const id of timers) clearTimeout(id);

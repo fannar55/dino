@@ -138,6 +138,24 @@ export const GESTURES = Object.freeze({
   // Nose to nose: lean in, rub, eyes shut, tail wagging.
   nuzzle: { duration: 1.3, apply(rig, t, energy) {
     const L = rig.length, lean = ramp(t, 0, .18) * (1 - ramp(t, .86, 1));
+    // The pair is on camera together for the first .65 s. Answer the existing
+    // species call in that little window, without adding time to the walk home.
+    const seconds = t * 1.3;
+    let call;
+    if (rig.species === 'pteranodon') {
+      call = bump(seconds, .04, .18) + bump(seconds, .2, .34) + bump(seconds, .38, .59);
+      rig.wings?.forEach((wing, i) => rig.rotateInRoot(wing, X, (i ? -1 : 1) * .19 * energy * call));
+    } else if (rig.species === 'brontosaurus') {
+      call = bump(seconds, .04, .64);
+      turnHead(rig, Z, .11 * energy * call);
+    } else if (rig.species === 'stegosaurus') {
+      call = bump(seconds, .04, .2) + bump(seconds, .26, .53);
+      rig.rotateInRoot(rig.tail, Z, .28 * energy * call);
+    } else {
+      call = bump(seconds, .04, .27) + bump(seconds, .33, .6);
+      turnHead(rig, Z, -.09 * energy * call);
+    }
+    openJaw(rig, .15 * energy * call);
     rig.offsetInRoot(rig.shoulders ?? rig.body, .03 * L * lean, -.012 * L * lean);
     turnHead(rig, Z, -.14 * lean);
     turnHead(rig, Y, .2 * energy * lean * wave(t, 2.5));

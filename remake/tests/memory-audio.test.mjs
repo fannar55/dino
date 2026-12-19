@@ -144,6 +144,15 @@ test('same-species calls share voiced PCM, different species have distinct motif
   assert.equal(new Set(calls.map(entry => +(entry.end - entry.start).toFixed(2))).size, 3);
 }));
 
+test('when two leaves close, two unpitched folds arrive quietly from either side', async () => fixture(async ({ audio }) => {
+  await audio.unlock();
+  assert.ok(audio.fold());
+  const [a, b] = audio.getStats().log.slice(-2);
+  assert.deepEqual([a.kind, b.kind], ['paper', 'paper']);
+  assert.ok(a.pan < 0 && b.pan > 0 && a.start < b.start && b.start < a.end);
+  assert.ok(a.level < .1 && b.level < a.level);
+}));
+
 test('mute and pause stop queued calls immediately and never revive them on resume', async () => fixture(async ({ audio, contexts }) => {
   await audio.unlock(); const context = contexts[0];
   audio.reveal('brontosaurus', 0); audio.reveal('triceratops', 1); audio.match('triceratops', 0);

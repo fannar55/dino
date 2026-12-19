@@ -148,6 +148,16 @@ export function createSlope(world, { grey = false, route = createRoute(), seed =
     }
   }
   const library = look ? look.library : null;
+  // The ledge is a static stage. Use its distance bands once at build time
+  // so distant flowers and rocks never cost a close-up mesh or its shadow.
+  if (world.forestModels?.has('blom')) {
+    for (const p of placements) {
+      const distance = Math.hypot(p.x - ledge[0], p.z - ledge[1]);
+      const small = p.name === 'flowers' || p.name === 'fern';
+      const level = distance > (small ? 24 : 51) ? 2 : distance > (small ? 10 : 24) ? 1 : 0;
+      p.lod = Math.max(p.lod, level);
+    }
+  }
   const plants = look ? plantMeshes(placements, { library, materials: look.plants, name: 'Slope plants' }) : null;
   if (plants) group.add(...plants.meshes);
 

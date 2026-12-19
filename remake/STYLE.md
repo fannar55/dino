@@ -9,7 +9,7 @@ the same sense. Colours are sRGB hex; three.js converts them to linear.
 ## 1. Target
 
 - **Audience:** five-year-olds, Icelandic voice. A warm, cinematic storybook adventure at the
-  quality of the new Mosi, at 30 fps on a mid-range Android tablet (Samsung Galaxy Tab A9+ class).
+  quality of the new Mosi, at a sustained 30 fps on the HONOR Pad X9a described in section 11.
 - **Mood:** safe, sunny, curious. Morning light through a prehistoric storybook forest, soft mist
   in the depth, everything a little rounded. Nothing threatening; no darkness without a warm light.
 - **Readability before detail:** a child finds Mosi, the speaking animal and the thing to tap
@@ -314,6 +314,16 @@ ofan; hraðamörkin standa óbreytt.
 
 ## 11. Performance budget (tablet preset)
 
+- The primary play device is the owner's **HONOR Pad X9a**, Snapdragon 685, 6 GB RAM,
+  128 GB storage, Android 15 and MagicOS 9.0. The [11.5-inch display](https://www.honor.com/es/tablets/honor-pad-x9a/spec/)
+  has 2508 × 1504 physical pixels in landscape. The 120 Hz maximum refresh rate is independent of the 30 fps target.
+- For layout checks, 1254 × 752 CSS pixels at DPR 2 and the reverse reproduce the full panel aspect ratio.
+  This is a test viewport. Record the actual viewport, pixel ratio and canvas size on the device.
+  With the Android tablet preset the 3D canvas adapts from 0.6× to 1× the CSS viewport by default.
+  Keep text and touch controls legible across that range.
+- Compare new models at their actual size in the same shot, including shadows. Use the lightest mesh
+  that preserves the silhouette and expression. Check sustained frame rate and touch response on the tablet
+  after it warms up, including the lake, berry picking, flight and the festival.
 - Reference laptop (Iris Xe, 1280x800): `__benchmark(120)` GPU median at most 6.0 ms in `tablet`
   and 3.5 ms in `low`. The device gate is 30 fps on the test tablet.
 - In any shot: at most 100 draw calls, 250k triangles and 96 MB of textures. A dinosaur is at most

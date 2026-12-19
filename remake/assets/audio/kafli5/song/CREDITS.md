@@ -5,6 +5,9 @@ other records are ElevenLabs Music, composed for this game (`tools/sloedla-music
 their stems by `tools/kafli5-lag/djamm-1`. Her lines are the game's own voice (`k5_dj_*`), the animals and the horn the chapter's
 recorded tones (`../CREDITS.md`). The crowd and the DJ's sounds are the recordings below, cut, layered and levelled into the set.
 
+On resuming a concert, DJ Flugeðla counts in for four beats before the music returns. `dj-count-in.mp3` uses her existing
+`k5_dj_a_count_1` through `k5_dj_a_count_4` takes, trimmed and time-stretched at their original pitch to 125 bpm.
+
 ## Recordings that ask for credit
 
 - "Clean Record Scratch" by kwahmah_02, CC BY 3.0, https://freesound.org/people/kwahmah_02/sounds/269476/; clean record scratch

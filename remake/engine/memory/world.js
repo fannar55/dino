@@ -171,7 +171,7 @@ export async function createMemoryWorld({ canvas, onProgress = () => {}, basketP
   let stepState = initialStepState();
   const homeNav = createHomeNavigation({ destinations: () => cells.filter(cell => cell.transfer).map(cell => ({ actor: cell.actor, point: cell.transfer.end, yaw: cell.transfer.endYaw })), heightAt: (x, z) => world.heightAt(x, z), riverDistance: (x, z) => levelWorld?.riverDistance?.(x, z) ?? { distance: Infinity }, actors: () => [...babyActors.filter(actor => levelWorld?.isBusy() ? !levelWorld.hasTravelReservation(actor) : !cells.some(cell => cell.actor === actor && cell.transfer && !cell.transfer.waiting)), ...(mosi && levelWorld?.mosiObstacle() ? [mosi] : [])], leaves: () => cells.filter(cell => !matchedStatus(cell.status)).map(cell => ({ x: cell.root.position.x, z: cell.root.position.z })), objects: () => levelWorld?.navObjects() ?? [] });
   const actorFrustum = new THREE.Frustum(), actorView = new THREE.Matrix4(), actorSphere = new THREE.Sphere();
-  let cheerAge = 100, bonkAge = 100, lastStats = {}, reducedMotion = false;
+  let cheerAge = 100, foldAge = 100, lastStats = {}, reducedMotion = false;
 
   // Mosi's standing place: his posed bounds (scaled rig, x forward) turned to his heading.
   function mosiPoints() {
@@ -958,12 +958,12 @@ export async function createMemoryWorld({ canvas, onProgress = () => {}, basketP
       if (cell.pending > 0 && revealDelta > 0) { cell.pending -= revealDelta; if (cell.pending <= 0) { cell.pending = 0; openCell(cell); } }
       cell.open += THREE.MathUtils.clamp(cell.targetOpen - cell.open, -step, step);
       if (revealDelta > 0) {
-        // The leaf lands with a thud: a little squash as it flops down open, a bigger one, and a bonk, as it closes over its friend.
+        // Two leaves close together. Play their soft paper folds just once.
         if (before < 1 && cell.open >= 1) kick(cell, -.2);
         if (before > 0 && cell.open <= 0 && cell.closing) {
           kick(cell, -.34);
-          if (bonkAge > .12) deferredEvents.push({ type: 'scene-sound', name: 'bonk' });
-          bonkAge = 0;
+          if (foldAge > .12) deferredEvents.push({ type: 'scene-sound', name: 'fold' });
+          foldAge = 0;
         }
         stepSpring(cell, revealDelta);
       }
@@ -1010,7 +1010,7 @@ export async function createMemoryWorld({ canvas, onProgress = () => {}, basketP
     if (nextCue !== lastCue) { lastCue = nextCue; cameraDirector.setCue(nextCue); }
     cameraDirector.update(delta);
     lighting.focus(cameraDirector.focus(), cameraDirector.mode() === 'overview' ? 22 : 15);
-    cheerAge += delta; bonkAge += delta;
+    cheerAge += delta; foldAge += delta;
     if (cheerAge > 1.2 && cheerAge - delta <= 1.2) mosi.openEyes();
     levelWorld.updateMosi?.(actionDelta); mosiPuppet.update(delta); mosi.update(delta); updateGifts(delta);
     // (each clap of Mosi's is heard: a scene sound, so a glide does not hold it back; game.js plays it where the level has the sound. Task 7 fix round 1)

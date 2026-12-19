@@ -2,9 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { createSfx, SAMPLES, KAFLI6_PICKED } from '../engine/audio/sfx.js';
+import { createSfx, sampleReady, SAMPLES, KAFLI6_PICKED } from '../engine/audio/sfx.js';
 import { juniorSounds, JUNIOR_GAPS } from '../engine/yatzy-junior/sounds.js';
 import { PARTY_SOUNDS } from '../chapters/hatid-score.js';
+import { leafStar } from '../chapters/kafli3-island.js';
+import { PerspectiveCamera, Vector3 } from 'three';
 import { createScene } from '../engine/scene/scene.js';
 import { DONE } from '../engine/handle.js';
 import { centsFromKey, createFakeContext, peakThrough, pitchesOf } from './fake-audio.mjs';
@@ -15,6 +17,59 @@ test('Litla Yatzy can start its audio and play its scorecard stamp alongside the
   const sfx = createSfx({ context, theme: THEME, sounds: juniorSounds, gaps: JUNIOR_GAPS });
   assert.ok(sfx.play('cardStamp'));
   assert.ok(sfx.play('stamp'));
+});
+
+test('Litla Yatzy: keeping four dice leaves just the fifth die in the cup and in the calm roll', () => {
+  const tones = [], noise = [];
+  const sounds = juniorSounds({
+    key: [100, 112, 125, 150, 167],
+    tone: t => tones.push(t), noise: n => noise.push(n), bell() {},
+  }, () => ({ loose: [4], count: 1, index: 4, pan: .35 }));
+  sounds.pour();
+  assert.deepEqual(tones.map(note => note.frequency), [150]);
+  tones.length = 0;
+  sounds.calmRoll();
+  assert.deepEqual(tones.filter(note => note.delay >= .24).map(note => note.frequency), [150, 75, 37.5]);
+  noise.length = 0;
+  sounds.hold();
+  assert.ok(noise.some(n => n.pan === .35 && n.duration < .03));
+});
+
+test('a water drop, a low hum and a hollow stone answer the travel tune, and the sticks count in the concert', () => {
+  const context = createFakeContext({ state: 'running' });
+  const sfx = createSfx({ context, theme: THEME });
+  for (const place of ['lake', 'giant', 'summit']) {
+    assert.ok(sfx.play('travelReply', { place }));
+    context.advance(2);
+  }
+  for (const beat of [1, 2, 3, 4]) {
+    assert.ok(sfx.play('concertCount', { beat }));
+    context.advance(60 / 125);
+  }
+});
+
+test('the firefly star quiets the Fen only on touch and restores it even on cancellation', () => {
+  for (const reduced of [true, false]) {
+    const calls = [];
+    const s = { time: 0, sfx: (name, detail) => calls.push({ name, detail }) };
+    const star = leafStar({ s, world: { camera: new PerspectiveCamera() }, reduced }, { fade: 1 }).create({ from: new Vector3() });
+    const reveal = star.reveal();
+    assert.deepEqual(calls, []);
+    reveal.next();
+    assert.equal(calls[0].name, 'fen');
+    assert.equal(calls[0].detail.calls, false);
+    assert.ok(calls[0].detail.level < .3);
+    assert.equal(calls[1].name, 'leafStar');
+    if (reduced) reveal.return();
+    else {
+      s.time = 3.6;
+      assert.equal(reveal.next().done, true);
+    }
+    assert.equal(calls.at(-1).name, 'fen');
+    assert.equal(calls.at(-1).detail.level, 1);
+    assert.equal(calls.at(-1).detail.calls, true);
+    star.dispose();
+  }
 });
 const NAMES = ['forest', 'step', 'frog', 'snail', 'beetle', 'birds', 'butterfly', 'flower', 'petal', 'plate', 'plateNote', 'star', 'journal', 'saddle', 'float', 'mapOpen', 'mapPen', 'sloedlaHorn', 'littleRoar', 'starBell', 'blower', 'stageRise', 'fishGulp', 'starShimmer', 'fireworkWhistle'];
 NAMES.push('sunHello', 'cloudPuff', 'grassSwish', 'treeRustle', 'soilPuff', 'firstStarRise', 'starClaim');
@@ -435,6 +490,30 @@ test('every chapter 6 sample has its file, a made sound instead, and a line in C
     }
   }
   assert.match(credits, /thump\.mp3.*Beefmaster69.*CC0 1\.0/, 'her footfall as "Grameðla kemur!" credits it');
+});
+
+test('the returning DJ counts in on four independent beats even if the book pauses after two', async () => {
+  const { asked, fetch } = fakeFetch();
+  await withFetch(fetch, async () => {
+    const context = createFakeContext({ state: 'running' });
+    const sfx = createSfx({ context, theme: THEME, recorded: true });
+    sfx.preload(['concertCount']);
+    assert.equal(sampleReady(context, 'concertCount'), false);
+    await settle();
+    assert.equal(sampleReady(context, 'concertCount'), true);
+    assert.deepEqual(asked, [SAMPLES.concertCount.url]);
+    assert.ok(fs.existsSync(fileURLToPath(asked[0])));
+    for (const beat of [1, 2, 3, 4]) {
+      if (beat === 3) { sfx.setPaused(true); context.advance(6); sfx.setPaused(false); }
+      const start = context.bufferSources.length;
+      assert.ok(sfx.play('concertCount', { beat }));
+      const line = context.bufferSources[start];
+      assert.equal(line.starts[0].offset, (beat - 1) * (60 / 125));
+      assert.equal(line.starts[0].when, context.currentTime);
+      assert.ok(line.reaches(context.destination));
+      context.advance(60 / 125);
+    }
+  });
 });
 
 test('a chapter 6 sample with no file plays its made sound, and asks for no file at all', async () => {

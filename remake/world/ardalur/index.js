@@ -64,7 +64,7 @@ export function createArdalur(world, { grey = false, seed = 4, route = createRou
   const real = grey ? null : (() => {
     const noise = createNoiseTexture(seed);
     const leaf = createLeafTexture(seed);
-    const library = createSpeciesLibrary(seed);
+    const library = createSpeciesLibrary(seed, world.forestModels);
     // the band round cardFrom over which a far tree fades into its card: one uniform for the cards and the plants that fade (update)
     const cardFade = createCardFade();
     // the far land's haze: the trees' cards and the sections' ground fade into it as the far land does, while it shows (far-land.js)

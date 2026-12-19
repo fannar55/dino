@@ -158,6 +158,52 @@ function bushGeometry(random, b, [x, y, z], size = 1, room = []) {
   return g;
 }
 
+// Two folded leaves where the fruit meets the twig. The stem's local -Y
+// points at the berries and the whole sprig is instanced in a single draw.
+function fruitStem() {
+  const stem = new THREE.CylinderGeometry(.008, .012, 1, 5, 1, true).toNonIndexed();
+  const pos = [...stem.attributes.position.array], colours = [];
+  const twig = new THREE.Color('#618038');
+  for (let i = 0; i < pos.length; i += 3) colours.push(twig.r, twig.g, twig.b);
+  for (const side of [-1, 1]) {
+    const root = [0, -.38, 0], tip = [side * .14, -.19, .05 * side];
+    const mid = [side * .076, -.235, .041 * side];
+    for (const edge of [-1, 1]) {
+      const shoulder = [side * .079, -.31, side * .024 + .053 * edge];
+      pos.push(...root, ...mid, ...shoulder, ...mid, ...tip, ...shoulder);
+      const colour = new THREE.Color(edge === side ? '#a5c954' : '#739f32');
+      for (let j = 0; j < 6; j++) colours.push(colour.r, colour.g, colour.b);
+    }
+  }
+  stem.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  stem.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
+  stem.deleteAttribute('normal');
+  stem.deleteAttribute('uv');
+  stem.computeVertexNormals();
+  return stem;
+}
+
+// Fit each crown inside its bunches. Keep the trunk planted when the shader
+// shakes the tips. The baked leaves are drawn together in one indexed mesh.
+function leafyBush(base, { position, size = 1, low }, i) {
+  const g = base.clone();
+  const p = g.attributes.position;
+  const floor = g.boundingBox.min.y;
+  const height = g.boundingBox.max.y - floor;
+  const sway = new Float32Array(p.count * 2);
+  let radius = 0;
+  for (let k = 0; k < p.count; k++) {
+    radius = Math.max(radius, Math.hypot(p.getX(k), p.getZ(k)));
+    sway[2 * k] = i;
+    sway[2 * k + 1] = (p.getY(k) - floor) / height;
+  }
+  const reach = (BUSH.radius * size * (low ? 1 : 1.1) - ROOM) / radius;
+  g.translate(0, -floor, 0).scale(reach, .96 * BUSH.height * size / height, reach);
+  g.rotateY(i * 2.4).translate(...position);
+  g.setAttribute('aBush', new THREE.BufferAttribute(sway, 2));
+  return g;
+}
+
 /**
  * Berry bushes at `bushes` ([{ position: [x, y, z], kind: 'red' | 'blue', count, facing = 0, size = 1, low = false }]: the ground under
  * each; `count` bunches; `size` times the bush's own measures; `low`: its bunches under its leaves). Returns
@@ -184,11 +230,17 @@ export function createBerryBushes(world, { bushes = [], fruitSize = 1, seed = 'b
   // ---- the bushes: leaves round a dark heart, one mesh ----
   // where each bush's bunches hang, first, so that its leaves leave room for them
   const hung = bushes.map(b => bunchesOf(random, b.count, b.facing ?? 0, b.size, b.low).map(at => ({ at, turn: random() * Math.PI * 2 })));
-  const parts = bushes.map((b, i) => bushGeometry(random, i, b.position, b.size, hung[i].map(bunch => bunch.at)));
-  const bushGeometryAll = mergeAll(parts);
+  const lods = world.storyModels?.runni?.lods;
+  const base = lods?.[world.q?.name === 'high' ? 0 : lods.length - 1].geometry;
+  const foliage = geometry => mergeAll(bushes.map((b, i) => leafyBush(geometry, b, i)));
+  const bushGeometryAll = base ? foliage(base) : mergeAll(bushes.map((b, i) =>
+    bushGeometry(random, i, b.position, b.size, hung[i].map(bunch => bunch.at))));
+  let pickingLeaves;
   const shakes = bushes.map(() => 0);
   const bushUniforms = { uBushTime: { value: 0 }, uShake: { value: new Float32Array(Math.max(1, bushes.length)) } };
-  const bushMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0, side: THREE.DoubleSide });
+  const map = world.storyModels?.runni?.material.map ?? null;
+  const bushMaterial = new THREE.MeshStandardMaterial({ map, vertexColors: !base, roughness: 0.82, metalness: 0, side: THREE.DoubleSide });
+  if (map) bushMaterial.setValues({ emissive: '#fff8d5', emissiveMap: map, emissiveIntensity: .21 });
   bushMaterial.name = 'berry bushes';
   bushMaterial.onBeforeCompile = shader => {
     if (!shader.vertexShader.includes('#include <begin_vertex>')) return;
@@ -233,49 +285,53 @@ uniform float uShake[ ${Math.max(1, bushes.length)} ];`)
   berries.receiveShadow = true;
   const colours = { red: new THREE.Color(BERRY.red), blue: new THREE.Color(BERRY.blue) };
   const tint = new THREE.Color();
-  bunchList.forEach((bunch, i) => BUNCH.forEach((_, k) => berries.setColorAt(i * BUNCH.length + k, tint.copy(colours[bunch.kind]).offsetHSL(0, 0, (k % 3 - 1) * 0.04))));
   group.add(berries);
   // A short pliant stem from the fruit to a point inside its own crown.
-  const stems = fruitSize > 1 && new THREE.InstancedMesh(new THREE.CylinderGeometry(.011, .016, 1, 5),
-    new THREE.MeshStandardMaterial({ color: 0x53752e }), bunchList.length);
+  const stems = (base || fruitSize > 1) && new THREE.InstancedMesh(fruitStem(),
+    new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide }), bunchList.length);
   if (stems) { stems.name = 'Berry stems'; group.add(stems); }
   const towards = new THREE.Vector3(), stem = new THREE.Object3D();
   const byName = new Map(bunchList.map(bunch => [bunch.name, bunch]));
   const picked = new Set();
 
-  const matrix = new THREE.Matrix4(), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1), none = new THREE.Vector3(0, 0, 0);
+  const matrix = new THREE.Matrix4(), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1);
   const shakeOffset = new THREE.Vector3(), at = new THREE.Vector3();
   let now = 0;
-  function placeBerries() {
-    bunchList.forEach((bunch, i) => {
+  function placeBerries(repack = false) {
+    let remaining = 0;
+    bunchList.forEach(bunch => {
+      if (picked.has(bunch.name)) return;
+      const i = remaining++;
       const k = shakes[bunch.bush];
       const swing = 0.012 * Math.sin(now * 1.7 + bunch.bush * 2.1 + bunch.home.x * 0.9) + k * SHAKE.reach * Math.sin(now * SHAKE.hz * Math.PI * 2 + bunch.home.z * 3);
       const up = (bunch.home.y - bushes[bunch.bush].position[1]) / (BUSH.height * (bushes[bunch.bush].size ?? 1));
       shakeOffset.set(swing * up, 0, 0.6 * swing * up);
       bunch.point.copy(bunch.home).add(shakeOffset);
       q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, bunch.turn);
-      const gone = picked.has(bunch.name);
       if (stems) {
         const bush = bushes[bunch.bush];
         towards.fromArray(bush.position);
         towards.y += BUSH.height * (bush.size ?? 1) * .68;
         towards.sub(bunch.point);
         stem.position.copy(bunch.point).addScaledVector(towards, .5);
-        stem.scale.set(1, gone ? 0 : towards.length(), 1);
+        stem.scale.set(1, towards.length(), 1);
         stem.quaternion.setFromUnitVectors(THREE.Object3D.DEFAULT_UP, towards.normalize());
         stem.updateMatrix();
         stems.setMatrixAt(i, stem.matrix);
       }
       BUNCH.forEach((offset, b) => {
         at.fromArray(offset).applyQuaternion(q).add(bunch.point);
-        matrix.compose(at, q, gone ? none : one);
+        matrix.compose(at, q, one);
         berries.setMatrixAt(i * BUNCH.length + b, matrix);
+        if (repack) berries.setColorAt(i * BUNCH.length + b, tint.copy(colours[bunch.kind]).offsetHSL(0, 0, (b % 3 - 1) * .04));
       });
     });
+    berries.count = remaining * BUNCH.length;
+    if (repack && berries.instanceColor) berries.instanceColor.needsUpdate = true;
     berries.instanceMatrix.needsUpdate = true;
-    if (stems) stems.instanceMatrix.needsUpdate = true;
+    if (stems) { stems.count = remaining; stems.instanceMatrix.needsUpdate = true; }
   }
-  placeBerries();
+  placeBerries(true);
 
   const targets = bunchList.map(bunch => ({ name: bunch.name, point: bunch.point, radius: 0.35, kind: bunch.kind }));
 
@@ -305,7 +361,7 @@ uniform float uShake[ ${Math.max(1, bushes.length)} ];`)
     handle.onCancel = () => land(flight);
     flights.push(flight);
     live.add(sparkleTrail(world, () => mesh.position, { duration: FLIGHT.seconds * 0.9, count: 14, size: 0.12, seed: `${name} flight` }));
-    placeBerries();
+    placeBerries(true);
     return handle;
   }
   function land(flight) {
@@ -335,7 +391,16 @@ uniform float uShake[ ${Math.max(1, bushes.length)} ];`)
 
   let glimmering = false;
   let nextGlint = 0;
-  function glimmer(on) { glimmering = Boolean(on); nextGlint = now + 0.5; }
+  function glimmer(on) {
+    glimmering = Boolean(on);
+    nextGlint = now + 0.5;
+    // On the tablet we can afford the full leaves while searching up close.
+    // Leave the fruit and the sway uniforms in place when the camera cuts.
+    if (base && world.q?.name === 'tablet') {
+      if (glimmering) pickingLeaves ??= foliage(lods[0].geometry);
+      bushMesh.geometry = glimmering ? pickingLeaves : bushGeometryAll;
+    }
+  }
 
   function update(t) {
     now = t;
@@ -382,7 +447,7 @@ uniform float uShake[ ${Math.max(1, bushes.length)} ];`)
       for (const s of shaking) s?.handle.finish();
       for (const handle of live) if (!handle.done) handle.cancel();
       group.removeFromParent();
-      bushGeometryAll.dispose(); bushMaterial.dispose();
+      pickingLeaves?.dispose(); bushGeometryAll.dispose(); bushMaterial.dispose();
       geometry.dispose(); inAir.dispose(); berryMaterial.dispose(); berries.dispose();
       if (stems) { stems.dispose(); stems.geometry.dispose(); stems.material.dispose(); }
       for (const m of Object.values(flyMaterials)) m.dispose();
@@ -393,6 +458,15 @@ uniform float uShake[ ${Math.max(1, bushes.length)} ];`)
 /** Non-indexed geometries with the same attributes as one. */
 function mergeAll(parts) {
   const out = new THREE.BufferGeometry();
+  if (parts[0].index) {
+    const indices = [];
+    let offset = 0;
+    for (const g of parts) {
+      for (const i of g.index.array) indices.push(i + offset);
+      offset += g.attributes.position.count;
+    }
+    out.setIndex(indices);
+  }
   for (const name of Object.keys(parts[0].attributes)) {
     const size = parts[0].attributes[name].itemSize;
     const total = parts.reduce((n, g) => n + g.attributes[name].array.length, 0);

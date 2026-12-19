@@ -9,6 +9,7 @@ import { veidduSounds, VEIDDU_GAPS, createSplash } from './veiddu-sounds.js';
 import { createSpeech, nameLine, askLine, answerLine, whyLine, endLine, isHers, priorityOf, HINT_LINE, EMPTY_LINE, NUDGE_LINE } from './speech.js';
 import { cardElement, layoutHand, layTheirs, catchElement, bubbleElement, pondCard, tableElement, winElement, make, POND_SHOWN } from './look.js';
 import { createVeidduMulti } from './multi.js';
+import { firstRound } from '../book/first-round.js';
 
 // The table of "Veiddu" (spec sections 2 to 5): the round the child plays with Uggeðla and Mosi, rendered into veiddu.css's classes (the
 // class list is at the top of veiddu.css, which is the game's whole look; look.js draws the markup). The rules, the minds and Mosi's
@@ -851,7 +852,10 @@ export function createVeidduGame(doc, {
           break;
         case 'pair':
           picked = null;
-          if (tutorial?.step === 1 && event.seat === CHILD) showStep(2); // the pair he was given is the third step: said as it flies
+          if (tutorial?.step === 1 && event.seat === CHILD) {
+            showStep(2); // the pair he was given is the third step: said as it flies
+            if (tutorial.sample) view?.happy();
+          }
           await pairUp(event.seat, event.kind, event.cardIds);
           break;
         case 'fish':
@@ -1191,6 +1195,7 @@ export function createVeidduGame(doc, {
    * fourth step goes on at the pond; and when he has asked for the frog (the last step) the tutorial is over.
    */
   async function tutorialTurn() {
+    const token = round;
     busy = true;
     markTurn(CHILD);
     if (game.phase === 'fish') {
@@ -1199,6 +1204,22 @@ export function createVeidduGame(doc, {
       if (tutorial.step === TUTORIAL.length - 1) return endTutorial();
       if (tutorial.step === -1) showStep(0);
       if (tutorial.step === 0 || tutorial.step === 2) await wait(Math.max(0, tutorial.until - clock()));
+      if (token !== round || !isOpen) return;
+      if (tutorial.sample && tutorial.step === 2) {
+        hideAdvice(true);
+        clearBubble();
+        skipEl.hidden = true;
+        view?.cheer();
+        sfx('fanfare');
+        firstPanel = firstRound(doc, root, 'Þið funduð par!', () => {
+          firstPanel = null;
+          tutorial.sample = false;
+          skipEl.hidden = false;
+          showStep(3);
+          openChild();
+        }, requestClose);
+        return;
+      }
       showStep(tutorial.step + 1);
     }
     return openChild();
@@ -1230,8 +1251,9 @@ export function createVeidduGame(doc, {
   }
 
   /** The tutorial from the start: its stacked deck is dealt, and Mosi says the first step. */
-  function startTutorial() {
-    tutorial = { step: -1, live: null, said: null, until: 0, listened: false, minds: { [UGGEDLA]: [...TUTORIAL_MINDS[UGGEDLA]], [MOSI]: [...TUTORIAL_MINDS[MOSI]] } };
+  let firstPanel = null;
+  function startTutorial(sample = false) {
+    tutorial = { sample, step: -1, live: null, said: null, until: 0, listened: false, minds: { [UGGEDLA]: [...TUTORIAL_MINDS[UGGEDLA]], [MOSI]: [...TUTORIAL_MINDS[MOSI]] } };
     taught++;
     run(deal(tutorialStack()));
   }
@@ -1436,7 +1458,7 @@ export function createVeidduGame(doc, {
     }
   }
 
-  function open({ tutorial: teachFirst = false } = {}) {
+  function open({ tutorial: teachFirst = false, story = false } = {}) {
     if (isOpen) return;
     isOpen = true;
     root.hidden = false;
@@ -1447,7 +1469,7 @@ export function createVeidduGame(doc, {
     speech.preload(); // the voices come from memory, so a line starts the moment it is asked for
     startView();
     // Mosi teaches first when asked to, and the first time: with a save that has not got tutorialDone (with no save there is nothing to remember it in)
-    if (teachFirst || (save?.getVeiddu && !save.getVeiddu()?.tutorialDone)) startTutorial();
+    if (teachFirst || (save?.getVeiddu && !save.getVeiddu()?.tutorialDone)) startTutorial(story);
     else if (fjolspil) showSetup(); // after the tutorial, with the page's host session: this tablet, "Fjölspil" or the round kept
     else run(deal());
   }
@@ -1455,6 +1477,8 @@ export function createVeidduGame(doc, {
   function close() {
     if (!isOpen) return;
     isOpen = false;
+    firstPanel?.remove();
+    firstPanel = null;
     round++; // the round under way is dropped, with no penalty
     tutorial = null; // and a tutorial under way is not done: it comes again
     multi?.leave({ close: true }); // the phones wait for the next lobby (a round of Fjölspil stays kept)

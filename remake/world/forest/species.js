@@ -7,6 +7,7 @@
 import { FOREST, PALETTE, BEAT_SHARE, WIND_PEAK, FEN } from './config.js';
 import { createRng, createNoise, clamp, smoothstep, lerp } from './random.js';
 import { runSync } from './slices.js';
+import { paintedModel } from './painted.js';
 import {
   MeshBuilder, srgb, mix3, mul3, tint3, norm3, add3, sub3, madd3, cross3,
   addBlob, addTube, addFrond, addLeafletFrond, addRibbonFrond, addFlowerHead, makeBumps,
@@ -1259,7 +1260,7 @@ export const SPECIES = {
  * Variant cache: getModel('broadleaf', 2, 0, { reach }) builds once per key. Keys include the
  * options that change the shape, so the same variant index always gives the same model.
  */
-export function createSpeciesLibrary(seed) {
+export function createSpeciesLibrary(seed, assets = null) {
   const noise = createNoise(seed ^ 0x5bd1e995);
   const cache = new Map();
   const library = {
@@ -1277,7 +1278,8 @@ export function createSpeciesLibrary(seed) {
         const { fine, whitePerch, ...shapeOpts } = opts;
         const rng = createRng(seed, `species:${name}:${variant}:${JSON.stringify(shapeOpts)}`);
         const made = spec.build(rng, { lod, noise, variant, ...opts });
-        cache.set(key, typeof made?.next === 'function' ? yield* made : made);
+        const model = typeof made?.next === 'function' ? yield* made : made;
+        cache.set(key, paintedModel(assets, name, variant, lod, model));
       }
       return cache.get(key);
     },

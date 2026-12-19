@@ -1,5 +1,5 @@
-# Blender background script: converts raw AssetHub / Tripo3D critter GLBs (`snigill`, `bjalla`, `skjaldbaka`, `fugl`)
-# into low-poly, UV-baked, morph/wing-ready game assets (`near` + `far` LODs sharing one 512px JPEG atlas).
+# Blender background script: converts raw AssetHub / Tripo3D critters and props
+# into low-poly game assets (`near` + `far` LODs sharing one JPEG atlas).
 # Called by `remake/tools/prep-critter.mjs`:
 #   blender -b --factory-startup --python remake/tools/blender-critter.py -- --kind <kind> <in.glb> <out.glb> [options]
 import json
@@ -36,15 +36,21 @@ for i, tok in enumerate(argv):
 
 SRC, OUT = pos[0], pos[1]
 KIND = opt('kind')
-if KIND not in ('snigill', 'bjalla', 'skjaldbaka', 'fugl'):
-    raise SystemExit(f'Unknown --kind {KIND!r}; expected snigill, bjalla, skjaldbaka, or fugl')
+FISH = ('gullfiskur', 'aborri', 'bleikja')
+PROPS = ('runni', 'karfa', 'hjartatre')
 
 DEFAULTS = {
     'snigill':    {'length': 0.22, 'near': 620, 'far': 220, 'tex': 512},
     'bjalla':     {'wingspan': 0.150, 'near': 620, 'far': 220, 'tex': 512},
     'skjaldbaka': {'length': 0.36, 'near': 620, 'far': 220, 'tex': 512},
     'fugl':       {'wingspan': 0.30, 'near': 460, 'far': 170, 'tex': 512},
-}[KIND]
+    **{kind: {'length': 0.30, 'near': 1760, 'far': 360, 'tex': 512} for kind in FISH},
+    'runni':      {'length': 1.075, 'near': 2900, 'far': 1080, 'tex': 512},
+    'karfa':      {'length': 0.25, 'near': 1280, 'far': 460, 'tex': 512},
+    'hjartatre':  {'length': 0.863, 'near': 3400, 'far': 1050, 'tex': 1024},
+}.get(KIND)
+if not DEFAULTS:
+    raise SystemExit(f'Unknown --kind {KIND!r}')
 
 NEAR = int(opt('near', DEFAULTS['near']))
 FAR = int(opt('far', DEFAULTS['far']))
@@ -110,6 +116,13 @@ for o in list(bpy.context.scene.objects):
         bpy.data.objects.remove(o)
 high.name = 'high'
 
+if KIND in FISH or KIND == 'runni':
+    # AssetHub Tripo 3.5 source faces glTF -Z (Blender +Y). Game fish swim toward +X.
+    high.data.transform(Matrix.Rotation(-math.pi / 2, 4, 'Z'))
+elif KIND in ('hjartatre', 'karfa'):
+    # Turn the carved heart and the knot in the twine towards glTF +Z.
+    high.data.transform(Matrix.Rotation(-math.pi / 2, 4, 'Z'))
+
 raw_co = np.array([v.co[:] for v in high.data.vertices], dtype=np.float32)
 raw_min = raw_co.min(axis=0)
 raw_max = raw_co.max(axis=0)
@@ -149,6 +162,14 @@ def M_pt(rx, ry, rz):
 
 
 def is_detail(co):
+    if KIND == 'hjartatre':
+        return abs(co.x) < 0.22 * LENGTH and 0.29 * HEIGHT < co.z < 0.75 * HEIGHT and co.y < 0
+    if KIND == 'karfa':
+        return co.z > 0.68 * HEIGHT
+    if KIND in FISH:
+        # Also protect the thin, rounded fin tips from becoming square during collapse.
+        return (co.x > 0.28 * LENGTH or co.x < -0.415 * LENGTH
+                or abs(co.y) > 0.133 * LENGTH or abs(co.z - 0.5 * HEIGHT) > 0.39 * HEIGHT)
     rx = co.x / scale + raw_mid_x
     ry = co.y / scale + raw_mid_y
     rz = co.z / scale + raw_floor
@@ -203,6 +224,13 @@ def collapse(obj, ratio):
 
 
 base_weld = welded_copy('base_weld')
+if KIND == 'runni':
+    # The source contains overlapping, non-manifold sheets inside the leaves.
+    # Rebuild their outer skin first. Otherwise collapse stops on sharp shards.
+    select_only(base_weld)
+    base_weld.data.remesh_voxel_size = LENGTH / 146
+    base_weld.data.use_remesh_preserve_volume = True
+    bpy.ops.object.voxel_remesh()
 if tris(base_weld) > 25000:
     collapse(base_weld, 25000 / tris(base_weld))
 log(f'base_weld: {tris(base_weld)} triangles')
@@ -245,6 +273,10 @@ def decimate(name, target, detail_preserve=True):
     bm = bmesh.new()
     bm.from_mesh(obj.data)
     bmesh.ops.triangulate(bm, faces=bm.faces)
+    if KIND == 'runni':
+        # Round the leaf tips while keeping the main silhouette intact.
+        bmesh.ops.smooth_vert(bm, verts=bm.verts[:], factor=0.28,
+                              use_axis_x=True, use_axis_y=True, use_axis_z=True)
     bm.to_mesh(obj.data)
     bm.free()
     obj.data.shade_smooth()
@@ -272,7 +304,8 @@ def unwrap(obj, share):
     obj.data.uv_layers.new(name='UVMap')
     bpy.ops.object.mode_set(mode='EDIT')
     bpy.ops.mesh.select_all(action='SELECT')
-    bpy.ops.uv.smart_project(angle_limit=math.radians(78), island_margin=0.0, area_weight=0.0,
+    angle = 54 if KIND in ('karfa', 'aborri', 'runni') else 78
+    bpy.ops.uv.smart_project(angle_limit=math.radians(angle), island_margin=0.0, area_weight=0.0,
                              correct_aspect=True, scale_to_bounds=False)
     bpy.ops.object.mode_set(mode='OBJECT')
     bm = bmesh.new()
@@ -319,10 +352,12 @@ bpy.ops.uv.pack_islands(**{k: v for k, v in pack.items() if k in known_pack})
 bpy.ops.object.mode_set(mode='OBJECT')
 
 
-def uv_mask(obj, grow):
+def uv_mask(obj, grow, include=None):
     mask = np.zeros((TEX, TEX), bool)
     uv = obj.data.uv_layers[0].data
     for poly in obj.data.polygons:
+        if include and not include(poly):
+            continue
         pts = [uv[i].uv * TEX for i in poly.loop_indices]
         for k in range(1, len(pts) - 1):
             a, b, c = pts[0], pts[k], pts[k + 1]
@@ -356,6 +391,19 @@ scene.cycles.samples = 16
 scene.cycles.seed = 1
 MISSED = (1.0, 0.0, 1.0, 0.0)
 
+# Use the albedo directly on the thin leaf bowl and striped fins. Ray hits on
+# their reverse faces should not bake metallic response or dark seams.
+unlit = KIND in ('karfa', 'aborri', 'runni')
+if unlit:
+    for mat in high.data.materials:
+        nodes = mat.node_tree.nodes
+        links = mat.node_tree.links
+        bsdf = next(n for n in nodes if n.type == 'BSDF_PRINCIPLED')
+        output = next(n for n in nodes if n.type == 'OUTPUT_MATERIAL')
+        emit = nodes.new('ShaderNodeEmission')
+        links.new(bsdf.inputs['Base Color'].links[0].from_socket, emit.inputs['Color'])
+        links.new(emit.outputs[0], output.inputs['Surface'])
+
 
 def bake(obj, extrusion, ray):
     image = bpy.data.images.new(f'bake-{obj.name}', TEX, TEX, alpha=True)
@@ -369,7 +417,7 @@ def bake(obj, extrusion, ray):
     obj.data.materials.append(mat)
     select_only(obj, high)
     bpy.context.view_layer.objects.active = obj
-    bpy.ops.object.bake(type='DIFFUSE', pass_filter={'COLOR'}, use_selected_to_active=True,
+    bpy.ops.object.bake(type='EMIT' if unlit else 'DIFFUSE', pass_filter={'COLOR'}, use_selected_to_active=True,
                         cage_extrusion=extrusion, max_ray_distance=ray, margin=6, margin_type='EXTEND')
     return np.array(image.pixels[:], dtype=np.float32).reshape(TEX, TEX, 4)
 
@@ -398,14 +446,31 @@ def fill(rgb, valid):
 
 
 ref_size = max(LENGTH, WIDTH)
-near_pixels = bake(near, 0.025 * ref_size, 0.10 * ref_size)
-far_pixels = bake(far, 0.045 * ref_size, 0.14 * ref_size)
+# Short projections keep the colours of neighbouring leaves, twine and bark ridges separate.
+extrusion = {'karfa': 0.012, 'aborri': 0.018}.get(KIND, 0.011 if KIND in PROPS else 0.025)
+near_pixels = bake(near, extrusion * ref_size, 0.10 * ref_size)
+far_pixels = bake(far, (0.023 if KIND in PROPS else 0.045) * ref_size, 0.14 * ref_size)
 near_mask = uv_mask(near, 1)
 far_mask = uv_mask(far, 1)
 rgb = np.zeros((TEX, TEX, 3), np.float32)
 rgb[far_mask] = far_pixels[far_mask][:, :3]
 rgb[near_mask] = near_pixels[near_mask][:, :3]
 valid = (near_mask & reached(near_pixels)) | (far_mask & reached(far_pixels))
+if unlit:
+    valid &= rgb.max(axis=2) > 0.002
+if KIND == 'karfa':
+    # A few rays go through the thin lining into the dark overlapping leaves
+    # outside. Replace these with the surrounding lining, preserving the rim.
+    def inside(p):
+        return (p.center.z < HEIGHT * .77 and
+                p.normal.x * p.center.x + p.normal.y * p.center.y < -.02)
+
+    lining = uv_mask(near, 1, inside) | uv_mask(far, 1, inside)
+    # The sRGB image stores green around .54 on the lit lining. Sample the
+    # median so a change of exposure won't erase the shade under the braid.
+    green = rgb[..., 1]
+    if (lining & valid).any():
+        valid &= ~(lining & (green < .75 * np.median(green[lining & valid])))
 missed = int(((near_mask | far_mask) & ~valid).sum())
 paint = np.ones((TEX, TEX, 4), np.float32)
 paint[..., :3] = fill(rgb, valid)
@@ -425,7 +490,7 @@ tex_node = nodes.new('ShaderNodeTexImage')
 tex_node.image = final
 material.node_tree.links.new(tex_node.outputs['Color'], bsdf.inputs['Base Color'])
 bsdf.inputs['Metallic'].default_value = 0.0
-bsdf.inputs['Roughness'].default_value = 0.82
+bsdf.inputs['Roughness'].default_value = 0.52 if KIND in FISH else 0.82
 material.use_backface_culling = KIND != 'fugl'
 for obj in (near, far):
     obj.data.materials.clear()
@@ -629,7 +694,36 @@ def build_skjaldbaka_poses(obj):
     return {'hide': hide_co, 'look': look_co, 'stretch': stretch_co}
 
 
-if KIND == 'snigill':
+if KIND in FISH:
+    # The chapter drives flex with 0.5 + 0.5*sin(phase). Keep the face rigid and
+    # curve cross sections around the backbone, with the largest sweep behind the fins.
+    MORPH_NAMES = ['flex']
+    for obj in (near, far):
+        rest = np.array([v.co[:] for v in obj.data.vertices], dtype=np.float32)
+        if KIND in ('aborri', 'bleikja'):
+            # The decimator can shorten a fin by a few mm. Match both LODs
+            # to the same nose and tail anchors before bending the backbone.
+            lo, hi = rest[:, 0].min(), rest[:, 0].max()
+            rest[:, 0] = ((rest[:, 0] - lo) / (hi - lo) - .5) * LENGTH
+        rest[:, 0] -= 0.10 * LENGTH
+        rest[:, 2] += 0.044 - HEIGHT * 0.5
+        u = np.clip((0.08 - rest[:, 0] / LENGTH) / 0.68, 0.0, 1.0)
+        angle = 0.61 * smoothstep(0.0, 1.0, u)
+        sweep = LENGTH * 0.196 * (2 * u**3 - u**4)
+        poses = []
+        for side in (-1, 1):
+            pose = rest.copy()
+            pose[:, 0] += side * np.sin(angle) * rest[:, 1]
+            pose[:, 1] = np.cos(angle) * rest[:, 1] + side * sweep
+            poses.append(pose)
+        obj.data.vertices.foreach_set('co', poses[0].ravel())
+        obj.data.update()
+        obj.shape_key_add(name='Basis', from_mix=False)
+        flex = obj.shape_key_add(name='flex', from_mix=False)
+        flex.data.foreach_set('co', poses[1].ravel())
+        flex.value = 0.5
+
+elif KIND == 'snigill':
     MORPH_NAMES = ['hide', 'sway']
     for obj in (near, far):
         obj.shape_key_add(name='Basis', from_mix=False)
@@ -757,14 +851,15 @@ if PREVIEW:
         near.data.vertices.foreach_set('co', rest_bl.astype(np.float32).ravel())
         near.data.update()
     else:
+        keys = near.data.shape_keys.key_blocks if near.data.shape_keys else []
         shots = [('rest', {})] + [(m, {m: 1.0}) for m in MORPH_NAMES]
         for tag, weights in shots:
-            for kb in near.data.shape_keys.key_blocks:
+            for kb in keys:
                 if kb.name != 'Basis':
                     kb.value = weights.get(kb.name, 0.0)
             scene.render.filepath = os.path.join(PREVIEW, f'{KIND}-lowpoly-{tag}.png')
             bpy.ops.render.render(write_still=True)
-        for kb in near.data.shape_keys.key_blocks:
+        for kb in keys:
             kb.value = 0.0
 
 # ---- 6. Apply local origin pivot shift (for `bjalla`, origin is at Z = +0.052 so rest soles sit at Z = -0.052) ----

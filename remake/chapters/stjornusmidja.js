@@ -32,6 +32,33 @@ export function instrument(i, note) {
 }
 export { pitchOf };
 
+// The child plays the drawing first. Then the selected friends share that
+// same melody once, in drawing order. Even a single star can hold a chord.
+export function constellationScore(points, active) {
+  const friends = [...active];
+  if (!friends.length || !points.length) return [];
+  const notes = points.map((point, index) => ({ index, point, voices: [] }));
+  for (let k = 0; k < Math.max(points.length, friends.length); k++) {
+    notes[k % points.length].voices.push(friends[k % friends.length]);
+  }
+  return notes;
+}
+
+function playStar(s, { point, voices }) {
+  const pitch = pitchOf(point), pan = (point[0] - .5) * 1.25;
+  const mix = .78 / Math.sqrt(voices.length);
+  // The wings and drum are rhythmic, so a bell carries their star's pitch.
+  if (voices.every(i => i === 3 || i === 5)) s.sfx('starBell', { frequency: pitch, level: .64, pan });
+  for (const i of voices) {
+    const [sound, options] = instrument(i, pitches.indexOf(pitch));
+    options.level = (options.level ?? 1) * mix;
+    options.pan = pan;
+    if (i === 3 || i === 5) options.rate *= .8 + .4 * (1 - point[1]);
+    else options.frequency = i === 2 ? pitch / 2 : pitch;
+    s.sfx(sound, options);
+  }
+}
+
 // Advance on the held scene clock. Never play a backlog of notes after a slow frame.
 export function conductor(sound) {
   const active = new Set([0, 5]);
@@ -161,7 +188,7 @@ function photograph(c, doc, points) {
   return canvas.toDataURL('image/png');
 }
 
-function controls(c, doc) {
+export function studioControls(c, doc) {
   const { s } = c;
   const root = doc.createElement('section');
   root.className = 'festival-studio';
@@ -188,6 +215,7 @@ function controls(c, doc) {
     age = 0,
     focus = -1,
     noteStart = null,
+    score = [],
     next = 0;
   let points = s.journal.constellation;
   const played = FRIENDS.map(() => -100);
@@ -259,6 +287,19 @@ function controls(c, doc) {
   let cursor = null,
     previous = null;
   const hint = add('p', drawing, 'fest-hint');
+  // Each selected friend has a lamp lit by its first note. These stars
+  // are not part of the drawing saved in the book and photo.
+  const lamps = add('div', drawing, 'fest-lamps');
+  lamps.setAttribute('aria-label', 'Hljómsveitin mín');
+  const stars = FRIENDS.map(({ name, colour }, i) => {
+    const lamp = add('span', lamps, '', '★');
+    lamp.style.setProperty('--friend', colour);
+    lamp.setAttribute('aria-label', name + ' – ' + instruments[i]);
+    const face = add('img', lamp, '');
+    face.src = keys[i].firstElementChild.src;
+    face.alt = '';
+    return lamp;
+  });
   const tools = add('div', drawing, 'fest-tools');
   const undo = button(tools, '↶  Til baka', () => {
     if (points.length) points.pop();
@@ -274,6 +315,11 @@ function controls(c, doc) {
       return;
     }
     next = 0;
+    score = constellationScore(points, music.active);
+    stars.forEach((star, i) => {
+      star.hidden = !music.active.has(i);
+      star.classList.remove('lit', 'playing');
+    });
     noteStart = s.time;
     listen.textContent = 'Ⅱ  Stöðva';
   });
@@ -291,6 +337,9 @@ function controls(c, doc) {
       ctx.fillRect((i * 767.25) % 1080, (i * i * 93.23) % 450, (i % 3) + 1, (i % 3) + 1);
     }
     drawLines(ctx, points, 0, 0, 1080, 450, at);
+    const finale = noteStart != null && next > points.length;
+    hint.hidden = finale;
+    lamps.hidden = !finale;
     hint.textContent =
       points.length === 16
         ? 'Stjörnumyndin er full. Spilaðu lagið þitt!'
@@ -309,6 +358,7 @@ function controls(c, doc) {
   };
   function stop() {
     noteStart = null;
+    score = [];
     listen.textContent = '▶  Spila';
     paint();
   }
@@ -416,12 +466,21 @@ function controls(c, doc) {
       } else if (mode === 1) {
         if (noteStart != null) {
           const t = s.time - noteStart;
-          if (t >= next * 0.43) {
-            if (next >= points.length) stop();
-            else {
-              note(points[next]);
-              paint(next++);
-            }
+          const solo = points.length * .43;
+          const step = t < solo ? Math.floor(t / .43) : points.length + Math.floor((t - solo) / (stepLength * 2));
+          // A slow frame skips missed notes instead of playing a loud backlog.
+          if (step < next) return;
+          next = step + 1;
+          if (step < points.length) {
+            note(points[step]);
+            paint(step);
+          } else {
+            const event = score[step - points.length];
+            if (!event) { stop(); return; }
+            playStar(s, event);
+            for (const lamp of stars) lamp.classList.remove('playing');
+            for (const i of event.voices) stars[i].classList.add('lit', 'playing');
+            paint(event.index);
           }
         }
       } else {
@@ -462,7 +521,7 @@ export const chapter = {
     try {
       shot(c, false);
       yield s.ready();
-      ui = controls(c, c.world.page ?? document);
+      ui = studioControls(c, c.world.page ?? document);
       yield s.fade(0, 0.45);
       let last = s.time;
       for (;;) {

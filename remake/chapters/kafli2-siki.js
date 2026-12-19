@@ -244,6 +244,7 @@ function liftBanks(x, z, natural) {
 
 export const SIKI_LAYOUT = {
   seed: 13,
+  simpleReedsAt: 6,
   // Keep both landings inside the detailed terrain and grass rings.
   clearing: { center: [17.3, 8.7], radius: 34 },
   forestEdge: 40,
@@ -347,5 +348,5 @@ export function arriveInSiki(s, c) {
   c.berries = berriesAtTheHummocks(world);
   thorsedlaLife(s, c); // idle, and a bite or a nod every 7 to 12 s: no taps here, she is too far off to be tapped
   s.sfx('fen'); // laid on the trail already: asked again, it stays as it is
-  s.camera.cut('siki_arrive');
+  if (!c.resume) s.camera.cut('siki_arrive'); // returning to the ferry starts with the actors back on their mark
 }

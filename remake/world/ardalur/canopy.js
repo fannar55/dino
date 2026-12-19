@@ -71,7 +71,7 @@ export function createCanopy(world, valley) {
   const { route, terrain } = valley;
   const low = world.q?.name === 'low';
   const random = seeded(97043);
-  const library = createSpeciesLibrary(3001);
+  const library = createSpeciesLibrary(3001, world.forestModels);
   const root = new T.Group();
   root.name = 'Vængir yfir dalnum';
   const bark = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide });

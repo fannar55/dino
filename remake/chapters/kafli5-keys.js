@@ -53,6 +53,34 @@ function glyphGeometry() {
   return new T.ShapeGeometry(shape).translate(-.04,-.26,0);
 }
 
+// Animal stamps read against the dark pool even when two rings look alike.
+// The five simple cut-outs share a 32-unit drawing grid, y positive up.
+function soloistStamps() {
+  const outlines = {
+    grazers: [[-14,4],[-8,2],[-5,7],[0,9],[5,7],[8,11],[13,10],[14,6],[9,5],[8,-3],[6,-4],[6,-10],[2,-10],[1,-5],[-4,-5],[-5,-10],[-9,-10],[-9,-3]],
+    turtles: [[-14,-2],[-11,0],[-10,4],[-6,8],[-1,9],[4,7],[7,2],[9,5],[13,5],[15,2],[14,-1],[9,-3],[11,-7],[6,-9],[3,-5],[-5,-5],[-8,-9],[-11,-7],[-9,-4]],
+    frogs: [[-13,-5],[-10,1],[-11,6],[-9,10],[-5,11],[-2,8],[2,8],[5,11],[9,10],[11,6],[10,1],[13,-5],[9,-10],[0,-12],[-9,-10]],
+    lizards: [[-14,-3],[-7,-1],[-3,1],[-8,6],[-5,10],[-3,6],[1,5],[4,8],[9,8],[14,5],[13,1],[8,0],[6,-3],[11,-6],[8,-10],[5,-6],[1,-5],[-2,-10],[-6,-8],[-4,-4],[-9,-5]],
+    flyers: [[-15,7],[-11,9],[-5,7],[0,3],[2,8],[4,9],[8,6],[5,5],[4,2],[9,6],[15,7],[11,0],[5,-2],[2,-6],[4,-12],[0,-9],[-4,-12],[-2,-6],[-6,-1],[-11,0]],
+  };
+  return GROUPS.map(group => {
+    const shape = new T.Shape(outlines[group].map(([x,y])=>new T.Vector2(x*.033,y*.033)));
+    if(group==='frogs') {
+      for(const x of [-.203,.203]) {
+        const eye=new T.Path();
+        eye.absarc(x,.186,.078,0,TAU,true);
+        shape.holes.push(eye);
+      }
+      const smile=new T.Path();
+      smile.moveTo(-.25,-.041);
+      smile.quadraticCurveTo(0,-.294,.25,-.041);
+      smile.quadraticCurveTo(0,-.124,-.25,-.041);
+      shape.holes.push(smile);
+    }
+    return new T.ShapeGeometry(shape,6);
+  });
+}
+
 // The stones, petals, leaves and log travel together. Send just one opaque
 // mesh per island to the GPU, keeping the pulse, shadow and note independent.
 function batchIsland(island, material) {
@@ -88,6 +116,7 @@ export function makeKeys(c) {
   const disc = new T.CircleGeometry(1,48).rotateX(-PI/2);
   const ring = new T.TorusGeometry(1,.027,6,56).rotateX(-PI/2);
   const glyph = glyphGeometry();
+  const stamps = soloistStamps();
   const colors = dyes.map(bright);
   const near = {};
   const surface = new T.MeshStandardMaterial({vertexColors:true, roughness:.89, flatShading:true});
@@ -211,8 +240,13 @@ export function makeKeys(c) {
       token.position.copy(at(19,offset*1.53,5.05));
       token.quaternion.copy(world.camera.quaternion);
       const key=played[i] ?? (st?.waiting ? undefined : shown[i]);
-      border.material=key?colors[GROUPS.indexOf(key)]:i===played.length?gold:white;
-      note.material=key?colors[GROUPS.indexOf(key)]:white;
+      const singer=GROUPS.indexOf(key);
+      const answered=i<played.length;
+      border.material=key?colors[singer]:i===played.length?gold:white;
+      // Demonstrated notes stay notes; only a correct answer earns its animal.
+      note.geometry=answered ? stamps[singer] : glyph;
+      note.material=key && !answered ? colors[singer] : white;
+      note.scale.setScalar(answered?1.09:.85);
       note.visible=!!key;
       token.scale.setScalar((!reduced && t-since<.4 && i===played.length-1 ? 1+.17*sin(PI*(t-since)/.4) : 1)*.92);
     }
@@ -243,6 +277,9 @@ export function makeKeys(c) {
         c.aim('choir-'+group,null);
         c.glow.reset(group);
       }
+      // A geometry may only be attached temporarily or never shown.
+      for(const {note} of sequence) note.geometry=glyph;
+      for(const stamp of stamps) stamp.dispose();
       removeArt(root);
       for(const m of [white,gold,...colors]) m.dispose();
     }

@@ -1,14 +1,14 @@
-import { defaultChapter, valleyUnfinished, flightCheckpoint, pondCheckpoint, mountainCheckpoint, STORY_COMPLETE } from '../save.js';
+import { defaultChapter, gladeCheckpoint, ferryCheckpoint, valleyUnfinished, flightCheckpoint, pondCheckpoint, mountainCheckpoint, STORY_COMPLETE } from '../save.js';
 
 // The chapters on the book's map (the owner, 2026-11-23): once a chapter is finished the child can tap its place on the map to go
 // to that chapter again. A tap first asks ("Viltu fara í kafla 2?", map-ask.js) and only a yes starts the chapter.
 //
-// Chapters 3–5 also wait for their closing scenes after the star.
+// Each chapter waits for its own closing scenes after the star.
 //   Kambeðla 1, Uggeðla 2, Þórseðla 3, Flugeðla 4, Slóeðla 5, Grameðla 6.
 // (A star's number is not its chapter's: Þórseðla's, k2_thorsedla, is from the days when hers was chapter 2.)
 //
 // A place asks when
-//   - her star is in the save: the chapter is finished, and can be played again; or
+//   - her star and any remaining farewell are in the save: the chapter can be played again; or
 //   - it is the place the story has come to (the first chapter not finished, engine/save.js defaultChapter) while the page plays
 //     an older chapter: the way back to where the story is. On the page of that chapter itself its place does what it always did.
 // Every other place does what it did before (a found one has Mosi say its name and a sentence, an empty one only taps): nothing
@@ -41,12 +41,12 @@ export const askText = number => `Viltu fara í kafla ${number}?`;
 export const askLine = number => `book_mosi_kafli_${number}`;
 
 /**
- * The chapter the story has come to: the first unfinished chapter, or null once every chapter the save can be at is
- * finished (the last one's star is won).
+ * The first unfinished chapter, including the festival and ascent. The festival
+ * has no numbered map pin but Áfram can still take the child back there.
  */
 export function storyChapter(save) {
-  const row = chapterRow(defaultChapter(save));
-  return row && !chapterDone(row.chapter, save) ? row.chapter : null;
+  const chapter = defaultChapter(save);
+  return chapterDone(chapter, save) ? null : chapter;
 }
 
 /**
@@ -63,7 +63,7 @@ export function chapterAsked(place, save, playing = null) {
 
 /**
  * Where "Áfram" leads when the chapter `playing` has ended: `next` (the chapter's own, chapter.next), unless the chapter was played
- * again (`again`: its star was in the save before the page began) and the story has an unfinished chapter, which it then leads to.
+ * again (`again`: already complete before the page began) and the story has an unfinished chapter, which it then leads to.
  * Null when there is nowhere to go on to.
  */
 export function onwardChapter({ playing, next = null, again = false, save }) {
@@ -71,12 +71,14 @@ export function onwardChapter({ playing, next = null, again = false, save }) {
   return story && story !== playing ? story : next ?? null;
 }
 
-/** Whether the chapter `id` is finished in the save (its friend's star is there): false for a page that is no chapter of the story. */
+/** Whether the numbered chapter `id` is finished in the save, including its closing scene. */
 export function chapterDone(id, save) {
   const row = chapterRow(id);
   if (!row) return false;
   const state = save.get();
-  return state.stars.includes(row.star) && !(id === 'kafli3' && valleyUnfinished(save)) &&
+  return state.stars.includes(row.star) &&
+    !(id === 'kafli1' && gladeCheckpoint(state)) && !(id === 'kafli2' && ferryCheckpoint(state)) &&
+    !(id === 'kafli3' && valleyUnfinished(save)) &&
     !(id === 'kafli4' && flightCheckpoint(state)) && !(id === 'kafli5' && pondCheckpoint(state)) &&
     !(id === 'kafli6' && mountainCheckpoint(state));
 }

@@ -3,6 +3,7 @@ import { shedLeaves } from './kafli1-touch.js';
 import { visitor } from './kafli1-visitors.js';
 import { glint } from './kafli1-fx.js';
 import { eyesOf } from '../engine/eyelids.js';
+import { keepLeaf } from '../engine/book/travel-leaf.js';
 
 const arc = t => t > 0 && t < 1 ? Math.sin(t * Math.PI) : 0;
 const local = (x, y, z = 0) => ({ actor: 'mosi', part: 'feet', offset: [x, y, z], local: true });
@@ -138,6 +139,13 @@ export function befriend(c, { horn, other, brow, nose, tail }) {
     }
   });
   return {
+    followLeaf(x, y) {
+      if (!enabled() || reduced || c.tickling) return;
+      focus = s.time;
+      xAim = THREE.MathUtils.clamp(x * 1.45, -1, 1);
+      yAim = THREE.MathUtils.clamp(y, -1, 1);
+    },
+    bookmark() { return keepLeaf(c, nose(new THREE.Vector3())); },
     tap(x, y) {
       const zone = hit(x, y);
       if (!zone) return false;
@@ -225,16 +233,18 @@ export function befriend(c, { horn, other, brow, nose, tail }) {
           vein.material.dispose();
         },
       });
+      let pause;
       try {
         yield s.race(s.tap('leaf'), s.wait(2.23));
         glint(c, at, 0.27, 'nose leaf');
         mosi.blink();
-        s.sfx('grassSwish');
+        pause = keepLeaf(c, leaf.position);
       } finally {
         flutter.cancel();
         leafAt = -Infinity;
         s.target('leaf', null);
       }
+      if (pause) yield s.wait(pause);
     },
     settle() {
       landed = s.time;

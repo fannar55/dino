@@ -36,6 +36,7 @@ export function* createGrassSteps(world, { terrain, layout, seed, shared, actorU
   const biome = biomeOf(layout);
   // how the blades thin with distance from the camera (the shader's uGrassLod and the cull's rebuild, below, the same)
   const fade = { near: cfg.lodNear, far: biome.fen ? FEN.grass.lodFar : cfg.lodFar, min: biome.fen ? FEN.grass.lodMin : cfg.lodMin };
+  const simpleReedsAt = biome.fen && q.name !== 'high' ? layout.simpleReedsAt : null;
 
   /** Relative tuft density 0..1 at a point. */
   function densityAt(x, z) {
@@ -393,6 +394,16 @@ ${LEAF_SHADOW_GLSL}`,
       const c = visibleCells[i];
       const dens = 1 + (fade.min - 1) * smoothstep(fade.near, fade.far, Math.max(0, c.dist - MARGIN));
       const k = Math.min(c.count, Math.ceil(dens * c.count + 0.5));
+      // Distant reeds keep their position, colour, density, wind and tip.
+      // Skip the middle pair of vertices once the bend is barely visible.
+      if (simpleReedsAt && c.dist > simpleReedsAt) {
+        for (let b = c.start; b < c.start + k; b++) {
+          out[offset++] = b * VERTS;
+          out[offset++] = b * VERTS + 1;
+          out[offset++] = b * VERTS + 4;
+        }
+        continue;
+      }
       out.set(master.subarray(c.start * 9, (c.start + k) * 9), offset);
       offset += k * 9;
     }

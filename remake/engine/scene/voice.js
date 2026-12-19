@@ -11,7 +11,7 @@
 //
 // A line can come from one side: `play(src, { pan })` (-1 left to 1 right; chapter 4's flight film: her call in a call shot from
 // her side as the camera sees her) sends its <audio> through `pan(element, value)`, the page's panner (main.js: output.js
-// panElement), which returns its letting go, called when the line is over. With no panner, or a pan of 0, it plays straight out.
+// panElement), which returns its letting go, called when the line is over. Lines at normal gain in the centre play straight out.
 const SILENT_WAV = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
 
 export function createVoice({ onSpeaking, fetchFn = (...args) => fetch(...args), makeUrl = blob => URL.createObjectURL(blob), revokeUrl = url => URL.revokeObjectURL?.(url), pan = null } = {}) {
@@ -96,7 +96,7 @@ export function createVoice({ onSpeaking, fetchFn = (...args) => fetch(...args),
       }
     },
     /** Play a recording, from one side with `pan` (-1..1); returns a token for stop(), or null when muted. */
-    play(src, { pan: side = 0 } = {}) {
+    play(src, { pan: side = 0, gain = 1 } = {}) {
       if (current) {
         // The newer line replaces it; the music stays down between them instead of swelling and ducking again.
         const older = current;
@@ -113,7 +113,7 @@ export function createVoice({ onSpeaking, fetchFn = (...args) => fetch(...args),
         return null;
       }
       const url = ready.get(src) ?? src;
-      const usePan = Boolean(pan && Number.isFinite(side) && side !== 0);
+      const usePan = Boolean(pan && Number.isFinite(side) && (side !== 0 || gain !== 1));
       const reuse = Boolean(sharedEl && !usePan);
       const audio = reuse ? sharedEl : new Audio(url);
       if (reuse) {
@@ -127,7 +127,7 @@ export function createVoice({ onSpeaking, fetchFn = (...args) => fetch(...args),
       states.set(token, state);
       if (usePan) {
         try {
-          state.release = pan(audio, side) ?? null;
+          state.release = pan(audio, side, gain) ?? null;
         } catch {
           // a panner that cannot take it: the line plays straight out
         }

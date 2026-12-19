@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { pickQuality } from './engine/quality.js';
+import { loadStoryModels } from './world/story-models.js';
+import { loadForestModels } from './world/forest/painted.js';
 import { createClock } from './engine/clock.js';
 import { createRenderer } from './engine/renderer.js';
 import { pickLook } from './engine/looks.js';
@@ -99,6 +101,26 @@ if (params.get('nyr') === '1') {
   try { history.replaceState(null, '', `${location.pathname}${params.size ? `?${params}` : ''}${location.hash}`); } catch { /* an address that cannot be rewritten is left as it is */ }
 }
 const save = createSave(params.get('t') === null ? undefined : null);
+// A second tab has started over. Keep the old play session isolated and
+// let the reader return to the new story at its current bookmark.
+if (window === window.top && !params.has('t') && !params.has('shot')) {
+  let notice;
+  const checkStory = () => {
+    if (notice || save.currentStory) return;
+    notice = document.createElement('aside');
+    notice.className = 'story-changed';
+    notice.setAttribute('role', 'status');
+    const here = new URL(location.pathname, location.origin);
+    if (params.get('quality')) here.searchParams.set('quality', params.get('quality'));
+    const link = document.createElement('a');
+    link.href = here.href;
+    link.textContent = 'Opna nýju söguna';
+    notice.append('Nýr leikur er byrjaður í öðrum flipa. Hér vistast ekkert.', link);
+    document.body.append(notice);
+  };
+  window.addEventListener('storage', checkStory);
+  window.addEventListener('pageshow', checkStory);
+}
 let chapterId = (params.get('chapter') || defaultChapter(save)).replace(/[^a-z0-9_-]/gi, '') || defaultChapter(save);
 // The bug report tool (engine/villa/villa.js) is registered before the first await so F1 works from the first moment, even
 // while the chapter and its models are still downloading.
@@ -139,8 +161,8 @@ try {
   chapterId = fallback;
   ({ chapter } = await import(`./chapters/${chapterId}.js`));
 }
-// A chapter played again: its friend's star was in the book before this page began (the child came here from the book's map, or
-// by the address). Its "Áfram" then leads to where the story has come to (the hand-over, below).
+// A replay has both the star and the farewell. Until then the chapter resumes
+// at its bookmark. Áfram after a replay returns to the unfinished story.
 const playedAgain = chapterDone(chapterId, save);
 const look = pickLook(params.get('look') || chapter.look);
 renderer.toneMappingExposure = look.exposure;
@@ -160,8 +182,12 @@ const world = {
   effects: createEffects(), // sparkles and the like, on the game clock (engine/effects.js)
 };
 world.resolvePoint = createPointResolver(world);
+const storyModelsReady = loadStoryModels(world, chapterId);
+const forestReady = /^(kafli[1-6]|vaengir|djamm|tjornin|fidrildi3d|flugedla3d|flug)$/.test(chapterId)
+  ? loadForestModels(world) : null;
 
 const { createForest } = await import('./world/forest/forest.js');
+await forestReady;
 let locations = null;
 // A place's forest is built in one long frame (seconds on a tablet), and its first draws are long frames too: the music is told
 // before each build (music.lenient, set up once the music exists), so it moves its playhead instead of jumping back.
@@ -192,6 +218,9 @@ if (chapter.locations) {
       return createForest(world, layout);
     },
   });
+  // The standalone flight builds its river shoal in the initial location.
+  // The story normally reaches the valley only after the Fen.
+  if (chapter.start === 'ardalur') await storyModelsReady;
   await locations.setLocation(startOf(chapter));
 } else {
   const forest = await createForest(world, chapter.layout);
@@ -203,6 +232,7 @@ for (const [name, spec] of Object.entries(chapter.actors || {})) {
   const url = new URL(spec.url, new URL(`./chapters/${chapterId}.js`, import.meta.url)).href;
   world.actors.set(name, await createActor(world, { name, ...spec, url }));
 }
+await storyModelsReady;
 // Captures wait for the characters' LODs and shadow casters, so every measured frame has them.
 let lodsReady = false;
 characterLodsReady().then(() => { lodsReady = true; });
@@ -282,7 +312,7 @@ const ui = createStageUI(document);
 // the music lowers itself under a recorded line, and a chapter's own song (world.sound.speaking: chapter 4's flight song) with it
 let lineSounding = false;
 // a line can come from one side (chapter 4's flight film: her call in a call shot): through a panner on the page's audio context
-const voice = createVoice({ onSpeaking: on => { lineSounding = on; music.duck(on); }, pan: audio ? (element, value) => panElement(audio, element, value) : null });
+const voice = createVoice({ onSpeaking: on => { lineSounding = on; music.duck(on); }, pan: audio ? (element, value, gain) => panElement(audio, element, value, gain) : null });
 // The chapter's recordings are fetched ahead, in the background, so a line starts the moment the scene asks for it: over the
 // network a recording asked for at its cue starts late, and the mouth ran ahead of the voice (the owner's reports of 2026-10-25).
 // The scene keeps time with the sound either way (scene.js sayTask); this makes the wait a few milliseconds instead of seconds.
@@ -880,8 +910,13 @@ function handOver() {
   button.id = 'next-chapter';
   button.type = 'button';
   button.className = 'next-chapter';
-  button.setAttribute('aria-label', 'Áfram í næsta kafla');
+  const festival = onward === 'hatid' && playedAgain && defaultChapter(save) === 'hatid';
+  button.setAttribute('aria-label', festival ? 'Aftur á Stjörnuhátíðina' : onward === 'hatid' ? 'Áfram á Stjörnuhátíðina' : 'Áfram í næsta kafla');
   button.innerHTML = '<span>Áfram</span><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 24h24M24 11l13 13-13 13" stroke-width="7"/></svg>';
+  if (festival) {
+    button.classList.add('back-to-festival');
+    button.querySelector('span').innerHTML = 'Aftur á<br>Stjörnuhátíðina';
+  }
   button.addEventListener('click', () => { location.search = `?${next}`; }, { once: true });
   document.getElementById('book').after(button);
 }
@@ -967,7 +1002,11 @@ if (shotName || !chapter.script) {
     // first paint, index.html); it fades out as the black lifts.
     loading.hidden = false;
     const button = document.getElementById('start');
-    const prologue = wantsOpening(chapterId, syning, playedAgain, save.get().seen, params.get('intro'));
+    // A child who skipped the film can still return straight to the
+    // unanswered Eitt invitation. Their first star already proves a visit.
+    const openingSave = save.get();
+    const visited = playedAgain || openingSave.stars.includes('k1_kambedla');
+    const prologue = wantsOpening(chapterId, syning, visited, openingSave.seen, params.get('intro'));
     // The cover and film lead straight into the chapter card. Opening the
     // chapter from the map puts Byrja on the card instead. Always one tap.
     const frontPage = !syning && !chapter.startButton && world.actors.has('egill') &&
@@ -1074,7 +1113,7 @@ if (shotName || !chapter.script) {
       if (introduction) {
         try {
           const intro = await introduction;
-          const resume = !prologue && (chapterId !== 'kafli1' || playedAgain || save.get().seen.includes('formali'));
+          const resume = !prologue && (chapterId !== 'kafli1' || visited || openingSave.seen.includes('formali'));
           if (intro) cover = intro.mount({ world, output, button, resume });
         } catch (error) {
           console.warn('[forsíða]', error);

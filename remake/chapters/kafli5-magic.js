@@ -12,6 +12,8 @@ import { createFirstStar, firstStar } from './kafli1-star.js';
 import { cue } from './kafli3-play.js';
 import { removeArt } from './kafli4-breeze.js';
 import { createModel } from '../world/critters/models.js';
+import { lakeFish } from '../world/critters/lake-fish.js';
+import { SPECIES } from '../world/story-models.js';
 
 const {sin,cos,PI}=Math, TAU=2*PI, V=T.Vector3;
 const {smoothstep:ease,clamp}=T.MathUtils;
@@ -44,19 +46,17 @@ export function pondMagic(c) {
   const surface=new T.Plane(new V(0,1,0),-level);
   let listen=-1000, peek=-1000, solo=-1000, shake=-1000, count=0, nextTap=0;
   let hitPlant=null, plantAt=-1000, knocks=0, replyAt=Infinity, skyGlow=null;
-  const model=createModel('fish'), guest=forest?.snail;
-  const animal=new T.MeshStandardMaterial({vertexColors:true,roughness:.71});
+  const guest=forest?.snail;
   const shell=guest?.material.map;
   const snail=new T.Mesh(guest?.lods[0].geometry ?? createModel('snail').geometry,
-    shell ? new T.MeshLambertMaterial({map:shell,emissive:'#ffffff',emissiveMap:shell,emissiveIntensity:.31}) : animal);
+    shell ? new T.MeshLambertMaterial({map:shell,emissive:'#ffffff',emissiveMap:shell,emissiveIntensity:.31}) : new T.MeshStandardMaterial({vertexColors:true,roughness:.71}));
   snail.scale.setScalar(guest ? 3.08 : 2.85);
   guest?.lods[1]?.geometry.dispose();
   snail.name='Seini snigillinn';
   root.add(snail);
   let startled=-1000;
   for(let i=0;i<8;i++){
-    const f=new T.Mesh(model.geometry,animal);
-    f.scale.setScalar(3.15+.52*(i%3));
+    const f=lakeFish(world,SPECIES[i%SPECIES.length],3.15+.52*(i%3));
     f.userData.leap=-1000;
     root.add(f);
     fish.push(f);

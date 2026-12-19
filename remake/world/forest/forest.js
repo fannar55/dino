@@ -69,7 +69,7 @@ const BAND_SETUP = {
   deep: { receive: false, order: 5 },
 };
 // Kinds whose shadows matter; small plants cast none. The deep band casts nothing.
-const CASTERS = new Set(['broadleaf', 'araucaria', 'treeFern', 'cycad', 'bush', 'rock', 'rockSmall', 'log', 'swampConifer', 'deadSnag']);
+const CASTERS = new Set(['broadleaf', 'araucaria', 'treeFern', 'cycad', 'bush', 'rock', 'rockSmall', 'log', 'swampConifer', 'deadSnag', 'stubbur', 'raetur']);
 // Kinds whose crowns shade the ground round the clearing (terrain.setCanopy), and how much.
 const CANOPY = { broadleaf: 0.9, araucaria: 0.6, swampConifer: 0.75 };
 // Far out the ground mesh is coarse (terrain.js: its rings), so round the water there a broad, shallow hollow keeps the ground
@@ -310,7 +310,7 @@ function* forestSteps(world, layout) {
   yield 'ground shaped';
   layout = ground.layout;
   const { terrain } = ground;
-  const library = createSpeciesLibrary(seed);
+  const library = createSpeciesLibrary(seed, world.forestModels);
   const plan = yield* planForestSteps({ world, layout, seed, terrain, library, q });
   // a chapter's own few plants left out of the place as planned (layout.leaveOut), before anything is built from the plan
   if (layout.leaveOut) {

@@ -7658,5 +7658,50 @@
   "src": "assets/audio/book/book_formali_leidangur.mp3",
   "duration": 2.01,
   "mouth": "07cfff900cd8dca6ba79977740724300000000000"
+ },
+ "book_mosi_leikval": {
+  "src": "assets/audio/book/book_mosi_leikval.mp3",
+  "duration": 3.77,
+  "mouth": "000feb85050cedeffeaa800000000000000008feb933ceb60dfebea58ffc009a600000000000"
+ },
+ "book_thorsedla_afthrykk": {
+  "src": "assets/audio/book/book_thorsedla_afthrykk.mp3",
+  "duration": 2.41,
+  "mouth": "06fa00fff50005ad50e4bc000cb800fdec530000000000000"
+ },
+ "book_thorsedla_vatn": {
+  "src": "assets/audio/book/book_thorsedla_vatn.mp3",
+  "duration": 2.81,
+  "mouth": "07cea00ef50000000009ffffee000ffeedc9cc4003a63000000000000"
+ },
+ "book_thorsedla_reeds": {
+  "src": "assets/audio/book/book_thorsedla_reeds.mp3",
+  "duration": 2.89,
+  "mouth": "06bed00ae900000000000aecffee02afddcca3009ee865300000000000"
+ },
+ "book_thorsedla_frogs": {
+  "src": "assets/audio/book/book_thorsedla_frogs.mp3",
+  "duration": 3.13,
+  "mouth": "0aefc008b00000000008efe903ffeeeb3bdb20aa00bd0000870000000000000"
+ },
+ "book_thorsedla_forest": {
+  "src": "assets/audio/book/book_thorsedla_forest.mp3",
+  "duration": 2.89,
+  "mouth": "000dffcb9dea960000000000000000aa6820cfdefbd840000000000000"
+ },
+ "book_thorsedla_branch": {
+  "src": "assets/audio/book/book_thorsedla_branch.mp3",
+  "duration": 1.93,
+  "mouth": "09ded9000eee6000f703efffd84400000000000"
+ },
+ "book_thorsedla_lookout": {
+  "src": "assets/audio/book/book_thorsedla_lookout.mp3",
+  "duration": 2.89,
+  "mouth": "0affed69fffffcfd006b00029eeb0cecdded6c80000000000000000000"
+ },
+ "k5_sloedla_aftur": {
+  "src": "assets/audio/kafli5/k5_sloedla_aftur.mp3",
+  "duration": 2.01,
+  "mouth": "003ffefbcddddec00e70048000430000000000000"
  }
 }

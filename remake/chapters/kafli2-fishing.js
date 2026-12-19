@@ -23,7 +23,7 @@
 import * as THREE from 'three';
 import { seededRandom } from '../engine/random.js';
 import { ringsFor } from '../engine/neck-ride.js';
-import { createModel } from '../world/critters/models.js';
+import { dressFish, lakeFish } from '../world/critters/lake-fish.js';
 import { sparkleTrail } from '../world/props/sparkles.js';
 import { waterShape } from '../world/props/water.js';
 import { SIKI_LAYOUT, FISHING_SPOTS, FISH_ARC } from './kafli2-siki.js';
@@ -105,11 +105,11 @@ export function jumpPath(spot, kind, way = 1) {
 // The fish we see: the Fen's fish (world/critters/models.js), 0.3 m long, drawn at the size of the one that jumps
 
 function makeView(world) {
-  const model = createModel('fish');
-  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.36, metalness: 0.08 });
+  const mesh = lakeFish(world, 'gullfiskur', 1, world.q?.name === 'high');
+  const material = mesh.material;
+  material.roughness = .36;
+  material.metalness = .08;
   material.name = 'fishing fish';
-  const mesh = new THREE.Mesh(model.geometry, material);
-  mesh.name = 'fish';
   mesh.castShadow = false;
   mesh.receiveShadow = false;
   mesh.frustumCulled = false;
@@ -122,6 +122,7 @@ function makeView(world) {
   const velocity = new V3();
   const view = {
     group,
+    choose(species) { dressFish(mesh, world, species); },
     /** The fish of a kind, shown at `point`, nose along `heading` (a vector, or null: level, as it was). */
     show(kind, point, heading, { shine = 0, beat = 0 } = {}) {
       group.visible = true;
@@ -140,7 +141,7 @@ function makeView(world) {
     hide() { group.visible = false; },
     dispose() {
       group.removeFromParent();
-      model.geometry.dispose();
+      mesh.geometry.dispose();
       material.dispose();
     },
   };
@@ -171,7 +172,7 @@ export function* fishing(s, c) {
   const view = makeView(world);
   const ring = (x, z, strength) => { c.ring ??= ringsFor(world, { most: 3 }); return c.ring([x, 0, z], strength); };
   // what the child's waiting is made of: the last big catch, whether the hint has been said for it, her line about a small fish
-  const state = { caught: [], smallTaps: 0, since: s.time, hinted: false, herLine: null, count: null, fish: null };
+  const state = { caught: [], smallTaps: 0, since: s.time, hinted: false, herLine: null, count: null, fish: null, big: 0, small: 0 };
   const unhear = s.onTap('fish', tap => {
     const fish = state.fish;
     if (fish?.phase === 'air') fish.tap ??= tap; // the first tap on a fish in the air; any other (second, in the same frame, on one that is gone) counts nothing
@@ -225,7 +226,12 @@ function* jump(s, c, state, view, ring, { kind, spot, way, seed }) {
     c.sail.bubbles(path.at(0), last);
     yield s.wait(last ? 0.54 : 0.39);
   }
-  const fish = { point: new V3(), size: FISH_SIZES[kind], kind, spot, phase: 'air', launched: s.time, tap: null, helped: false, caught: null };
+  // Keep the first and final big jump golden. Both sizes occur in more than
+  // one colour. This rotation never consumes the random sequence for the leaps.
+  const kinds = kind === 'big' ? ['gullfiskur', 'aborri', 'bleikja'] : ['bleikja', 'gullfiskur'];
+  const species = last ? 'gullfiskur' : kinds[state[kind]++ % kinds.length];
+  view.choose(species);
+  const fish = { point: new V3(), size: FISH_SIZES[kind], species, kind, spot, phase: 'air', launched: s.time, tap: null, helped: false, caught: null };
   const heading = new V3();
   path.at(0, fish.point);
   state.fish = c.fish = fish;

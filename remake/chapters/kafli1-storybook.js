@@ -2,8 +2,83 @@ import * as THREE from 'three';
 import { LETTER, STAMP, MESSAGE, NARRATION, note } from '../engine/book/keepsakes.js';
 import { sparkleBurst } from '../world/props/sparkles.js';
 import { sceneryHit } from './kafli1-touch.js';
+import { storyGeometry } from '../world/story-models.js';
 
 const docOf = c => c.world.page ?? globalThis.document;
+
+// Wrap the foot of the actual araucaria on the right of the waiting shot.
+// The old trunk continues into its crown. Keep the roots in place before
+// the camera arrives and after the letter has been collected.
+export function heartTree(world, eye) {
+  const tree = world.forest?.placements?.find(p => p.name === 'araucaria' && Math.hypot(p.x + 18, p.z + 15.7) < 1.5);
+  if (!tree || !world.storyModels?.hjartatre) return null;
+  const geometry = storyGeometry(world, 'hjartatre');
+  const h = 8.8;
+  const { position } = geometry.attributes;
+  const tint = new THREE.Color();
+  const colours = new THREE.Float32BufferAttribute(new Float32Array(3 * position.count), 3);
+  for (let i = 0; i < position.count; i++) {
+    const y = position.getY(i);
+    const top = THREE.MathUtils.smoothstep(y, .64, 1);
+    // Narrow the cut end into the standing tree, with a warmer base at the roots.
+    const taper = 1 - top * .67;
+    position.setXYZ(i, position.getX(i) * taper, y, position.getZ(i) * taper + .055 * (1 - top));
+    tint.setRGB(1 - .68 * top, .96 - .63 * top, .84 - .52 * top);
+    colours.setXYZ(i, tint.r, tint.g, tint.b);
+  }
+  geometry.setAttribute('color', colours);
+  geometry.computeVertexNormals();
+  geometry.computeBoundingSphere();
+  const map = world.storyModels.hjartatre.material.map;
+  const material = new THREE.MeshStandardMaterial({ map, vertexColors: true, roughness: .92 });
+  const trunk = new THREE.Mesh(geometry, material);
+  trunk.name = 'Hjartatré';
+  trunk.receiveShadow = true;
+  trunk.scale.setScalar(h);
+  trunk.position.set(tree.x, world.heightAt(tree.x, tree.z) - .17, tree.z);
+  trunk.rotation.y = Math.atan2(eye[0] - tree.x, eye[2] - tree.z);
+  // Hide the standing tree's bark inside the hollow after the envelope flies out.
+  const inside = new THREE.Mesh(new THREE.CircleGeometry(.079, 16),
+    new THREE.MeshBasicMaterial({ color: '#43230e' }));
+  inside.position.set(0, .485, .146);
+  trunk.add(inside);
+  world.scene.add(trunk);
+  const opening = trunk.localToWorld(new THREE.Vector3(0, .485, .204));
+  return {
+    opening,
+    dispose() {
+      trunk.removeFromParent();
+      geometry.dispose();
+      material.dispose();
+      inside.geometry.dispose();
+      inside.material.dispose();
+    },
+  };
+}
+
+// The golden paper sits just above the lip of the heart. Draw the flap and
+// its little heart seal on the paper so both read in the wide shot.
+function envelope(part, shape) {
+  const aura = part(new THREE.PlaneGeometry(4.5, 4.5), '#ffc855', -.10);
+  aura.material.dispose();
+  aura.material = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    uniforms: { light: { value: .65 } },
+    vertexShader: 'varying vec2 v; void main(){v=uv-.5;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: 'varying vec2 v; uniform float light; void main(){float a=1.-smoothstep(.0,.5,length(v));gl_FragColor=vec4(1.,.51,.06,a*a*light);}',
+  });
+  part(new THREE.BoxGeometry(1.38, .92, .075), '#ba651b', 0);
+  part(new THREE.PlaneGeometry(1.28, .82), '#ffcd49', .043);
+  const flap = new THREE.Shape();
+  flap.moveTo(-.64, .41);
+  flap.lineTo(0, -.085);
+  flap.lineTo(.64, .41);
+  part(new THREE.ShapeGeometry(flap), '#fff4af', .06);
+  const seal = part(new THREE.ShapeGeometry(shape), '#be401c', .08);
+  seal.scale.setScalar(.32);
+  seal.position.y = -.05;
+  return aura;
+}
 
 // In the waiting shot the path passes a tree on the right. Pick the actual
 // bark at the current detail level; on a bare hill use a low wooden post.
@@ -12,7 +87,10 @@ export function markTree(c) {
   const { camera, scene } = world;
   const at = new THREE.Vector3(-17.7, 2.7, -15.25);
   let onTree = false;
-  if (world.forest?.touch) {
+  if (c.heartTree) {
+    at.copy(c.heartTree.opening);
+    onTree = true;
+  } else if (world.forest?.touch) {
     const aspect = camera.aspect;
     for (const x of [0.30, -0.042, 0.73, 0.93, -0.48, -0.35]) {
       const h = sceneryHit(world, x * 1.6 / aspect, 0);
@@ -41,10 +119,15 @@ export function markTree(c) {
     const high = (at.y - world.heightAt(at.x, at.z)) / size;
     part(new THREE.BoxGeometry(0.39, high + 0.7, 0.35), '#75432b', -0.25).position.y = -high / 2;
   }
-  part(new THREE.CircleGeometry(1.02, 14), '#753c23', 0);
-  part(new THREE.CircleGeometry(0.91, 14), '#e59b36', 0.02);
-  part(new THREE.CircleGeometry(0.81, 14), '#9a4f20', 0.04);
-  const heart = part(new THREE.ShapeGeometry(shape), '#ffef89', 0.065);
+  let heart, aura;
+  if (c.heartTree) {
+    aura = envelope(part, shape);
+  } else {
+    part(new THREE.CircleGeometry(1.02, 14), '#753c23', 0);
+    part(new THREE.CircleGeometry(0.91, 14), '#e59b36', 0.02);
+    part(new THREE.CircleGeometry(0.81, 14), '#9a4f20', 0.04);
+    heart = part(new THREE.ShapeGeometry(shape), '#ffef89', 0.065);
+  }
   scene.add(knot);
   knot.scale.setScalar(size);
   const name = 'fannar-heart';
@@ -70,7 +153,13 @@ export function markTree(c) {
   world.effects.add({ update() {
     if (!live) return false;
     const age = s.time - start;
-    if (!c.reduced) heart.scale.setScalar(0.9 + 0.13 * Math.sin(age * 5.2));
+    if (!c.reduced && heart) heart.scale.setScalar(0.9 + 0.13 * Math.sin(age * 5.2));
+    if (!c.reduced && aura) {
+      const pulse = Math.sin(age * 4.4);
+      knot.scale.setScalar(size * (.92 + .065 * pulse));
+      knot.rotation.z = .062 * Math.sin(age * 2.2);
+      aura.material.uniforms.light.value = .67 + .24 * pulse;
+    }
     return true;
   } });
   return end;

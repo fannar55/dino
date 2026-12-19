@@ -2,7 +2,9 @@ import { defaultChapter } from '../save.js';
 import { chapterDone, MAP_CHAPTERS, storyComplete } from './map-chapters.js';
 import { chapterLabel, titleOf, titleVoice } from './story-titles.js';
 import { ICONS } from './icons.js';
+import { leafStage, travelLeaf } from './travel-leaf.js';
 import { pressable } from './fx.js';
+import { valleyThumbnail } from './valley-thumbnail.js';
 
 const rows = [
   { chapter: 'formali', label: 'Formáli' },
@@ -34,9 +36,6 @@ export function createContents(leaf, { save, audio, win, chapterId, onResume, on
     button.setAttribute('type', 'button');
     button.setAttribute('aria-label', label);
     pressable(button, { audio, win, sound: null, onTap: action });
-    button.addEventListener('click', event => {
-      if (event.detail === 0 && !doc.getElementById('book')?._tutorialAllow) action();
-    });
     return button;
   }
 
@@ -60,7 +59,7 @@ export function createContents(leaf, { save, audio, win, chapterId, onResume, on
     }
 
     const title = titleOf(id);
-    const listen = () => audio?.narrate?.(titleVoice(id));
+    const listen = () => audio?.narrate?.(titleVoice(id), { chapter: id });
     const resume = current && chapterId === id;
     const open = control('chapter-open', (resume ? 'Halda áfram' : 'Spila') + ' · ' + title, () => {
       audio?.stop?.();
@@ -69,7 +68,9 @@ export function createContents(leaf, { save, audio, win, chapterId, onResume, on
       else onAsk(row);
     });
     const picture = make('span', 'chapter-memory');
-    if (film && !finished) picture.innerHTML = ICONS.contents;
+    const valley = current && id === 'kafli3' && valleyThumbnail(save.getValley?.(), state.stars.includes('k2_thorsedla'));
+    if (valley) picture.innerHTML = valley;
+    else if (film && !finished) picture.innerHTML = ICONS.contents;
     else {
       const image = make('img', 'chapter-scene');
       image.alt = '';
@@ -82,6 +83,8 @@ export function createContents(leaf, { save, audio, win, chapterId, onResume, on
     const seal = make('span', 'chapter-pin');
     seal.innerHTML = row.number && done ? star : ICONS.play;
     picture.append(seal);
+    const stage = current && leafStage(state);
+    if (stage) picture.append(travelLeaf(doc, stage, 'leaf-bookmark'));
     const words = make('span', 'chapter-words');
     words.append(make('span', 'chapter-number', label + (current ? ' · Núna' : '')),
       make('span', 'chapter-name', title));

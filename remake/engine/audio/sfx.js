@@ -36,6 +36,7 @@ export const KAFLI6_PICKED = {
 };
 const picked = name => (KAFLI6_PICKED[name] ?? []).map(file => new URL(`../../assets/audio/kafli6/hljod/${file}`, import.meta.url).href);
 export const SAMPLES = {
+  concertCount: { url: new URL('../../assets/audio/kafli5/song/dj-count-in.mp3', import.meta.url).href, level: .78 },
   gladeHum: { url: new URL('../../assets/audio/kafli1/k1_mosi_hum.mp3', import.meta.url).href, level: .64, instead: 'callChime' },
   festivalLaugh: { url: new URL('../../assets/audio/kafli4/k4_egill_laugh.mp3', import.meta.url).href, level: .64, instead: 'littleLight' },
   pondYes: { url: new URL('../../assets/audio/kafli4/k4_egill_yes.mp3', import.meta.url).href, level: .94, instead: 'callChime' },
@@ -96,6 +97,11 @@ function sampleStore(context) {
 
 /** A sample's files: none yet for one that waits for the owner's pick (chapter 6's, KAFLI6_PICKED). */
 const sampleUrls = sample => sample.urls ?? (sample.url ? [sample.url] : []);
+
+export function sampleReady(context, name) {
+  return Boolean(context && SAMPLES[name] &&
+    sampleUrls(SAMPLES[name]).some(url => sampleStore(context).buffers.has(url)));
+}
 
 /** Fetches and decodes the named recorded SAMPLES into `context`'s shared cache (idempotent). */
 export function preloadSamples(context, names = Object.keys(SAMPLES)) {
@@ -409,6 +415,7 @@ export function createSfx({ context = null, theme = null, output, random = Math.
   }
 
   let stepSide = 0;
+  let countVoice = null;
   const SOUNDS = {
     // the beds, laid by play and update, which treat them apart from the one-shots; they are here so that the names are known
     forest: () => startBed('forest'),
@@ -479,6 +486,10 @@ export function createSfx({ context = null, theme = null, output, random = Math.
         noise({ type: 'bandpass', frequency: i % 2 ? 3650 : 1850, end: 2250, q: 0.83, delay: 0.03 + i * 0.129,
           attack: 0.038, duration: 0.28, level: 0.075 / (1 + 0.5 * i), pan });
       }
+    },
+    leafBookmark() {
+      noise({ type: 'bandpass', frequency: 1450, end: 3200, q: .9, duration: .22, level: .039, attack: .038, pan: .3 });
+      noise({ type: 'bandpass', frequency: 2900, end: 810, q: 1.1, duration: .18, level: .03, attack: .017, pan: .4, delay: .16 });
     },
     grassSwish({ pan = 0, side = 1 } = {}) {
       noise({ type: 'bandpass', frequency: 1360, end: 3860 + side * 350, duration: 0.24, level: 0.073, attack: 0.028, pan });
@@ -619,8 +630,8 @@ export function createSfx({ context = null, theme = null, output, random = Math.
       bell(hz * 2, { delay: 0.06, level: 0.028, duration: 0.31 });
     },
     // The plate itself is a little marimba. Each still rings when the next is struck.
-    plateNote({ index = 0, level = 1 } = {}) {
-      const hz = key[BLOOM_NOTES[index] ?? 0];
+    plateNote({ index = 0, level = 1, frequency = null } = {}) {
+      const hz = frequency ?? key[BLOOM_NOTES[index] ?? 0];
       const pan = (1 - index) * 0.2;
       tone({ frequency: hz / 2, duration: 0.46, level: 0.048 * level, attack: 0.006, pan });
       bell(hz, { duration: 0.87, level: 0.082 * level, pan });
@@ -699,10 +710,10 @@ export function createSfx({ context = null, theme = null, output, random = Math.
       noise({ type: 'bandpass', frequency: 680, end: 3500, delay: 0.22, level: 0.042, attack: 0.19, duration: 0.72, pan: 0.38 });
     },
     // At the fen the ten prints, five catches and the sail use the same five pitches.
-    pearl({ index = 0, pan = 0 } = {}) {
-      const hz = key[index % 5];
-      tone({ frequency: hz * 0.54, end: hz * 1.2, duration: 0.103, level: 0.071, pan });
-      bell(hz, { delay: 0.027, level: 0.043, duration: 0.66, pan });
+    pearl({ index = 0, pan = 0, level = 1, frequency = null } = {}) {
+      const hz = frequency ?? key[index % 5];
+      tone({ frequency: hz * 0.54, end: hz * 1.2, duration: 0.103, level: 0.071 * level, pan });
+      bell(hz, { delay: 0.027, level: 0.043 * level, duration: 0.66, pan });
     },
     sailCall() {
       for (const n of [1, 1.5, 2]) tone({ frequency: key[0] * n / 3.8, end: key[0] * n / 4,
@@ -819,6 +830,54 @@ export function createSfx({ context = null, theme = null, output, random = Math.
       bell(hz, { level: 0.075 * level, pan, duration: 1.3 });
       bell(hz * 2, { level: 0.022 * level, pan, delay: 0.04, duration: 0.7 });
       noise({ kind: 'white', type: 'bandpass', frequency: 4200, end: 6500, q: 1.2, duration: 0.5, level: 0.012 * level, attack: 0.05, pan });
+    },
+    // The title's three rising notes in the chapter's key. Only .77 s
+    // before Þórseðla speaks, so the low answer takes half a beat per pulse.
+    travelReply({ place = 'lake' }) {
+      const step = (place === 'giant' ? 30 : 60) / (theme?.bpm || 100);
+      for (const [i, beat] of [0, .75, 1.25].entries()) {
+        const delay = beat * step;
+        const pan = (i - 1) * .28;
+        const hz = key[i];
+        if (place === 'giant') {
+          // A low fundamental with enough of the octave for a tablet speaker.
+          tone({ frequency: hz / 4, duration: .35, level: .141, attack: .043, delay, pan });
+          tone({ frequency: hz / 2, duration: .29, level: .084, attack: .032, delay, pan });
+          tone({ frequency: hz * .75, duration: .23, level: .04, attack: .029, delay, pan });
+        } else if (place === 'summit') {
+          // A hollow strike on stone with a softer, pitched tail in the wind.
+          tone({ frequency: hz / 2, duration: .57, level: .143, attack: .005, delay, pan });
+          tone({ frequency: hz * 1.51, duration: .2, level: .078, attack: .003, delay, pan });
+          noise({ frequency: 3600, end: hz * 2, kind: 'white', type: 'bandpass', q: 2, duration: .12, level: .17, attack: .003, delay, pan });
+        } else {
+          tone({ frequency: hz * .67, end: hz, duration: .063, level: .146, attack: .005, delay, pan });
+          bell(hz, { delay: delay + .044, duration: .38, level: .17, pan });
+          noise({ frequency: 1400, end: 3200, type: 'bandpass', duration: .12, level: .104, attack: .005, delay, pan });
+        }
+      }
+    },
+    // A resumed concert counts one bar on wooden sticks. The high fourth
+    // click leaves the downbeat clear for the band.
+    concertCount({ beat = 1 }) {
+      // Take one 125 bpm word per tick so a book pause between numbers
+      // never runs the voice ahead of the picture. A late load waits for
+      // the next count-in instead of joining halfway through the numbers.
+      if (beat === 1) countVoice = store?.buffers.get(SAMPLES.concertCount.url);
+      if (countVoice && beat >= 1 && beat <= 4) {
+        const voice = context.createBufferSource(), gain = context.createGain();
+        voice.buffer = countVoice;
+        gain.gain.value = SAMPLES.concertCount.level;
+        voice.connect(gain);
+        gain.connect(master);
+        track(voice, [gain]);
+        const word = 60 / 125;
+        voice.start(context.currentTime, (beat - 1) * word, word);
+        if (beat === 4) countVoice = null;
+      }
+      const hz = beat === 4 ? key[3] : key[0];
+      tone({ frequency: hz, type: 'triangle', duration: .12, level: .095, attack: .002, sustain: .18 });
+      tone({ frequency: hz * 2, duration: .066, level: .047, attack: .002 });
+      noise({ kind: 'white', type: 'bandpass', frequency: 2150, end: 1350, duration: .075, level: .10, attack: .002 });
     },
     // (Ferðin til baka) The seventh star's last two tones made here, where its recording (SAMPLES.seventhTwo) has not decoded: two
     // glass bells `gap` s apart, C6 then Ab6 (its motif's, outside the songs' key), each ringing long, from either side a little.

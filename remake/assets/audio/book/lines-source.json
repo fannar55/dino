@@ -793,5 +793,13 @@
  { "id": "book_titill_kafli6", "speaker": "narrator", "text": "Þar sem sporin enda." },
  { "id": "book_titill_hatid", "speaker": "narrator", "text": "Stjörnuhátíðin." },
  { "id": "book_titill_ferdin", "speaker": "narrator", "text": "Ferðin til baka." },
+ { "id": "book_mosi_leikval", "speaker": "mosi", "text": "Hér spilum við. Hér höldum við áfram." },
+ { "id": "book_thorsedla_afthrykk", "speaker": "thorsedla", "text": "Viltu taka afþrykk með mér?" },
+ { "id": "book_thorsedla_vatn", "speaker": "thorsedla", "text": "Manstu? Við vorum komin að vatninu." },
+ { "id": "book_thorsedla_reeds", "speaker": "thorsedla", "text": "Manstu? Við vorum komin að sefinu." },
+ { "id": "book_thorsedla_frogs", "speaker": "thorsedla", "text": "Manstu? Við ætluðum að heilsa froskunum." },
+ { "id": "book_thorsedla_forest", "speaker": "thorsedla", "text": "Hér vorum við. Í skóginum!" },
+ { "id": "book_thorsedla_branch", "speaker": "thorsedla", "text": "Manstu eftir greininni?" },
+ { "id": "book_thorsedla_lookout", "speaker": "thorsedla", "text": "Nú sjáum við allan dalinn aftur!" },
  { "id": "book_k1_letter", "speaker": "narrator", "text": "Til Egils, besta landkönnuðar skógarins. Haltu áfram að vera forvitinn. Kveðja, Fannar" }
 ]

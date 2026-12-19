@@ -493,7 +493,7 @@ function keep({ level, lanes, song }) {
 // the menu's bells (sounds.js: a sparkle at a pick, ticks while a song loads, the star's chord at "Byrjum!")
 const chimes = mix ? createSongSounds({ context, output: mix }) : null;
 const view = createMenuView({
-  menu, songs: SONGS_V2, best, dj, brot, asset, chimes, reduced, lengthChoice,
+  menu, songs: SONGS_V2, best, dj, brot, asset, chimes, reduced, lengthChoice, claps, context,
   onTry(role) {
     if (lesson?.active()) return lesson.tap(role);
     view.pick(role);

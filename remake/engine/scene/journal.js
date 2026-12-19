@@ -478,10 +478,11 @@ export function createJournal(doc, save, { book = null, audio = null, win = glob
     hasSeen: id => save.get().seen?.includes(id) ?? false,
     get valley() { return save.getValley?.(); },
     get tune() { return save.getTune?.() ?? []; },
+    get tuneBackup() { return save.getTuneBackup?.() ?? []; },
     get concert() { return save.getTickets?.()[0]?.song ?? null; },
     get constellation() { return save.getConstellation?.() ?? []; },
     setConstellation: points => save.setConstellation?.(points),
-    setTune: notes => save.setTune?.(notes),
+    setTune: (notes, backup) => save.setTune?.(notes, backup),
     setValley: point => save.setValley?.(point),
     get places() { return save.get().places ?? []; },
   };

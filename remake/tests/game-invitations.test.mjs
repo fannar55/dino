@@ -73,7 +73,8 @@ for (const [index, gameId] of games.entries()) {
     });
     assert.ok(run.task.done && !run.task.failed, run.task.error?.stack);
     assert.deepEqual(offered, index === 0 ? ['yatzy-junior', 'eitt'] : [gameId]);
-    assert.deepEqual(run.book.played, offered.map(id => [id, { tutorial: true }]));
+    assert.deepEqual(run.book.played, offered.map(id => [id,
+      ['eitt', 'veiddu'].includes(id) ? { tutorial: true, story: true } : { tutorial: true }]));
     assert.equal(run.book.lockedTutorial, null);
     assert.equal(active.isOpen, false);
     const heard = run.seen.said.map(row => row.id).filter(line => line?.audio?.startsWith('bod_'));
@@ -98,6 +99,37 @@ test('declining does not play or mark a game, and Slóeðla can open either of h
     const task = inviteGame(s, { world: { gameInvite } }, 'sloedla', { flourish: function* () {} });
     for (const _ of task) { /* finish the supplied handles */ }
     assert.deepEqual(events, choice === 'continue' ? [] : ['games', choice, 'closed']);
+  }
+});
+
+test('Mosi points to both actions after five seconds, touching either cancels him, and he only offers once', () => {
+  for (const touched of [false,true]) {
+    const hints = [], voices = [];
+    const card = { touched, choice: null, reveal() {}, close() {}, hint(key) { hints.push(key); } };
+    const c = { world: { gameInvite: { open: () => card } }, saying: 0 };
+    let stops = 0;
+    const s = {
+      time: 0, journal: { isOpen: false, lockTutorial() {} }, sfx() {}, wait() {},
+      until: check => check,
+      say(who, line) {
+        if (line.audio !== 'book_mosi_leikval') return;
+        voices.push([who,s.time]);
+        return { done: false, cancel() { stops++; } };
+      },
+    };
+    const task = inviteGame(s,c,'veiddu');
+    for (const check of task) {
+      if (typeof check !== 'function') continue;
+      while (!check()) {
+        s.time += .25;
+        if (s.time >= 7) card.touched = true;
+        if (s.time >= 8) card.choice = 'continue';
+        assert.ok(s.time < 9);
+      }
+    }
+    assert.deepEqual(voices,touched ? [] : [['mosi',5]]);
+    assert.equal(stops,touched ? 0 : 1);
+    assert.deepEqual([...new Set(hints)],touched ? [] : ['play','next',null]);
   }
 });
 

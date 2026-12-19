@@ -27,13 +27,17 @@ const SWAY = FOREST.wind.swayScale;
 // seed -> { noise, leaf, library, users }: what the stages of one seed share while any of them is alive (the leaf texture alone is
 // some 200 ms of a frame)
 const SHARED = new Map();
+const PAINTED = new WeakMap();
 
 /** The ground and plant materials of a stage. A world with no wind (a test's) gets one of its own. */
 export function createStageLook(world, { seed = 6 } = {}) {
-  let shared = SHARED.get(seed);
+  const assets = world.forestModels;
+  if (assets && !PAINTED.has(assets)) PAINTED.set(assets, new Map());
+  const cache = assets ? PAINTED.get(assets) : SHARED;
+  let shared = cache.get(seed);
   if (!shared) {
     shared = { noise: createNoiseTexture((seed * 7919) >>> 0), leaf: createLeafTexture((seed * 104729) >>> 0), library: null, users: 0 };
-    SHARED.set(seed, shared);
+    cache.set(seed, shared);
   }
   shared.users++;
   const { noise, leaf } = shared;
@@ -43,7 +47,7 @@ export function createStageLook(world, { seed = 6 } = {}) {
   let disposed = false;
   return {
     noise, leaf, ground, plants,
-    get library() { return (shared.library ??= createSpeciesLibrary(seed)); },
+    get library() { return (shared.library ??= createSpeciesLibrary(seed, assets)); },
     dispose() {
       if (disposed) return;
       disposed = true;
@@ -52,7 +56,7 @@ export function createStageLook(world, { seed = 6 } = {}) {
       if (--shared.users > 0) return;
       noise.dispose();
       leaf.dispose();
-      if (SHARED.get(seed) === shared) SHARED.delete(seed);
+      if (cache.get(seed) === shared) cache.delete(seed);
     },
   };
 }

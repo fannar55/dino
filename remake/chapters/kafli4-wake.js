@@ -79,6 +79,68 @@ function rush(root) {
   };
 }
 
+// Three beads catch the overhead light above the falls. They land a beat
+// apart (125 bpm), slip along the edges of the lens and clear before the
+// slow crest. One draw call, no full-screen pass or copy of the framebuffer.
+export function lensSpray(root, camera) {
+  const geometry=new T.BufferGeometry();
+  const points=[], beads=[];
+  for (const [i,[x,y,radius]] of [[-.67,.62,.042],[.83,.24,.055],[-.56,.31,.071]].entries()) {
+    for (const [u,v] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]) {
+      points.push(u,v,i);
+      beads.push(x,y,radius);
+    }
+  }
+  geometry.setAttribute('position',new T.Float32BufferAttribute(points,3));
+  geometry.setAttribute('bead',new T.Float32BufferAttribute(beads,3));
+  const material=new T.ShaderMaterial({
+    transparent:true,depthWrite:false,depthTest:false,
+    uniforms:{ elapsed:{value:0},aspect:{value:1} },
+    vertexShader:`
+      attribute vec3 bead;
+      uniform float elapsed,aspect;
+      varying vec2 p;
+      varying float wet;
+      void main(){
+        float u=clamp((elapsed-position.z*.48)/1.52,0.,1.);
+        wet=smoothstep(0.,.07,u)*(1.-smoothstep(.64,1.,u));
+        float slide=u*(.32+.68*u);
+        vec2 centre=bead.xy+vec2(-.18,-.63)*slide;
+        p=position.xy;
+        vec2 q=vec2(p.x,p.y*(1.+slide*1.35));
+        q.x+=q.y*.24;
+        vec2 ratio=vec2(min(1.,1./aspect),min(1.,aspect));
+        gl_Position=vec4(centre+q*ratio*bead.z*(.7+.3*wet),0.,1.);
+      }`,
+    fragmentShader:`
+      varying vec2 p;
+      varying float wet;
+      void main(){
+        vec2 q=vec2(p.x*(1.+p.y*.24),p.y);
+        float d=length(q);
+        float rim=smoothstep(.55,.8,d)*(1.-smoothstep(.80,.97,d));
+        float gleam=1.-smoothstep(.09,.27,length(q-vec2(-.29,.43)));
+        float glow=1.-smoothstep(.0,.45,length(q-vec2(.12,-.55)));
+        vec3 tint=mix(vec3(.25,.55,.72),vec3(.99,1.,.96),clamp(gleam*1.7+glow+.7*rim,0.,1.));
+        float a=.14*(1.-smoothstep(.65,.94,d))+.36*rim+.77*gleam+.49*glow;
+        gl_FragColor=vec4(tint,wet*a);
+      }`,
+  });
+  const mesh=new T.Mesh(geometry,material);
+  mesh.name='Úði á linsunni';
+  mesh.frustumCulled=false;
+  mesh.renderOrder=1101;
+  mesh.visible=false;
+  root.add(mesh);
+  return t=>{
+    const elapsed=t-112.38; // sprayRise in kafli4-shots
+    mesh.visible=elapsed>=0 && elapsed<2.48;
+    if (!mesh.visible) return;
+    material.uniforms.elapsed.value=elapsed;
+    material.uniforms.aspect.value=camera.aspect;
+  };
+}
+
 function skim(root, c) {
   const {world,route,flier}=c;
   const foam=new T.InstancedMesh(new T.OctahedronGeometry(1),new T.MeshBasicMaterial({
@@ -194,6 +256,7 @@ export function createWake(c) {
   const wind=riding.wind;
   const air=reduced?null:flutter(egill.raw);
   const edge=reduced?null:rush(root);
+  const spray=reduced?null:lensSpray(root,world.camera);
   const skimWater=skim(root,c);
   const jump=crossing(root,c);
   const seed=littleSeed();
@@ -221,6 +284,7 @@ export function createWake(c) {
         windowAt(t,105,109,114,116)*3)-wind.reach*6;
       air?.update(t,ease(flier.speed,1,16));
       edge?.(t);
+      spray?.(t);
       skimWater(t);
       jump(t);
       seed.visible=Boolean(hand)&&t>148.9&&t<154.14;

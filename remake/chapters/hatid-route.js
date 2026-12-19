@@ -513,6 +513,18 @@ export function tallShot(name) {
   return TALL[name] ?? null;
 }
 
+/** The director preserves the authored width down to tablet portrait. On
+ * narrower phones the outer constellation is a tail, well beyond its star.
+ * The tap shot needs an extra 4% so its line and halo both clear the edge. */
+export function festivalShot(name, aspect) {
+  const tall = aspect < 1 ? tallShot(name) : null;
+  const shot = tall ?? SHOTS.toppur[name];
+  if (aspect >= .625 || !['arrive_thorsedla','stars_wide','chorus_sky','party_wide','final_pose'].includes(name)) return shot;
+  const extra = name === 'stars_wide' ? 1 + .04 * Math.min(1, (.625 - aspect) / .04) : 1;
+  const fov = Math.min(60, Math.atan(Math.tan(shot.fov * deg / 2) * extra * .625 / aspect) * 2 / deg);
+  return { ...shot, fov };
+}
+
 // ---------------------------------------------------------------------------------------------
 /**
  * The tablet's budget for the party's widest shot (STYLE.md 11; the plan's Global Constraints: GPU median 6 ms, 100 draw calls,

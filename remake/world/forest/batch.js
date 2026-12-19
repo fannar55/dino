@@ -39,7 +39,8 @@ const short = v => Math.round(Math.max(-1, Math.min(1, v)) * 32767);
 const cutOf = p => CULL_DISTANCE[p.name] || p.cut || 0;
 const LOD_SWITCH = FOREST.lod.switch;
 // small understory plants drop to their far shape sooner than the trees
-const UNDERSTORY = new Set(['bush', 'fern', 'cycad', 'treeFern', 'horsetail', 'horsetailReed', 'horsetailTall', 'mossHummock', 'waterLily']);
+const UNDERSTORY = new Set(['bush', 'fern', 'cycad', 'treeFern', 'horsetail', 'horsetailReed', 'horsetailTall', 'mossHummock', 'waterLily',
+  'flowers', 'mushrooms', 'rock', 'log', 'stubbur', 'raetur']);
 const LOD_SWITCH_SMALL = FOREST.lod.switchSmall || LOD_SWITCH;
 // Trees whose crown is its own cull piece pick the crown's level by its projected size, not by
 // the distance to the tree's mid-height: a big crown right overhead counts as near.
@@ -102,8 +103,11 @@ function crownLod(placement, first) {
     placement.y + cr.c[1] * sc,
     placement.z + (cr.c[0] * s + cr.c[2] * c) * sc,
   );
-  const size = Math.max(cr.r, cr.ry) * sc;
-  return { centre, size, reach: size, first, level: 2, frame: -1, proj: 0 };
+  // The painted trees switch as a whole. A tall, narrow tree can fill the
+  // shot even when the planner's crown alone would be a tiny speck.
+  const painted = Boolean(placement.model.forestAsset);
+  const size = Math.max(cr.r, cr.ry, painted ? placement.model.height * .405 : 0) * sc;
+  return { centre, size, reach: size, first, level: 2, frame: -1, proj: 0, painted };
 }
 
 const TAU = Math.PI * 2;
@@ -648,14 +652,20 @@ export function cullBatches(meshes, camera, margin = 1.5, hide = null, cardFrom 
       for (let i = 0; i < crownRanges.length; i++) {
         const r = crownRanges[i];
         const c = r.crown;
-        if (c.frame === _view && !c.shown && _frustum.intersectsSphere(r.sphere)) c.shown = true;
+        if (c.frame !== _view || c.shown) continue;
+        // A one-piece tree's bounding sphere can be two or three times the
+        // radius of the visible crown. Spend the fine slots on leaves in shot.
+        const test = c.painted ? _sphere.set(c.centre, c.size * .8) : r.sphere;
+        if (_frustum.intersectsSphere(test)) c.shown = true;
       }
     }
     _crowns.sort((a, b) => b.shown - a.shown || b.rank - a.rank);
     const past = (prev, finer) => (prev !== null && prev <= finer ? 1 - HYSTERESIS : 1); // finer at the threshold, coarser past it
     for (let i = 0; i < _crowns.length; i++) {
       const c = _crowns[i];
-      const want = i < CROWN_FINE && c.proj > CROWN_T0 * past(c.prev, 0) ? 0 : c.proj > CROWN_T1 * past(c.prev, 1) ? 1 : 2;
+      const mid = c.painted && c.shown && i < 6 ? .15 : CROWN_T1;
+      const fine = i < CROWN_FINE && (!c.painted || c.shown);
+      const want = fine && c.proj > CROWN_T0 * past(c.prev, 0) ? 0 : c.proj > mid * past(c.prev, 1) ? 1 : 2;
       c.level = Math.max(want, c.first);
     }
   }

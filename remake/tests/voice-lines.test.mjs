@@ -494,21 +494,24 @@ test('the chapters, book, games, invitations, 3D shows and finale each have thei
   assert.equal(REMAKE_AUDIO, SETS.kafli1, 'the chapter stays the default');
 });
 
-test("the book's lines-source.json holds the narrator's lines and Mosi's prompts", () => {
+test("the book's lines-source.json holds the narrator, Mosi's prompts and Þórseðla's invitations and reminders", () => {
   const lines = readLines(REAL.repo, 'book');
   const byId = new Map(lines.map(line => [line.id, line]));
   assert.ok(byId.has('book_kalligrammatid_1'), "the Kalligrammatid card's first page, which the narrator's candidates read");
   // Mosi asks about each of the six chapters and the festival.
   const MOSI = {
+    book_mosi_leikval: 'Hér spilum við. Hér höldum við áfram.',
     book_mosi_hatid: 'Viltu fara á Stjörnuhátíðina?',
     book_mosi_later: 'Hana hittum við seinna!',
     book_mosi_fossils_all: 'Vá! Þú fannst alla átta steingervingana. Safnið er fullt!',
     ...Object.fromEntries(['eitt', 'tvö', 'þrjú', 'fjögur', 'fimm', 'sex'].map((word, i) => [`book_mosi_kafli_${i + 1}`, `Viltu fara í kafla ${word}?`])),
   };
+  const giant = new Set(['afthrykk','reeds','frogs','forest','branch','vatn','lookout'].map(suffix => 'book_thorsedla_' + suffix));
   for (const line of lines) {
     assert.match(line.id, /^book_[a-z0-9_]+$/, 'book_<card>_<page> or book_<what>');
-    assert.equal(line.speaker, line.id in MOSI ? 'mosi' : 'narrator', line.id);
+    assert.equal(line.speaker, line.id in MOSI ? 'mosi' : giant.has(line.id) ? 'thorsedla' : 'narrator', line.id);
   }
+  for (const id of giant) assert.ok(byId.get(id)?.text, id);
   for (const [id, text] of Object.entries(MOSI)) assert.equal(byId.get(id)?.text, text, `${id} says exactly this`);
   // The unfound animal's tile (spec 3.2): the narrator says exactly this.
   assert.equal(byId.get('book_find_me')?.text, 'Finndu mig í skóginum!');

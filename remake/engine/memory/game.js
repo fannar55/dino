@@ -257,6 +257,7 @@ function playSceneSound({ name, species, index = 0, nestIndex = 0 }) {
   else if (name === 'call') audio.nest(species, index);
   else if (name === 'match') audio.match(species, nestIndex);
   else if (name === 'conceal') audio.conceal();
+  else if (name === 'fold') audio.fold();
   else if (name === 'poof') audio.poof();
   else if (name === 'bonk') audio.bonk();
   else if (name === 'ding') audio.ding();

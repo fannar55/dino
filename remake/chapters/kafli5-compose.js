@@ -9,13 +9,15 @@ const icons={
   play:'M7 4L20 12 7 20Z', stop:'M6 6H18V18H6Z',
   undo:'M9 5L3 11 9 17M3 11H15Q21 11 21 17V19', clear:'M5 6H19M7 7L8 21H16L17 7M10 4H14M11 10V17M14 10V17',
   back:'M10 4L2 12 10 20M2 12H22',
+  restore:'M3 4V10H9M3 10A9 9 0 1 1 5 18M14 8V15Q10 13 10 16T14 15M14 8L17 9',
 };
 
 // One sixteen-beat bar strip. No recording permissions or unsynchronised timers.
 // Editing on the pads stops playback, leaving everything just heard in the score.
 export function* composeTune(c, sing) {
   const {world,s}=c, doc=world.page??document, notes=s.journal.tune;
-  let index=-1,next=0;
+  let index=-1,next=0,selected=-1,backup=s.journal.tuneBackup??[];
+  const history=[];
   const panel=doc.createElement('section');
   panel.className='pond-compose';
   panel.setAttribute('aria-label','Tjörnin mín');
@@ -35,27 +37,45 @@ export function* composeTune(c, sing) {
     return el;
   };
   function setIcon(el,name) {
-    const title={play:'Spila lagið',stop:'Stöðva',undo:'Taka síðustu nótu til baka',clear:'Byrja nýtt lag',back:'Til baka'}[name];
+    const title={play:'Spila lagið',stop:'Stöðva',undo:'Taka síðustu breytingu til baka',clear:'Byrja nýtt lag',back:'Til baka',restore:'Fá lagið aftur'}[name];
     el.setAttribute('aria-label',title);
     el.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="'+(['play','stop'].includes(name)?'currentColor':'none')+'" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"><path d="'+icons[name]+'"/></svg>';
   }
   control(top,'back',()=>leaveShow());
   top.append(heading);
-  const undo=control(buttons,'undo',()=>{index=-1; notes.pop();change();});
+  const undo=control(buttons,'undo',()=>{
+    index=selected=-1;
+    if (!notes.length && backup.length) {
+      notes.push(...backup);
+      backup=[];
+      c.sloedla.blink();
+      s.say('sloedla',{text:'Hér er lagið þitt aftur!',audio:'k5_sloedla_aftur'});
+    } else if (history.length) notes.splice(0,notes.length,...history.pop());
+    else notes.pop();
+    change();
+  });
   const play=control(buttons,'play',()=>{
+    selected=-1;
     index=index<0?0:-1;
     next=s.time;
     render();
   });
-  const clear=control(buttons,'clear',()=>{index=-1; notes.length=0;change();});
+  const clear=control(buttons,'clear',()=>{
+    if (!notes.length) return;
+    index=selected=-1;
+    backup=notes.splice(0);
+    history.length=0;
+    change();
+  });
   const cells=Array.from({length:TUNE_LENGTH},(_,i)=>{
     const cell=doc.createElement('button');
     cell.type='button';
     cell.addEventListener('click',()=>{
       if(i>=notes.length)return;
       index=-1;
+      selected=selected===i?-1:i;
       sing(GROUPS[notes[i]]);
-      render(i);
+      render();
     });
     strip.append(cell);
     return cell;
@@ -65,28 +85,37 @@ export function* composeTune(c, sing) {
   top.append(hint);
   function render(now=-1) {
     const empty=!notes.length;
-    hint.textContent=empty?'Snertu dýrin':notes.length===TUNE_LENGTH?'Lagið er tilbúið!':notes.length+' / '+TUNE_LENGTH;
-    clear.disabled=undo.disabled=play.disabled=empty;
+    const restore=empty && backup.length>0;
+    hint.textContent=selected>=0?'Veldu dýr':restore?'Fá lagið aftur':empty?'Snertu dýrin':notes.length===TUNE_LENGTH?'Lagið er tilbúið!':notes.length+' / '+TUNE_LENGTH;
+    clear.disabled=play.disabled=empty;
+    undo.disabled=empty && !restore;
+    undo.classList.toggle('restore',restore);
+    setIcon(undo,restore?'restore':'undo');
     setIcon(play,index<0?'play':'stop');
     cells.forEach((cell,i)=>{
       const key=notes[i];
       cell.disabled=key===undefined;
       cell.textContent=cell.disabled?'·':'♪';
       cell.classList.toggle('sounding',i===now);
+      cell.setAttribute('aria-pressed',String(i===selected));
       cell.style.setProperty('--key',GROUP_COLOURS[GROUPS[key]]??'transparent');
       cell.setAttribute('aria-label',(i+1)+'. '+(keyNames[key]??'Tómt'));
     });
   }
-  function change() {
-    s.journal.setTune(notes);
-    render(notes.length-1);
+  function change(now=notes.length-1) {
+    s.journal.setTune(notes,backup);
+    render(now);
   }
   function add(i) {
     index=-1;
     sing(GROUPS[i]);
-    if(notes.length>=TUNE_LENGTH) { render(); return; }
-    notes.push(i);
-    change();
+    const slot=selected>=0?selected:notes.length;
+    selected=-1;
+    if(slot>=TUNE_LENGTH || notes[slot]===i) { render(); return; }
+    history.push([...notes]);
+    if(history.length>TUNE_LENGTH)history.shift();
+    notes[slot]=i;
+    change(slot);
   }
   const offs=GROUPS.map((g,i)=>s.onTap('choir-'+g,()=>add(i)));
   function keydown(event) {

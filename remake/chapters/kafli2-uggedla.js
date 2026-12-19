@@ -47,7 +47,7 @@ import { createSeat } from '../engine/riding.js';
 import { ringsFor, legsOut } from '../engine/neck-ride.js';
 import { seededRandom } from '../engine/random.js';
 import { SWIM_STROKE } from '../engine/audio/fen-sounds.js';
-import { createModel } from '../world/critters/models.js';
+import { dressFish, lakeFish } from '../world/critters/lake-fish.js';
 import { glints, run } from '../world/props/sparkles.js';
 
 const V3 = THREE.Vector3;
@@ -361,11 +361,8 @@ function solveStrike(rig, target, weight) {
 // follows her snout through every move, and is hidden when she has swallowed it.
 
 function makeHeldFish(rig) {
-  const model = createModel('fish');
-  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0 });
-  material.name = 'uggedla fish';
-  const mesh = new THREE.Mesh(model.geometry, material);
-  mesh.name = 'fish';
+  const mesh = lakeFish(rig.world, 'gullfiskur', 1, rig.world.q?.name === 'high');
+  mesh.material.name = 'uggedla fish';
   mesh.castShadow = false;
   mesh.receiveShadow = false;
   const group = new THREE.Group();
@@ -377,7 +374,8 @@ function makeHeldFish(rig) {
   const held = {
     group,
     /** The fish in her jaws, crosswise at the tip of her snout, `size` metres long, alive. */
-    hold(size) {
+    hold(size, species) {
+      dressFish(mesh, rig.world, species);
       group.visible = true;
       group.scale.setScalar(size / FISH_LENGTH);
       inJaws(size, group.position);
@@ -387,7 +385,7 @@ function makeHeldFish(rig) {
     /** It wriggles: its tail flexes and flaps up and down, `rate` beats a second. */
     wriggle(rate = 3, amount = 1) {
       const beat = Math.sin(rad(360 * rate * rig.t));
-      if (flex !== undefined) mesh.morphTargetInfluences[flex] = amount * (0.5 + 0.5 * beat);
+      if (flex !== undefined) mesh.morphTargetInfluences[flex] = 0.5 + 0.5 * amount * beat;
       group.rotation.z = 0.22 * amount * beat;
     },
     hide() { group.visible = false; },
@@ -434,6 +432,23 @@ export function lieLow(c) {
   Object.assign(rig.station, { x: actor.root.position.x, z: actor.root.position.z, heading: actor.heading });
   rig.placed = { x: NaN, z: NaN, heading: NaN };
   return rig;
+}
+
+/** Restore her swimming rig after arriveInSiki started her breathing in the reeds. */
+export function restoreFerry(c, crossedLine) {
+  const rig = rigOf(c);
+  rig.v.tuck = 1;
+  if (crossedLine) {
+    const [x, z] = crossedLine.at(-1), [px, pz] = crossedLine.at(-2);
+    Object.assign(rig.station, { x, z, heading: deg(Math.atan2(z - pz, x - px)) });
+    rig.v.sink = SINK.swim;
+    rig.actor.play('wade', { fade: 0, timeScale: CARRY_PACE });
+  } else {
+    const mosi = c.mosi.raw.root.position;
+    const toward = deg(Math.atan2(mosi.z - rig.station.z, mosi.x - rig.station.x));
+    rig.v.yaw = clamp(wrap180(toward - rig.station.heading), -65, 65);
+    rig.v.sink = SINK.up;
+  }
 }
 
 /** The sail rises out of the reed, rustling: her root comes up from under the water over `seconds`, the sail trembling. */
@@ -552,7 +567,7 @@ export function* catchFish(s, c, fish) {
     const head = rig.bones.Head;
     head.updateWorldMatrix(true, false);
     const from = head.worldToLocal(point.clone());
-    held.hold(fish.size ?? 1);
+    held.hold(fish.size ?? 1, fish.species);
     fish.caught();
     // the head thrown back with the fish across her snout, then the fish goes down her throat
     rig.tween('toss', 1, 0.45, smooth);

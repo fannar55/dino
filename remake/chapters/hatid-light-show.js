@@ -308,7 +308,32 @@ export function festivalLights(c) {
     }
   }
 
+  // The six stars have crossed the lens. Hand their single warm light to
+  // Egill, then let it drain into the grass after his boots touch down.
+  function landing() {
+    const age = s.time - c.landedAt;
+    if (!c.floating && !(age >= 0 && age < 1)) return;
+    const feet = c.egill.raw.root.position;
+    const floor = world.heightAt(feet.x, feet.z);
+    const near = 1 - ease((feet.y - floor) / 2.3);
+    const glow = c.floating ? 1 : 1 - ease(age);
+    p.copy(feet);
+    p.y += .68;
+    p.x -= .34;
+    p.z += .14;
+    fill(p, glow * (1.25 + 2.3 * near), 0xffd47c);
+    if (reduced) return;
+    const spread = c.floating ? 0 : ease(age);
+    for (let i=0; i<17; i++) {
+      const a = i * 2.4 + s.time * .5;
+      const d = .19 + .18 * frac(i * .613) + .47 * spread;
+      const y = (.09 + .24 * frac(i * .38)) * (1 - .66 * spread);
+      lights.add(feet.x + d * cos(a), feet.y + y, feet.z + d * sin(a), .085, ...gold, glow * .65);
+    }
+  }
+
   function night() {
+    landing();
     const now = s.time;
     if (c.front) {
       const t = now - c.front.at;

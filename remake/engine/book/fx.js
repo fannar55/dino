@@ -112,16 +112,29 @@ export function pressable(el, { audio = null, sound = 'tap', onTap = null, win =
     }
   }
 
-  function onUp(event) {
-    const press = drop(event.pointerId);
-    if (!press || moved(press, event) || !allowedInBook(el)) return;
+  function activate(event) {
+    if (el.disabled || !allowedInBook(el)) return;
     sparkle(el, SPARKS, win);
     if (sound) audio?.sfx?.(sound);
     onTap?.(event);
   }
 
+  function onUp(event) {
+    const press = drop(event.pointerId);
+    if (press && !moved(press, event)) activate(event);
+  }
+
+  // Native buttons send one zero-detail click for Enter, Space and assistive
+  // activation. A real pointer's click follows pointerup (even after a drag).
+  // Only the journal opts in; several games also borrow this touch helper.
+  function onClick(event) {
+    if (event.detail !== 0 || event.pointerType || event.defaultPrevented) return;
+    const book = el.ownerDocument?.getElementById?.('book');
+    if (book?._keyboardAllow?.(el)) activate(event);
+  }
+
   const onCancel = event => { drop(event.pointerId); };
-  const listeners = { pointerdown: onDown, pointermove: onMove, pointerup: onUp, pointercancel: onCancel, lostpointercapture: onCancel };
+  const listeners = { pointerdown: onDown, pointermove: onMove, pointerup: onUp, pointercancel: onCancel, lostpointercapture: onCancel, click: onClick };
   for (const [type, fn] of Object.entries(listeners)) el.addEventListener(type, fn);
   return () => {
     for (const [type, fn] of Object.entries(listeners)) el.removeEventListener(type, fn);

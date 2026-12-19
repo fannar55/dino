@@ -35,7 +35,7 @@ test('the sixth star belongs to the child straight away, the story stays on the 
   save.addSeen(MOUNTAIN.top);
   assert.equal(mountainCheckpoint(save.get()), null);
   assert.equal(defaultChapter(save), 'hatid');
-  assert.equal(storyChapter(save), null);
+  assert.equal(storyChapter(save), 'hatid');
   assert.equal(chapterDone('kafli6', save), true);
 });
 

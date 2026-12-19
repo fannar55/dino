@@ -543,6 +543,50 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     });
   }
 
+  // Keep the new marks and accessible names on *all* unread tiles, but let
+  // just one find sparkle per spread. A later discovery takes precedence;
+  // on reopening, use saved find order and the story order of the tiles.
+  const cardUnlocks = new Map(cards.map(item => [item.id, item.unlock]));
+  const filmUnlocks = new Map([...BOOK_VIDEOS, ...BOOK_3D, ...BOOK_SHOWS].map(item => [item.id, item.unlock]));
+  const freshSince = new WeakMap();
+  let batch = 0;
+  function findOrder(tile, state) {
+    const film = filmUnlocks.get(tile.getAttribute('data-video'));
+    if (film?.seen === STORY_COMPLETE) return Infinity;
+    if (film?.seen === 'hatid') return state.stars.length;
+    if (film) return state.stars.indexOf(film.star);
+    const card = cardUnlocks.get(tile.getAttribute('data-card'));
+    if (card?.found) return state.findings.indexOf(card.found);
+    if (card?.place) return state.places.indexOf(card.place);
+    if (card?.star) return state.stars.indexOf(card.star);
+    return state.fossils.indexOf(tile.getAttribute('data-fossil'));
+  }
+
+  function highlightFinds(leaf, state) {
+    let best = null;
+    const fresh = new Set();
+    for (const badge of leaf.el.querySelectorAll('.badge-new')) {
+      const tile = badge.parentNode;
+      if (badge.hidden || tile.hidden) continue;
+      fresh.add(tile);
+      tile.setAttribute('aria-description', 'Nýtt!');
+      if (!freshSince.has(tile)) freshSince.set(tile, batch);
+      if (!best || freshSince.get(tile) > freshSince.get(best)
+          || (freshSince.get(tile) === freshSince.get(best) && findOrder(tile, state) >= findOrder(best, state))) best = tile;
+    }
+    for (const tile of leaf.fresh ?? []) {
+      if (fresh.has(tile)) continue;
+      freshSince.delete(tile);
+      tile.removeAttribute('aria-description');
+    }
+    leaf.fresh = fresh;
+    if (leaf.latest !== best) {
+      leaf.latest?.classList.remove('latest');
+      best?.classList.add('latest');
+      leaf.latest = best;
+    }
+  }
+
   /** Ribbons wear their "Nýtt!" while a newly earned card, game, fossil or video has not been tapped yet (never for items open from the start). */
   function renderRibbonNew(state = bookState(save)) {
     const freshGames = GAME_TILES.some(spec => spec.ribbonNew && spec.isOpen(state, save) && !state.seen.includes(spec.seen))
@@ -560,8 +604,14 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
       const ribbon = ribbons.get(name);
       const badge = ribbonBadges.get(name);
       if (fresh && badge.parentNode !== ribbon) ribbon?.append(badge);
-      if (!fresh) badge.remove();
+      if (fresh) ribbon.setAttribute('aria-description', 'Nýtt!');
+      else {
+        badge.remove();
+        ribbon.removeAttribute('aria-description');
+      }
     }
+    ++batch;
+    for (const leaf of allLeaves) highlightFinds(leaf, state);
   }
 
   /**
@@ -910,7 +960,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     ribbons.get(next)?.classList.remove('beckon');
     if (next === tab) return;
     const from = tab;
-    if (from === 'contents') audio?.stop?.();
+    audio?.stop?.({ fade: true });
     finishTurn(); // a turn still under way lands where it was going
     putCardAway();
     museum.stop(); // a celebration's sparkles still to come do not follow the child to another page
@@ -1081,12 +1131,32 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     pressable(tile, { audio, win, onTap: () => playGame(game) });
   }
   pressable(closeEl, { audio, sound: null, win, onTap: () => close() }); // close() plays its own sound
-  root.addEventListener('pointerdown', event => {
+  function claimControl(target) {
     if (tutorialTarget !== null) return; // a locked book tutorial never pauses the scene or lets stray taps claim the book
-    if (event.target === closeEl || closeEl.contains?.(event.target)) return; // shutting a script's book does not make it the child's
-    if ([...ribbons.values()].some(r => r.classList.contains('beckon') && (event.target === r || r.contains?.(event.target)))) return; // tapping a beckoning ribbon in a script's tutorial keeps the book the script's
+    if (target === closeEl || closeEl.contains?.(target)) return; // shutting a script's book does not make it the child's
+    if ([...ribbons.values()].some(r => r.classList.contains('beckon') && (target === r || r.contains?.(target)))) return;
     claim();
+  }
+  root.addEventListener('pointerdown', event => claimControl(event.target), true);
+  root.addEventListener('keydown', event => {
+    if (event.repeat && (event.key === 'Enter' || event.key === ' ')) event.preventDefault();
   }, true);
+  // A stale focus on the spread must never launch a second activity behind
+  // a card, film or question, nor activate the outgoing side of a page turn.
+  root._keyboardAllow = el => {
+    if (!isOpen || keepsakes.isOpen || isGameOpen?.() || el.disabled) return false;
+    const front = zoom.isOpen ? 'zoom' : mapAsk.isOpen ? 'map-ask' : showPlayer.isOpen ? 'show-player'
+      : videoPlayer.isOpen ? 'video-player' : cardViewer.isOpen ? 'card' : 'book-spread';
+    let node = el;
+    while (node && node !== root) {
+      if (node.hidden || node.inert || (node.classList.contains('book-leaf') && node !== leafOf(tab).el)) return false;
+      if (node.parentNode === root && !node.classList.contains(front)) return false;
+      node = node.parentNode;
+    }
+    if (node !== root) return false;
+    claimControl(el);
+    return true;
+  };
   root.addEventListener('contextmenu', event => event.preventDefault()); // a long press is a tap, never the browser's menu
   render();
   showTab();

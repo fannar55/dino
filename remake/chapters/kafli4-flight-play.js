@@ -65,7 +65,10 @@ export function lineQueue(s) {
   const playing = () => current !== null && !current.done;
   function begin(entry) {
     const pan = typeof entry.pan === 'function' ? entry.pan() : entry.pan;
-    current = Number.isFinite(pan) && pan !== 0 ? s.say(entry.speaker, entry.id, { pan }) : s.say(entry.speaker, entry.id);
+    const options = {};
+    if (Number.isFinite(pan) && pan !== 0) options.pan = pan;
+    if (entry.gain !== 1) options.gain = entry.gain;
+    current = Object.keys(options).length ? s.say(entry.speaker, entry.id, options) : s.say(entry.speaker, entry.id);
     entry.task = current;
     entry.started = s.time;
     entry.onStart?.(entry);
@@ -83,8 +86,8 @@ export function lineQueue(s) {
   }
   return {
     get speaking() { return playing() || waiting.length > 0; },
-    say(speaker, id, { ifQuiet = false, ifFree = false, onStart = null, pan = null } = {}) {
-      const entry = { speaker, id, onStart, pan, task: null, started: null };
+    say(speaker, id, { ifQuiet = false, ifFree = false, onStart = null, pan = null, gain = 1 } = {}) {
+      const entry = { speaker, id, onStart, pan, gain, task: null, started: null };
       if (playing() || waiting.length) {
         if (ifQuiet || (ifFree && waiting.length)) return null;
         waiting.push(entry);

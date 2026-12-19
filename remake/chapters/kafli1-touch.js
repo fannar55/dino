@@ -130,6 +130,7 @@ export function bringClearingToLife(c) {
   const last = new Map();
   let serial = 0, sunCount = 0, cloudCount = 0;
   const treeVisits = new Map();
+  let lastRustle = -Infinity;
   const sunVisits = [];
   const canPlay = kind => {
     if (c.reading || s.seeking || s.journal.isOpen || world.clock?.paused || s.time - (last.get(kind) ?? -Infinity) < 0.15) return false;
@@ -268,10 +269,18 @@ export function bringClearingToLife(c) {
       const visits = (treeVisits.get(phase) ?? 0) + 1;
       const drops = visits % 3 === 1;
       treeVisits.set(phase, visits);
-      s.sfx('treeRustle', { pan, drops });
+      if (s.time - lastRustle > .37) {
+        s.sfx('treeRustle', { pan, drops });
+        lastRustle = s.time;
+      }
+      if (visits > 1) c.friend?.followLeaf?.(nx, ny);
       if (!reduced && drops) {
         const p = point.clone().lerp(camera.position, scale * 2 / distance);
-        animate(shedLeaves(world, p, right, scale, side));
+        const shower = shedLeaves(world, p, right, scale, side);
+        animate({ ...shower, step(age, t) {
+          shower.step(age, t);
+          if (visits > 1 && age < 1.25) c.friend?.followLeaf?.(nx + side * .06 * Math.sin(age * 5), ny - .48 * t * t);
+        } });
       }
       if (!reduced && visits % 3 === 2) {
         animate(fruit(world, point.clone().lerp(camera.position, scale * 2 / distance), right, scale, side), 'fruit');

@@ -21,6 +21,8 @@ import { SHOTS, SHOWS, BUDGET, HEAD, LENGTH, tallShot } from '../chapters/hatid-
 import { createDirector } from '../engine/camera/director.js';
 import { createPointResolver } from '../engine/points.js';
 import { loadCharacter, emptyWorld } from './characters.mjs';
+import { loadGlb } from './glb.mjs';
+import { loadStoryModels } from '../world/story-models.js';
 
 const FRAME = 1 / 30;
 const DANCE_BEAT = SONG.danceBeats; // song beats a dance beat
@@ -29,9 +31,15 @@ const deg = THREE.MathUtils.radToDeg;
 
 /** The eight at their party stands, their six drawings at their party places (held in their traced pose, as scene 2 leaves them). */
 const made = new Map();
-function party({ reduced = false } = {}) {
-  if (!made.has(reduced)) made.set(reduced, (async () => {
+function party({ reduced = false, baked = false } = {}) {
+  const key = `${reduced}:${baked}`;
+  if (!made.has(key)) made.set(key, (async () => {
     const world = emptyWorld();
+    if (baked) {
+      world.loadModel = loadGlb;
+      world.q = { name: 'tablet' };
+      await loadStoryModels(world, 'veisla');
+    }
     const stands = partyStands();
     const c = { world, reduced, stands: { party: stands } };
     for (const who of FRIENDS8) {
@@ -67,7 +75,7 @@ function party({ reduced = false } = {}) {
     };
     return { world, c, stands, bones, frame };
   })());
-  return made.get(reduced);
+  return made.get(key);
 }
 const at = (p, who, bone) => p.bones[who].get(bone).getWorldPosition(new THREE.Vector3());
 /** Every frame from `from` to `to` (beats), each frame's beat to `see`. */
@@ -500,6 +508,26 @@ test('the dance module imports nothing of chapter 5\'s', () => {
 // has a solo of 12 beats with a trick of her own, seen close.
 const SOLOS = SONG.song.solos;
 const SOLO_OF = Object.fromEntries(SOLOS.map(s => [s.who, s]));
+
+test('the book replay keeps the detailed goldfish across the near lip until the gulp', async () => {
+  const p = await party({ baked: true });
+  const { fish, held } = p.c.band.parts;
+  assert.ok(held.geometry.index.count > fish.geometry.index.count);
+  assert.equal(held.userData.species, 'gullfiskur');
+  p.world.camera.position.set(-.96, 7.79, -9.66);
+  const b = SOLO_OF.uggedla.startBeat;
+  const strokes = [];
+  for (const tick of [9, 9.125, 9.375, 10.5]) {
+    p.frame(b + tick);
+    assert.ok(held.visible);
+    const gap = held.position.distanceTo(at(p, 'uggedla', 'Jaw'));
+    assert.ok(gap > 2.2 && gap < 2.6, `at the lip, clear of the cheek (${gap} m)`);
+    strokes.push(held.morphTargetInfluences[held.morphTargetDictionary.flex]);
+  }
+  assert.ok(Math.max(...strokes) - Math.min(...strokes) > .9);
+  p.frame(b + 11.8);
+  assert.equal(held.visible, false);
+});
 const inSolo = (who, beat) => beat >= SOLO_OF[who].startBeat && beat < SOLO_OF[who].startBeat + SOLO_OF[who].beats;
 const ENTRY = Object.fromEntries(SONG.song.entries.map(e => [e.who, e.beat]));
 const TOP_GROUND = 1.2; // the shots' ground (hatid-route.js GROUND)

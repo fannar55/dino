@@ -32,6 +32,7 @@ export function createMenu({ songs, level = 'barn', lanes = 3, song = null, self
   };
   let greeted = false;
   let playing = null; // the song whose preview is going round (a tap on its card again starts nothing new)
+  let pending = null; // the selected preview still loading or decoding
   const loading = () => now.step === 'hlada';
   const heard = cues => (now.heard ? cues : cues.filter(cue => !('say' in cue) && !('brot' in cue)));
 
@@ -61,19 +62,25 @@ export function createMenu({ songs, level = 'barn', lanes = 3, song = null, self
     toSongs() {
       if (now.together && !now.mine) return null; // Egill picks his dinosaur first
       now.step = 'lag';
-      playing = null;
+      playing = pending = null;
       return heard([{ hush: true }, { say: 'hvadalag' }]);
     },
     pick(id) {
       if (!known(id)) return [];
-      if (id === playing) return [];
+      if (id === playing || id === pending) return [];
       now.song = id;
-      if (now.heard) playing = id;
+      playing = null;
+      pending = now.heard ? id : null;
       return heard([{ hush: true }, { stop: true }, { say: `lag-${id}` }, { brot: id }]);
+    },
+    previewed(id, started) {
+      if (pending !== id || started === undefined) return;
+      pending = null;
+      playing = started ? id : null;
     },
     back() {
       now.step = 'hver';
-      playing = null;
+      playing = pending = null;
       return heard([{ hush: true }, { stop: true }, { say: 'hverspilar' }]);
     },
     /** "Spilum saman": the DJ asks friends to join. */
@@ -104,14 +111,14 @@ export function createMenu({ songs, level = 'barn', lanes = 3, song = null, self
     go() {
       if (!now.song || loading()) return null;
       now.step = 'hlada';
-      playing = null;
+      playing = pending = null;
       return heard([{ hush: true }, { stop: true }, { say: 'tilbuin' }]);
     },
     /** "Spilum aftur": the same song through the short loading, no line; null while one loads. */
     again() {
       if (!now.song || loading()) return null;
       now.step = 'hlada';
-      playing = null;
+      playing = pending = null;
       return [{ hush: true }];
     },
     /** The round has begun. */
@@ -121,7 +128,7 @@ export function createMenu({ songs, level = 'barn', lanes = 3, song = null, self
     /** After a round: another song. */
     other() {
       now.step = 'lag';
-      playing = null;
+      playing = pending = null;
       return heard([{ say: 'hvadalag' }]);
     },
   };

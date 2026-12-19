@@ -1,4 +1,6 @@
 import { TITLE_MIX } from '../engine/book/story-titles.js';
+import { TITLE_NOTES } from '../engine/audio/title-notes.js';
+import { SECOND_CHIME } from './formali-score.js';
 
 const track = new URL('../assets/audio/formali/formali.mp3' + TITLE_MIX, import.meta.url);
 
@@ -9,12 +11,32 @@ export async function openingSound(context, url = track) {
   try {
     const response = await fetch(url, { signal: abort.signal });
     if (!response.ok) throw new Error('HTTP ' + response.status);
-    return await context.decodeAudioData(await response.arrayBuffer());
+    const sound = await context.decodeAudioData(await response.arrayBuffer());
+    if (url === track) answerBell(sound);
+    return sound;
   } catch (error) {
     console.warn('[hljóð] Ekki tókst að spila ' + url.pathname.split('/').pop(), error);
     return null;
   } finally {
     clearTimeout(timer);
+  }
+}
+
+// Work directly on the freshly decoded opening. Like the door itself this
+// stops on a skip, pauses with the tab, and repeats in the book's film.
+export function answerBell(buffer) {
+  const rate = buffer.sampleRate;
+  for (let ch = 0; ch < buffer.numberOfChannels; ch++) {
+    const samples = buffer.getChannelData(ch);
+    for (const { hz, at } of TITLE_NOTES) {
+      const start = Math.round((SECOND_CHIME + .34 + at) * rate);
+      for (let i = 0; i < rate * 1.15 && start + i < samples.length; i++) {
+        const t = i / rate, phase = t * hz * 2 * Math.PI;
+        const env = .024 * Math.min(1, t / .016, (1.15 - t) / .16) * Math.exp(-4.3 * t);
+        const dry = samples[start + i];
+        samples[start + i] = dry + env * (Math.sin(phase) + .21 * Math.sin(2.007 * phase)) * (1 - Math.abs(dry));
+      }
+    }
   }
 }
 

@@ -1,0 +1,331 @@
+"""Make the forest library. Blender 5.3 -b --factory-startup --python-exit-code 1
+--python blender-forest.py -- <folder with name/original/*.glb> [names...].
+The first run also makes editable, textured source collections in each .blend.
+"""
+from pathlib import Path
+import math
+import sys
+import hashlib
+import json
+import bpy
+import bmesh
+import numpy as np
+from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
+from mathutils.geometry import barycentric_transform
+
+args = sys.argv[sys.argv.index('--') + 1:]
+root = Path(args[0])
+# Triangles by distance. Mid and far are the most frequently seen trees.
+limits = {
+    'lind': (3600, 1050, 254), 'eik': (3980, 1180, 288), 'almur': (3150, 970, 238),
+    'apaskott': (3400, 1200, 310), 'barr': (3500, 1200, 316),
+    'fen': (3800, 1230, 338), 'myri': (3550, 1180, 310),
+    'burkni': (1050, 408, 172), 'sagopalmi': (1040, 394, 164),
+    'bolur': (850, 306, 156), 'raetur': (680, 232, 118),
+    'klettur': (280, 116, 68), 'steinar': (316, 126, 78),
+    'sveppir': (496, 202, 90), 'kantarella': (484, 210, 94),
+    'blom': (556, 220, 106), 'vatnalilja': (346, 138, 64),
+    'stubbur': (896, 320, 138), 'hreidur': (730, 310, 136)
+}
+
+
+def select(obj):
+    bpy.ops.object.select_all(action='DESELECT')
+    bpy.context.view_layer.objects.active = obj
+    obj.select_set(True)
+
+
+def duplicate(src, name):
+    obj = src.copy()
+    obj.data = src.data.copy()
+    obj.name = obj.data.name = name
+    bpy.context.scene.collection.objects.link(obj)
+    return obj
+
+
+def colour_transfer(src):
+    # Sample the original albedo via the high mesh's closest triangle. Sampling
+    # per point rather than per corner lets the game weld the painted seams and
+    # draw the entire wood in the existing wind/lighting pass without textures.
+    mesh = src.data
+    mesh.calc_loop_triangles()
+    vertices = [v.co.copy() for v in mesh.vertices]
+    faces = [t.vertices[:] for t in mesh.loop_triangles]
+    tree = BVHTree.FromPolygons(vertices, faces, all_triangles=True)
+    uv = mesh.uv_layers.active.data
+    coord = [Vector((p.uv.x, p.uv.y, 0.)) for p in uv]
+    bsdf = next(n for n in src.active_material.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
+    img = bsdf.inputs['Base Color'].links[0].from_node.image
+    w, h = img.size[:]
+    rgba = np.empty(w*h*4, np.float32)
+    img.pixels.foreach_get(rgba)
+    image = rgba.reshape(h, w, 4)[:, :, :3]
+
+    def project(p):
+        hit, _, tri, _ = tree.find_nearest(p)
+        a, b, c = faces[tri]
+        u, v, t = mesh.loop_triangles[tri].loops
+        pt = barycentric_transform(hit, vertices[a], vertices[b], vertices[c], coord[u], coord[v], coord[t])
+        return (round(pt.y*h - .5) % h, round(pt.x*w - .5) % w)
+
+    def transfer(obj, lod):
+        data = obj.data
+        # The median over a small cross prevents isolated black specks on
+        # ridges at UV seams. Vertex colours are stored in sRGB by Blender.
+        y, x = np.array([project(v.co) for v in data.vertices]).T
+        r = (2, 4, 6)[lod]
+        col = np.median(np.stack([image[(y+dy) % h, (x+dx) % w] for dy, dx in
+                                  [(0, 0), (r, 0), (-r, 0), (0, r), (0, -r)]]), axis=0)
+        rgba = np.ones((len(data.vertices), 4), dtype=np.float32)
+        # Retain saturation and lighter leaf tips in the forest's warm skylight.
+        luma = col @ [.23, .66, .11]
+        col = col * 1.24 - .24 * luma[:, None]
+        rgba[:, :3] = np.clip(col, .005, 1)
+        colors = data.color_attributes.new(name='Leaves', type='BYTE_COLOR', domain='POINT')
+        colors.data.foreach_set('color_srgb', rgba.ravel())
+        data.color_attributes.active_color_index = 0
+    return transfer
+
+
+def collapse(obj, n, repair=True):
+    select(obj)
+    while len(obj.data.polygons) > n:
+        before = len(obj.data.polygons)
+        mod = obj.modifiers.new('Silhouette', 'DECIMATE')
+        mod.ratio = max(.001, n / before)
+        mod.use_collapse_triangulate = True
+        bpy.ops.object.modifier_apply(modifier=mod.name)
+        if len(obj.data.polygons) >= before:
+            break
+    if len(obj.data.polygons) > n + 4:
+        if not repair:
+            raise ValueError(f'{obj.name}: collapse stopped at {len(obj.data.polygons)} > {n}')
+        # Intersecting needles or petal sheets can prevent edge collapse.
+        obj.data.remesh_voxel_size = 1 / (64 if n < 400 else 154)
+        obj.data.use_remesh_preserve_volume = True
+        bpy.ops.object.voxel_remesh()
+        collapse(obj, n, False)
+    for p in obj.data.polygons:
+        p.use_smooth = True
+    obj.data.update()
+
+
+def canopy_proxy(obj, name, lod, limit, source):
+    """Keep the original tree's tiers at distance. A global decimator can
+    otherwise turn a row of needles and a narrow stem into one long spike.
+    Fit small hulls to the actual high mesh, independently per tier/frond.
+    """
+    tiers = {
+        'barr': (.425, .61, .734, .846, 1.01),
+        'myri': (.246, .478, .645, .817, 1.01),
+        'burkni': (.402, 1.01),
+        'sagopalmi': (.604, 1.01),
+    }
+    data = obj.data
+    points = np.array([v.co[:] for v in source.data.vertices])
+    fern = name in ('burkni', 'sagopalmi')
+    step = tiers[name]
+    stem_height = step[0]
+    bm = bmesh.new()
+
+    def hull(pts, budget):
+        if len(pts) < 5:
+            return
+        part = bmesh.new()
+        verts = [part.verts.new(p) for p in pts]
+        bmesh.ops.convex_hull(part, input=verts, use_existing_faces=False)
+        bmesh.ops.delete(part, geom=[v for v in part.verts if not v.link_faces], context='VERTS')
+        bmesh.ops.triangulate(part, faces=part.faces[:])
+        # Independent budgets stop a large crown consuming the entire trunk.
+        part.to_mesh(data)
+        part.free()
+        collapse(obj, budget)
+        bm.from_mesh(data)
+
+    base = points[points[:, 2] < stem_height]
+    sides = 6 if lod == 2 else 10
+    rings = []
+    for z in (0., .065, stem_height*.57, stem_height*.94, (.96 if not fern else stem_height + .15)):
+        taken = base[abs(base[:, 2] - min(z, stem_height * .91)) < .035, :2]
+        xy = np.median(taken, axis=0) if len(taken) else np.zeros(2)
+        radius = np.median(np.linalg.norm(taken-xy, axis=1)) if len(taken) else .045
+        if z > stem_height:
+            radius = .045 if fern else .015
+            if not fern:
+                xy = np.median(points[points[:, 2] > .89, :2], axis=0)
+        radius = max(.022, min(radius, .113 if z < .01 else .084 if fern else .057))
+        ring = [bm.verts.new((xy[0]+radius*math.cos(2*math.pi*j/sides),
+                              xy[1]+radius*math.sin(2*math.pi*j/sides), z)) for j in range(sides)]
+        if rings:
+            prev = rings[-1]
+            for j in range(sides):
+                bm.faces.new([prev[j-1], prev[j], ring[j], ring[j-1]])
+        rings.append(ring)
+    bm.faces.new(rings[0][::-1])
+    bm.faces.new(rings[-1])
+    bmesh.ops.triangulate(bm, faces=bm.faces[:])
+    remaining = limit - len(bm.faces)
+    if fern:
+        crown = points[points[:, 2] >= stem_height]
+        middle = np.median(base[base[:, 2] >= np.percentile(base[:, 2], 82), :2], axis=0)
+        angles = np.arctan2(*(crown[:, :2] - middle).T)
+        parts = 7 if lod == 2 else 10
+        for i in range(parts):
+            part = crown[np.floor((angles+math.pi)*parts/(2*math.pi)) == i]
+            hull(np.vstack([part, [*middle, stem_height+.08]]), remaining // parts)
+    else:
+        # A separate hull for each hanging bough. Keep part of the gap
+        # between neighbours, and rotate the seams from tier to tier.
+        branches = (5, 5, 4, 1)
+        for tier, (bottom, top, count) in enumerate(zip(step[:-1], step[1:], branches)):
+            part = points[(points[:, 2] >= bottom) & (points[:, 2] < top)]
+            centre = np.median(part[:, :2], axis=0)
+            rel = part[:, :2] - centre
+            radius = np.linalg.norm(rel, axis=1)
+            angles = (np.arctan2(rel[:, 1], rel[:, 0]) + tier*1.17) % (2*math.pi)
+            for j in range(count):
+                sector = abs(angles * count / (2*math.pi) - j - .5)
+                keep = (sector <= .5) & ((sector < .35) | (radius < .10) | (count == 1))
+                samples = part[keep].copy()
+                if count > 1:
+                    u = np.clip(np.linalg.norm(samples[:, :2] - centre, axis=1) / max(radius), 0, 1)
+                    samples[:, 2] += (.58-u)*.062
+                    samples = np.vstack([samples, [*centre, bottom+.65*(top-bottom)]])
+                hull(samples, remaining // sum(branches))
+    bm.to_mesh(data)
+    bm.free()
+    data.update()
+
+
+def make(name):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    folder = root/name
+    source = next((folder/'original').glob('*.glb'))
+    bpy.ops.import_scene.gltf(filepath=str(source))
+    high, = [o for o in bpy.context.scene.objects if o.type == 'MESH']
+    high.data.transform(high.matrix_world)
+    high.parent = None
+    high.matrix_world = Matrix.Identity(4)
+    high.name = f'{name}-source'
+    # The log is authored vertically, its longest axis needs to be X.
+    turn = Matrix.Rotation(-math.pi/2, 4, 'Z')
+    high.data.transform(turn)
+    high.data.update()
+    if name == 'bolur':
+        # Tripo returned a vertical strip of three takes of one log. Use
+        # only the middle log and put the moss on top.
+        bm = bmesh.new()
+        bm.from_mesh(high.data)
+        bmesh.ops.delete(bm, geom=[v for v in bm.verts if abs(v.co.z) > .162], context='VERTS')
+        bm.to_mesh(high.data)
+        bm.free()
+        high.data.transform(Matrix.Rotation(math.pi/2, 4, 'Z'))
+        high.data.update()
+    box = np.array([v.co[:] for v in high.data.vertices])
+    lo, hi = box.min(axis=0), box.max(axis=0)
+    centre = (hi + lo)*.5
+    centre[2] = lo[2]
+    if name in list(limits)[:9]:
+        # Place the pivot at the foot, not below the canopy midpoint.
+        foot = box[(box[:, 2] - lo[2]) < .066 * (hi[2]-lo[2])]
+        centre[:2] = np.median(foot[:, :2], axis=0)
+    high.data.transform(Matrix.Translation(-Vector(centre)))
+    high.data.update()
+    sample = colour_transfer(high)
+    weld = duplicate(high, 'weld')
+    select(weld)
+    weld.data.materials.clear()
+    if weld.data.has_custom_normals:
+        bpy.ops.mesh.customdata_custom_splitnormals_clear()
+    for layer in list(weld.data.uv_layers):
+        weld.data.uv_layers.remove(layer)
+    bm = bmesh.new()
+    bm.from_mesh(weld.data)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=.00036)
+    bmesh.ops.dissolve_degenerate(bm, dist=.000025, edges=bm.edges[:])
+    bmesh.ops.triangulate(bm, faces=bm.faces[:])
+    bm.to_mesh(weld.data)
+    bm.free()
+    if name in ('barr', 'burkni', 'sagopalmi', 'apaskott', 'myri', 'vatnalilja', 'klettur'):
+        weld.data.remesh_voxel_size = 1/180
+        weld.data.use_remesh_preserve_volume = True
+        bpy.ops.object.voxel_remesh()
+    collapse(weld, 12500)
+    material = bpy.data.materials.new(name='Paint')
+    nodes = material.node_tree.nodes
+    color = nodes.new('ShaderNodeVertexColor')
+    color.layer_name = 'Leaves'
+    bsdf = next(n for n in nodes if n.type == 'BSDF_PRINCIPLED')
+    material.node_tree.links.new(color.outputs['Color'], bsdf.inputs['Base Color'])
+    bsdf.inputs['Roughness'].default_value = .85
+    result = []
+    for i, n in enumerate(limits[name]):
+        obj = duplicate(weld, f'{name}-{i}')
+        proxy = (i == 2 and name in ('barr', 'myri')) or (i and name in ('burkni', 'sagopalmi'))
+        if proxy:
+            canopy_proxy(obj, name, i, n, high)
+        if i == 2 and name in ('fen', 'hreidur'):
+            # At screen sizes under a few dozen pixels join the hanging
+            # fronds and woven twigs before reducing their silhouette.
+            select(obj)
+            obj.data.remesh_voxel_size = 1 / 68
+            obj.data.use_remesh_preserve_volume = True
+            bpy.ops.object.voxel_remesh()
+        if i and not proxy and name in ('barr', 'vatnalilja', 'myri'):
+            # Keep long narrow stems and the rim of the lily pad when the
+            # rest of the crown has many more edges to spend the budget on.
+            if name == 'vatnalilja':
+                keep = [v.index for v in obj.data.vertices if v.co.z < .08]
+            else:
+                keep = [v.index for v in obj.data.vertices if v.co.z < .39]
+            vg = obj.vertex_groups.new(name='base')
+            vg.add(keep, 1., 'REPLACE')
+            mod = obj.modifiers.new('Keep trunk', 'DECIMATE')
+            mod.vertex_group = vg.name
+            mod.vertex_group_factor = 30
+            mod.invert_vertex_group = True
+            mod.ratio = min(1., n / len(obj.data.polygons))
+            mod.use_collapse_triangulate = True
+            select(obj)
+            bpy.ops.object.modifier_apply(modifier=mod.name)
+            obj.vertex_groups.clear()
+        if name == 'apaskott':
+            # Close a long slot in the trunk of the generated source tree.
+            stem = bmesh.new()
+            stem.from_mesh(obj.data)
+            bmesh.ops.create_cone(stem, cap_ends=True, cap_tris=True, segments=(14, 9, 6)[i],
+                                  radius1=.044, radius2=.032, depth=.48,
+                                  matrix=Matrix.Translation((.003, -.005, .24)))
+            stem.to_mesh(obj.data)
+            stem.free()
+        collapse(obj, n)
+        if obj.dimensions.z < high.dimensions.z * .57 or obj.dimensions.x < high.dimensions.x * .49:
+            raise ValueError(f'{obj.name} lost its silhouette')
+        sample(obj, i)
+        obj.data.materials.append(material)
+        result.append(obj)
+    bpy.data.objects.remove(weld, do_unlink=True)
+    high.hide_viewport = high.hide_render = True
+    for i, obj in enumerate(result):
+        obj.hide_viewport = obj.hide_render = bool(i)
+    select(result[0])
+    bpy.context.scene.render.image_settings.file_format = 'PNG'
+    bpy.context.preferences.filepaths.save_version = 0
+    bpy.ops.wm.save_as_mainfile(filepath=str(folder/'worked.blend'), compress=True)
+    stats = dict(name=name, original=len(high.data.polygons), source=hashlib.sha256(source.read_bytes()).hexdigest(),
+                 levels=[len(o.data.polygons) for o in result], bounds=(hi-lo).tolist())
+    (folder/'forest.json').write_text(json.dumps(stats, indent=2))
+    print('FOREST', stats, flush=True)
+
+
+failed = []
+for asset in args[1:] or limits:
+    try:
+        make(asset)
+    except Exception as error:
+        failed.append((asset, str(error)))
+        import traceback
+        traceback.print_exc()
+if failed:
+    raise ValueError(failed)

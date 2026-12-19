@@ -270,6 +270,8 @@ export function renderMap(leaf, { save, onTap = null, asks = null, audio = null,
   };
   const pieces = ROUTE.map(({ id, end, points }) => ({ id, end, ...curve(points.map(onMap)), state: 'hidden', groups: [], reveals: [], animations: [] }));
   const dots = []; // each half's copy of the dot
+  const island = svgEl('g', { class: 'map-island', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+  const stamp = svgEl('g', { class: 'map-ferry-stamp', transform: 'translate(1426 576) rotate(-17)', fill: 'none', stroke: '#9b402b', 'stroke-width': 5, opacity: .83 });
   mapsMade += 1;
   const mapNumber = mapsMade;
   halves.forEach((el, half) => {
@@ -294,6 +296,24 @@ export function renderMap(leaf, { save, onTap = null, asks = null, audio = null,
       for (const [x, y] of [[1394,562],[1472,520],[1576,556],[1414,612],[1590,480]]) {
         lake.append(svgEl('path', { d: 'M' + x + ' ' + y + 'q8 6 16 0q8 6 16 0', fill: 'none', stroke: '#fffce1', 'stroke-width': 3, 'stroke-linecap': 'round' }));
       }
+      // The trail's white dots reach the wooden steps at the south-west
+      // corner of the island. The crimson ticket print lands in the cove.
+      island.append(
+        svgEl('ellipse', { cx: 1571, cy: 503, rx: 53, ry: 23, fill: '#237c95', stroke: '#fff2bb', 'stroke-width': 3 }),
+        svgEl('path', { d: 'M1524 503Q1528 487 1551 485Q1591 457 1618 493Q1629 504 1599 512Q1540 527 1524 503Z', fill: '#f5bc63', stroke: '#774835', 'stroke-width': 3 }),
+        svgEl('path', { d: 'M1530 495Q1576 455 1613 491Q1597 512 1530 495Z', fill: '#98ba46' }),
+        svgEl('path', { d: 'M1563 487L1559 447M1582 485L1589 461M1561 470L1546 455', stroke: '#724528', 'stroke-width': 7 }),
+        svgEl('path', { d: 'M1533 452Q1526 434 1548 431Q1566 414 1578 438Q1595 456 1561 456Q1532 468 1533 452ZM1572 462Q1573 444 1598 446Q1617 466 1594 471Q1579 476 1572 462Z', fill: '#498544', stroke: '#385a3c', 'stroke-width': 3 }),
+        svgEl('path', { d: 'M1540 445Q1549 434 1561 436M1582 457Q1585 452 1596 454', fill: 'none', stroke: '#c4d15d', 'stroke-width': 6 }),
+        svgEl('path', { d: 'M1547 501L1561 517L1529 546L1514 529ZM1536 512L1550 525M1525 521L1539 535', fill: '#ffd68b', stroke: '#753f25', 'stroke-width': 4 }),
+      );
+      stamp.append(
+        svgEl('circle', { r: 39, 'stroke-dasharray': '84 4 25 6 77 3 35 6' }),
+        svgEl('circle', { r: 31, 'stroke-width': 2.5 }),
+        svgEl('path', { d: 'M-19 8H19L12 18H-11ZM-2 2V-22L15 2ZM-9 2V-11L-18 2Z', fill: '#a13921', stroke: 'none' }),
+        svgEl('path', { d: 'M35 10q8-6 15 0t21 0M33 21q9-6 17 0t15 0', 'stroke-width': 3 }),
+      );
+      lake.append(island, stamp);
       svg.append(lake);
     }
     for (const piece of pieces) {
@@ -600,6 +620,10 @@ export function renderMap(leaf, { save, onTap = null, asks = null, audio = null,
     const { stars, places = [], seen = [] } = save.get();
     const friendsWon = new Set(stars.map(friendOf));
     found = new Set(places);
+    const hasTicket = seen.includes('k2-ferry-ticket');
+    const visited = hasTicket || seen.includes('k2-island') || found.has('uggedla') || friendsWon.has('uggedla');
+    island.setAttribute('display', visited ? 'inline' : 'none');
+    stamp.setAttribute('display', hasTicket ? 'inline' : 'none');
     for (const place of MAP_PLACES) {
       const state = friendsWon.has(place.id) ? 'done' : found.has(place.id) ? 'found' : 'empty';
       const asked = asks?.(place.id) || null; // the chapter it asks about now ({ number }), if it asks

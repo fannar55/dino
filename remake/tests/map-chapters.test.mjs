@@ -347,8 +347,8 @@ test('in an old chapter the place the story has come to asks too: the way back',
   assert.equal(chapterAsked('sloedla', saveAt(4), 'djamm'), null);
   assert.equal(chapterAsked('kambedla', saveAt(4), 'djamm').chapter, 'kafli1');
   assert.equal(chapterAsked('fen', saveAt(4), 'kafli2'), null, 'the Fen is no chapter');
-  // With every chapter finished the story has come to its end, and every place asks.
-  assert.equal(storyChapter(saveAt(6)), null);
+  // Every pin is open even while the festival still awaits them.
+  assert.equal(storyChapter(saveAt(6)), 'hatid');
   for (const place of PLACES) assert.ok(chapterAsked(place, saveAt(6), 'kafli6'), place);
 });
 
@@ -376,9 +376,15 @@ test('"Áfram" after an old chapter leads to where the story has come to; a firs
   // an old chapter played again, the story at chapter 5: back to chapter 5, not on to chapter 3
   assert.equal(onwardChapter({ playing: 'kafli2', next: 'kafli3', again: true, save: saveAt(4) }), 'kafli5');
   assert.equal(onwardChapter({ playing: 'kafli4', next: 'kafli5', again: true, save: saveAt(4) }), 'kafli5');
-  // every chapter finished: an old chapter leads on in order, and the last has no Áfram
-  assert.equal(onwardChapter({ playing: 'kafli2', next: 'kafli3', again: true, save: saveAt(6) }), 'kafli3');
-  assert.equal(onwardChapter({ playing: 'kafli6', next: null, again: true, save: saveAt(6) }), null);
+  // A replay can lead back to the unfinished festival, even during the ascent.
+  const finished = saveAt(6);
+  assert.equal(onwardChapter({ playing: 'kafli2', next: 'kafli3', again: true, save: finished }), 'hatid');
+  finished.addSeen('hatid');
+  assert.equal(onwardChapter({ playing: 'kafli6', next: 'hatid', again: true, save: finished }), 'hatid');
+  finished.addSeen('story-complete');
+  assert.equal(storyChapter(finished), null);
+  assert.equal(onwardChapter({ playing: 'kafli2', next: 'kafli3', again: true, save: finished }), 'kafli3');
+  assert.equal(onwardChapter({ playing: 'kafli6', next: null, again: true, save: finished }), null);
 
   const main = fs.readFileSync(new URL('../main.js', import.meta.url), 'utf8');
   assert.match(main, /const playedAgain = chapterDone\(chapterId, save\);/, 'main.js knows a chapter played again by its star, read before the page plays');

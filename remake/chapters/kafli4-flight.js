@@ -75,6 +75,8 @@ export const TAKE_OFF_FACE = { raise: 0.45, fov: 52 };
 // The music (spec 8: louder through the flight, quieter as she glides down; it plays on through the slow second, the owner's ruling
 // of 2026-11-04 over the spec's silence there). The levels are the flight's song's when it has one, the theme's when not.
 export const MUSIC = { flight: 1.5, glide: 0.8 };
+// The orchestra peaks here. Keep the song's dynamics and lift only these three calls by 2 dB.
+const FALLS_CALL = { gain: 10 ** (2 / 20) };
 // The flight's own song, the owner's pick of 2026-11-05 from four made for it: "Vængir yfir dalnum", an orchestral theme made with
 // ElevenLabs Music to the flight's seconds (125 beats a minute, D major), with 5 s cut from the breath at the crest so the full
 // orchestra comes in as they burst out of the spray (assets/audio/kafli4/CREDITS.md). It is `at` seconds in as the flight starts, and
@@ -434,7 +436,7 @@ function* beats(s, c) {
   const mosiHead = new THREE.Vector3();
   rim.cut({ look: out => out.copy(c.flier.pose.position).setY(c.flier.pose.position.y + 1).lerp(mosi.raw.headPosition(mosiHead), 0.5) });
   yield* at(96.5);
-  say('mosi', 'k4_mosi_shortcut');
+  say('mosi', 'k4_mosi_shortcut', FALLS_CALL);
   yield* at(rim.to);
   hideMosi();
   camera.shot('chase');
@@ -444,9 +446,9 @@ function* beats(s, c) {
   yield* at(BEATS.E);
   mark('E');
   yield* at(106);
-  say('egill', 'k4_egill_falls');
+  say('egill', 'k4_egill_falls', FALLS_CALL);
   yield* at(108.3);
-  say('flugedla', 'k4_flugedla_up');
+  say('flugedla', 'k4_flugedla_up', FALLS_CALL);
   yield* at(fallsSide.from);
   fallsSide.cut();
   yield* at(fallsTop.from);

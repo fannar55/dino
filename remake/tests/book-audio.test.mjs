@@ -25,6 +25,48 @@ function setup() {
   return { context, output, audio: createBookAudio({ context, output, theme: THEME, lines: LINES }) };
 }
 
+test('a stalled page frees the music and the next tap, before or during a line', t => withAudio(() => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const events = [];
+  const audio = createBookAudio({ lines: LINES, onSpeaking: on => events.push(on) });
+  const first = audio.narrate('book_mosi_1');
+  t.mock.timers.tick(2999);
+  assert.equal(first.done, false);
+  t.mock.timers.tick(1);
+  assert.equal(first.cancelled, true);
+  assert.equal(FakeAudio.made[0].paused, true);
+  const second = audio.narrate('book_mosi_1');
+  t.mock.timers.tick(1200);
+  FakeAudio.made[1].dispatchEvent(new Event('playing'));
+  FakeAudio.made[0].dispatchEvent(new Event('playing'));
+  t.mock.timers.tick(3599);
+  assert.equal(second.done, false);
+  t.mock.timers.tick(1);
+  assert.equal(second.cancelled, true);
+  assert.deepEqual(events, [true, false, true, false]);
+}));
+
+test('a page turn fades speech without cutting the next title or starting the whole film', t => withAudio(() => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { audio } = setup();
+  const first = audio.narrate('book_mosi_1');
+  const sound = FakeAudio.made[0];
+  sound.currentTime = .25;
+  sound.volume = 1;
+  audio.stop({ fade: true });
+  assert.equal(first.cancelled, true);
+  assert.ok(sound.volume < 1);
+  const next = audio.narrate('book_titill_kafli2', { chapter: 'kafli2' });
+  assert.match(FakeAudio.made[1].src, /formali\/kafli2\.mp3\?v=/);
+  t.mock.timers.tick(50);
+  assert.ok(sound.paused);
+  assert.equal(next.done, false);
+  assert.equal(FakeAudio.made[1].paused, false);
+  audio.narrate('book_mosi_2', { chapter: 'formali' });
+  assert.equal(FakeAudio.made[2].src, LINES.book_mosi_2.src);
+  audio.stop();
+}));
+
 /** Runs `run` with console.warn caught, and says what it was told. */
 function warned(run) {
   const original = console.warn;

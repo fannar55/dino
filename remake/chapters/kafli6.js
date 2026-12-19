@@ -24,6 +24,8 @@
 //   6 touch her nose, hear the tune, call with her and gather five lights into the sixth star
 //   7 Egill onto her head, the march up, out of the clouds onto the top; the book
 import * as THREE from 'three';
+import { cloudShadow } from './kafli6-sky.js';
+import { wave as seatedGreeting } from './hatid-moments.js';
 import { inviteGame } from './game-invitations.js';
 import { titleOf } from '../engine/book/story-titles.js';
 import { FAR_POOL } from './kafli4-route.js';
@@ -222,7 +224,7 @@ const CLIMB_FRAMES = {
 };
 const HEAD_FRAME = { from: [-2.6, 1.5, 0.7], at: [30, -4, 0], fov: 50 };
 const TOP_FRAME = { from: [-16, 4, 7], at: [6, 0.6, -1], fov: 50, tall: { from: [-11.6, 3.3, 5.4], at: [6, 1.0, 1], fov: 36 } };
-const ABOVE_FRAME = { from: [24, 3.6, 1], at: [0, 1.4, 1.5], fov: 38, tall: { from: [16.5, 2.8, 0.5], at: [1, 2.2, -0.6], fov: 46 } };
+const ABOVE_FRAME = { from: [24, 3.6, 1], at: [0, 1.96, 1.5], fov: 38, tall: { from: [16.5, 2.8, 0.5], at: [1, 2.2, -0.6], fov: 46 } };
 // Egill's "Við erum ofan við skýin!" waits ABOVE_LINE s into above_clouds, until her head and he are up over the brow
 const ABOVE_LINE = 5.2;
 // The top's two shots last as long as when she climbed 14 m up out of the sea and walked on 4 m at 1.2 m/s (s), so no line moves
@@ -1234,6 +1236,19 @@ function* upToTheTop(s, c) {
   c.cloudReduced = c.cloud?.reduced;
   c.cloud = c.belt = c.prints = null;
   c.score.summit();
+  // No further roar or call here. The soft bed under the last wisp is
+  // forest wind again. Leave Egill's line and Flugeðla's arrival clear.
+  c.clearShadow = cloudShadow(c, aboveShot(c, slope[2], headingTo(slope[1], slope[2])));
+  s.sfx('forest', { calls: false, level: .19, seconds: 1.24 });
+  s.after(1.54, () => {
+    if (!c.reduced && c.egill.raw.clips?.has('wave') && c.seat?.grips?.right) seatedGreeting(c, 2.82);
+    return null;
+  });
+  s.after(4.63, () => {
+    s.sfx('forest', { calls: false, level: 1, seconds: 1.45 });
+    s.sfx('travelReply', { place: 'summit' });
+    return null;
+  });
   // up over the brow onto the flat, on toward her room, where they stand whole on the top before Egill's line
   const end = topEnd(top); // TOP_END.walk m on toward her room; Mosi on her right, 1 m back
   const { at: stop, heading: towards } = end.her;
@@ -1652,6 +1667,7 @@ function setUp(s) {
     });
     return () => {
       c.ended = true;
+      c.clearShadow?.();
       c.fx.dispose();
       clearFord(c); // left at the ford: its stones and frogs
       c.saddle.dispose();

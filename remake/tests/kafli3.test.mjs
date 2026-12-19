@@ -972,7 +972,16 @@ test('the sounds come where the script has them: the Fen\'s water, the berries, 
   const { soundLog: log, world } = await playIdle();
   const named = (name, scene) => log.filter(e => e.name === name && (scene === undefined || e.scene === scene));
   // the Fen's own bed of water, frogs and drips from the start, under the black (before the first scene)
-  assert.deepEqual(named('fen').map(e => e.scene), [undefined], 'the Fen\'s bed once, at the start');
+  assert.deepEqual(named('fen').map(e => e.scene), [undefined, 'dalur', 'dalur'],
+    'one bed at the start, lowered at the firefly star and restored before leaving');
+  const [, hush, back] = named('fen');
+  const [chime] = named('leafStar', 'dalur');
+  assert.equal(hush.detail.level, .26);
+  assert.equal(hush.detail.calls, false);
+  assert.equal(hush.at, chime.at);
+  assert.ok(back.at > chime.at + 2);
+  assert.equal(back.detail.level, 1);
+  assert.equal(back.detail.calls, true);
   assert.equal(named('forest').length, 0, 'and no forest');
   // the berries, popping up the key one to five
   assert.deepEqual(named('berryPop', 4).map(e => e.detail?.index), [1, 2, 3, 4, 5]);

@@ -82,6 +82,37 @@ test('forgetSave never throws: no storage, or one that fails', () => {
   assert.doesNotThrow(() => forgetSave({ removeItem() { throw new Error('blocked'); } }));
 });
 
+test('a reset fences off old tabs before the first write, and across later resets', () => {
+  const storage = memoryStorage();
+  const old = createSave(storage), oldFrame = createSave(storage);
+  assert.equal(old.currentStory, true);
+  for (const id of ['k1_kambedla', 'k2_uggedla', 'k2_thorsedla', 'k4_flugedla', 'k5_sloedla', 'k6_gramedla']) old.addStar(id);
+  old.addSeen('story-complete');
+  oldFrame.setTune([4,3,2]);
+  forgetSave(storage);
+  old.addSticker('junior');
+  assert.equal(old.currentStory, false);
+  assert.equal(storage.getItem('mosi-remake-v1'), null, 'the previous generation cannot revive an empty slot');
+  const a = createSave(storage), b = createSave(storage);
+  assert.ok(a.currentStory && b.currentStory);
+  a.addSeen('formali');
+  oldFrame.setTune([1]);
+  old.addStar('old');
+  b.addSticker('junior');
+  a.addSticker('hals');
+  const current = createSave(storage);
+  assert.deepEqual(current.get().stars, []);
+  assert.deepEqual(current.get().seen, ['formali']);
+  assert.deepEqual(current.getTune(), []);
+  assert.deepEqual(current.getStickers(), { junior: 1, hals: 1, sloedla: 0, minnisspil: 0 });
+  assert.equal(defaultChapter(current), 'kafli1');
+  forgetSave(storage);
+  createSave(storage).addSeen('newer');
+  a.addFinding('past');
+  b.addSeen('hatid');
+  assert.deepEqual(createSave(storage).get(), { stars: [], seen: ['newer'], findings: [], places: [] });
+});
+
 test('minigame stickers persist cleanly, omit empty sticker objects, and awardSticker posts to the book frame', () => {
   const storage = memoryStorage();
   const save = createSave(storage);

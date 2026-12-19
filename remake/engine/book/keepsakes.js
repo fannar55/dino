@@ -1,5 +1,6 @@
 import { storyComplete } from './map-chapters.js';
 import { ICONS } from './icons.js';
+import { travelLeaf } from './travel-leaf.js';
 import { formatVideoTime } from './video-player.js';
 
 // The page can be reopened in any chapter. The save holds only the
@@ -167,6 +168,7 @@ export function createKeepsakes(doc, { root, spread, save, audio, claim, press }
     dialog.setAttribute('aria-label', btn.getAttribute('aria-label'));
     const golden = id === LEAF;
     const card = id === LETTER || id === STAMP ? note(doc, id === STAMP) : doc.createElement('section');
+    if (id === LETTER && storyComplete(save.get())) card.append(travelLeaf(doc, 'home', 'leaf-pressed'));
     if (id === FIREFLY) {
       card.className = 'egill-note egill-firefly';
       card.innerHTML = firefly + '<p>Gullna ljósflugan</p><p>Egill og Þórseðla hjálpuðu mér heim til hinna ljósfluganna við Spegilvatn.</p>';
@@ -230,6 +232,16 @@ export function createKeepsakes(doc, { root, spread, save, audio, claim, press }
     movie?.play()?.catch(() => {}); // The play button can retry after a blocked start.
     x.focus?.({ preventScroll: true });
   }
+  let shone = false;
+  function showBookmark(btn) {
+    if (shone || btn.classList.contains('leaf-returned')) return;
+    btn.classList.add('leaf-returned');
+    btn.addEventListener('animationend', e => {
+      if (e.animationName !== 'leaf-shine') return;
+      shone = true;
+      btn.classList.remove('leaf-returned');
+    });
+  }
   function render() {
     const state = save.get();
     const complete = storyComplete(state);
@@ -245,10 +257,14 @@ export function createKeepsakes(doc, { root, spread, save, audio, claim, press }
         items.delete(id);
         continue;
       }
-      if (items.has(id)) continue;
+      if (items.has(id)) {
+        if (id === LETTER && complete) showBookmark(items.get(id));
+        continue;
+      }
       const btn = doc.createElement('button');
       btn.type = 'button';
       btn.className = 'egill-token';
+      if (id === LETTER && complete) showBookmark(btn);
       btn.setAttribute('data-keepsake', id);
       btn.setAttribute('aria-label', label);
       btn.innerHTML = icon;

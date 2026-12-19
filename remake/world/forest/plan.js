@@ -24,6 +24,7 @@ import { FOREST, FEN, scaled, gladeOf } from './config.js';
 import { createRng, smoothstep, clamp } from './random.js';
 import { biomeOf } from './biome.js';
 import { SPECIES } from './species.js';
+import { hasPaintedLevels, woodlandDetail } from './painted.js';
 import { sunDirection } from '../../engine/lighting.js';
 import { pickLook } from '../../engine/looks.js';
 
@@ -353,8 +354,10 @@ export function* planForestSteps({ world, layout, seed, terrain, library, q }) {
   // Plants that change with distance carry several detail levels; the batcher bakes them all and
   // the cull picks one by camera distance. The deep band starts at the middle level.
   const LOD_SPECIES = new Set(['broadleaf', 'araucaria', 'treeFern', 'cycad', 'fern', 'bush', 'horsetail', 'swampConifer', 'deadSnag', 'horsetailReed', 'horsetailTall', 'waterLily', 'mossHummock']);
-  function levelsFor(name, r, baseLod) {
-    if (!LOD_SPECIES.has(name)) return [Math.min(2, baseLod + lodBias)];
+  function levelsFor(name, r, baseLod, variant) {
+    if (!LOD_SPECIES.has(name) && !hasPaintedLevels(world.forestModels, name, variant)) {
+      return [Math.min(2, baseLod + lodBias)];
+    }
     const first = Math.min(2, (bandOf(r) === 'deep' ? 1 : 0) + lodBias);
     const out = [];
     for (let l = first; l <= 2; l++) out.push(l);
@@ -367,7 +370,7 @@ export function* planForestSteps({ world, layout, seed, terrain, library, q }) {
     let shape = opts.shape || {};
     // the bushes right next to an authored camera get extra-fine lobes: they fill the frame there
     if (name === 'bush' && nearCamera(x, z) < 3.8) shape = { ...shape, fine: true };
-    const levels = levelsFor(name, radiusOf(x, z), opts.lod ?? 0);
+    const levels = levelsFor(name, radiusOf(x, z), opts.lod ?? 0, opts.variant);
     const lod = levels[0];
     const model = yield* library.getSteps(name, opts.variant, lod, shape); // built the first time it is asked for: a tree a part at a time
     yield;
@@ -774,6 +777,23 @@ export function* planForestSteps({ world, layout, seed, terrain, library, q }) {
     }
   }
   if (biome.fen) yield* growFen();
+
+  // Authored additions come last. They make room in the grass without
+  // consuming any of the seeds that place the characters' landmarks.
+  for (const { id, position: [x,z], rot } of layout.woodland ?? []) {
+    if (!world.forestModels?.has(id) || (id === 'stubbur' && !world.forestModels.has('hreidur'))) continue;
+    const r = radiusOf(x, z), band = bandOf(r);
+    const models = [];
+    for (let level = lodBias; level <= 2; level++) {
+      models.push({ level, model: woodlandDetail(world.forestModels, id, level) });
+      yield;
+    }
+    const { model, level: lod } = models[0];
+    const grassRadius = model.radius * .63;
+    placements.push({ name: id, model, models, variant: 0, lod, x, y: terrain.heightAt(x,z) - .07, z, rot,
+      scale: 1, band, sector: sectorOf(band, x,z), sky: skyAt(r), phase: 0, blocksGrass: true, grassRadius });
+    occupied.add({ x, z, r: model.radius, soft: 1, name: id, blocksGrass: true, grassRadius });
+  }
 
   // ---- the Fen --------------------------------------------------------------------------------
   // Open water and golden reed with groves of swamp conifers: the layout's own plants first, then the groves and lone conifers,

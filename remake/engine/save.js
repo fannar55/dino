@@ -31,10 +31,29 @@ function defaultStorage() {
   }
 }
 
+// A reset starts a different story. Keep its identity outside the save so even
+// the interval between removing the old save and winning the first item is safe.
+// No token on an existing installation is the original, shared generation.
+function generationOf(storage, key) {
+  const token = storage?.getItem(`${key}:generation`);
+  return token?.startsWith('story-') ? token : null;
+}
+
+// A game running on its own page also belongs to the story in which it was
+// opened. Binding this at the win would silently move a win to a newer game.
+let standaloneGeneration = null;
+try { standaloneGeneration = generationOf(defaultStorage(), 'mosi-remake-v1'); }
+catch { /* Storage is optional, as it is for createSave. */ }
+
 /** Forgets the child's save (the address ?nyr=1: the game starts from the first chapter again). Never throws. */
 export function forgetSave(storage = defaultStorage(), key = 'mosi-remake-v1') {
+  const token = `story-${Date.now()}-${Math.random()}`;
+  const change = () => storage?.setItem(`${key}:generation`, token);
+  let retry = false;
+  try { change(); } catch { retry = true; }
   try {
     storage?.removeItem(key);
+    if (retry) change(); // removing the old save may have freed enough space
   } catch {
     // nothing to forget, or a storage that cannot be touched: the game starts over in memory anyway
   }
@@ -105,7 +124,7 @@ export function awardSticker(game, win = globalThis.window, ticket = null) {
     // fall back to localStorage
   }
   try {
-    createSave().addSticker(game, ticket);
+    if (standaloneGeneration === generationOf(defaultStorage(), 'mosi-remake-v1')) createSave().addSticker(game, ticket);
   } catch {
     // storage blocked
   }
@@ -158,10 +177,12 @@ export function createSave(storage = defaultStorage(), key = 'mosi-remake-v1') {
   let stickers = null; // stickers won in Háls og hali, Litla Yatzy, Söngur Slóeðlu and Saman getum við það!
   let valley = null; // Last safe landing in chapter 3. Older saves have none.
   let tune = []; // Animal keys in Tjörnin mín. Never audio from the microphone.
+  let tuneBackup = []; // The last score cleared by the child, never played by the story.
   let constellation = [];
   let tickets = [];
   let lastRaw = null; // last JSON string read from or written to `storage`, to detect cross-tab/iframe writes
   let storageWritable = true; // cleared if storage refuses/ignores writes (quota full or read-only mock)
+  let generation = null;
 
   function applyStored(stored, preserve = null) {
     if (!stored || typeof stored !== 'object') return;
@@ -189,7 +210,10 @@ export function createSave(storage = defaultStorage(), key = 'mosi-remake-v1') {
       if (ext) stickers = ext;
     }
     if (preserve !== 'valley') valley = typeof stored.valley === 'string' ? stored.valley : null;
-    if (preserve !== 'tune') tune = pondTune(stored.tune);
+    if (preserve !== 'tune') {
+      tune = pondTune(stored.tune);
+      tuneBackup = pondTune(stored.tuneBackup);
+    }
     if (preserve !== 'constellation') constellation = starPoints(stored.constellation);
     tickets = concertTickets([...tickets, ...concertTickets(stored.tickets)]);
   }
@@ -198,6 +222,10 @@ export function createSave(storage = defaultStorage(), key = 'mosi-remake-v1') {
     if (!storageWritable) return;
     try {
       const raw = storage?.getItem(key);
+      if (generationOf(storage, key) !== generation || (raw == null && lastRaw !== null)) {
+        storageWritable = false; // this tab can keep playing in memory, but it no longer owns the save
+        return;
+      }
       if (typeof raw !== 'string' || raw === lastRaw) return;
       lastRaw = raw;
       applyStored(JSON.parse(raw), preserve);
@@ -208,6 +236,7 @@ export function createSave(storage = defaultStorage(), key = 'mosi-remake-v1') {
 
   // Initial read from storage
   try {
+    generation = generationOf(storage, key);
     const raw = storage?.getItem(key);
     if (typeof raw === 'string') {
       lastRaw = raw;
@@ -223,6 +252,7 @@ export function createSave(storage = defaultStorage(), key = 'mosi-remake-v1') {
         stickers = stickersOf(stored.stickers);
         valley = typeof stored.valley === 'string' ? stored.valley : null;
         tune = pondTune(stored.tune);
+        tuneBackup = pondTune(stored.tuneBackup);
         constellation = starPoints(stored.constellation);
         tickets = concertTickets(stored.tickets);
       }
@@ -234,8 +264,15 @@ export function createSave(storage = defaultStorage(), key = 'mosi-remake-v1') {
   function write(section = null) {
     // Merge any external iframe/tab writes before persisting so we never silently clobber another window's progress.
     sync(section);
+    if (!storageWritable) return;
     try {
-      const nextRaw = JSON.stringify({ ...data, ...(tickets.length && { tickets }), ...(constellation.length && { constellation }), ...(tune.length && { tune }), ...(valley && { valley }), ...(eitt && { eitt }), ...(veiddu && { veiddu }), ...(hals && { hals }), ...(stickers && { stickers }) });
+      const nextRaw = JSON.stringify({ ...data, ...(tickets.length && { tickets }), ...(constellation.length && { constellation }),
+        ...(tune.length && { tune }), ...(tuneBackup.length && { tuneBackup }),
+        ...(valley && { valley }), ...(eitt && { eitt }), ...(veiddu && { veiddu }), ...(hals && { hals }), ...(stickers && { stickers }) });
+      if (generationOf(storage, key) !== generation) {
+        storageWritable = false;
+        return;
+      }
       storage?.setItem(key, nextRaw);
       // Confirm storage retained the write; read-only/no-op/quota-full stores must not clobber live memory on next sync().
       if (storage && storage.getItem(key) === nextRaw) {
@@ -274,6 +311,10 @@ export function createSave(storage = defaultStorage(), key = 'mosi-remake-v1') {
   };
 
   return {
+    get currentStory() {
+      try { return generationOf(storage, key) === generation; }
+      catch { return true; }
+    },
     get: () => { sync(); return { stars: [...data.stars], findings: [...data.findings], seen: [...data.seen], places: [...data.places] }; },
     addStar: id => add('stars', id),
     addFinding: id => add('findings', id),
@@ -281,7 +322,12 @@ export function createSave(storage = defaultStorage(), key = 'mosi-remake-v1') {
     addPlace: id => add('places', id),
     getValley() { sync(); return valley; },
     getTune() { sync(); return [...tune]; },
-    setTune(notes) { tune = pondTune(notes); write('tune'); },
+    getTuneBackup() { sync(); return [...tuneBackup]; },
+    setTune(notes, backup) {
+      tune = pondTune(notes);
+      tuneBackup = pondTune(backup);
+      write('tune'); // one write for clearing the score and retaining its copy
+    },
     getConstellation() { sync(); return starPoints(constellation); },
     setConstellation(points) { constellation = starPoints(points); write('constellation'); },
     setValley(point) {
@@ -369,6 +415,24 @@ export function starPoints(points) {
 export const FESTIVAL = Object.freeze({
   stars: 'festival-night', party: 'festival-concert', seventh: 'festival-thanks', ride: 'festival-flight',
 });
+
+// Arm the farewell before the star can enter the book. Old stars, and new
+// replays of a completed chapter, must never acquire a new obligation.
+export const GLADE = Object.freeze({ invitation: 'glade-invited', answered: 'glade-answered' });
+export const FERRY = Object.freeze({
+  invitation: 'ferry-invited', landed: 'ferry-landed', answered: 'ferry-answered',
+});
+
+export function gladeCheckpoint({ stars = [], seen = [] }) {
+  return stars.includes('k1_kambedla') && seen.includes(GLADE.invitation) && !seen.includes(GLADE.answered)
+    ? 'invite' : null;
+}
+
+export function ferryCheckpoint({ stars = [], seen = [] }) {
+  if (!stars.includes('k2_uggedla') || !seen.includes(FERRY.invitation) || seen.includes(FERRY.answered)) return null;
+  return seen.includes(FERRY.landed) ? 'invite' : 'ferry';
+}
+
 // Her star lands before the climb. Only a run that began on this version can
 // have an unfinished ascent. Older six-star saves still open the festival.
 export const MOUNTAIN = Object.freeze({
@@ -409,10 +473,14 @@ const pondTune = notes => Array.isArray(notes)
 export const POND = Object.freeze({
   phrases: ['pond-duet', 'pond-trio', 'pond-quartet', 'pond-choir'],
   concert: 'pond-concert', thanks: 'pond-thanks', heard: 'pond-heard',
+  invitation: 'pond-invited', answered: 'pond-answered',
 });
 export function pondCheckpoint({ stars = [], seen = [] }) {
   if (stars.includes('k6_gramedla') || seen.includes(POND.heard)) return null;
-  if (stars.includes('k5_sloedla')) return seen.includes(POND.thanks) ? 'west' : null;
+  if (stars.includes('k5_sloedla')) {
+    if (seen.includes(POND.invitation) && !seen.includes(POND.answered)) return 'invite';
+    return seen.includes(POND.thanks) ? 'west' : null;
+  }
   if (seen.includes(POND.thanks)) return 'star';
   if (seen.includes(POND.concert)) return 'concert';
   const completed = POND.phrases.findLastIndex(id => seen.includes(id)) + 1;
@@ -420,8 +488,8 @@ export function pondCheckpoint({ stars = [], seen = [] }) {
 }
 
 /**
- * The chapter a page plays when its address names none (main.js), from the stars the child has: chapter 1 until Kambeðla's star
- * (k1_kambedla) is won, then chapter 2 until Uggeðla's (k2_uggedla), then chapter 3 until Þórseðla's star and farewell, then
+ * The chapter a page plays when its address names none (main.js), from the stars the child has: chapter 1 through Kambeðla's
+ * invitation to play, then chapter 2 through Uggeðla's ferry and invitation, then chapter 3 until Þórseðla's star and farewell, then
  * chapter 4 through Flugeðla's flight and the horn at the pool, then chapter 5 until Slóeðla's (k5_sloedla), then chapter 6 until Grameðla's
  * (k6_gramedla), then the festival (hatid) until Egill's ascent is complete. A child who left during the song can still finish
  * the story from the festival. After the ending the last numbered chapter is available again. A save from the old chapter 2,
@@ -430,8 +498,8 @@ export function pondCheckpoint({ stars = [], seen = [] }) {
  */
 export function defaultChapter(save) {
   const { stars, seen } = save.get();
-  if (!stars.includes('k1_kambedla')) return 'kafli1';
-  if (!stars.includes('k2_uggedla')) return 'kafli2';
+  if (!stars.includes('k1_kambedla') || gladeCheckpoint({ stars, seen })) return 'kafli1';
+  if (!stars.includes('k2_uggedla') || ferryCheckpoint({ stars, seen })) return 'kafli2';
   if (!stars.includes('k2_thorsedla') || valleyUnfinished(save, stars)) return 'kafli3';
   if (!stars.includes('k4_flugedla') || flightCheckpoint({ stars, seen })) return 'kafli4';
   if (!stars.includes('k5_sloedla') || pondCheckpoint({ stars, seen })) return 'kafli5';

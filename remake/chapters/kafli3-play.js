@@ -32,7 +32,7 @@ export function* shot(c, view) {
 }
 // Keep the ground in reach while choosing the next step. Once walking, cut to the
 // rider or the waterline. Each cut is tied to a landmark, not to a number of taps.
-function walkView(c, view) {
+export function walkView(c, view) {
   const a = c.thorsedla.raw.root.position, rider = c.egill.raw;
   const start = c.s.time;
   const progress = () => c.reduced ? .5 : smoothstep(c.s.time - start, 0, 4.5);

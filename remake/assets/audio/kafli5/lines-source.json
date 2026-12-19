@@ -35,6 +35,11 @@
     "text": "Hjálpaðu þeim, Egill. Pikkaðu á dýrið sem lýsist upp."
   },
   {
+    "id": "k5_sloedla_aftur",
+    "speaker": "sloedla",
+    "text": "Hér er lagið þitt aftur!"
+  },
+  {
     "id": "k5_sloedla_mine",
     "speaker": "sloedla",
     "text": "Þetta… þetta var lagið mitt!"

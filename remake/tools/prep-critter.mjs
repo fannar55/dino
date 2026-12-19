@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Prepares an AssetHub / Tripo3D critter GLB (`snigill`, `bjalla`, `skjaldbaka`, or `fugl`) into a low-poly,
-// UV-baked, morph/wing-ready game asset in `remake/assets/critters/<kind>.glb`:
-//   node remake/tools/prep-critter.mjs --kind <snigill|bjalla|skjaldbaka|fugl> <in.glb> <out.glb> [--preview <dir>]
+// Prepares an AssetHub / Tripo3D critter or prop GLB in two levels of detail.
+// The supported species, props and budgets are defined in blender-critter.py.
+//   node remake/tools/prep-critter.mjs --kind <kind> <in.glb> <out.glb> [--preview <dir>]
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -9,7 +9,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const BLENDER = 'C:/Program Files/Blender Foundation/Blender 5.2/blender.exe';
+const BLENDER = ['5.2', '5.3'].map(v => `C:/Program Files/Blender Foundation/Blender ${v}/blender.exe`).find(f => fs.existsSync(f));
 const argv = process.argv.slice(2);
 const FLAGS = new Set(['--kind', '--length', '--wingspan', '--near', '--far', '--tex', '--until', '--preview', '--report', '--blender']);
 const opt = (name, fallback = null) => {
@@ -24,10 +24,12 @@ for (let i = 0; i < argv.length; i++) {
 const [input, output] = positional;
 const kind = opt('kind');
 if (!kind || !input || !output) {
-  console.error('usage: prep-critter.mjs --kind <snigill|bjalla|skjaldbaka|fugl> <in.glb> <out.glb> [--preview <dir>]');
+  console.error('usage: prep-critter.mjs --kind <kind> <in.glb> <out.glb> [--preview <dir>]');
   process.exit(1);
 }
 
+const executable = opt('blender', BLENDER);
+if (!executable) throw new Error('Blender not found. Pass --blender <path>.');
 const until = Number(opt('until', '30'));
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), `prep-${kind}-`));
 const raw = path.join(tmp, 'raw.glb');
@@ -36,8 +38,8 @@ const report = opt('report', path.join(tmp, 'report.json'));
 // ---- 1. Blender low-poly decimation, atlas bake, morphs & previews ----------------------------------------------------------
 const passed = ['kind', 'length', 'wingspan', 'near', 'far', 'tex', 'preview']
   .flatMap(name => opt(name) === null ? [] : [`--${name}`, opt(name)]);
-const blender = spawnSync(opt('blender', BLENDER), [
-  '-b', '--factory-startup', '--python', path.join(HERE, 'blender-critter.py'), '--',
+const blender = spawnSync(executable, [
+  '-b', '--factory-startup', '--python-exit-code', '1', '--python', path.join(HERE, 'blender-critter.py'), '--',
   path.resolve(input), raw, ...passed, '--report', report,
 ], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 for (const line of `${blender.stdout}\n${blender.stderr}`.split('\n')) {

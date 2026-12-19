@@ -4,7 +4,8 @@
 // millimetre). Every one is a plain mesh of its own, so the page can read where each of its vertices is.
 import * as THREE from 'three';
 import { GLTFLoader } from '../../../dist/vendor/GLTFLoader.js';
-import { createModel } from '../../world/critters/models.js';
+import { lakeFish } from '../../world/critters/lake-fish.js';
+import { SPECIES } from '../../world/story-models.js';
 import { crowdModelFrom } from '../../world/critters/crowd-models.js';
 import { FROG_MODEL } from '../../world/critters/critters.js';
 import { murky } from './murk.js';
@@ -23,12 +24,11 @@ export function createCast(world, { fish: fishCount = 6 } = {}) {
   group.name = 'Tjörn cast';
   world.scene.add(group);
 
-  // ---- the fish: one geometry, one material (chapter 2's), a mesh each ----
-  const fishModel = createModel('fish');
-  const fishMaterial = murky(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0 }));
-  fishMaterial.name = 'tjorn fish';
-  const makeFish = name => {
-    const mesh = new THREE.Mesh(fishModel.geometry, fishMaterial);
+  // The jumper stays golden into the catch. Its neighbours come in three colours.
+  const makeFish = (name, species) => {
+    const mesh = lakeFish(world, species);
+    mesh.material = murky(mesh.material);
+    mesh.material.name = 'tjorn fish';
     mesh.name = name;
     mesh.castShadow = false;
     mesh.receiveShadow = false;
@@ -54,7 +54,7 @@ export function createCast(world, { fish: fishCount = 6 } = {}) {
       hide() { holder.visible = false; },
     };
   };
-  const fish = Array.from({ length: fishCount }, (_, i) => makeFish(`Tjörn fish ${i + 1}`));
+  const fish = Array.from({ length: fishCount }, (_, i) => makeFish(`Tjörn fish ${i + 1}`, SPECIES[i % SPECIES.length]));
   const jumper = makeFish('Tjörn jumping fish');
 
   // ---- the frog: the owner's, as the crowds bake it (its rest pose: sitting) ----

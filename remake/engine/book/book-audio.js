@@ -3,6 +3,7 @@ import { createSfx } from '../audio/sfx.js';
 import { DUCK_DB } from '../audio/music.js';
 import { Handle, DONE } from '../handle.js';
 import { bookSounds, BOOK_GAPS } from './book-sounds.js';
+import { TITLE_MIX } from './story-titles.js';
 
 // The book's sound (spec sections 3.3 and 3.5): the narrator, who reads a card's pages, and the book's small effects.
 //
@@ -27,7 +28,7 @@ const DIP_SECONDS = 0.08; // how quickly the effects dip under the narrator and 
  */
 export function createBookAudio({ context = null, output = null, theme = null, lines = {}, onSpeaking = null } = {}) {
   let muted = false;
-  let line = null; // the narration going on: { handle }
+  let line = null;
   const warned = new Set();
 
   const own = context ? context.createGain() : null; // the effects' own gain, which dips under the narrator
@@ -46,6 +47,8 @@ export function createBookAudio({ context = null, output = null, theme = null, l
     const over = line;
     if (!over) return;
     line = null;
+    clearTimeout(over.timer);
+    over.sound?.removeEventListener?.('playing', over.started);
     if (cancelled) over.handle.cancel();
     else over.handle.finish();
   }
@@ -58,9 +61,24 @@ export function createBookAudio({ context = null, output = null, theme = null, l
     },
   });
 
-  function stop() {
+  function stop({ fade = false } = {}) {
+    const sound = line?.sound;
     end(true);
-    voice.stop();
+    if (!fade || !sound || sound.paused || !(sound.currentTime > 0) || !(sound.volume > 0)) {
+      voice.stop();
+      return;
+    }
+    // Let the departing page fall silent over the first 36 ms of its turn.
+    // A faster tap on the new page replaces the old voice immediately.
+    const volume = sound.volume;
+    let steps = 3;
+    function soften() {
+      if (voice.done(sound)) return;
+      if (!steps) return voice.stop(sound);
+      sound.volume = volume * --steps / 3;
+      setTimeout(soften, 12);
+    }
+    soften();
   }
 
   function wake() {
@@ -72,8 +90,14 @@ export function createBookAudio({ context = null, output = null, theme = null, l
     }
   }
 
-  function narrate(lineId) {
-    const src = lines?.[lineId]?.src;
+  function narrate(lineId, { chapter } = {}) {
+    // The short chapter transitions already contain the narrator and the scene's
+    // soundscape. The prologue and the return only have a standalone title line.
+    const mix = /^kafli[1-6]$/.test(chapter) || chapter === 'hatid';
+    const recording = lines?.[lineId];
+    const src = mix
+      ? new URL('../../assets/audio/formali/' + chapter + '.mp3' + TITLE_MIX, import.meta.url).href
+      : recording?.src;
     if (!src) {
       if (!warned.has(lineId)) {
         warned.add(lineId);
@@ -87,11 +111,31 @@ export function createBookAudio({ context = null, output = null, theme = null, l
     wake();
     const handle = new Handle(`book:${lineId}`, () => {
       if (line?.handle !== handle) return; // already over
-      line = null;
-      voice.stop();
+      stop();
     });
-    line = { handle };
-    voice.play(src);
+    const current = { handle };
+    line = current;
+    const sound = voice.play(src);
+    if (line !== current) return handle;
+    current.sound = sound;
+    // A stalled request can report neither an error nor a start. Release the
+    // tap and the music duck in both that case and a stall during playback.
+    function deadline(ms) {
+      clearTimeout(current.timer);
+      current.timer = setTimeout(() => {
+        if (line === current) stop();
+      }, ms);
+      current.timer?.unref?.();
+    }
+    current.started = () => {
+      if (line !== current) return;
+      const expected = mix ? 3.48 : recording.duration;
+      const seconds = Number.isFinite(expected) && expected > 0 ? expected : 30;
+      deadline((seconds + 1.5) * 1000);
+    };
+    deadline(3000);
+    sound?.addEventListener?.('playing', current.started, { once: true });
+    if (voice.started(sound)) current.started();
     return handle;
   }
 

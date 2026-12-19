@@ -11,6 +11,7 @@
 // feet (Egill, a guest's name, "Laus", or "…" while a guest is away); a guest joining is welcomed (welcome).
 
 import { DJ_LINES } from './dj.js';
+import { createMenuClaps } from './menu-claps.js';
 import { SONG_AVATARS, canTwoLanes } from './lineup.js';
 import { bounce, loadingDone, nearestFriend, ringStep } from './stage-motion.js';
 import { drawWord, pointsText } from './text.js';
@@ -37,7 +38,7 @@ const QR_MARK = '<svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" s
  * changed); `onTogether()`, `onAlone()` and `onMine(role)` are "Spilum saman", "Spila einn" and a dinosaur tapped on the stage.
  * Returns { useStage, screen, showLoading, showStart, showEnd, enter, setBand, welcome }.
  */
-export function createMenuView({ lengthChoice = { short: false }, onTry = () => {}, root = document, menu, songs, best, dj = null, brot = null, sparks = null, chimes = null, reduced = false, asset, onPlay, onUnlock = () => {}, save = () => {}, onTogether = () => {}, onAlone = () => {}, onMine = () => {} }) {
+export function createMenuView({ lengthChoice = { short: false }, onTry = () => {}, root = document, menu, songs, best, dj = null, brot = null, sparks = null, chimes = null, claps = null, context = null, reduced = false, asset, onPlay, onUnlock = () => {}, save = () => {}, onTogether = () => {}, onAlone = () => {}, onMine = () => {} }) {
   const $ = selector => root.querySelector(selector);
   const all = selector => [...root.querySelectorAll(selector)];
   const win = root.defaultView ?? globalThis;
@@ -228,6 +229,7 @@ export function createMenuView({ lengthChoice = { short: false }, onTry = () => 
   /** Shows screen `name` (hver, lag, hlada, umferd, lok); the stage draws only on the menu's own screens. */
   function screen(name) {
     if (name !== screenName) {
+      if (screenName === 'lag') rhythm.reset();
       clearChimes();
       const back = !STAGE_SCREENS.has(screenName) && STAGE_SCREENS.has(name);
       screenName = name;
@@ -274,6 +276,32 @@ export function createMenuView({ lengthChoice = { short: false }, onTry = () => 
   const sparkCanvas = $('[data-sparks]');
   const bubble = $('[data-say]');
   const djBox = $('.sl-dj');
+  const deck = $('[data-clap]');
+  const rhythm = createMenuClaps({
+    context, claps, chimes, brot,
+    show(count, echo) {
+      if (!deck) return;
+      deck.dataset.clap = count;
+      deck.classList.toggle('answer', echo);
+      if (!count || reduced) return;
+      deck.querySelector('.sl-vinyl').animate(
+        [{ transform: 'scale(.88) rotate(-32deg)' }, { transform: 'scale(1) rotate(0)' }],
+        { duration: 230, easing: 'ease-out' },
+      );
+      if (echo) {
+        for (const wing of deck.querySelectorAll('svg')) {
+          const rotate = wing === deck.firstElementChild ? '42deg' : '-42deg';
+          wing.animate([{ rotate: '0deg' }, { rotate, offset: .24 }, { rotate: '0deg' }], 235);
+        }
+        djBox.querySelector('.sl-dj-pic').animate([{ translate: '0 0' }, { translate: '0 -6px' }, { translate: '0 0' }], 220);
+      }
+    },
+  });
+  deck?.addEventListener('click', () => {
+    if (screenName !== 'lag') return;
+    onUnlock();
+    rhythm.tap(songs.find(song => song.id === menu.state().song)?.bpm ?? 100);
+  });
   let talkTimer = 0;
   let newBest = null; // the song whose best stars just rose (they twinkle)
   let endLines = 0; // the players' lines at the end now (none when one plays)
@@ -334,14 +362,17 @@ export function createMenuView({ lengthChoice = { short: false }, onTry = () => 
         talking(0);
         talkUntil = 0;
       }
-      if (cue.stop) brot?.stop();
+      if (cue.stop) {
+        rhythm.reset();
+        brot?.stop();
+      }
       if (cue.say) {
         const seconds = dj?.play(cue.say) ?? 0;
         if (bubble) bubble.textContent = seconds ? dj.said() : line(cue.say);
         talking(seconds);
         talkUntil = seconds ? clock + seconds : 0;
       }
-      if (cue.brot) brot?.play(cue.brot);
+      if (cue.brot) brot?.play(cue.brot)?.then(started => menu.previewed(cue.brot, started));
     }
     if (words && bubble && !cues.some(cue => cue.say)) bubble.textContent = line(words);
   }

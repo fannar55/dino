@@ -721,6 +721,12 @@
    "duration": 1.93,
    "model": "eleven_v4"
   },
+  "book/book_mosi_leikval": {
+   "key": "3b46272bea30373d45bd41a57fc771b36eb2f90de5c2c5d179932950e0f57af0",
+   "mp3": "9208d92f67d91b4686e8abe0e1510c47240110ac4f05168f283574f7dc9ba282",
+   "duration": 3.77,
+   "model": "eleven_v4"
+  },
   "book/book_myndband_fuglar_1": {
    "key": "2d8f5d1cec5b493f17567f5b34d5a3243678514c90c72e7455e4e0d45ab87b69",
    "mp3": "6df36d876d89e283a01053e43bcad39f368151f43d6dfa91a06773ceb8199a86",
@@ -4519,6 +4525,48 @@
    "duration": 7.29,
    "model": "eleven_v4"
   },
+  "book/book_thorsedla_afthrykk": {
+   "key": "e0f4a4abadc32da83a8299e8b10ebc23dc2eccbc7867d0d5d09641a0b43f0a75",
+   "mp3": "3dc96191f22876dc1966d66044ed44567fc28db675e90650eeae94869c3528ca",
+   "duration": 2.41,
+   "model": "eleven_v4"
+  },
+  "book/book_thorsedla_branch": {
+   "key": "372f24d700de6b1be088f529868b7409a84a4fe5f3464c0f323be00f03a3a108",
+   "mp3": "2ca5e25827adf3671a4b6c27a9841bb5b6039449be0c9aaf21a10e914c3c2d31",
+   "duration": 1.93,
+   "model": "eleven_v4"
+  },
+  "book/book_thorsedla_forest": {
+   "key": "f2a1190ce39f7509a0b3878985db92de48e3471d299d187e14d1bab4d015da0c",
+   "mp3": "8c2dfc6c79e0305ac478e67f8486a5b86d4a9ad299583f8cd40915a773453e7b",
+   "duration": 2.89,
+   "model": "eleven_v4"
+  },
+  "book/book_thorsedla_frogs": {
+   "key": "b3cbfbdf8a64ab2bc7a7f8e4e978936f047cdc728c7ced9cd66993099b342bf1",
+   "mp3": "a1962f03be3a9a1c64c3ef32b861f068ce6a30a4a6bf3163501f8465a3bfaaef",
+   "duration": 3.13,
+   "model": "eleven_v4"
+  },
+  "book/book_thorsedla_lookout": {
+   "key": "e646e66848dba368a89abdc33a429e4ca23d774ca3c1229eed756eb1528da38e",
+   "mp3": "10a2ccf2e8afaa401fb2d42772e2c893e0881873f935047dc8a1df387769646c",
+   "duration": 2.89,
+   "model": "eleven_v4"
+  },
+  "book/book_thorsedla_reeds": {
+   "key": "d209d22cbdc59a217716199b3b1cf6c18615af2d0d495baf24b461941b19a254",
+   "mp3": "0573bd4b46e80729ab5ab4c18aa22c3d1120e75b329a307cb793ec55a6ad56ef",
+   "duration": 2.89,
+   "model": "eleven_v4"
+  },
+  "book/book_thorsedla_vatn": {
+   "key": "20461f0aba8a2460c919f64c24ca8e0c8fbae7d6e00b232d92058b092ca7a4a7",
+   "mp3": "33a4402c44c2cfbe1a91358aa82995e8c3c4fd03f6e8f8f5b46cbef8629636c7",
+   "duration": 2.81,
+   "model": "eleven_v4"
+  },
   "book/book_titill_ferdin": {
    "key": "642641bc5a4a273cc9229284479d0a479b86107c9991dcdfe6abdbf1b5f1fd62",
    "mp3": "0e50b9b4577473b9ec7c187171b69310467f5e50f03083a3b63bb19240fa24e4",
@@ -8261,6 +8309,12 @@
    "key": "26edd3653a086438bebcaf4723036de3007dcefd3b0cfadfb7dbff301a5f7053",
    "mp3": "abdb7f3760771ecabed9aba4dc9e9fc0213650c562f1325c2f7f7193179a1a36",
    "duration": 1.61,
+   "model": "eleven_v4"
+  },
+  "kafli5/k5_sloedla_aftur": {
+   "key": "a532b0768292398a2255c4ebb2f2972faa0b1f45ce9bbc8d09b38ebd0f1dcf5b",
+   "mp3": "cdd0faad6c1eb28ab873df006ebdbdc3b76d09540162513dd2aee7f6ec916e63",
+   "duration": 2.01,
    "model": "eleven_v4"
   },
   "kafli5/k5_sloedla_forgot": {

@@ -39,6 +39,15 @@ export function createGameInvite(doc) {
     const flight = dialog.querySelector('.game-flight');
     const panel = dialog.querySelector('section');
     const play = dialog.querySelector('.game-play');
+    const next = dialog.querySelector('.game-next');
+    let touched = false;
+    const hint = target => {
+      play.classList.toggle('invite-hint', target === 'play');
+      next.classList.toggle('invite-hint', target === 'next');
+    };
+    const dismissHelp = () => { touched = true; hint(null); };
+    panel.addEventListener('pointerdown', dismissHelp);
+    panel.addEventListener('keydown', dismissHelp);
     const songs = dialog.querySelectorAll('.game-songs button');
     let selected = id;
     let choice = null;
@@ -89,6 +98,8 @@ export function createGameInvite(doc) {
     }
     return {
       get choice() { return choice; },
+      get touched() { return touched; },
+      hint,
       reveal() {
         flight.remove();
         panel.hidden = false;

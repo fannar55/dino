@@ -4,10 +4,11 @@ import { SEAT, tapOnHer, thorsedlaLife } from './kafli3-thorsedla.js';
 import { haze } from './kafli3-lookout.js';
 import { sparkleBurst } from '../world/props/sparkles.js';
 import { critter, wave, wet } from './kafli2-swim.js';
+import { lakeFish } from '../world/critters/lake-fish.js';
 import { awardLeaf, gust, leafStar, liftMagic } from './kafli3-island.js';
 import { makeFirefly, makeFlock, mist } from './kafli3-fireflies.js';
 import { attach, feet, kickLeaves, leafFan, makeBough, makePads, makeSurge, passTrees, steerNeck, VALLEY } from './kafli3-land.js';
-import { animate, ask, bone, cue, here, line, mosiLane, shot, spot, stretch, travel } from './kafli3-play.js';
+import { animate, ask, bone, cue, here, line, mosiLane, shot, spot, stretch, travel, walkView } from './kafli3-play.js';
 export { VALLEY };
 
 const V = T.Vector3, { sin, cos, PI } = Math;
@@ -22,6 +23,59 @@ const landings = {
   lookout: null,
 };
 const stops = Object.keys(landings);
+const welcomeBack = {
+  reeds: 'Manstu? Við vorum komin að sefinu.',
+  frogs: 'Manstu? Við ætluðum að heilsa froskunum.',
+  forest: 'Hér vorum við. Í skóginum!',
+  branch: 'Manstu eftir greininni?',
+  lake: 'Manstu? Við vorum komin að vatninu.',
+  lookout: 'Nú sjáum við allan dalinn aftur!',
+};
+
+function* remind(c, where) {
+  const { s, passenger } = c;
+  const text = welcomeBack[where];
+  const audio = 'book_thorsedla_' + (where === 'lake' ? 'vatn' : where);
+  const hello = s.say('thorsedla', { text, audio }, { listen: false, hold: .18 });
+  if (!c.reduced) {
+    // At the last stop our passenger has already joined the flock. One
+    // firefly waves us home, then settles out of view before the search.
+    const fly = passenger ?? makeFirefly(c);
+    const was = { wings: fly.wings, mode: fly.mode, weight: fly.weight };
+    fly.mode = 'fly';
+    fly.wings = true;
+    const watching = out => out.copy(fly.root.position);
+    c.thorsedla.raw.lookAt(watching, { maxAngle: 10, maxPitch: 7, weight: .63 });
+    c.egill.raw.lookAt(watching, { maxAngle: 31, maxPitch: 28, weight: .8 });
+    try {
+      yield* animate(c, 2.26, (u, t) => {
+        fly.weight = sin(PI * u);
+        fly.free.copy(fly.face);
+        fly.free.x += 1.65;
+        fly.free.z += .5 + 1.33 * sin(2 * PI * t);
+        fly.free.y += 1.08 + .25 * sin(t * PI * 3);
+      });
+    } finally {
+      Object.assign(fly, was);
+      if (!passenger) fly.dispose();
+      c.thorsedla.raw.lookAt(null);
+      c.egill.raw.lookAt(null);
+    }
+  }
+  yield hello;
+  if (c.reduced) return;
+  const beside = c.egill.raw.headPosition(new V()).add(new V(-.82, where === 'branch' ? 8.6 : 2.95, 4.5));
+  const below = c.mosi.raw.headPosition(new V());
+  c.egill.raw.lookAt('mosi.head', { weight: .88, maxAngle: 55, maxPitch: 42 });
+  c.mosi.raw.lookAt('egill.head', { weight: .82, maxAngle: 55, maxPitch: 48 });
+  try {
+    yield* shot(c, { position: beside.toArray(), target: below.toArray(), aerial: true, fov: 47, label: 'Þarna er Mosi' });
+    yield s.wait(2.56);
+  } finally {
+    c.egill.raw.lookAt(null);
+    c.mosi.raw.lookAt(null);
+  }
+}
 
 function init(c) {
   c.trek = { steps: 0, helped: 0, log: [], action: null, targets: [], visits: [] };
@@ -103,7 +157,7 @@ export function* helpFirefly(c) {
   frog.position.copy(props[0].at);
   frog.position.y -= .26;
   life.root.add(frog);
-  const fish = critter('fish', 2.35);
+  const fish = lakeFish(world, 'aborri', 2.35);
   fish.position.copy(props[2].at);
   fish.position.y -= .3;
   life.root.add(fish);
@@ -140,6 +194,7 @@ export function* helpFirefly(c) {
           entry.obj.position.y = from.y + .48 * sin(PI * t);
           if (name === 'leaf' || name === 'print') {
             const animal = name === 'leaf' ? frog : fish;
+            if (animal === fish) fish.morphTargetInfluences[0] = .5 + .48 * sin(6 * PI * t);
             animal.position.copy(from);
             animal.position.x += 1.36 * u;
             animal.position.y += 1.32 * sin(PI * t) - .54 * u;
@@ -576,8 +631,9 @@ export function* visitValley(c, resume) {
       haze(c, 1.34, .53);
       yield s.wait(.4);
       const startView = ['reeds', 'pads', 'trunks', 'bough', 'reflections'][stops.indexOf(from)];
-      s.camera.cut(startView, { check: false });
+      s.camera.cut(resume && !c.reduced ? walkView(c, 'shoulder') : startView, { check: false });
       yield s.fade(0, 1.16);
+      if (resume) yield* remind(c, from);
       for (const name of stops.slice(stops.indexOf(from), -1)) {
         checkpoint(c, name);
         t.place = name;
@@ -609,7 +665,7 @@ export function* visitValley(c, resume) {
   yield s.wait(.43);
   c.lookout = c.egill.raw.headPosition(new V());
   c.phase = 'lookout';
-  s.camera.cut({
+  s.camera.cut(from === 'lookout' && !c.reduced ? walkView(c, 'shoulder') : {
     position: { actor: 'egill', part: 'feet', offset: [-4.1, 1.9, -4.2] },
     target: 'egill.head',
     fov: 48,
@@ -617,5 +673,7 @@ export function* visitValley(c, resume) {
     label: 'Heima í Feninu',
   });
   yield s.fade(0, 1.16);
+  if (from === 'lookout') yield* remind(c, from);
+  else s.sfx('travelReply', { place: 'giant' });
   yield s.wait(.77);
 }

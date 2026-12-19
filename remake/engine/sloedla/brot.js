@@ -14,13 +14,19 @@ export function createBrot({ context, output, src, bpmOf = () => null }) {
 
   function load(id) {
     if (!buffers.has(id)) {
-      buffers.set(id, fetch(src(id))
+      const request = new AbortController();
+      const timeout = setTimeout(() => request.abort(), 5000);
+      buffers.set(id, fetch(src(id), { signal: request.signal })
         .then(response => {
           if (!response.ok) throw new Error(`HTTP ${response.status}`);
           return response.arrayBuffer();
         })
         .then(bytes => context.decodeAudioData(bytes))
-        .catch(() => null)); // no preview: the card is picked all the same
+        .catch(() => {
+          buffers.delete(id); // a new tap can retry a broken download or decode
+          return null;
+        })
+        .finally(() => clearTimeout(timeout)));
     }
     return buffers.get(id);
   }
@@ -37,12 +43,13 @@ export function createBrot({ context, output, src, bpmOf = () => null }) {
   }
 
   return {
-    /** Plays song `id`'s preview (the last one fades out); resolves once it has started, or could not. */
+    /** True on start, false on failure, undefined if superseded by a newer tap. */
     async play(id) {
       const ticket = ++asked;
       fadeOut();
       const buffer = await load(id);
-      if (!buffer || ticket !== asked) return;
+      if (ticket !== asked) return;
+      if (!buffer) return false;
       const now = context.currentTime;
       const gain = context.createGain();
       gain.gain.setValueAtTime(0, now);
@@ -57,8 +64,14 @@ export function createBrot({ context, output, src, bpmOf = () => null }) {
         gain.disconnect();
         if (playing?.source === source) playing = null;
       };
-      source.start(now);
+      try {
+        source.start(now);
+      } catch {
+        source.onended();
+        return false;
+      }
       playing = { source, gain, start: now, length: buffer.duration, bpm: bpmOf(id) };
+      return true;
     },
     /** How many beats of the playing preview have gone by since it (last) began, or null when none plays or its tempo is unknown. */
     beats() {

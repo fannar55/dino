@@ -23,6 +23,7 @@ import {
 import { createDalurValley, stonePosition } from './valley.js';
 import { createDalurAudio } from './audio.js';
 import { createDalurVoices } from './voices.js';
+import { trackFinds, offerFor, askForImprint } from './imprint.js';
 
 // "Háls og hali — Fjalladalurinn" (100-Square 10-Tier + Per-Game RNG Edition):
 // Complete book-styled UI/UX, big 3D tumbling die, kid-friendly serialized speech pacing,
@@ -153,6 +154,7 @@ export function createHalsGame(doc, {
   let idleTimer = null, nudgeTimer = null, lastNudgeAt = 0, cardTimer = null, sixGlowTimer = null;
   let lastRaceCommentTurn = -99, prevLeader = -1, childHasRolledOnce = false;
   let foundThisGame = [];
+  let imprint = null;
   let activeDinoId = null;
 
   const dalurAudio = createDalurAudio({
@@ -423,14 +425,14 @@ export function createHalsGame(doc, {
     cardEl.hidden = true;
   }
 
-  function flyStickerToBook(kind) {
+  function flyStickerToBook(kind, source = cardEl) {
     if (calm) return;
     bookEl.hidden = false;
     const sticker = doc.createElement('div');
     sticker.className = 'hd-sticker hd-flying';
     sticker.style.setProperty('--hue', FOSSIL_HUES[kind] ?? '#f2b630');
     sticker.innerHTML = FOSSIL_ART[kind] ?? '';
-    const fromRect = cardEl.getBoundingClientRect();
+    const fromRect = source.getBoundingClientRect();
     const toRect = bookEl.getBoundingClientRect();
     sticker.style.left = `${fromRect.left + fromRect.width * 0.3}px`;
     sticker.style.top = `${fromRect.top + fromRect.height * 0.25}px`;
@@ -1019,6 +1021,29 @@ export function createHalsGame(doc, {
     });
   }
 
+  async function shareFossil(kind, epoch) {
+    await voices.waitUntilQuiet();
+    if (epoch !== turnEpoch || !isOpen) return;
+    hideCard();
+    const record = state.finds;
+    const offer = imprint = askForImprint(doc, root, kind, FOSSIL_BY_ID[kind].name, asset('assets/eitt/brontosaurus.webp'), calm, sticker => {
+      if (epoch !== turnEpoch || !isOpen) return;
+      record.mine.push(kind);
+      save?.addHalsFound?.(kind);
+      updateCountersUi();
+      saveProgress();
+      dalurAudio.cue('brush');
+      flyStickerToBook(kind, sticker);
+    });
+    voices.say('book_thorsedla_afthrykk', { speaker: 'thorsedla', bubble: false });
+    await offer.done;
+    if (imprint === offer) imprint = null;
+    if (epoch !== turnEpoch || !isOpen) return;
+    record.asked.push(kind);
+    saveProgress();
+    await voices.waitUntilQuiet();
+  }
+
   // ---- Turn Execution (strictly serialized: speech ALWAYS finishes cleanly before the next action!) ----
   async function executeRoll(forcedRoll = null) {
     if (!state || state.winner !== null) return;
@@ -1042,6 +1067,7 @@ export function createHalsGame(doc, {
 
     const roll = Number.isInteger(forcedRoll) ? forcedRoll : (1 + Math.floor(random() * 6));
     const { state: nextState, outcome } = applyTurn(state, roll);
+    nextState.finds = trackFinds(state.finds, outcome, isHuman, computers[playerIdx]);
     const prevState = state;
 
     try {
@@ -1361,6 +1387,11 @@ export function createHalsGame(doc, {
     saveProgress();
 
     // 6. Victory Check
+    const share = offerFor(state.finds, isHuman && outcome.fossilKind, state.winner !== null, save?.getHals?.()?.found);
+    if (share && !multi && computers.some(Boolean)) {
+      await shareFossil(share, myEpoch);
+      if (myEpoch !== turnEpoch) return;
+    }
     if (state.winner !== null) {
       await voices.waitUntilQuiet();
       if (myEpoch !== turnEpoch) return;
@@ -1515,6 +1546,7 @@ export function createHalsGame(doc, {
     winFindsEl.innerHTML = foundThisGame.map(kind =>
       `<span class="hd-sticker" style="--hue:${FOSSIL_HUES[kind] ?? '#f2b630'}" title="${FOSSIL_BY_ID[kind]?.name ?? kind}">${FOSSIL_ART[kind] ?? ''}</span>`
     ).join('');
+    if (!foundThisGame.length) winFindsEl.textContent = 'Leitaðu að steinum með skel eða laufi næst!';
 
     confettiEl.innerHTML = calm ? '' : Array.from({ length: 34 }, (_, i) => {
       const colors = ['var(--gold)', 'var(--green)', 'var(--orange)', 'var(--sky)', 'var(--lilac)'];
@@ -1555,6 +1587,7 @@ export function createHalsGame(doc, {
 
   async function startGame(setup = { players: setupPlayers }, { skipIntro = false, forceIntro = false, saved = null, layout = null } = {}) {
     if (disposed) return;
+    imprint?.close();
     const myEpoch = ++turnEpoch;
     setupBusy = true;
     try {
@@ -1635,6 +1668,7 @@ export function createHalsGame(doc, {
 
   function showSetup() {
     turnEpoch++;
+    imprint?.close();
     voices.stop();
     dalurAudio.cancelAction();
     sparks?.clear?.();
@@ -1813,6 +1847,7 @@ export function createHalsGame(doc, {
 
   function close() {
     if (!isOpen) return;
+    imprint?.close();
     isOpen = false;
     phase = 'closed';
     turnEpoch++;

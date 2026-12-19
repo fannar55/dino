@@ -523,6 +523,7 @@ export const chapter = {
     fen: {
       layout: {
         seed: 12,
+        simpleReedsAt: 6,
         clearing: { center: [0, 0], radius: 24 },
         forestEdge: 30,
         path: [[23, 12], [20, 9], [12, 1.5], [8.5, -1.5]],

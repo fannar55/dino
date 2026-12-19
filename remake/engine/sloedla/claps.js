@@ -60,7 +60,7 @@ export function createClaps({ context, output, src, random = Math.random, level 
   }
   // a bell curve from three dice
   const bell = () => (random() + random() + random() - 1.5) / 0.5;
-  function beat(when, beats) {
+  function beat(when, beats, levelScale = 1) {
     const used = {};
     let played = 0;
     for (const layer of clapLayersOf(beats)) {
@@ -73,7 +73,7 @@ export function createClaps({ context, output, src, random = Math.random, level 
       source.buffer = buffers[`${layer.set}-${take}`];
       source.playbackRate.value = 0.98 + random() * 0.04;
       const gain = context.createGain();
-      gain.gain.value = layer.gain;
+      gain.gain.value = layer.gain * levelScale;
       source.connect(gain);
       let tail = gain;
       if (context.createStereoPanner) {

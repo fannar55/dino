@@ -27,8 +27,12 @@ test('every chapter 5 line is a line of the kafli5 set with the same words, name
     assert.ok(chapter.cast[entry.speaker], `${entry.speaker} speaks ${id} but has no caption name`);
     assert.deepEqual(line, { text: entry.text, audio: id }, `${id} says what the source says, from its own recording`);
   }
-  // the rest of the set is DJ Flugeðla's lines in the song, which the chapter does not speak itself (they are in the set's mix)
-  for (const entry of SOURCE) assert.ok(chapter.lines[entry.id] || /^k5_dj_[abc]_[a-z0-9_]+$/.test(entry.id), `${entry.id} is neither a chapter line nor one of the DJ's`);
+  // The pond's undo line belongs to the standalone game, beside the DJ's mixed lines.
+  const restored = source.get('k5_sloedla_aftur');
+  assert.equal(restored.speaker, 'sloedla');
+  assert.equal(restored.text, 'Hér er lagið þitt aftur!');
+  assert.ok(MADE['kafli5/' + restored.id]);
+  for (const entry of SOURCE) assert.ok(chapter.lines[entry.id] || entry === restored || /^k5_dj_[abc]_[a-z0-9_]+$/.test(entry.id), `${entry.id} is not a chapter, pond or DJ line`);
 });
 
 test('Mosi\'s, Egill\'s and Flugeðla\'s chapter lines each have their recording, in lines.json and in the record of takes', () => {
@@ -48,9 +52,9 @@ test('Mosi\'s, Egill\'s and Flugeðla\'s chapter lines each have their recording
   assert.deepEqual(unrecorded, [], 'every such line has its recording (node remake/tools/voice-lines.mjs --set kafli5 --only <ids>)');
 });
 
-test('Slóeðla\'s three lines wait for her voice, and only until she has one', t => {
+test('Slóeðla\'s story and pond lines wait for her voice, and only until she has one', t => {
   const hers = SOURCE.filter(line => line.speaker === 'sloedla').map(line => line.id);
-  assert.deepEqual(hers.sort(), ['k5_sloedla_forgot', 'k5_sloedla_mine', 'k5_sloedla_thanks']);
+  assert.deepEqual(hers.sort(), ['k5_sloedla_aftur', 'k5_sloedla_forgot', 'k5_sloedla_mine', 'k5_sloedla_thanks']);
   for (const id of WAITING_FOR_HER_VOICE) assert.ok(hers.includes(id), `WAITING_FOR_HER_VOICE names ${id}, which is not one of her lines`);
   const waiting = [];
   for (const id of hers) {

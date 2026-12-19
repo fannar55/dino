@@ -3,6 +3,7 @@ import * as T from 'three';
 import { MOSI_SWIM_LINE, HUMMOCK } from './kafli2-siki.js';
 import { POINTS, onBone } from './kafli1.js';
 import { BIRD, createModel } from '../world/critters/models.js';
+import { lakeFish } from '../world/critters/lake-fish.js';
 import { clip } from './kafli1-visitors.js';
 import { expression } from './kafli1-friend.js';
 
@@ -352,7 +353,16 @@ export function underWater(c) {
   ceiling.rotation.x = Math.PI / 2;
   const bubbles = ship(new T.SphereGeometry(1, 7, 5), glint(0xcefffa), 50);
   bubbles.material.opacity = 0.43;
-  const fish = [critter('fish', 1.8), critter('fish', 1.3), critter('fish', 1.09)];
+  const detailed = world.q?.name !== 'low';
+  const fish = [
+    lakeFish(world, 'gullfiskur', 1.8, detailed),
+    lakeFish(world, 'aborri', 1.3, detailed),
+    lakeFish(world, 'bleikja', 1.09, detailed),
+  ];
+  for (const f of fish) {
+    f.material.emissive.set('#ccfaff');
+    f.material.emissiveIntensity = f.material.map ? .36 : .05;
+  }
   const dot = new T.Object3D();
   sea.add(ceiling, bubbles, ...fish);
   s.sfx('below');
@@ -369,8 +379,11 @@ export function underWater(c) {
       put(bubbles, j, dot);
     }
     fish.forEach((f, j) => {
-      f.position.set(-2 + age * 2.15 - j * 0.49, -0.09 + 0.22 * j + 0.11 * Math.sin(age * 5 + j), 1.37 + 0.22 * j);
-      f.rotation.y = Math.sin(age * 13 + j) * 0.14;
+      // Cross the lens broadside below the paddles, banking towards the light.
+      const across = (age - 1.5) * 1.93 - j * .73;
+      f.position.set(1.09 + across * .8, -.23 + .20 * j + .09 * Math.sin(age * 5 + j), 1.22 - across * .6);
+      f.rotation.set(.47 + .085 * Math.sin(age * 5 + j), .64 + .09 * Math.sin(age * 13 + j), .075 * Math.cos(age * 5 + j), 'YXZ');
+      f.morphTargetInfluences[0] = .5 + .46 * Math.sin(age * (12 + j) + j);
     });
   }));
   return () => { active.cancel(); world.scene.fog = prev; world.music?.setLevel?.(1, 0.52); };

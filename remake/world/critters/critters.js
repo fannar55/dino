@@ -4,6 +4,7 @@ import { DONE, Handle } from '../../engine/handle.js';
 import { seededRandom } from '../../engine/random.js';
 import { clamp, smoothstep } from '../forest/random.js';
 import { crowdModelFrom } from './crowd-models.js';
+import { lakeFish } from './lake-fish.js';
 import { BEETLE_SIZE, BIRD, DRAGONFLY, EARLY_BIRD, KINDS, WINGED, createModel } from './models.js';
 
 export const FROG_MODEL = new URL('../../assets/critters/froskur.glb', import.meta.url).href;
@@ -407,11 +408,17 @@ export function createCritters(world, { spots = [], birds = [], onReact, ripple,
   const ahead = new THREE.Vector3();
   const list = spots.map(spot => {
     const model = createModel(spot.kind);
-    geometries.push(model.geometry);
     const flight = WINGED.includes(spot.kind) ? { value: new THREE.Vector2(0, 0) } : null;
     const material = flight ? birdMaterial(spot.kind, { flight }) : groundMaterial;
     if (flight) materials.push(material);
-    const mesh = new THREE.Mesh(model.geometry, material);
+    const bakedFish = spot.kind === 'fish' && world.storyModels?.gullfiskur;
+    const mesh = bakedFish ? lakeFish(world) : new THREE.Mesh(model.geometry, material);
+    if (bakedFish) {
+      model.geometry.dispose();
+      model.geometry = mesh.geometry;
+      materials.push(mesh.material);
+    }
+    geometries.push(model.geometry);
     mesh.name = spot.kind;
     mesh.castShadow = true;
     mesh.receiveShadow = true;

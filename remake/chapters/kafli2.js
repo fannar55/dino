@@ -23,6 +23,7 @@
 // The trail's pieces live in kafli2-trail.js and the lake in kafli2-siki.js. The Fen continues in chapter 3.
 import * as THREE from 'three';
 import { inviteGame } from './game-invitations.js';
+import { FERRY, ferryCheckpoint } from '../engine/save.js';
 import { titleOf } from '../engine/book/story-titles.js';
 import { chapter as kafli1, onBone, POINTS } from './kafli1.js';
 import { bringClearingToLife } from './kafli1-touch.js';
@@ -38,7 +39,7 @@ import {
   SIKI_LAYOUT, SIKI_SHOTS, SIKI_WALK, MOSI_BANK, EGILL_BANK, UGGEDLA_REED, THORSEDLA_FAR, FERRY_LINE, HUMMOCK, arriveInSiki,
 } from './kafli2-siki.js';
 import { fishing } from './kafli2-fishing.js';
-import { riseSail, headUpWithFish, swimAlong, tailSplash, createBackSeat, SINK } from './kafli2-uggedla.js';
+import { riseSail, headUpWithFish, swimAlong, tailSplash, createBackSeat, restoreFerry, SINK } from './kafli2-uggedla.js';
 import { sparkleBurst } from '../world/props/sparkles.js'; // (the warm-up's throwaways)
 import { createBerryBushes } from '../world/props/berries.js'; // (the warm-up's throwaways)
 import { addPlateGlow } from '../engine/plate-glow.js';
@@ -175,14 +176,49 @@ const WORDS = {
 // The scenes, in turn. `c` holds the cast and what the scenes share.
 
 function* story(s, c) {
-  yield* leaving(s, c);
-  yield* footprints(s, c);
-  yield* intoSiki(s, c);
-  yield* theLake(s, c);
-  yield* fishingScene(s, c);
-  yield* theInvitation(s, c);
+  if (c.resume) {
+    yield* returnToLake(s, c);
+    if (c.resume === 'invite') {
+      yield* islandFarewell(s, c);
+      return;
+    }
+  } else {
+    yield* leaving(s, c);
+    yield* footprints(s, c);
+    yield* intoSiki(s, c);
+    yield* theLake(s, c);
+    yield* fishingScene(s, c);
+    yield* theInvitation(s, c);
+  }
   yield* theFerry(s, c);
   yield* theHummocks(s, c);
+}
+
+function* returnToLake(s, c) {
+  const { mosi, egill, thorsedla } = c;
+  const landed = c.resume === 'invite';
+  yield s.goTo('siki', { fade: 0 });
+  arriveInSiki(s, c);
+  s.releaseLocation?.('burknalaut');
+  const { position, heading } = landed ? HUMMOCK : MOSI_BANK;
+  mosi.place(position[0], position[2], heading);
+  restoreFerry(c, landed ? FERRY_LINE : null);
+  if (landed) {
+    mark(c, 7);
+    c.land = true;
+    thorsedla.raw.root.visible = true;
+    c.friend?.stop();
+    c.friend = null;
+  } else {
+    c.riding.stop();
+    c.riding = null;
+    egill.place(EGILL_BANK.position[0], EGILL_BANK.position[2], EGILL_BANK.heading);
+    egill.raw.play('idle', { fade: 0 });
+    c.sail = lightSail(c);
+    c.sail?.clear();
+  }
+  yield s.camera.cut(landed ? 'siki_hummocks' : 'siki_two_shot', { check: false });
+  yield s.fade(0, .8);
 }
 
 // The trail fades to black and opens on the headland overlooking the lake (scenes 3–7).
@@ -211,6 +247,7 @@ function* theLake(s, c) {
     const view = SIKI_SHOTS.siki_lake;
     s.camera.move({ ...view, label: 'siki_lake', target: [20.1, 0, 19.8], fov: 54 }, { duration: 4.7 });
   }
+  if (!s.seeking) s.journal.seen('k2-island');
   yield* say(s, c, 'mosi', 'k2_mosi_flooded');
   yield s.camera.cut('siki_flooded');
   yield* say(s, c, 'egill', 'k2_egill_across');
@@ -299,7 +336,7 @@ function* fishingScene(s, c) {
 }
 
 // 5. The invitation and her star: Mosi asks her to the Star Festival in the evening, she says yes and will ferry all the guests over the
-// river, and a star rises from the top of her sail and waits for a tap (8 s at most, as in chapters 1 and 3), "the second star".
+// lake, and a star rises from the top of her sail and waits for a tap (8 s at most, as in chapters 1 and 3), "the second star".
 function* theInvitation(s, c) {
   mark(c, 5);
   const { mosi, egill, world } = c;
@@ -317,6 +354,7 @@ function* theInvitation(s, c) {
   s.sfx('waterStar');
   c.sail?.pulse();
   yield s.wait(0.27);
+  if (!c.replay && !s.seeking) s.journal.seen(FERRY.invitation);
   const star = s.star('k2_uggedla', SAIL_TOP, waterStar(c));
   yield s.wait(1.75);
   world.music?.setLevel?.(1, 1.24);
@@ -332,7 +370,7 @@ function* theInvitation(s, c) {
 function* theFerry(s, c) {
   mark(c, 6);
   const { mosi, egill, uggedla } = c;
-  yield s.camera.cut('siki_two_shot');
+  if (!c.resume) yield s.camera.cut('siki_two_shot');
   yield* say(s, c, 'uggedla', 'k2_uggedla_aboard');
   const seat = c.backSeat = createBackSeat(uggedla);
   yield mosi.lookAt(null);
@@ -413,18 +451,29 @@ const TO_THE_MAP = 1.2;
 const OFF = [[40.1, 21.8], [39.3, 17.9], [38.2, 14.2], [36.9, 11.2], [35.4, 8.3], [33.6, 5.5]];
 function* theHummocks(s, c) {
   mark(c, 7);
-  const { mosi, egill, uggedla, world } = c;
+  const { mosi, egill } = c;
   yield s.camera.cut('siki_hummocks');
   c.sail?.stop();
   c.sail = null;
   c.land = true;
   yield c.crossing;
+  s.sfx('travelReply', { place: 'lake' });
   mosi.turnTo(HUMMOCK.heading, { rate: 60 }); // to face her across the pool, as Egill floats to him and she speaks
   yield floatTo(egill.raw, c.saddle, { duration: 2.6 });
   c.riding = ride(egill.raw, c.saddle, { settle: 0 });
   c.backSeat = null;
+  // The ticket's ferry-crossed cue happens out on the water. Only here is
+  // everyone safely ashore and Egill back on Mosi's saddle.
+  if (!c.replay && !s.seeking) s.journal.seen(FERRY.landed);
+  yield* islandFarewell(s, c);
+}
+
+function* islandFarewell(s, c) {
+  const { uggedla, world } = c;
   yield* say(s, c, 'uggedla', 'k2_uggedla_berries');
-  yield* inviteGame(s, c, 'veiddu');
+  const answered = () => { if (!c.replay && !s.seeking) s.journal.seen(FERRY.answered); };
+  yield* inviteGame(s, c, 'veiddu', { onChoice: answered });
+  if (!world.gameInvite) answered();
   // As Mosi thanks her she sets off across the lake with her sail low.
   const off = s.after(0, () => swimAlong(s, c, OFF, { speed: OFF_SPEED, sink: SINK.low, then: 'idle' }));
   yield* say(s, c, 'mosi', 'k2_mosi_thanks_ugg');
@@ -705,6 +754,9 @@ export const chapter = {
     uggedla.raw.root.visible = thorsedla.raw.root.visible = false; // they wait for Síkið (arriveInSiki)
     egill.raw.footprintScale = EGILL_FOOTPRINT;
     const c = { s, world, mosi, egill, kambedla, uggedla, thorsedla, talking: false, saying: 0, printLog: [] };
+    const stars = s.journal.stars;
+    c.resume = ferryCheckpoint({ stars, seen: Object.values(FERRY).filter(id => s.journal.hasSeen(id)) });
+    c.replay = stars.includes('k2_uggedla') && !c.resume;
     c.say = (speaker, id, options) => say(s, c, speaker, id, options); // for the trail's pieces
     c.ring = ringsFor(world, { most: 3 }); // the script's rings on the water (Þórseðla's falling leaves, in Síkið)
     c.counted = k => {
@@ -725,7 +777,7 @@ export const chapter = {
     // What main.js readies once the start button shows, for a child who tapped before it got there: the trail, built (it is drawn
     // as the scene comes there, under that black). The black holds for it, its star breathing (main.js). A capture (seeking) waits
     // for nothing, so its frames stay where they were: it builds the trail as it goes there.
-    if (!s.seeking) {
+    if (!s.seeking && !c.resume) {
       // a trail whose build failed: main.js has said so, and the change of place to it builds it again (locations.js drops it)
       yield s.prepare('fenjaslod').catch(() => {});
     }
@@ -739,8 +791,10 @@ export const chapter = {
       tail: onBone(mosi.raw, 'Tail5', [0, 0, 0]),
     });
     try {
-      s.sfx('forest');
-      yield s.fade(0, 0.8);
+      if (!c.resume) {
+        s.sfx('forest');
+        yield s.fade(0, 0.8);
+      }
       yield* story(s, c);
     } finally {
       c.friend?.stop();

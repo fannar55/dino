@@ -32,17 +32,28 @@ export function caveGame(play, status) {
     pass = false,
     turn = 0;
   let cool = 0,
-    recent = [];
+    recent = [],
+    misses = 0,
+    slow = false,
+    choosing = false;
   const show = (t) => {
     step = 0;
     cursor = 0;
     pass = false;
     due = t + 0.62;
-    status('Hlustaðu og horfðu', pattern, 0);
+    choosing = false;
+    status(slow ? 'Mosi sýnir þér hægt' : 'Hlustaðu og horfðu', pattern, 0);
+  };
+  const advance = (t) => {
+    pattern = calls[++index];
+    misses = 0;
+    show(t);
   };
   return {
     free() {
       pattern = null;
+      slow = choosing = false;
+      misses = 0;
       due = Infinity;
       recent = [];
       turn = 0;
@@ -51,11 +62,14 @@ export function caveGame(play, status) {
     },
     copy(t) {
       index = 0;
+      misses = 0;
+      slow = false;
       pattern = calls[index];
       cool = 0;
       show(t);
     },
     repeat(t) {
+      if (choosing) return;
       if (pattern) show(t);
       else {
         const notes = recent.length ? recent : calls[0];
@@ -64,7 +78,7 @@ export function caveGame(play, status) {
       }
     },
     hit(i, t, voice = null) {
-      if (t < cool || (pattern && due !== Infinity)) return;
+      if (choosing || t < cool || (pattern && due !== Infinity)) return;
       cool = t + 0.16;
       play(i, voice ?? (turn++ % 2 ? 'her' : 'mosi'), 0);
       if (!pattern) {
@@ -73,6 +87,7 @@ export function caveGame(play, status) {
         return;
       }
       if (i !== pattern[step]) {
+        if (++misses >= 2) slow = true;
         show(t + 0.5);
         return;
       }
@@ -84,21 +99,29 @@ export function caveGame(play, status) {
         play(i, 'win', 0.25);
       }
     },
+    pace(keepSlow, t) {
+      if (!choosing) return;
+      slow = keepSlow;
+      advance(t);
+    },
     update(t) {
       if (!pattern || t < due) return;
       if (pass) {
-        if (++index >= calls.length) {
+        if (index + 1 >= calls.length) {
           this.free();
           status('Frábært! Spilaðu nú þitt eigið lag', [], 0);
           return;
         }
-        pattern = calls[index];
-        show(t);
+        if (slow) {
+          choosing = true;
+          due = Infinity;
+          status('Hvernig spilum við næst?', pattern, step);
+        } else advance(t);
         return;
       }
       if (cursor < pattern.length) {
-        play(pattern[cursor++], 'her', 0);
-        due = t + 0.95;
+        play(pattern[cursor++], slow ? 'mosi' : 'her', 0, slow);
+        due = t + (slow ? 1.55 : 0.95);
       } else {
         due = Infinity;
         status('Þú átt leik', pattern, 0);
@@ -108,7 +131,10 @@ export function caveGame(play, status) {
       return !!pattern;
     },
     get ready() {
-      return due === Infinity;
+      return !choosing && due === Infinity;
+    },
+    get choosing() {
+      return choosing;
     },
   };
 }
@@ -246,6 +272,17 @@ function controls(doc) {
     panel.append(pad);
     return pad;
   });
+  const pace = doc.createElement('div');
+  pace.className = 'echo-pace';
+  pace.hidden = true;
+  const options = ['♪  Hægt', '♫  Venjulega'].map(text => {
+    const button = doc.createElement('button');
+    button.type = 'button';
+    button.textContent = text;
+    pace.append(button);
+    return button;
+  });
+  panel.append(pace);
   doc.body.append(panel);
   function paint(text, notes, n) {
     label.textContent = text;
@@ -257,7 +294,7 @@ function controls(doc) {
       strip.append(pip);
     }
   }
-  return { panel, buttons, gems, paint };
+  return { panel, buttons, gems, paint, pace, options };
 }
 
 export const chapter = {
@@ -300,7 +337,7 @@ export const chapter = {
       roaring = -20,
       mode = null;
     const queue = [];
-    function sound(i, who) {
+    function sound(i, who, slow) {
       const pan = (i - 1) * 0.65,
         pitch = [233.635, 294.36, 350.06][i];
       const gem = gems[i];
@@ -308,14 +345,16 @@ export const chapter = {
         s.sfx('starClaim');
         gems.forEach((g) => {
           g.age = s.time;
+          g.guided = false;
         });
         mosi.blink();
         her.blink();
         return;
       }
       gem.age = s.time;
+      gem.guided = slow;
       if (who !== 'echo') {
-        queue.push({ at: s.time + 0.33, i, who: 'echo' });
+        queue.push({ at: s.time + 0.33, i, who: 'echo', slow });
         if (s.time - lastVoice > 0.83) {
           if (who === 'mosi') {
             smallRoar(s, c, { seconds: 0.77 });
@@ -337,7 +376,8 @@ export const chapter = {
       c.log.push({ i, who, time: s.time });
       if (c.log.length > 32) c.log.shift();
     }
-    const game = (c.game = caveGame((i, who, delay) => queue.push({ at: s.time + delay, i, who }), ui.paint));
+    const game = (c.game = caveGame((i, who, delay, slow) => queue.push({ at: s.time + delay, i, who, slow }), ui.paint));
+    ui.options.forEach((button, i) => { button.onclick = () => game.pace(i === 0, s.time); });
     const setMode = (copying) => {
       queue.length = 0;
       if (copying) game.copy(s.time);
@@ -373,6 +413,11 @@ export const chapter = {
       for (;;) {
         const t = s.time;
         game.update(t);
+        if (ui.pace.hidden === game.choosing) {
+          ui.pace.hidden = !game.choosing;
+          repeat.disabled = game.choosing;
+          for (const pad of ui.gems) pad.disabled = game.choosing;
+        }
         if (mode !== game.copying) {
           mode = game.copying;
           free.setAttribute('aria-pressed', String(!mode));
@@ -381,7 +426,7 @@ export const chapter = {
         for (let i = queue.length - 1; i >= 0; i--) {
           if (t < queue[i].at) continue;
           const q = queue.splice(i, 1)[0];
-          sound(q.i, q.who);
+          sound(q.i, q.who, q.slow);
         }
         if (roaring >= 0 && t - roaring > 1.82) {
           her.play('idle', { fade: 0.41 });
@@ -391,7 +436,7 @@ export const chapter = {
         rings.begin();
         for (const [i, g] of gems.entries()) {
           const a = t - g.age,
-            power = Math.max(0, 1 - a / 1.26),
+            power = Math.max(0, 1 - a / (g.guided ? 1.93 : 1.26)),
             color = colours[i];
           const p = g.mesh.position;
           g.mat.emissiveIntensity = 0.33 + 1.3 * power;
@@ -406,6 +451,16 @@ export const chapter = {
           pad.style.top = (50 - 50 * screen.y).toFixed(2) + '%';
           pad.classList.toggle('bright', power > 0.2);
           lights.add(p.x, p.y, p.z, 2.77, ...color, 0.27 + 0.47 * power);
+          if (g.guided && power > 0) {
+            // A colour trail up from the crystal. With reduced motion the
+            // same lights stand still and fade in place.
+            for (let k = 0; k < 15; k++) {
+              const h = k / 15;
+              const rise = reduced ? 1 : Math.min(1, a * 1.9);
+              lights.add(p.x + .21 * sin(h * PI * 3), p.y + .6 + h * 2.3 * rise, p.z,
+                .32 - .15 * h, ...color, power * (1 - .5 * h));
+            }
+          }
           if (power > 0)
             for (let k = 0; k < 4; k++) {
               const radius = 1 + (reduced ? 0.5 : a * 5) - k;

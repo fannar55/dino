@@ -9,6 +9,7 @@ import { SONGS_V2 } from '../engine/sloedla/v2/songs/index.js';
 import { createFakeContext } from './fake-audio.mjs';
 import fs from 'node:fs';
 import { createBrot } from '../engine/sloedla/brot.js';
+import { createMenuClaps } from '../engine/sloedla/menu-claps.js';
 import { timelineOf } from '../engine/sloedla/v2/format.js';
 
 /** A storage in memory, like localStorage, with `seed` entries in it. */
@@ -77,6 +78,52 @@ test('menu: the same card again says and plays nothing new while its bit plays',
   assert.deepEqual(menu.pick('pixel'), []);
   menu.other();
   assert.equal(menu.pick('pixel').length, 4, 'after a round its bit is not playing: it plays again');
+});
+
+test('retry a failed preview in place, keep a newer tap ahead of a late one and cache successes', async t => {
+  let release;
+  const success = { ok: true, arrayBuffer: async () => new ArrayBuffer(8) };
+  let times = 0;
+  t.mock.method(globalThis, 'fetch', async id => {
+    if (id === 'slow') return new Promise(resolve => { release = () => resolve(success); });
+    return ++times === 1 ? { ok: false, status: 503 } : success;
+  });
+  const context = createFakeContext({ state: 'running' });
+  context.decodeAudioData = async () => ({ duration: 10 });
+  const brot = createBrot({ context, output: context.destination, src: id => id });
+  const menu = createMenu({ songs });
+  menu.unlock();
+  menu.toSongs();
+  menu.pick('pixel');
+  const late = brot.play('slow');
+  menu.previewed('pixel', await brot.play('pixel'));
+  assert.equal(menu.pick('pixel').length, 4, 'retry immediately after the 503');
+  menu.previewed('pixel', await brot.play('pixel'));
+  release();
+  assert.equal(await late, undefined);
+  assert.deepEqual(menu.pick('pixel'), []);
+  assert.equal(context.bufferSources.length, 1);
+  brot.stop();
+  assert.equal(await brot.play('pixel'), true);
+  assert.equal(times, 2);
+});
+
+test('the DJ answers three claps on the next beat, in the same rhythm, until Play or another pick', t => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 0 });
+  const calls = [];
+  const rhythm = createMenuClaps({
+    now: () => Date.now() / 1000, brot: { beats: () => 1.5 },
+    show: (n, echo) => { if (echo) calls.push([n, Date.now()]); },
+  });
+  const wait = ms => t.mock.timers.tick(ms);
+  const three = () => { rhythm.tap(120); wait(200); rhythm.tap(120); wait(350); rhythm.tap(120); };
+  three();
+  wait(250); wait(200); wait(350);
+  assert.deepEqual(calls, [[1, 800], [2, 1000], [3, 1350]]);
+  three();
+  rhythm.reset();
+  wait(250);
+  assert.equal(calls.length, 3);
 });
 
 test('menu: Spila! gets everyone ready once; Spilum aftur says nothing; no second start while one loads', () => {

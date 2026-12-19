@@ -3,6 +3,7 @@ import { Handle } from '../../engine/handle.js';
 import { holdWithHands } from '../../engine/hand-hold.js';
 import { sparkleBurst, needEffects } from './sparkles.js';
 import { BERRY, BUNCH, berryGeometry, bunchGeometry } from './berries.js';
+import { storyGeometry } from '../story-models.js';
 
 // Egill's leaf basket (chapter 2, scene 4: "laufkarfa"): he carries it in both hands, the bunches of berries he picks fly into it,
 // and he holds it up as high as his arms go for Þórseðla, whose head comes down to it. A little bowl of big green leaves folded
@@ -110,8 +111,12 @@ export function createBasket(world) {
   const group = new THREE.Group();
   group.name = 'Basket';
   group.visible = false;
-  const geometry = basketGeometry();
-  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0, side: THREE.DoubleSide });
+  // The bowl's local +X points between his hands, +Z goes to his right wrist.
+  const baked = storyGeometry(world, 'karfa')?.rotateY(Math.PI / 2);
+  const geometry = baked ?? basketGeometry();
+  const map = world.storyModels?.karfa?.material.map ?? null;
+  const material = new THREE.MeshStandardMaterial({ map, vertexColors: !baked, roughness: 0.85, metalness: 0, side: THREE.DoubleSide });
+  if (map) material.setValues({ emissive: '#fff1bb', emissiveMap: map, emissiveIntensity: .23 });
   material.name = 'basket';
   const bowl = new THREE.Mesh(geometry, material);
   bowl.name = 'Basket bowl';

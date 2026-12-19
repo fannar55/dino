@@ -55,7 +55,7 @@ export function createScene({ world, director, ui, voice, lines = {}, cast = {},
   // `caption: false`: the line is heard only, with no caption (a 3D show, whose rules keep text off the screen); `listen: false`: the
   // others do not turn their heads to the speaker (a show whose every move is timed); `pan` (-1 left to 1 right): heard from that side
   // (engine/scene/voice.js; chapter 4's flight film: her call in a call shot from her side as the camera sees her).
-  function* sayTask(speaker, line, { hold = 0.5, keep = false, caption: captioned = true, listen = true, pan = 0 } = {}) {
+  function* sayTask(speaker, line, { hold = 0.5, keep = false, caption: captioned = true, listen = true, pan = 0, gain = 1 } = {}) {
     const who = cast[speaker] ?? { name: speaker };
     const entry = resolveLine(line);
     const recording = entry.audio ? lines[entry.audio] : null;
@@ -65,7 +65,7 @@ export function createScene({ world, director, ui, voice, lines = {}, cast = {},
     const top = entry.audio === 'k1_mosi_hocus' || entry.audio === 'k1_mosi_give';
     let page = 0;
     if (pages.length) ui.pageCaption(caption, pages[0].text, top);
-    const sound = recording && !seeking ? voice.play(recording.src, ...(pan ? [{ pan }] : [])) : null;
+    const sound = recording && !seeking ? voice.play(recording.src, ...(pan || gain !== 1 ? [{ pan, gain }] : [])) : null;
     const actor = world.actors?.get(speaker);
     const listenTarget = actor && listen ? `${speaker}.head` : null;
     const listeners = [];
@@ -598,8 +598,9 @@ export function createScene({ world, director, ui, voice, lines = {}, cast = {},
       hasSeen: id => journal?.hasSeen?.(id) ?? false,
       get valley() { return journal?.valley; },
       get tune() { return journal?.tune ?? []; },
+      get tuneBackup() { return journal?.tuneBackup ?? []; },
       get concert() { return journal?.concert ?? null; },
-      setTune: notes => journal?.setTune?.(notes),
+      setTune: (notes, backup) => journal?.setTune?.(notes, backup),
       get constellation() { return journal?.constellation ?? []; },
       setConstellation: points => journal?.setConstellation?.(points),
       setValley: point => journal?.setValley?.(point),

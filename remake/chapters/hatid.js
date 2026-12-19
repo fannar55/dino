@@ -23,7 +23,7 @@
 import * as THREE from 'three';
 import { createTop } from '../world/fjall/index.js';
 import {
-  FRIENDS8, floorPoint, MODELS, standsOf, arrivalOf, ARRIVALS, SKY, STAR_TAP, SUN_TAP, SHOTS, tallShot, BUDGET, partyPlace,
+  FRIENDS8, floorPoint, MODELS, standsOf, arrivalOf, ARRIVALS, SKY, STAR_TAP, SUN_TAP, SHOTS, festivalShot, BUDGET, partyPlace,
 } from './hatid-route.js';
 import { createOneTap, createStars, createSkyStars, starTone, TAP_HELP } from './hatid-stars.js';
 import { BEAT, END_BEAT, beatAt, secondsAt, CAMERA, PARTY_SOUNDS } from './hatid-score.js';
@@ -482,6 +482,8 @@ function* theStars(s, c) {
   c.riding = null;
   yield down;
   c.floating = false;
+  c.landedAt = s.time;
+  sound(s, c, 'step', { level: .22 });
   yield* c.her.rise();
   // everyone to the party
   cut(s, c, 'party_high'); // (Task 22 fix 3) the party's shaders were warmed behind the start button (the chapter's script)
@@ -821,7 +823,7 @@ function warmParty(c, roots = []) {
   const { world } = c;
   const renderer = world.renderer;
   if (c.partyWarm || !renderer?.compileAsync || !world.scene || !world.camera) return c.partyWarm ?? null;
-  const stage = stageWarmers(c), band = bandWarmers();
+  const stage = stageWarmers(c), band = bandWarmers(c.world);
   const group = new THREE.Group();
   group.name = 'Hátíð: the party warmed';
   for (const mesh of [...stage.meshes, ...band.meshes]) group.add(mesh);
@@ -896,11 +898,19 @@ function* theParty(s, c) {
   };
   frame();
   let over = false;
+  let closing = false;
   s.after(0, function* everyFrame() {
     while (!over && !c.ended) {
       if (!sung && !s.seeking) {
         sung = true;
         c.song.play(s.time - start);
+      }
+      // Take the final two beats from the trailing chord only. A seek into
+      // the tail uses just the time left. The band's final pose stays held.
+      const left = start + SONG_LENGTH - s.time;
+      if (sung && !closing && left <= Math.min(SONG.song.tail, 120 / SONG.bpm)) {
+        closing = true;
+        c.song.stop(Math.max(0, left));
       }
       frame();
       yield;
@@ -1481,19 +1491,11 @@ function showSun(c) {
 
 // ---------------------------------------------------------------------------------------------
 
-/** A shot of hatid-route.js SHOTS.toppur, its upright frame where it has one (tallShot), labelled. */
+/** A shot of hatid-route.js SHOTS.toppur, adjusted for portrait, labelled. */
 function cut(s, c, name, options = { check: false }) {
   c.shotLabel = name;
-  const aspect = c.world.camera.aspect;
-  const tall = aspect < 1 ? tallShot(name) : null;
-  // The director stops widening at portrait tablet size. Leave room at the
-  // edges for the long neck, the moon and the outermost star on phones.
-  if (aspect < 0.625 && ['arrive_thorsedla', 'stars_wide', 'chorus_sky'].includes(name)) {
-    const shot = tall ?? SHOTS.toppur[name];
-    const fov = Math.min(60, Math.atan(Math.tan(shot.fov * deg / 2) * 0.625 / aspect) * 2 / deg);
-    return s.camera.cut({ ...shot, label: name, fov }, options);
-  }
-  return s.camera.cut(tall ? { ...tall, label: name } : name, options);
+  const shot = festivalShot(name, c.world.camera.aspect);
+  return s.camera.cut(shot === SHOTS.toppur[name] ? name : { ...shot, label: name }, options);
 }
 
 /** Less motion: the page's ask (prefers-reduced-motion), ?reduced=1, or what a test's world says. */

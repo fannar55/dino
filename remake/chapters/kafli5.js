@@ -41,7 +41,7 @@ import { sloedlaLife, COURAGE } from './kafli5-sloedla.js';
 import { buildPool, TAP_HEIGHT } from './kafli5-place.js';
 import { mapMoment } from '../engine/scene/map-moment-scene.js';
 import { createChoirSounds, loadChoirRecordings } from '../engine/audio/choir-sounds.js';
-import { preloadSamples } from '../engine/audio/sfx.js';
+import { preloadSamples, sampleReady } from '../engine/audio/sfx.js';
 import { demoAsked, startDemoChild } from './kafli5-demo.js';
 import { SWIM_STROKE } from '../engine/audio/fen-sounds.js';
 import { endCard, playStart } from '../engine/book/show-cards.js';
@@ -50,6 +50,7 @@ import { POND, pondCheckpoint } from '../engine/save.js';
 import { makeKeys } from './kafli5-keys.js';
 import { pondMagic, songStar, westward } from './kafli5-magic.js';
 import { createDusk } from '../engine/show/dusk.js';
+import { createBigNumber } from '../engine/show/big-number.js';
 import { lookMixAt } from './kafli5-show-score.js';
 import { composeTune } from './kafli5-compose.js';
 
@@ -124,6 +125,10 @@ const SET_TAIL = 2.4; // s after the set's last hit before she speaks: its ring
 export const FINALE = 2.0;
 const PULLED_BACK = 1.5;
 const partBeat = id => SET.sections.find(section => section.id === id).startBeat;
+// Only whole phrases that begin on a camera cut. Stay out of the rewind,
+// countdown, freeze and fader ramps. Store the musical name, never a timer.
+export const CONCERT_RETURNS = ['warmup', 'tuneA', 'grazers', 'flyers', 'break', 'rise', 'drop', 'freeze', 'crowd', 'lastchorus']
+  .map(id => ({ id, beat: partBeat(id), marker: 'pond-set-' + id }));
 export const RIDE = [
   { beat: partBeat('rise'), level: PULLED_BACK, seconds: 8 * BEAT }, // "Vængina upp!": back a little, through the build
   { beat: partBeat('drop') - 4, level: SET_LEVEL, seconds: 4 * BEAT }, // "Tveir! Einn!": up again, into the drop
@@ -179,7 +184,6 @@ function* story(s, c) {
     mark(c, 6);
     if (resume === 'concert') {
       sound(s,c,'fen',{calls:false});
-      bandUp(c);
       yield* theSet(s,c);
     } else {
       c.night = createDusk(c.world);
@@ -194,7 +198,10 @@ function* story(s, c) {
     if (!resume || resume < MELODY.length) yield* theChoir(s, c, resume || 0);
     yield* theWholeSong(s, c);
   }
-  if (resume !== 'west') yield* thanks(s, c);
+  if (resume !== 'west') {
+    if (resume !== 'invite') yield* thanks(s, c);
+    yield* pondInvitation(s, c);
+  }
   yield* answerFromAfar(s, c);
 }
 
@@ -523,17 +530,21 @@ function* thanks(s,c) {
   yield s.camera.cut('set_her_close', { check: false });
   c.sloedla.blink();
   yield* say(s, c, 'sloedla', 'k5_sloedla_thanks');
+  if (!s.seeking && c.world.gameInvite) c.save(POND.invitation);
   const star = s.star('k5_sloedla', STAR_FROM, songStar(c));
   yield s.wait(1.4);
   yield* say(s, c, 'mosi', 'k5_mosi_star');
   yield star;
   yield s.wait(0.8);
+}
+
+function* pondInvitation(s, c) {
   if (!s.seeking && c.world.gameInvite) {
     yield s.camera.cut('set_her_close', { check: false });
     yield c.sloedla.lookAt(EGILL_HEAD, { weight: .65, maxAngle: 55, maxPitch: 35 });
     c.her.happy();
     c.sloedla.blink();
-    yield* inviteGame(s, c, 'sloedla', { flourish: function* () {
+    yield* inviteGame(s, c, 'sloedla', { onChoice: () => c.save(POND.answered), flourish: function* () {
       for (const index of [0, 2, 4]) {
         const group = GROUPS[index];
         c.her.blow({ seconds: .44 });
@@ -548,20 +559,49 @@ function* thanks(s,c) {
   }
 }
 
+// On return the DJ gives four taps on the same clock as the picture. Absolute
+// targets avoid accumulating part of a frame at every beat, even after a pause.
+function* countIn(s, c) {
+  // A direct return can reach this point before the first sound decodes.
+  // Give her the opening fade to get ready, then carry on with the clicks
+  // alone if the recording is unavailable.
+  const context = c.world.sound?.context;
+  if (context && !s.seeking) {
+    const readyBy = s.time + .76;
+    yield s.until(() => s.time >= readyBy || (context.state === 'running' && sampleReady(context, 'concertCount')));
+  }
+  const number = createBigNumber(c.world.page ?? globalThis.document ?? null);
+  const start = s.time;
+  try {
+    for (let beat = 1; beat <= 4; beat++) {
+      s.sfx('concertCount', { beat });
+      number.show(String(beat), { scale: 1, opacity: 1, height: .26, at: .34 });
+      c.glow.flash(GROUPS[beat - 1]);
+      yield s.until(() => s.time >= start + beat * BEAT - 1e-9);
+    }
+  } finally { number.dispose(); }
+}
+
 // Flugeðla's set, from the band's turn it comes in on to its last hit's ring: the chapter's scene 6 plays it once she has waded
 // out, and the show alone (`show` below: the book's tile) plays this very function and nothing else of the chapter. It asks only
 // that everyone stands where the set has them, the choir's tap points are aimed and the band's loop plays.
 function* theSet(s, c) {
   const { flugedla } = c;
   // the band under the choir plays on, whole, until the set starts on the loop's next turn of chords: no silence between the two
-  yield s.wait(c.band.delayToBeat(BAND.turn));
-  if (c.resume !== 'concert') yield s.camera.cut('choir_wide');
-  const start = s.time;
+  const resuming = c.resume === 'concert';
+  if (resuming) yield* countIn(s, c);
+  else {
+    yield s.wait(c.band.delayToBeat(BAND.turn));
+    yield s.camera.cut('choir_wide');
+  }
+  const fromBeat = resuming ? c.resumeBeat : 0;
+  const offset = fromBeat * BEAT;
+  const start = s.time - offset;
   c.songStart = start;
   c.set = { start, section: null, shot: 'choir_wide' };
-  c.song.setLevel(SET_LEVEL, 0);
-  c.song.play(0);
-  c.log({ type: 'set', start, beat: c.band.beatAt() });
+  c.song.setLevel(RIDE.findLast(move => move.beat < fromBeat)?.level ?? SET_LEVEL, 0);
+  c.song.play(offset);
+  c.log({ type: 'set', start, beat: c.band.beatAt(), fromBeat });
   // the blend: the set comes in as the band far away (its own first bars), and the loop's parts go out under it
   const from = Object.fromEntries(['drums', 'bass', 'music'].map(layer => [layer, c.band.level(layer)]));
   c.log({ type: 'band', blend: true, from, seconds: BAND.out });
@@ -573,7 +613,7 @@ function* theSet(s, c) {
   flugedla.raw.play('happy', { fade: 0.4 });
   // the music video: the animals' dances and the show round them, each frame on the dance beat (kafli5-video.js: the set's beat,
   // spooled back in the rewind and standing still in Stoppdans)
-  c.video = { beat: 0, setBeat: 0, frozen: false, rewinding: false, section: null };
+  c.video = { ...danceBeatAt(fromBeat), setBeat: fromBeat, section: sectionAt(fromBeat) };
   // each part is shielded from the others: one that throws is said once (and logged, for the tests) and the video goes on
   const failed = message => { c.log({ type: 'videoError', message }); console.error(message); };
   c.dances = shielded('dances', createDances(c), failed);
@@ -594,6 +634,7 @@ function* theSet(s, c) {
   });
   try {
     for (const { beat, events } of SET_BEATS) {
+      if (beat < fromBeat) continue;
       yield s.until(() => s.time >= start + beat * BEAT - 1e-9);
       for (const event of events) {
         onSet(s, c, event);
@@ -623,6 +664,8 @@ function onSet(s, c, event) {
     case 'section': {
       const { section } = event;
       c.set.section = section;
+      const checkpoint = CONCERT_RETURNS.find(point => point.id === section.id);
+      if (checkpoint && !c.replay && !s.seeking) c.save(checkpoint.marker);
       c.log({ type: 'section', id: section.id, feature: section.feature });
       break;
     }
@@ -1071,9 +1114,13 @@ export const chapter = {
     const c = setUp(s);
     const { mosi, egill, flugedla, world } = c;
     const stars=s.journal.stars;
-    const markers=[...POND.phrases,POND.concert,POND.thanks,POND.heard];
+    const markers=[...POND.phrases,POND.concert,POND.thanks,POND.invitation,POND.answered,POND.heard];
     c.resume=pondCheckpoint({stars,seen:markers.filter(id=>s.journal.hasSeen(id))});
-    c.save = id => { if (!stars.includes('k5_sloedla') || c.resume === 'west') s.journal.seen(id); };
+    if (c.resume === 'concert') {
+      c.resumeBeat = CONCERT_RETURNS.findLast(point => s.journal.hasSeen(point.marker))?.beat ?? 0;
+      preloadSamples(world.sound?.context, ['concertCount']);
+    }
+    c.save = id => { if (!stars.includes('k5_sloedla') || c.resume === 'west' || c.resume === 'invite') s.journal.seen(id); };
     // As chapter 4 ended: Egill on the bank by Flugeðla in the shallows, Mosi out of his reed, the animals on the banks; she hides
     world.forest?.life?.arrive?.();
     mosi.place(FAR_POOL.mosi[0], FAR_POOL.mosi[1], headingTo(FAR_POOL.mosi, FAR_POOL.farReed));
@@ -1083,7 +1130,7 @@ export const chapter = {
     const close = c.run();
     try {
       const start = c.resume === MELODY.length ? 'sloedla_out'
-        : c.resume === 'star' ? 'set_her_close' : c.resume === 'west' ? 'west_listen'
+        : c.resume === 'star' || c.resume === 'invite' ? 'set_her_close' : c.resume === 'west' ? 'west_listen'
         : c.resume ? 'choir_wide' : 'pool_open';
       yield s.camera.cut(start);
       yield s.ready(); // the start button; immediate in captures

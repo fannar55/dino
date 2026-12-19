@@ -457,6 +457,41 @@ html, body {
 .sl[data-screen="lag"] .sl-dj {max-width:32vw;}
 .sl[data-screen="lag"] .sl-dj-say {font-size:clamp(13px,2.5vmin,20px);}
 .sl[data-screen="lag"] .sl-dj-pic {width:clamp(40px,10vmin,82px);height:clamp(40px,10vmin,82px);}
+.sl-clap { display:none; }
+.sl[data-screen="lag"] .sl-clap {
+  --disc:clamp(44px,8vmin,66px); display:grid; place-items:center; position:absolute;
+  left:clamp(20px,5vmin,41px); top:calc(50% + clamp(13px,3.8vmin,30px)); transform:translateX(-50%);
+  width:var(--disc); height:var(--disc); padding:0; border:0; border-radius:50%;
+  background:#462461; box-shadow:0 4px 8px #12072899; cursor:pointer; pointer-events:auto; touch-action:manipulation;
+}
+.sl-clap:focus-visible { outline:3px solid white; outline-offset:3px; }
+.sl-clap svg {
+  position:absolute; width:55%; left:-33%; top:1%; fill:#b96add; stroke:#ffdc76; stroke-width:2;
+  stroke-linejoin:round; transform-origin:94% 91%; pointer-events:none;
+}
+.sl-clap svg + svg { left:auto; right:-33%; transform-origin:6% 91%; transform:scaleX(-1) translateX(-88%); }
+.sl-vinyl {
+  width:100%; height:100%; box-sizing:border-box; border:3px solid #ffce56; border-radius:50%; position:relative;
+  background:radial-gradient(circle,#2a1449 6%,#ff7b5c 8% 23%,#ffd772 25% 28%,transparent 30%),
+    repeating-radial-gradient(circle,transparent 0 2px,#e6abfe3d 3px),
+    repeating-conic-gradient(from 25deg,#291e4b 0deg 100deg,#9179d9 134deg,#261840 160deg 180deg);
+}
+.sl-clap.answer svg { fill:#43decc; }
+.sl-lamps {
+  position:absolute; display:flex; gap:4px; bottom:-3px; padding:3px 4px;
+  background:#291e4b; border:1px solid #ffdc76; border-radius:8px;
+}
+.sl-lamps i { width:5px; height:5px; border-radius:50%; background:#745398; }
+.sl-clap[data-clap="1"] i:first-child,.sl-clap[data-clap="2"] i:nth-child(-n+2),.sl-clap[data-clap="3"] i {
+  background:#ffdf72; box-shadow:0 0 5px #ffbd51;
+}
+.sl-clap.answer .sl-lamps i { background:#49fff3; box-shadow:0 0 5px #49fff3; }
+@media (max-height:420px) {
+  .sl[data-screen="lag"] .sl-clap { top:calc(50% + 6px); }
+}
+@media (max-width:660px),(max-height:520px) {
+  .sl[data-screen="lag"] .sl-dj { left:21px; }
+}
 .sl-lines { top:70%;gap:6px; flex-direction:row;align-items:center; }
 .sl-lines .sl-line {padding:3px 10px;gap:5px;}
 .sl-lines .sl-line-pic {width:5vmin;height:5vmin;}

@@ -296,7 +296,23 @@ test('panElement sends an <audio> through a stereo panner to the speakers, and l
   assert.equal(panElement(null, element, 0.5), null, 'no audio: nothing');
 });
 
+test('a centred call over the waterfall gets 2 dB without panning or altering the next line', async () => {
+  const { panElement } = await import('../engine/audio/output.js');
+  const context = createFakeContext({ state: 'running' });
+  await withAudio(() => {
+    const voice = createVoice({ pan: (...args) => panElement(context, ...args) });
+    voice.play('falls.mp3', { gain: 10 ** .1 });
+    const [source] = context.mediaSources;
+    const [trim] = source.outputs;
+    assert.ok(Math.abs(20 * Math.log10(trim.gain.value) - 2) < .001);
+    assert.ok(trim.outputs.includes(context.destination));
+    voice.play('normal.mp3');
+    assert.equal(context.mediaSources.length, 1);
+    assert.equal(source.outputs.length + trim.outputs.length, 0);
+  });
+});
+
 test('main.js gives the voice the page\'s panner', () => {
   const main = fs.readFileSync(new URL('../main.js', import.meta.url), 'utf8');
-  assert.match(main, /createVoice\(\{ onSpeaking: .*, pan: audio \? \(element, value\) => panElement\(audio, element, value\) : null \}\)/);
+  assert.match(main, /createVoice\(\{ onSpeaking: .*, pan: audio \? \(element, value, gain\) => panElement\(audio, element, value, gain\) : null \}\)/);
 });

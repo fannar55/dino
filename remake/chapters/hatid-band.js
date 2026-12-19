@@ -22,7 +22,7 @@ import { BODY, addHands, grooveOf, grooveSize, moveAt, moveOf } from './hatid-da
 import { stageGroundAt } from './hatid-stage.js';
 import { FRIENDS } from '../engine/scene/journal-data.js';
 import { addPlateGlow } from '../engine/plate-glow.js';
-import { createModel } from '../world/critters/models.js';
+import { lakeFish } from '../world/critters/lake-fish.js';
 import { berryGeometry } from '../world/props/berries.js';
 import { guestSeat } from './hatid-guests.js';
 
@@ -775,15 +775,16 @@ export function endPoseOf(who, out = { turns: {}, feet: { L: 0, R: 0 } }) {
  * `things` (a Group in no scene). createBand draws them; bandWarmers (Task 22 fix 1) makes them only for their shaders to be built
  * before the party.
  */
-function bandThings() {
+function bandThings(world = {}) {
   const things = new THREE.Group();
   things.name = 'Band things';
-  const fishModel = createModel('fish');
-  const fishMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.1, emissive: new THREE.Color('#ffc764'), emissiveIntensity: 0.35 }); // lit gold, to be seen against the night (fix 1: the blue washed it pale)
+  const fishModel = lakeFish(world, 'gullfiskur', 1, world.q?.name !== 'low');
+  const fishMaterial = fishModel.material;
+  fishMaterial.setValues({ roughness: 0.6, metalness: 0.1, emissive: '#ffc764', emissiveIntensity: 0.35 });
   fishMaterial.name = 'band fish';
   // the model's swim is a morph (its own Mesh plays it); held still here, without it (an instanced mesh with morphs and no morph
   // texture breaks three's render: the first stills)
-  const fishGeometry = fishModel.geometry.clone();
+  const fishGeometry = world.storyModels?.gullfiskur?.lods.at(-1).geometry.clone() ?? fishModel.geometry.clone();
   fishGeometry.morphAttributes = {};
   fishGeometry.morphTargetsRelative = false;
   const fish = new THREE.InstancedMesh(fishGeometry, fishMaterial, FISH.arcs.length - 1);
@@ -793,7 +794,7 @@ function bandThings() {
   fish.count = 0;
   things.add(fish);
   // (fix 1) the fifth, the one she catches: its own mesh with the model's `flex`, so its tail flaps in her jaws
-  const held = new THREE.Mesh(fishModel.geometry, fishMaterial);
+  const held = fishModel;
   held.name = 'Band fish held';
   held.frustumCulled = false;
   held.castShadow = false;
@@ -816,8 +817,8 @@ function bandThings() {
 }
 
 /** (Task 22 fix 1) The band's things made again in no scene, for hatid.js warmParty: { meshes, dispose() } (see stageWarmers). */
-export function bandWarmers() {
-  const t = bandThings();
+export function bandWarmers(world) {
+  const t = bandThings(world);
   return {
     meshes: [t.fish, t.held, t.berries],
     dispose() { t.fish.dispose?.(); t.berries.dispose?.(); t.fishGeometry.dispose(); t.fishModel.geometry.dispose(); t.berries.geometry.dispose(); t.fishMaterial.dispose(); t.berryMaterial.dispose(); },
@@ -909,7 +910,7 @@ export function createBand(c, { reduced = Boolean(c.reduced) } = {}) {
   }
 
   // the things of the solos (drawn only in their solo) and the glows
-  const { things, fishModel, fishMaterial, fishGeometry, fish, held, flexAt, berryMaterial, berries } = bandThings();
+  const { things, fishModel, fishMaterial, fishGeometry, fish, held, flexAt, berryMaterial, berries } = bandThings(world);
   world.scene?.add(things);
   // the glows on Uggeðla's sail (smooth feathered mask; reuses c.sail if pre-warmed by hatid.js) and Slóeðla's crest
   const ownedSail = !c.sail;
@@ -1127,14 +1128,20 @@ export function createBand(c, { reduced = Boolean(c.reduced) } = {}) {
           jawBone.updateWorldMatrix(true, false);
           const upper = holdUpper.clone().applyMatrix4(headBone.matrixWorld);
           const lower = holdLower.clone().applyMatrix4(jawBone.matrixWorld);
-          const mouthMid = upper.lerp(lower, 0.52);
+          const mouthMid = upper.clone().lerp(lower, 0.52);
           const throatW = holdThroat.clone().applyMatrix4(headBone.matrixWorld);
+          const cam = world.camera?.position;
+          // The rounder baked fish rests across the near lip. Move the belly
+          // clear of the cheek before it turns head first into the throat.
+          if (cam && world.storyModels?.gullfiskur) {
+            const lip = cam.clone().sub(mouthMid).setY(0).normalize();
+            mouthMid.addScaledVector(lip, .36);
+          }
           mouthMid.lerp(throatW, swallow);
           const shrink = 1 - 0.85 * swallow * swallow;
           sx *= shrink; sy *= shrink; sz *= shrink;
-          mouthMid.y -= 0.056 * sy; // fish geometry spans y=0..0.112, so offset by half height to centre it between her teeth
+          mouthMid.y -= (world.storyModels?.gullfiskur ? .044 : .056) * sy;
           p4.lerp(mouthMid, f.last);
-          const cam = world.camera?.position;
           const side = cam ? Math.atan2(p4.z - cam.z, p4.x - cam.x) / deg + 90 : STANDS.uggedla.heading + 90;
           const holdQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -side * deg, 6 * deg, 'YXZ'));
           const throatDir = throatW.clone().sub(upper);
@@ -1146,7 +1153,11 @@ export function createBand(c, { reduced = Boolean(c.reduced) } = {}) {
         held.position.copy(p4);
         held.quaternion.copy(q4);
         held.scale.set(sx, sy, sz);
-        if (flexAt >= 0) held.morphTargetInfluences[flexAt] = Math.sin(TAU * FISH.flap * beat) * (f.caught ? 1 - 0.8 * swallow : 0.6);
+        if (flexAt >= 0) {
+          // Procedural flex is signed. The baked stroke goes left to right with rest at .5.
+          const stroke = Math.sin(TAU * FISH.flap * beat) * (f.caught ? 1 - 0.8 * swallow : 0.6);
+          held.morphTargetInfluences[flexAt] = world.storyModels?.gullfiskur ? .5 + .5 * stroke : stroke;
+        }
         held.visible = true;
       }
     }

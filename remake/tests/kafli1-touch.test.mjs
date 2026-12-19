@@ -6,6 +6,10 @@ import { createClock } from '../engine/clock.js';
 import { addMosiCloud, createSunFace } from '../engine/sun-face.js';
 import { bringClearingToLife, sceneryHit } from '../chapters/kafli1-touch.js';
 import { createFirstStar, STAR_RISE } from '../chapters/kafli1-star.js';
+import { heartTree, markTree } from '../chapters/kafli1-storybook.js';
+import { LETTER } from '../engine/book/keepsakes.js';
+import { loadStoryModels } from '../world/story-models.js';
+import { loadGlb } from './glb.mjs';
 
 function clearing(reduced = false) {
   const scene = new THREE.Scene();
@@ -57,6 +61,33 @@ function clearing(reduced = false) {
   tick(0.1);
   return { world, touch, tap, taps, sound, gusts, tick, stop, targets, addTree, s };
 }
+
+test('the golden letter is collected once and leaves the heart-shaped trunk in the clearing', async () => {
+  const { world, s, taps, targets, sound, stop } = clearing();
+  const seen = [];
+  s.journal.seen = id => seen.push(id);
+  world.loadModel = loadGlb;
+  await loadStoryModels(world, 'kafli1');
+  assert.deepEqual(Object.keys(world.storyModels), ['hjartatre']);
+  world.forest.placements = [{ name: 'araucaria', x: -18, y: 0, z: -15.7 }];
+  const c = { world, s, heartTree: heartTree(world, [12.6, 1.25, 6.4]) };
+  const end = markTree(c);
+  const tap = taps.get('fannar-heart');
+  s.seeking = true;
+  tap();
+  assert.equal(c.hasLetter, undefined);
+  s.seeking = false;
+  tap(); tap(); end();
+  assert.equal(c.hasLetter, true);
+  assert.deepEqual(seen, [LETTER]);
+  assert.equal(sound.filter(name => name === 'letter').length, 1);
+  assert.ok(!targets.has('fannar-heart'));
+  assert.ok(!world.scene.getObjectByName('FannarsHeart'));
+  assert.ok(world.scene.getObjectByName('Hjartatré'));
+  c.heartTree.dispose();
+  assert.ok(!world.scene.getObjectByName('Hjartatré'));
+  stop();
+});
 
 test('the sun answers in more than one shot, while the story waits, a held book and seeking stay quiet', () => {
   const { world, s, tick, sound, targets, taps, stop } = clearing();

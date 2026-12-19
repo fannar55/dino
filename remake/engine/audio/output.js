@@ -33,16 +33,26 @@ export function createAudioContext() {
  * not through the output (a line sounds as loud as one played straight out, which the output's limiter does not touch). Returns
  * its letting go (once is enough; twice is fine), or null with no audio context. -1 is left, 1 right.
  */
-export function panElement(context, element, pan) {
-  if (!context?.createMediaElementSource || !context.createStereoPanner) return null;
+export function panElement(context, element, pan, gain = 1) {
+  if (!context?.createMediaElementSource || (pan && !context.createStereoPanner)) return null;
+  // A mono call at centre must retain its original level before the boost.
+  // An equal-power panner would first attenuate it by 3 dB on each channel.
+  const panner = pan ? context.createStereoPanner() : null;
+  const trim = Number.isFinite(gain) && gain !== 1 ? context.createGain() : null;
   const source = context.createMediaElementSource(element);
-  const panner = context.createStereoPanner();
-  panner.pan.value = Math.max(-1, Math.min(1, Number(pan) || 0));
-  source.connect(panner);
-  panner.connect(context.destination);
+  if (panner) {
+    panner.pan.value = Math.max(-1, Math.min(1, Number(pan) || 0));
+    source.connect(panner);
+  }
+  if (trim) {
+    trim.gain.value = gain;
+    (panner ?? source).connect(trim);
+  }
+  (trim ?? panner ?? source).connect(context.destination);
   return () => {
     source.disconnect();
-    panner.disconnect();
+    panner?.disconnect();
+    trim?.disconnect();
   };
 }
 

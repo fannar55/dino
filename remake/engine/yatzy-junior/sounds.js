@@ -64,6 +64,7 @@ export function juniorSounds({ tone, noise, bell, key }, args = () => ({})) {
   const at = () => args().delay ?? 0;
   const pan = () => Math.max(-0.8, Math.min(0.8, args().pan ?? 0));
   const dieNote = die => key[DIE_NOTE[((die ?? 0) % 5 + 5) % 5]];
+  const looseDie = i => args().loose?.[i] ?? i;
   const random = (low, high) => low + Math.random() * (high - low);
 
   /** A die against the cup's wall or another die: a dry little click with a woody note of the key under it. */
@@ -78,12 +79,12 @@ export function juniorSounds({ tone, noise, bell, key }, args = () => ({})) {
   /** The rattle of `count` dice in a shaken cup, one shake: each die knocks once, somewhere in the shake. */
   const shake = (d, count, strength, p) => {
     cupBody(d, 0.03 * strength, p);
-    for (let i = 0; i < count; i++) click(d + random(0, 0.075), (0.035 + 0.035 * strength) * random(0.7, 1), p + random(-0.1, 0.1), dieNote(i) * 2);
+    for (let i = 0; i < count; i++) click(d + random(0, 0.075), (0.035 + 0.035 * strength) * random(0.7, 1), p + random(-0.1, 0.1), dieNote(looseDie(i)) * 2);
   };
   /** The dice slide over the cup's lip and out: a rising, then falling, wooden slither. */
   const pourOut = (d, p) => {
     noise({ kind: 'warm', type: 'bandpass', frequency: 500, end: 1700, q: 0.9, duration: 0.34, level: 0.1, attack: 0.09, delay: d, pan: p });
-    for (let i = 0; i < 3; i++) click(d + 0.05 + i * 0.07, 0.045, p);
+    for (let i = 0; i < Math.min(3, args().count ?? 3); i++) click(d + 0.05 + i * 0.07, 0.045, p, dieNote(looseDie(i)));
   };
   /** A die meets the felt: a muffled thud with its own note, brighter the harder it lands. */
   const thud = (d, die, strength, p) => {
@@ -134,7 +135,7 @@ export function juniorSounds({ tone, noise, bell, key }, args = () => ({})) {
     gather() {
       const d = at(), p = pan();
       noise({ kind: 'warm', type: 'bandpass', frequency: 900, end: 1800, q: 0.8, duration: 0.2, level: 0.09, attack: 0.05, delay: d, pan: p });
-      for (let i = 0; i < Math.max(1, Math.min(3, args().count ?? 3)); i++) click(d + 0.2 + i * 0.06, 0.05, p);
+      for (let i = 0; i < Math.max(1, Math.min(3, args().count ?? 3)); i++) click(d + 0.2 + i * 0.06, 0.05, p, dieNote(looseDie(i)));
     },
     // One shake of the cup (the dice send six, one after another): as many clicks as dice in it (args.count), so one die rattles
     // thinly and five rattle thick.
@@ -179,8 +180,9 @@ export function juniorSounds({ tone, noise, bell, key }, args = () => ({})) {
       shake(d + 0.12, count, 0.7, -0.35);
       pourOut(d + 0.18, -0.3);
       for (let i = 0; i < count; i++) {
-        thud(d + 0.24 + i * 0.035, i, 0.6, (i - 2) * 0.15);
-        rest(d + 0.42 + i * 0.022, i, (i - 2) * 0.15);
+        const die = looseDie(i), pan = (die - 2) * 0.15;
+        thud(d + 0.24 + i * 0.035, die, 0.6, pan);
+        rest(d + 0.42 + i * 0.022, die, pan);
       }
     },
 
@@ -191,7 +193,9 @@ export function juniorSounds({ tone, noise, bell, key }, args = () => ({})) {
       const from = args().run ? 1 : count;
       for (let n = from; n <= count; n++) {
         const t = d + (n - from) * 0.09, hz = scale[n - 1] * 2;
-        tone({ frequency: key[0], duration: 0.04, level: 0.05 * level, type: 'triangle', attack: 0.002, body: 0, delay: t, pan: p });
+        const note = dieNote(args().index ?? n - 1);
+        click(t, .062 * level, p, note);
+        tone({ frequency: note / 2, duration: .076, level: .049 * level, type: 'triangle', attack: .002, body: 0, delay: t, pan: p });
         tone({ frequency: hz / 2, end: hz, duration: 0.08, level: 0.05 * level, type: 'triangle', attack: 0.003, body: 0.2, delay: t, pan: p });
         bell(hz, { level: 0.05 * level, duration: 0.42, delay: t + 0.01, pan: p });
       }
@@ -435,7 +439,7 @@ export function createJuniorAudio({ theme: givenTheme } = {}) {
   let muted = false, paused = false, held = false, played = 0, waiting = [];
   const log = [];
   // The dice of the roll going on: how many went into the cup, where each left it, and how often each has landed.
-  const roll = { count: 5, from: [], hits: [] };
+  const roll = { count: 5, loose: null, from: [], hits: [] };
   // The cards as last seen: what each gives (-1: not to be chosen now) and the glowing one. They shimmer once a roll (the cards go
   // dark while the camera moves after a hold, and are not new when they come back), and a glowing card sparkles once a roll.
   let cards = null, pick = -1, rolls = 0, shimmered = -1, sparkled = '';
@@ -510,19 +514,21 @@ export function createJuniorAudio({ theme: givenTheme } = {}) {
     switch (kind) {
       // The cup and the dice (engine/yatzy-table/dice.js onEvent, and the roll itself).
       case 'roll':
+        if (options.loose?.length === 0 || options.count === 0) return false;
         rolls++;
-        roll.count = Math.max(1, Math.min(5, options.count ?? 5));
+        roll.loose = options.loose ?? null;
+        roll.count = Math.max(1, Math.min(5, roll.loose?.length ?? options.count ?? 5));
         roll.from = [];
         roll.hits = [];
         if (!options.reduced) return play('pickup');
         play('pickup');
-        return play('calmRoll', { count: roll.count }); // the calm roll sends no events of its own: its sounds come from here
-      case 'sweep': return play('gather', { pan, count: roll.count });
-      case 'rattle': return play('rattle', { pan, strength, count: roll.count });
+        return play('calmRoll', { count: roll.count, loose: roll.loose }); // the calm roll sends no events of its own: its sounds come from here
+      case 'sweep': return play('gather', { pan, count: roll.count, loose: roll.loose });
+      case 'rattle': return play('rattle', { pan, strength, count: roll.count, loose: roll.loose });
       case 'release':
-        if (die === undefined) return play('unhold', { count: options.count ?? 0 }); // "Yatzy við Mosa"'s name for letting a die go
+        if (die === undefined) return play('unhold', { count: options.count ?? 0, pan }); // "Yatzy við Mosa"'s name for letting a die go
         roll.from[die] = at;
-        return play('pour', { pan });
+        return play('pour', { pan, count: roll.count, loose: roll.loose });
       case 'impact': {
         if (die === undefined) return play('clack', { pan, strength });
         roll.hits[die] = (roll.hits[die] ?? 0) + 1;
@@ -536,7 +542,7 @@ export function createJuniorAudio({ theme: givenTheme } = {}) {
       // Holding.
       case 'hold':
         if (options.count === 0) return false; // Mosi let them all go
-        return play('hold', { count: options.count ?? (options.index ?? 0) + 1, run: options.run, strength: Math.min(1, strength) });
+        return play('hold', { count: options.count ?? (options.index ?? 0) + 1, index: options.index, pan, run: options.run, strength: Math.min(1, strength) });
       case 'unhold': return play('unhold', { count: options.count ?? 0 });
       // What a roll came to (no player: the roll; with a player: a card was used).
       case 'good': return play('rollGood');

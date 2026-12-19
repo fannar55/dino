@@ -66,6 +66,7 @@ let lessonFocus='';const chipHold=[null,null,null,null]; // a total held back wh
 // The vfx round (juice.js): something held back on the game clock (a line after Mosi's hop, the result card after the fireworks),
 // who played last (the turn pulse), how many round pips were full (their pop) and where Mosi's eyes go.
 let later=null,lastWho=null,pipDone=-1,watchAt=null;const juice=createJuice({reduced:()=>reduced});
+let watchedDie = null;
 let idle=0,idleHint=null; // after a while with nothing done on the child's turn, Mosi's own choice glows (paintPicks)
 const cells=new Map(),dieButtons=[],canvas=$('table'),cupButton=$('cup-target'),coach=$('lesson-center'),roundPips=[...document.querySelectorAll('#rounds i')];
 const pixels=Array.from({length:6},()=>({x:NaN,y:NaN,width:NaN,height:NaN,top:NaN,bottom:NaN}));
@@ -322,7 +323,10 @@ function toggleHold(index){
 // A die held or let go: the child's tap, or a guest's from her phone (her act was checked by actOf).
 function holdDie(index){
   resetIdle();
-  state=hold(state,index);dice.setHeld(state.held);world.setDiceFocus(dice.getFramingPoints(),{snap:reduced});save();audio.cue(state.held[index]?'hold':'release',{index,count:state.held.filter(Boolean).length});
+  state=hold(state,index);dice.setHeld(state.held);world.setDiceFocus(dice.getFramingPoints(),{snap:reduced});save();
+  audio.cue(state.held[index]?'hold':'release',{index,count:state.held.filter(Boolean).length,pan:dice.dice[index].position.x/3});
+  // Follow the moving die first. The lean already looks at its eventual resting spot.
+  watchedDie = state.held[index] && !reduced ? { index, until: elapsed + .52 } : null;
   if(!reduced)effects.trail(dice.dice[index],.36,state.held[index]?'hold':'settle'); // glitter behind it, gold stars where it lands
   if(state.held[index])opponent.react('lean',{target:dice.getFramingPoints()[index]});
   if(lesson){if(step().indices.every(i=>state.held[i]))nextLesson();}else say(state.held.every(Boolean)?'allHeld':state.held[index]?'hold':'release');renderUI();sendViews();
@@ -334,7 +338,9 @@ function beginRoll(){
   voice.stop();captionTime=0;if(!lesson)coach.hidden=true;resetIdle();effects.wake();
   const previous=state;state=roll(state);if(multi)multi.before=previous;
   if(lesson)state.dice=step().hand.map((face,i)=>previous.held[i]?previous.dice[i]:face);
-  save();phase='rolling';timer=0;recent=null;view('table');audio.unlock();audio.cue('roll',{count:state.held.filter(h=>!h).length,reduced});dice.startRoll(state.dice,state.held,side(state.currentPlayer),reduced);opponent.react('anticipate');renderUI();sendViews();
+  watchedDie = null;
+  const loose = state.held.flatMap((held, i) => held ? [] : [i]);
+  save();phase='rolling';timer=0;recent=null;view('table');audio.unlock();audio.cue('roll',{count:loose.length,loose,reduced});dice.startRoll(state.dice,state.held,side(state.currentPlayer),reduced);opponent.react('anticipate');renderUI();sendViews();
 }
 function rolled(){
   const values=Object.values(previews(state)),best=Math.max(0,...values),kind=best>=40?'great':best>0?'good':'bad',who=state.currentPlayer;
@@ -610,6 +616,8 @@ export async function initialize({signal,onStage=()=>{}}={}){
         const animating=!reduced||dirty||voice.busy||opponent?.actor?.talking||phase==='rolling'||pendingDiceView>=0||world.isViewTransitioning()||elapsed<calmUntil;
         if(animating){
           opponentFrame.thinking=phase==='ai-wait'||phase==='ai-score';opponentFrame.rolling=phase==='rolling';watchAt??=new world.THREE.Vector3();opponentFrame.target=opponentFrame.rolling?dice.getWatchTarget(watchAt):null;const perch=effects.butterfly;opponentFrame.waiting=phase==='human'||phase==='remote'||(phase==='handoff'&&Boolean(perch));opponentFrame.watch=perch||(opponentFrame.waiting?dice.getWatchTarget(watchAt):null); // his eyes on the dice, or on a butterfly coming to sit
+          if (watchedDie && (elapsed >= watchedDie.until || !opponentFrame.waiting || reduced || !state.held[watchedDie.index])) watchedDie = null;
+          if (watchedDie) opponentFrame.target = dice.dice[watchedDie.index].getWorldPosition(watchAt);
           opponentFrame.reducedMotion=reduced;
           if(opponentFrame.thinking&&!voice.busy&&timer>0)audio.cue('think'); // tick, tock while Mosi decides
           opponent.update(dt,elapsed,opponentFrame);effects.update(reduced?0:dt);pick.update(dt,dice.dice,reduced);world.update(reduced?0:dt,elapsed);

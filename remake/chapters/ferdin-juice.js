@@ -9,6 +9,7 @@
 //   - createRideChimes({ context, output, reduced }) subtle D-major pentatonic WebAudio shimmer chimes (moon tip, 7th star bloom, touch twinkle)
 //   - createTouchMagic(doc, root, { reduced, colourAt, onChime }) harmless night-sky star-glitter bursts when a child taps anywhere during the ride
 import * as THREE from 'three';
+import { TITLE_NOTES } from '../engine/audio/title-notes.js';
 import { BARS, barAt, secondsAtBar, pulseAt, FRAMHALD, TONES } from './ferdin-score.js';
 import { SONG } from './ferdin-song.js';
 import { ORDER, STOPS, VIEW, MOSI, stopOf, stopAt } from './ferdin-stops.js';
@@ -385,15 +386,11 @@ export function createRideChimes({ context = null, output = null, reduced = fals
     },
     /** Ethereal D-major crystalline shimmer rising as the 7th star blooms into "Framhald…". */
     starBloom() {
-      if (reduced) {
-        note(587.33, { delay: 0, dur: 1.6, level: 0.25 });
-        note(880.0, { delay: 0.15, dur: 1.6, level: 0.22 });
-        return;
+      note(587.33, { dur: 1.94, level: reduced ? .13 : .2 });
+      for (const { hz, at } of TITLE_NOTES) {
+        note(hz, { delay: .19 + at, dur: 1.35, level: reduced ? .105 : .184 });
       }
-      const chord = [587.33, 739.99, 880.0, 1174.66, 1479.98]; // D5 F#5 A5 D6 F#6
-      chord.forEach((hz, i) => {
-        note(hz, { delay: i * 0.22, dur: 2.1 - i * 0.18, level: 0.26 - i * 0.025, type: i < 2 ? 'triangle' : 'sine' });
-      });
+      if (!reduced) note(1174.66, { delay: .91, dur: 1.45, level: .133 });
     },
     /** Delicate single D-major pentatonic droplet when a child taps the night sky (throttled to windchime pace). */
     touch(xNorm = 0.5) {

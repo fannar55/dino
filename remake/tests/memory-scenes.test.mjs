@@ -1,6 +1,29 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createSceneRunner } from '../engine/memory/scenes.js';
+import { GESTURES } from '../engine/memory/gestures.js';
+
+test('a found pair echoes its own call during the existing nuzzle shot', () => {
+  for (const [species, pulses] of Object.entries({ brontosaurus: 1, stegosaurus: 2, triceratops: 2, pteranodon: 3 })) {
+    let open = false, calls = 0;
+    const rig = {
+      species, length: 1, jaw: {}, head: {}, tail: {}, wings: [{}, {}], pose: { rotation: { x: 0 } },
+      crossed: () => false, offsetInRoot() {},
+      rotateInRoot(bone, axis, amount) {
+        assert.ok(Number.isFinite(amount));
+        if (bone === this.jaw) open = true;
+      },
+    };
+    for (let ms = 0; ms <= 650; ms += 10) {
+      const before = open;
+      open = false;
+      GESTURES.nuzzle.apply(rig, ms / (1000 * GESTURES.nuzzle.duration), 1);
+      if (open && !before) calls++;
+    }
+    assert.equal(calls, pulses, species);
+    assert.equal(open, false);
+  }
+});
 
 // A script is a timeline of lines on the game clock. perform(line) runs every key but `wait`.
 function fixture() {

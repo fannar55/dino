@@ -231,6 +231,8 @@ const EGILL_HEAD = { actor: 'egill', part: 'head' };
 const MOSI_HEAD = { actor: 'mosi', part: 'head' };
 const FLUGEDLA_HEAD = { actor: 'flugedla', part: 'head' };
 const HER_LOOK = { weight: 1, maxAngle: 20, maxPitch: 20 }; // Þórseðla's look turns the base of her neck too: a small aim (kafli3-thorsedla.js)
+const [treeX, treeZ] = FEN.layout.farFriends.flugedla;
+const WHITE_CROWN = [treeX, 12, treeZ]; // the snag in this shot, before changing to the tree's own location
 
 function* story(s, c) {
   if (!c.resume) {
@@ -297,8 +299,16 @@ function* goodbyeAtThePool(s, c) {
   const unhear = s.onTap('thorsedla', () => { c.bye ??= s.after(0, () => goodbye(s, c, 'tap')); });
   try {
     yield mosi.lookAt(EGILL_HEAD, { weight: 0.6, maxPitch: 35 });
-    yield egill.lookAt(MOSI_HEAD, { weight: 0.6, maxPitch: 30 });
+    // Let their shared look under the title last until Mosi mentions the
+    // white tree. A child's tap takes priority over this quiet cue.
+    const glance = s.after(1.75, () => {
+      if (!c.bye) c.thorsedla.raw.lookAt(WHITE_CROWN, HER_LOOK);
+      egill.lookAt(WHITE_CROWN, { weight: .76, maxAngle: 34, maxPitch: 28 });
+    });
     yield* say(s, c, 'mosi', 'k4_mosi_next');
+    glance?.cancel?.();
+    if (!c.bye) c.thorsedla.raw.lookAt(null);
+    yield egill.lookAt(MOSI_HEAD, { weight: 0.6, maxPitch: 30 });
     yield* say(s, c, 'egill', 'k4_egill_fly');
     yield* say(s, c, 'mosi', 'k4_mosi_higher');
     // The map slides up over the game and draws piece d, from her pool to Flugeðla's circle, while Mosi says where they are going.
@@ -868,6 +878,7 @@ const ROUTE = createRoute({ wingspan: 7.5 }); // the flight's way through Árdal
  */
 let layoutWorld = null;
 const whiteTreesCache = new Map();
+const paintedTreeCaches = new WeakMap();
 function qualityKey(q) {
   if (q === PRESETS.low) return 'low';
   if (q === PRESETS.tablet) return 'tablet';
@@ -880,13 +891,17 @@ export function whiteTreesFor(world) {
   const lush = lushValley(world ?? {});
   const q = world?.q ?? PRESETS.tablet;
   const key = `${lush ? 'lush' : 'plain'}:${qualityKey(q)}`;
-  const hit = whiteTreesCache.get(key);
+  // Both sides of the take-off cut must use the same tree library.
+  const assets = world?.forestModels;
+  if (assets && !paintedTreeCaches.has(assets)) paintedTreeCaches.set(assets, new Map());
+  const cache = assets ? paintedTreeCaches.get(assets) : whiteTreesCache;
+  const hit = cache.get(key);
   if (hit) return { trees: hit.trees.slice(), treeless: hit.treeless.slice() };
   const baseLayout = hvitatreLayout(lush);
   const seed = baseLayout.seed >>> 0;
-  const of = { chapter };
+  const of = { chapter, forestModels: assets };
   const { layout, terrain } = shapeGround(of, { ...baseLayout, shots: place.shots }, seed);
-  const plan = planForest({ world: of, layout, seed, terrain, library: createSpeciesLibrary(seed), q }); // (a test's world has no quality: the tablet's, as its forests)
+  const plan = planForest({ world: of, layout, seed, terrain, library: createSpeciesLibrary(seed, assets), q });
   const snag = plan.placements.find(p => p.name === 'deadSnag' && Math.hypot(p.x - SNAG[0], p.z - SNAG[1]) < 1.5);
   const [tx, tz] = placementInfo(snag).tip ?? [snag.x, snag.z];
   const [sx, , sz] = ROUTE.tree;
@@ -898,7 +913,7 @@ export function whiteTreesFor(world) {
   });
   const reach = Math.max(...trees.map(t => Math.hypot(t.x - sx, t.z - sz)));
   const result = { trees, treeless: [{ x: sx, z: sz, r: reach + 0.01 }] };
-  whiteTreesCache.set(key, result);
+  cache.set(key, result);
   return { trees: result.trees.slice(), treeless: result.treeless.slice() };
 }
 
@@ -1136,6 +1151,10 @@ export const chapter = {
     c.saddle.show();
     c.riding = ride(egill.raw, c.saddle, { settle: 0 });
     try {
+      if (!c.resume) {
+        thorsedla.raw.lookAt(EGILL_HEAD, HER_LOOK);
+        egill.raw.lookAt(HER_HEAD, { weight: .9, maxAngle: 40, maxPitch: 45 });
+      }
       yield s.camera.cut(chapter.startShot);
       yield s.ready(); // the start button; immediate in captures
       s.sfx('fen');

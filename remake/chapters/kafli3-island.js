@@ -3,6 +3,7 @@ import * as T from 'three';
 import { clip, visitor } from './kafli1-visitors.js';
 import { createFirstStar, firstStar } from './kafli1-star.js';
 import { wet, wave, critter } from './kafli2-swim.js';
+import { lakeFish } from '../world/critters/lake-fish.js';
 import { marshGround, surface } from './kafli2-touch.js';
 import { LEAF, MARKS, leaf, firefly } from '../engine/book/keepsakes.js';
 import { sparkleBurst } from '../world/props/sparkles.js';
@@ -264,12 +265,13 @@ export function islandTouch(c) {
   };
   c.disturb = p => {
     if (reduced) return;
-    const fish = critter('fish', 1.57);
+    const fish = lakeFish(world, 'bleikja', 1.57);
     c.animate(clip(world, fish, 1.25, (_, t) => {
       fish.position.copy(p);
       fish.position.x += t * 1.8 - .9;
       fish.position.y += Math.sin(Math.PI * t) * .84 - .4;
       fish.rotation.z = 1.04 - 2.08 * t;
+      fish.morphTargetInfluences[0] = .5 + .48 * Math.sin(t * 19);
     }), 'leap');
   };
   const shore = marshGround(c);
@@ -402,19 +404,26 @@ export function leafStar(c, flock, guide) {
         },
         *reveal() {
           guide?.remove();
-          c.s.sfx('leafStar');
-          root.visible = true;
-          if (c.reduced) {
-            motes.visible = false;
-            for (const { ribbon } of ribbons) ribbon.visible = false;
-          }
-          const start = c.s.time;
-          while (true) {
-            const t = c.s.time - start;
-            flock.fade = c.reduced ? 0 : 1 - smoothstep(t, .12, .85);
-            shine(c.reduced ? 1.85 : t);
-            if (t >= (c.reduced ? 2.42 : 3.58)) break;
-            yield;
+          // Leave a space in the Fen for the star. The water keeps running
+          // quietly under the music and Mosi, without new drips or frog calls.
+          c.s.sfx('fen', { calls: false, level: .26, seconds: .085 });
+          try {
+            c.s.sfx('leafStar');
+            root.visible = true;
+            if (c.reduced) {
+              motes.visible = false;
+              for (const { ribbon } of ribbons) ribbon.visible = false;
+            }
+            const start = c.s.time;
+            while (true) {
+              const t = c.s.time - start;
+              flock.fade = c.reduced ? 0 : 1 - smoothstep(t, .12, .85);
+              shine(c.reduced ? 1.85 : t);
+              if (t >= (c.reduced ? 2.42 : 3.58)) break;
+              yield;
+            }
+          } finally {
+            c.s.sfx('fen', { calls: true, level: 1, seconds: 1.32 });
           }
         },
         dispose() {

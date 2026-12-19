@@ -83,7 +83,10 @@ function foleyBuffer(context, kind) {
     low = low * 0.77 + white * 0.23;
     const envelope = Math.sin(Math.PI * p) ** 0.8 * Math.exp(-p * (kind === 'foot' ? 6 : 1.5));
     const grain = 0.65 + 0.35 * Math.sin(t * 2 * Math.PI * (kind === 'straw' ? 37 : 23)) ** 2;
-    data[i] = kind === 'wood'
+    // A soft crease and its tail of fine paper grain, with no pitched impact.
+    data[i] = kind === 'paper'
+      ? envelope * (white - low) * (.24 + .63 * Math.sin(2 * Math.PI * (13 * t + 60 * t * t)) ** 6)
+      : kind === 'wood'
       ? envelope * (low * 0.55 + Math.sin(2 * Math.PI * (104 * t + 9 * t * t)) * 0.19 + Math.sin(t * 2 * Math.PI * 213) * 0.08) * (0.75 + 0.25 * Math.sin(t * 2 * Math.PI * 19))
       : kind === 'gravel'
       ? envelope * (low * 0.8 + white * 0.12) * (0.25 + 0.75 * Math.sin(t * 2 * Math.PI * 31) ** 8)
@@ -177,7 +180,7 @@ export function createMemoryAudio({ manifestUrl = MANIFEST_URL, fetcher = global
       output = createOutput(context);
       output.gain.value = ducked ? .495 : .9;
       for (const [name, spec] of Object.entries(MOTIFS)) buffers[name] = animalBuffer(context, spec);
-      for (const name of ['leaf', 'straw', 'foot', 'gravel', 'flutter', 'wood']) buffers[name] = foleyBuffer(context, name);
+      for (const name of ['leaf', 'straw', 'foot', 'gravel', 'flutter', 'wood', 'paper']) buffers[name] = foleyBuffer(context, name);
       buffers.effort = animalBuffer(context, { duration: 0.29, pitch: 158, formants: [450, 1140], pulses: [[0.01, 0.25]], breath: 0.18 });
     }
     return true;
@@ -343,7 +346,14 @@ export function createMemoryAudio({ manifestUrl = MANIFEST_URL, fetcher = global
       if (recordings.has('poof')) return recording('poof', now, 0, 'poof');
       return sample('leaf', now, .1, 0, 'poof');
     },
-    // A wrong pair closing under its leaves.
+    // The two pages settling, a fraction of a second apart.
+    fold() {
+      if (!allowed()) return false;
+      const now = context.currentTime;
+      sample('paper', now, .095, -.23);
+      return sample('paper', now + .055, .074, .23);
+    },
+    // A physical bump (for example into the tunnel roof).
     bonk() {
       if (!allowed()) return false;
       const now = context.currentTime;

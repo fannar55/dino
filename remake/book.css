@@ -372,11 +372,11 @@
 }
 
 /* New: found but not opened yet. It glows, rocks a little and wears its badge until the card is opened. */
-.tile.new { animation: tile-rock 2.4s ease-in-out infinite; }
-.tile.new::after { /* the glow, round the photo and not over it */
+.tile.new.latest { animation: tile-rock 2.4s ease-in-out 2; }
+.tile.new.latest::after, .pond-book.latest::before { /* the glow, round the photo and not over it */
   content: ""; position: absolute; z-index: -1; inset: 0; border-radius: inherit; pointer-events: none;
   box-shadow: 0 0 0 5px var(--book-gold), 0 0 22px 9px rgb(242 182 48 / .9), 0 0 56px 24px rgb(255 205 90 / .5);
-  animation: book-glow 2.4s ease-in-out infinite;
+  animation: book-glow 2.4s ease-in-out 2;
 }
 .badge-new { /* a sticker on the photo's corner, inside its tile: a tap on it is a tap on this tile and no other */
   position: absolute; z-index: 4; top: calc(var(--tile-w) * .035); right: calc(var(--tile-w) * .04); pointer-events: none;
@@ -667,7 +667,7 @@
 .video-tiles.with-3d.with-show.four-shows > .video-tile:not(.video-bonus) .tile-name {
   font-size: clamp(8px, var(--tile-w) * .106, 20px);
   min-height: 0;
-  margin-inline: calc(var(--tile-w) * -.09);
+  margin-inline: calc(var(--tile-w) * -.05);
 }
 .video-tiles.with-3d.with-show.four-shows > .video-bonus {
   --tile-w: min(var(--shelf) * .44, var(--room) * .315);
@@ -918,7 +918,7 @@
 }
 .sticker-page.has-festival .pond-book {
   margin: 0;
-  min-height: 11.4cqh;
+  min-height: max(44px, 11.4cqh);
   padding-block: .45cqh;
   font-size: clamp(11px, 4.2cqmin, 26px);
 }
@@ -1986,7 +1986,7 @@ body:has(:is(.eitt, .veiddu, .hals, .junior-frame):not([hidden])) #book *::after
   box-shadow: 0 .075em .16em #54381577, 0 0 0 1px #b88a47;
 }
 .chapter-scene { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
-.chapter-memory > svg { width: 72%; }
+.chapter-memory > svg:not(.chapter-scene) { width: 72%; }
 .chapter-pin {
   position: absolute; bottom: -7%; right: -9%; width: 46%; aspect-ratio: 1;
   display: grid; place-items: center; filter: drop-shadow(0 1px 1px #67441c73);
@@ -2016,9 +2016,138 @@ body:has(:is(.eitt, .veiddu, .hals, .junior-frame):not([hidden])) #book *::after
   .chapter-hear .book-icon { width: min(75%, 12cqh); }
 }
 @container (max-width: 285px) {
-  .chapter-name { font-size: .92em; }
-  .chapter-memory, .chapter-seal { margin: 0 .4em; }
-  .chapter-hear { width: 16cqw; }
+  .chapter-memory, .chapter-seal { margin: 0 .35em; }
+}
+
+/* A single highlight per open spread. Keep the small marks on the edge of
+   the paper, clear of the faces and titles even on the denser movie page. */
+.book .ribbon .ribbon-new,
+.book .book-leaf .book-page .book-tiles button .badge-new {
+  --dot: clamp(9px, 2.9cqmin, 15px);
+  inset: -1px -1px auto auto; width: var(--dot); height: var(--dot); padding: 0;
+  border-radius: 50%; overflow: hidden; font-size: 0; animation: none; transform: none;
+  background: #d6612b; box-shadow: 0 0 0 1.5px #fffceb, 0 0 0 2.5px #704027, 0 3px 4px #4e291744;
+}
+.book .ribbon .ribbon-new {
+  --dot: clamp(9px, 1.9cqw, 15px); top: 3px; right: 2px; background: #ffd454;
+}
+.book .book-leaf .book-page .book-tiles button.latest .badge-new { background: #ffce35; }
+.book .book-leaf .book-page .book-tiles button.latest.new::after,
+.book .book-leaf .book-page .book-tiles button.pond-book.latest::before {
+  box-shadow: 0 0 0 clamp(2px, .7cqmin, 5px) var(--book-gold), 0 0 12px 4px #f4b52a7a;
+}
+.has-festival .festival-book::after { left: 16%; }
+
+/* Reserve space beside a short landscape book for the keepsakes. That gives
+   both pages five real rows without covering the ribbon or a chapter. */
+@media (orientation: landscape) and (max-height: 390px) and (min-width: 500px) {
+  .book { --gap-top: calc(51px + env(safe-area-inset-top)); }
+  .book-spread:has(> .egill-keepsakes:not([hidden])) {
+    --gap-side: calc(54px + max(env(safe-area-inset-left), env(safe-area-inset-right)));
+    --gap-bottom: max(8px, env(safe-area-inset-bottom));
+  }
+  .book-spread .egill-keepsakes {
+    flex-direction: column; left: auto; right: -49px; bottom: auto; top: 50%; transform: translateY(-50%);
+  }
+  .book-spread { --edge: 6px; }
+  .book-ribbons { left: 5px; right: 47px; grid-template-columns: 1.35fr repeat(4, 1fr) 1.35fr 1fr; }
+}
+
+/* The seven tabs take the full top edge in portrait on phones. Put the
+   close next to the keepsakes below, out of the way of the first row. */
+@media (orientation: portrait) and (max-width: 440px) {
+  .book { --gap-top: calc(55px + env(safe-area-inset-top)); --gap-bottom: calc(52px + env(safe-area-inset-bottom)); }
+  .book .book-spread {
+    --edge: 6px; --gap-bottom: calc(52px + env(safe-area-inset-bottom));
+    width: calc(100cqw - 2 * var(--gap-side)); height: calc(100cqh - var(--gap-top) - var(--gap-bottom));
+  }
+  .book-spread .egill-keepsakes { bottom: -44px; left: calc(50% - 18px); }
+  .book .book-close {
+    top: auto; bottom: -43px; right: -3px; width: 44px; height: 44px; min-width: 44px; min-height: 44px;
+    outline-offset: 0;
+  }
+  .book-ribbons {
+    left: -6px; right: -6px; gap: 0; top: -49px;
+    grid-template-columns: minmax(44px,1.3fr) repeat(4,minmax(44px,1fr)) minmax(44px,1.36fr) minmax(44px,1fr);
+  }
+  .ribbon::before { left: 0; right: 0; }
+  .ribbon::after { left: 2px; right: 2px; }
+  .ribbon-label { font-size: clamp(9.5px,3cqw,12px); letter-spacing: -.04em; }
+  .book .ribbon .ribbon-new { right: 4px; top: 2px; }
+}
+@media (orientation: portrait) and (min-width: 441px) and (max-width: 840px) {
+  .book-ribbons { gap: 2px; left: 5px; }
+  .book .book-spread { width: min(100cqw - 2 * var(--gap-side), (100cqh - var(--gap-top) - var(--gap-bottom)) * .9); }
+}
+
+@container (max-height: 296px) {
+  .book-leaf[data-tab="contents"] .book-tiles {
+    --pad-top: clamp(1px, (100cqh - 226px) / 2, 14px); --pad-bottom: var(--pad-top);
+    --pad-x: 3.6cqw; gap: clamp(0px, (100cqh - 220px) / 4, 1.5px);
+    font-size: clamp(12px, 5.3cqw, 14px);
+  }
+  .chapter-hear .book-icon { width: min(72%, 28px); }
+  .chapter-memory, .chapter-seal { width: min(14cqw, 32px); }
+  .chapter-number { font-size: 9px; }
+  .book-leaf[data-tab="games"] .book-tiles.sticker-page {
+    --pad-top: 3cqh; --pad-bottom: 3cqh; gap: 5px;
+  }
+  .sticker-page.has-echo .pond-book { margin: 0; width: 96%; min-height: 44px; font-size: clamp(12px, 5.9cqw, 15px); }
+  .sticker-page.has-echo .pond-caption { font-size: .71em; letter-spacing: 0; }
+  .sticker-page.has-echo .festival-book { background-size: auto 94%, auto; }
+  .sticker-page.has-echo .sticker-sheet { max-width: 100%; }
+  .sticker-page.has-tickets .concert-tickets { margin: 0; }
+}
+@container (max-height: 225px) {
+  .book-leaf[data-tab="contents"] .book-tiles { --pad-top: 0px; --pad-bottom: 0px; }
+}
+
+/* The bonus films add a fifth row. On an upright phone borrow a little
+   space from the three-row page above, moving the binding with the fold. */
+@media (orientation: portrait) and (max-width: 440px) {
+  .book[data-tab="videos"] .book-spread:has(.four-shows > .video-bonus) {
+    --film-fold: min(50%, max(45%, 100% - var(--edge) - 248px));
+  }
+  .book[data-tab="videos"] .book-page.left { bottom: calc(100% - var(--film-fold, 50%)); }
+  .book[data-tab="videos"] .book-page.right, .book[data-tab="videos"] .book-spine { top: var(--film-fold, 50%); }
+}
+/* Keep the tap rectangles still where the cards are close together.
+   The gold edge can pulse independently. */
+.book-leaf[data-tab="videos"] .video-tiles .video-tile-3d {
+  transform: none; animation: none;
+}
+@container (max-height: 340px) {
+  .book-leaf[data-tab="videos"] .video-tiles .video-tile {
+    transform: none; animation: none;
+  }
+  .book-page.left .video-tiles:has(> :nth-child(7)) {
+    --gap: 6px; --pad-x: 5cqw; --pad-top: 6cqh; --pad-bottom: 5cqh;
+    --tile-w: calc((100cqw - 2 * var(--pad-x) - 2 * var(--gap)) / 3);
+    grid-template: repeat(3, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr));
+  }
+  .book-page.left .video-tiles:has(> :nth-child(7)) > .video-tile {
+    width: 100%; height: 100%; min-width: 44px; min-height: 44px;
+    padding: 3px; gap: 1px;
+  }
+  .book-page.left .video-tiles .video-tile .tile-picture { flex: 1; min-height: 0; aspect-ratio: auto; }
+  .book-page.left .video-tiles .video-tile .tile-name {
+    min-height: 0; font-size: clamp(8px, min(4.4cqh, 4cqw), 12px); line-height: 1.03;
+  }
+  .book-page.left .video-tiles .video-play-badge {
+    width: clamp(16px, 8cqh, 24px); height: clamp(16px, 8cqh, 24px);
+    border-width: 1.5px; box-shadow: 0 1px 0 1px var(--book-ink);
+  }
+  .video-tiles.with-3d.with-show.four-shows {
+    --gap: 4px;
+    --pad-top: clamp(0px, (100cqh - 236px) / 2, 10px);
+    --pad-bottom: var(--pad-top);
+  }
+  .video-tiles.with-3d.with-show.four-shows > .video-bonus { max-height: 100%; }
+}
+@media (orientation: portrait) and (min-width: 441px) {
+  @container (max-height: 340px) {
+    .book-page.left .video-tiles:has(> :nth-child(7)) { --pad-x: max(5cqw, var(--book-target) * .7); }
+  }
 }
 
 /* ---- Less motion, when the tablet asks for it: the book holds still, its look and words unchanged --------------- */

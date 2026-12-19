@@ -8,6 +8,9 @@ import { createWater, createWaterMaterial, waterShape } from '../world/props/wat
 import { createMudPrints, printsKeepOut, printOutline } from '../world/props/mud-prints.js';
 import { createHash } from 'node:crypto';
 import { createBerryBushes } from '../world/props/berries.js';
+import { loadStoryModels } from '../world/story-models.js';
+import { loadGlb } from './glb.mjs';
+import { createBasket } from '../world/props/basket.js';
 import { createClock } from '../engine/clock.js';
 import { createEffects } from '../engine/effects.js';
 import { createPointResolver } from '../engine/points.js';
@@ -736,12 +739,22 @@ const seenBy = (camera, point, margin = 0.95) => {
   return p.z < 1 && Math.abs(p.x) < margin && Math.abs(p.y) < margin;
 };
 
-test('the berry search is a search: five red bunches on four bushes round the bank, each seen whole as the free look turns to it, and the hints true of where they are', () => {
+for (const quality of ['fallback', 'tablet', 'high']) test(`all five bunches can be seen as the free look turns, and the berry hints are true (${quality})`, async () => {
   const { layout, terrain } = planOf(FEN_PLACE);
   const spec = FEN_PLACE.layout.berries;
   const bushes = spec.map(b => ({ ...b, position: [b.position[0], terrain.heightAt(...b.position), b.position[1]] }));
   const { world } = propWorld(terrain.heightAt);
-  const berries = createBerryBushes(world, { bushes });
+  if (quality !== 'fallback') {
+    world.loadModel = loadGlb;
+    world.q = PRESETS[quality];
+    await loadStoryModels(world, 'kafli3');
+    const basket = createBasket(world);
+    const bowl = basket.group.getObjectByName('Basket bowl');
+    assert.equal(bowl.geometry.index.count / 3, 1280);
+    assert.ok(Math.abs(bowl.geometry.boundingBox.max.y - .122) < .01);
+    basket.dispose();
+  }
+  const berries = createBerryBushes(world, { bushes, fruitSize: 1.81 });
   const red = berries.targets.filter(t => t.kind === 'red');
   const bushOf = t => spec[Number(t.name.split('_')[1])];
   assert.equal(red.length, 5, 'five red bunches still');
@@ -755,6 +768,13 @@ test('the berry search is a search: five red bunches on four bushes round the ba
   const leaves = berries.group.children.find(o => o.name === 'Berry bushes'); // the leaves (the group has the name too, and holds the berries)
   const ray = new THREE.Raycaster();
   const flat = new THREE.Vector3();
+  if (quality !== 'fallback') {
+    assert.equal(leaves.geometry.attributes.aBush.count, leaves.geometry.attributes.uv.count);
+    assert.ok(leaves.geometry.index.count / 3 <= bushes.length * (quality === 'tablet' ? 1100 : 3000));
+  }
+  const distant = leaves.geometry;
+  berries.glimmer(true);
+  if (quality === 'tablet') assert.ok(leaves.geometry.index.count > distant.index.count);
   for (const t of red) {
     const yaws = [];
     for (let yaw = PICK_LOOK.yaw[0]; yaw <= PICK_LOOK.yaw[1]; yaw += 5) if (seenBy(pickView(terrain, yaw), t.point, 0.8)) yaws.push(yaw);
@@ -767,6 +787,8 @@ test('the berry search is a search: five red bunches on four bushes round the ba
     flat.copy(toIt).setY(0);
     assert.ok(flat.length() < 9, `${t.name} is ${flat.length().toFixed(1)} m off: near enough to see as berries`);
   }
+  berries.glimmer(false);
+  assert.equal(leaves.geometry, distant);
   // Mosi's hints, one to each bush, in the order the search gives them (the first bunch not found yet): the big bush, then near the
   // water, then under the leaves, each true of its bush.
   const HINTS = ['k2_mosi_hint_berry1', 'k2_mosi_hint_berry2', 'k2_mosi_hint_berry3'];
@@ -782,6 +804,10 @@ test('the berry search is a search: five red bunches on four bushes round the ba
     const b = bushes[Number(t.name.split('_')[1])];
     assert.ok(t.point.y - b.position[1] < 0.35, `${t.name} hangs low, ${(t.point.y - b.position[1]).toFixed(2)} m up`);
   }
+  for (const target of red) berries.pick(target.name, new THREE.Vector3());
+  const blue = berries.group.getObjectByName('Berries');
+  assert.equal(blue.count, 3 * 6);
+  assert.ok(blue.instanceColor.getZ(0) > blue.instanceColor.getX(0), 'the remaining fruit stays blue');
   berries.dispose();
 });
 

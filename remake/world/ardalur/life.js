@@ -228,6 +228,7 @@ export function createLife(world, route, { heightAt = () => 0, library = null, c
   const BAKED = {
     smaedla: baked, grasbitur: grazer, flugdyr: flyer, bird: critters.fugl ?? null, turtle: critters.skjaldbaka ?? null,
     frog: critters.froskur ?? null, beetle: critters.bjalla ?? null,
+    fish: world.storyModels?.bleikja ?? null,
   };
   const her = new THREE.Vector3();
   const herAt = (t, out = her) => route.pointAt(route.progressAt(Math.min(BEATS.END, Math.max(0, t))), out);
@@ -971,7 +972,7 @@ export function createLife(world, route, { heightAt = () => 0, library = null, c
         const a = s / FISH.seconds;
         b.position.set(b.at.x + b.dir[0] * FISH.across * a, b.at.y + 4 * FISH.height * a * (1 - a), b.at.z + b.dir[1] * FISH.across * a);
         b.pitch = 0.8 * Math.atan2(4 * FISH.height * (1 - 2 * a), FISH.across);
-        b.morphs.flex = Math.sin(TAU * a);
+        b.morphs.flex = BAKED.fish ? .5 + .5 * Math.sin(TAU * a) : Math.sin(TAU * a);
         break;
       }
       case 'waterStrider': {
