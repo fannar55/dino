@@ -20,6 +20,7 @@ const near = (x, y) => assert.ok(Math.abs(x - y) < 1e-6, x + ' ≠ ' + y);
 const labels = {
   sloedla: ['3:12', '0:54'], 'stattu-upp': ['2:57', '0:59'],
   froskadjamm: ['2:02', '0:54'], 'jordin-hristist': ['2:00', '0:55'],
+  'upp-med-vaengina': ['2:00', '0:55'],
 };
 // The original full-length normal charts, indexed by difficulty and number of lanes.
 const classic = {
@@ -27,6 +28,7 @@ const classic = {
   'stattu-upp': { barn: { 2: 95, 3: 141 }, fullordinn: { 2: 236, 3: 349 } },
   froskadjamm: { barn: { 2: 69, 3: 88 }, fullordinn: { 2: 211, 3: 272 } },
   'jordin-hristist': { barn: { 2: 68, 3: 85 }, fullordinn: { 2: 180, 3: 255 } },
+  'upp-med-vaengina': { barn: { 2: 83, 3: 108 }, fullordinn: { 2: 247, 3: 332 } },
 };
 test('all songs and both arrangements keep their own records alongside old records', async () => {
   assert.deepEqual(
@@ -84,7 +86,8 @@ for (const entry of SONGS_V2)
           const notes = sections.flatMap((s) => sectionChart(song, s.index, 'normal', { level, roles }));
           assert.deepEqual(chartProblems(notes, { beat, level, roles }), []);
           assert.equal(notes.at(-1).role, 'a');
-          near(notes.at(-1).t, sections.at(-1).start + (song.id === 'stattu-upp' ? 24 * beat : 0));
+          const lastBeat = { 'stattu-upp': 24, 'upp-med-vaengina': 2 }[song.id] ?? 0;
+          near(notes.at(-1).t, sections.at(-1).start + lastBeat * beat);
           for (const n of notes.filter((n) => !n.part)) {
             const original = sourceTime(song.cuts, n.t) / beat;
             assert.ok(master.chart[level].some((a) => a.owner === n.role && Math.abs(a.beat - original) < 1e-6));
@@ -268,6 +271,46 @@ test('Jörðin hristist keeps the drum break, stomp pattern, spoken pause and en
   }
 });
 
+test('Upp með vængina keeps the ant, the final dive and the landing in both arrangements', async () => {
+  const master = await loadSongV2('upp-med-vaengina');
+  for (const layer of master.layers)
+    assert.ok(fs.statSync(new URL('../assets/audio/sloedla/v2/' + master.id + '/' + layer.stem, import.meta.url)).size > 1e6);
+  for (const short of [false, true]) {
+    const song = concertSong(master, short);
+    const { beat, sections, length, last, recorded, music } = setList(song);
+    const ant = sections.find(s => s.name === 'maur');
+    const answer = sections.find(s => s.name === 'mosi');
+    near(sourceTime(song.cuts, ant.start), 112 * beat);
+    near(sourceTime(song.cuts, answer.start), 144 * beat);
+    near(sourceTime(song.cuts, last.start), 240 * beat);
+    assert.equal(music.filter(e => e.kind === 'lights').length, short ? 1 : 3);
+    const { festival, log } = playWithBusyDj(song);
+    assert.ok(log.length > 0);
+    assert.equal(festival.crowdGain(ant.end - beat), 0);
+    assert.equal(festival.crowdGain(answer.start + 9 * beat), 0);
+    assert.ok(festival.crowdGain(answer.start + 12 * beat) > 0);
+    assert.ok(recorded.some(r => r.dj && r.start < last.start - beat && r.end >= last.start - .001));
+    if (!short) {
+      const sky = sections.find(s => s.name === 'sky');
+      assert.equal(festival.quietBeat(sky.start + 6 * beat), true);
+      assert.equal(festival.quietBeat(sky.end), false);
+    }
+    for (const level of ['barn', 'fullordinn']) {
+      const notes = sectionChart(song, last.index, 'normal', { level });
+      for (const call of [last.startBeat, last.startBeat + 16]) {
+        const up = notes.filter(n => n.beat >= call && n.beat < call + 3);
+        assert.deepEqual(up.map(n => n.beat - call), level === 'barn' ? [0, 2] : [0, 1, 2]);
+        assert.ok(up.every(n => n.role === 'a'));
+      }
+      const final = song.chart[level].at(-1).beat * beat;
+      near(final, length - 10 * beat);
+      assert.equal(festival.coda(final - beat), false);
+      assert.equal(festival.coda(final), true);
+      assert.equal(festival.crowdGain(length - 1), 0);
+    }
+  }
+});
+
 test('Froskadjamm keeps both frog calls, the solo and the last croak in either edit', async () => {
   const master = await loadSongV2('froskadjamm');
   for (const short of [false, true]) {
@@ -365,6 +408,7 @@ test('tickets follow the saved story, without losing the custom pond tune or acc
   save.addSticker('sloedla', { song: 'sloedla', stars: 4, share: 0.78, best: 21 });
   save.addSticker('sloedla', { song: 'froskadjamm', stars: 3, share: 0.7, best: 17 });
   save.addSticker('sloedla', { song: 'jordin-hristist', stars: 2, share: 0.48, best: 12 });
+  save.addSticker('sloedla', { song: 'upp-med-vaengina', stars: 2, share: 0.42, best: 10 });
   save.addSticker('sloedla', { song: 'pixel', stars: 5, share: 1, best: 101 });
   const fresh = createSave(store);
   assert.deepEqual(fresh.getTickets(), [
@@ -372,6 +416,7 @@ test('tickets follow the saved story, without losing the custom pond tune or acc
     { song: 'sloedla', stars: 4, share: 0.78, best: 33 },
     { song: 'froskadjamm', stars: 3, share: 0.7, best: 17 },
     { song: 'jordin-hristist', stars: 2, share: 0.48, best: 12 },
+    { song: 'upp-med-vaengina', stars: 2, share: 0.42, best: 10 },
   ]);
   assert.deepEqual(fresh.getTune(), [0, 2, 4]);
   const win = new EventTarget();
@@ -381,9 +426,10 @@ test('tickets follow the saved story, without losing the custom pond tune or acc
   book.open('games');
   book.refresh();
   const tickets = doc.getElementById('book').findAll((el) => el.classList.contains('concert-ticket'));
-  assert.equal(tickets.length, 4);
+  assert.equal(tickets.length, 5);
   assert.equal(tickets[2].children[0].textContent, 'Froskadjamm');
   assert.equal(tickets[3].children[0].textContent, 'Jörðin hristist!');
+  assert.equal(tickets[4].children[0].textContent, 'Upp með vængina!');
   const sent = [];
   awardSticker(
     'sloedla',

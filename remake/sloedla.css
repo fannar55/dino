@@ -340,8 +340,6 @@ html, body {
   .sl-bg { background-image: url("./assets/sloedla/kvold-fen-upright.webp"); }
   .sl[data-inbook="1"] .sl-saman { right: 14px; top: 110px; }
   .sl[data-screen="lag"] :is(.sl-world, .sl-lights, .sl-cast) { transform: translateY(-15vh); }
-  /* a fifth song makes a third row of cards: the stage stands most of a row higher, so the cards are under the friends' feet still */
-  .sl[data-screen="lag"]:has(.sl-cards > :nth-child(5)) :is(.sl-world, .sl-lights, .sl-cast) { transform: translateY(-27vh); }
   .sl[data-screen="hlada"] :is(.sl-world, .sl-lights, .sl-cast) { transform: translateY(24vh) scale(1.02); }
   .sl-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; width: min(420px, calc(100% - 24px)); padding: 0; }
   .sl-songcard { width: auto; margin-top: 30px; padding-bottom: 8px; }
@@ -369,13 +367,6 @@ html, body {
   .sl-line-name { font-size: 15px; }
   .sl-line-points { font-size: 18px; }
   .sl-line-great { font-size: 12px; }
-}
-/* a phone held upright with five songs: three smaller cards a row, so two rows stay under the friends' feet as four cards did */
-@media (orientation: portrait) and (max-width: 600px) {
-  .sl-cards:has(> :nth-child(5)) { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 8px; width: calc(100% - 16px); }
-  .sl-cards:has(> :nth-child(5)) .sl-cardname { font-size: 15px; }
-  .sl-cards:has(> :nth-child(5)) .sl-cardby { font-size: 11px; line-height: 1.1; }
-  .sl[data-screen="lag"]:has(.sl-cards > :nth-child(5)) :is(.sl-world, .sl-lights, .sl-cast) { transform: translateY(-15vh); }
 }
 
 /* Landscape phones (<= 480 px height): compact DJ bubble, step 1 choices, and step 2 song cards clear of DJ & book X */
@@ -480,7 +471,7 @@ html, body {
   .sl-cards .sl-cardpic {width:85%;margin-top:-3vh;}
   .sl-cardname { font-size:clamp(15px,4.6vw,22px); }
   .sl[data-screen="lag"] .sl-dj {max-width:77vw;}
-  .sl[data-screen="lag"] .sl-cast,.sl[data-screen="lag"] .sl-lights {transform:translateY(-20vh) scale(.88);}
+  .sl[data-screen="lag"] .sl-cast,.sl[data-screen="lag"] .sl-lights {transform:translateY(-24vh) scale(.84);}
   .sl-length .sl-choice { font-size:clamp(13px,4vw,20px);padding:8px 2.8vw; }
   .sl-duration {right:-8%;}
   .sl-ui4 { gap:1vh;bottom:3vh; }
@@ -515,26 +506,27 @@ html, body {
 
 /* Make room for the song cards without obscuring the band or the length choices. */
 @media (orientation:landscape) {
-  .sl-cards { gap:min(1.7vw,24px); }
-  .sl-cards .sl-songcard { width:min(21.3vw,36vh,255px); }
-  .sl-cards .sl-cardname { font-size:clamp(15px,1.98vw,24px); }
+  .sl-cards { gap:min(1.35vw,20px); padding:0; width:95vw; }
+  .sl-cards .sl-songcard { width:min(17.8vw,35vh,238px); padding-inline:.65vw; }
+  .sl-cards .sl-cardname { font-size:clamp(13px,1.65vw,23px); line-height:1.13; }
+  .sl-cards .sl-cardby { font-size:clamp(11px,1.4vw,17px); }
 }
 @media (orientation:portrait) {
   .sl-cards {
-    display:grid; grid-template-columns:1fr; gap:clamp(6px,1.1vh,12px);
+    display:grid; grid-template-columns:1fr; gap:clamp(5px,.9vh,11px);
     width:min(89vw,510px); padding:0;
   }
   .sl-cards .sl-songcard {
-    width:100%; margin:0; padding:0 3% 0 1%; height:clamp(54px,9.3vh,110px);
-    display:grid; grid-template-columns:26% 1fr 27%; grid-template-rows:55% 45%;
+    width:100%; margin:0; padding:0 2% 0 1%; height:clamp(48px,8.1vh,96px);
+    display:grid; grid-template-columns:23% 1fr 26%; grid-template-rows:55% 45%;
     text-align:left; column-gap:2%; border-radius:clamp(17px,5vw,25px);
     background:radial-gradient(65% 160% at 0% 50%,color-mix(in srgb,var(--hue) 65%,#241d5c),#19143f);
   }
   .sl-cards.has-pick .sl-songcard[aria-pressed="true"] { transform:scale(1.025); }
-  .sl-cards .sl-cardpic { width:min(100%,9.1vh); margin:0; grid-row:1/3; justify-self:center; }
+  .sl-cards .sl-cardpic { width:min(100%,8vh); margin:0; grid-row:1/3; justify-self:center; }
   .sl-cards .sl-cardpic img { width:100%; height:100%; }
   .sl-cards .sl-duration { bottom:0; right:-6%; font-size:clamp(10px,2.9vw,14px); padding:1px 5px; }
-  .sl-cards .sl-cardname { font-size:clamp(14px,4.35vw,24px); margin:0; align-self:end; }
+  .sl-cards .sl-cardname { font-size:clamp(13px,3.8vw,21px); margin:0; align-self:end; }
   .sl-songcard:not(:has(.sl-cardby)) .sl-cardname { grid-row:1/3; align-self:center; }
   .sl-cards .sl-cardby { grid-column:2; font-size:clamp(10px,2.95vw,16px); align-self:start; }
   .sl-cards .sl-stars, .sl-cards .sl-met { grid-column:3; text-align:center; }
@@ -543,11 +535,11 @@ html, body {
   .sl-cards .sl-stars:has(+ .sl-met:empty) { grid-row:1/3; align-self:center; }
 }
 @media (orientation:landscape) and (max-height:520px) {
-  .sl-cards .sl-songcard { width:min(21vw,166px); }
-  .sl-cards .sl-cardname { font-size:clamp(12px,1.85vw,15px); }
+  .sl-cards .sl-songcard { width:min(17.8vw,166px); }
+  .sl-cards .sl-cardname { font-size:clamp(12px,1.68vw,15px); }
 }
 @media (orientation:portrait) and (max-height:740px) {
-  .sl[data-screen="lag"] :is(.sl-cast,.sl-lights) { transform:translateY(-23vh) scale(.8); }
+  .sl[data-screen="lag"] :is(.sl-cast,.sl-lights) { transform:translateY(-26vh) scale(.74); }
   .sl-ui2 { gap:8px; bottom:2vh; }
   .sl-length .sl-choice { padding:6px 2vw; min-height:38px; }
   .sl-ui2 .sl-go { padding:8px 24px; }

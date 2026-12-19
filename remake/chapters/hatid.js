@@ -1608,6 +1608,7 @@ function setUp(s) {
       'stattu-upp': { tune: ['grazers', 'frogs', 'grazers', 'turtles'], step: 30 / 130 },
       froskadjamm: { tune: ['lizards', 'flyers', 'grazers', 'frogs', 'turtles'], step: 30 / 112, beats: [0, 1, 2, 4, 5] },
       'jordin-hristist': { tune: ['grazers', 'grazers', 'flyers'], step: 60 / 104 },
+      'upp-med-vaengina': { tune: ['grazers', 'turtles', 'frogs', 'lizards', 'flyers'], step: 30 / 148, beats: [0, 2, 4, 5, 6] },
     }[song];
     if (!encore) return 0;
     const { tune: echo, step, beats } = encore;

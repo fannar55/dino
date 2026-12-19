@@ -31,6 +31,22 @@ const stompLines = {
   endir: [[0, 12]],
 };
 
+// Beats relative to each cut. The second verse runs straight into Mosi's
+// answer, even when the concert jumps from the introduction to the pond.
+const flightLines = {
+  inngangur: [[-8, 0], [0, 12, 'dj']],
+  vers: [[0, 31]],
+  flugtak: [[7.5, 16, 'dj']],
+  vidlag: [[0, 30]],
+  dyfa: [[0, 3.5]],
+  maur: [[1.5, 32]],
+  mosi: [[0, 16]],
+  kall: [[0, 1], [8.5, 16, 'dj']],
+  sky: [[0, 12]],
+  flug: [[11.5, 16, 'dj']],
+  endir: [[0, 12]],
+};
+
 export function setList(song, { soloChild = true, crowd = true } = {}) {
   const { beat, sections, length } = timelineOf(song);
   const title = sections.find((s) => s.name === 'lagid');
@@ -39,7 +55,9 @@ export function setList(song, { soloChild = true, crowd = true } = {}) {
   const drop = sections.find((s) => s.name === 'drop');
   const pond = song.id === 'froskadjamm';
   const stomp = song.id === 'jordin-hristist';
+  const flight = song.id === 'upp-med-vaengina';
   function intervals(s) {
+    if (flight) return flightLines[s.name] ?? [];
     if (pond) return pondLines[s.name] ?? [];
     if (!stomp) return [];
     if (s.name === 'vidlag') return [[3.5, s === last ? 30 : 31]];
@@ -87,11 +105,11 @@ export function setList(song, { soloChild = true, crowd = true } = {}) {
   }
   for (const s of sections) {
     if (!['lagid', 'drop', 'vidlag'].includes(s.name)) continue;
-    if (!stomp) fx(s.start - beat, 'roll'); // The drum solo has its own roll.
+    if (!stomp && !flight) fx(s.start - beat, 'roll'); // The solo and take-off have their own rolls.
     fx(s.start, 'lights');
   }
   const byTime = (a, b) => a.time - b.time;
-  return { voices: voices.sort(byTime), music: music.sort(byTime), beat, length, sections, title, last, drop, pond, stomp, recorded };
+  return { voices: voices.sort(byTime), music: music.sort(byTime), beat, length, sections, title, last, drop, pond, stomp, flight, recorded };
 }
 
 // Reserve space for the next song cue. Streak announcements must never talk over a response
@@ -99,12 +117,23 @@ export function setList(song, { soloChild = true, crowd = true } = {}) {
 export function createFestival({ song, sounds, root, clock, crowd, claps, portraits, reduced, soloChild, preview, closeInset }) {
   const set = setList(song, { soloChild, crowd: !!crowd });
   const { beat, length, voices, music } = set;
-  // Leave the last reply to the frog and Egill. The results applause follows it.
-  const dialogue = set.pond || set.stomp;
-  const lastChord = dialogue ? set.sections.at(-1).start : Infinity;
+  // Applause follows the spoken ending. In the flight the last chord is on beat three.
+  const dialogue = set.pond || set.stomp || set.flight;
+  const lastChord = dialogue ? set.sections.at(-1).start + (set.flight ? 2 * beat : 0) : Infinity;
   const coda = time => time >= lastChord - .001;
-  const pause = set.stomp ? set.last.start + 26 * beat : Infinity;
-  const quietBeat = time => coda(time) || (time >= pause - .001 && time < pause + 4 * beat - .001);
+  const pauses = [];
+  function pause(name, from, to) {
+    const section = set.sections.find(s => s.name === name);
+    if (section) pauses.push([section.start + from * beat, section.start + to * beat]);
+  }
+  if (set.stomp) pauses.push([set.last.start + 26 * beat, set.last.start + 30 * beat]);
+  if (set.flight) {
+    pause('flugtak', 14, 16);
+    pause('mosi', -3, 12);
+    pause('sky', 0, 12);
+    pause('flug', 12, 16);
+  }
+  const quietBeat = time => coda(time) || pauses.some(([from, to]) => time >= from - .001 && time < to - .001);
   function crowdGain(time) {
     if (!dialogue) return 1;
     if (quietBeat(time) || quietBeat(time + .35)) return 0;
@@ -212,7 +241,7 @@ export function createFestival({ song, sounds, root, clock, crowd, claps, portra
   function tick(time, dt, state, dj, log) {
     const { streak, meter, power, playing, section } = state;
     Object.assign(show, state, { time });
-    const live = section && ['lagid', 'drop', 'vidlag', 'klapp', 'hopp', 'flug', 'kvakk', 'solo'].includes(section.name);
+    const live = section && ['lagid', 'drop', 'vidlag', 'klapp', 'hopp', 'flug', 'kvakk', 'solo', 'flugtak', 'dyfa', 'sky'].includes(section.name);
     const end = !!set.last && time >= set.last.start;
     const target = Math.min(
       1,
@@ -234,7 +263,7 @@ export function createFestival({ song, sounds, root, clock, crowd, claps, portra
     const visible =
       dj &&
       playing &&
-      (time < 3 || live || power || time < show.talking + 0.6 || time - show.finale < 2 || time - show.celebrate < 1.6);
+      (set.flight || time < 3 || live || power || time < show.talking + 0.6 || time - show.finale < 2 || time - show.celebrate < 1.6);
     if (show.djLevel === 0 || reduced) show.djSide = side;
     const direction = visible && side === show.djSide ? 1 : -1;
     show.djLevel = Math.min(1, Math.max(0, show.djLevel + direction * dt * 4));

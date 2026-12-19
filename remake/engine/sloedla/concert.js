@@ -6,6 +6,8 @@ const SHORT = {
   'stattu-upp': [0, 9, 10, 11],
   froskadjamm: [0, 5, 6, 7, 8, 10],
   'jordin-hristist': [0, 5, 6, 7, 8],
+  // Keep the entire ant exchange and the DJ's call straight into the last chorus.
+  'upp-med-vaengina': [0, 5, 6, 7, 11, 12, 13],
 };
 export const recordId = (id, short) => short ? id + '-stutt' : id;
 export const durationLabel = (entry, short) => {

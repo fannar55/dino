@@ -2027,6 +2027,28 @@
       "share": 1,
       "seconds": 3.1,
       "made": "2026-12-18T16:30:12.429Z"
+    },
+    "lag-upp-med-vaengina-1": {
+      "text": "Upp með vængina! Hver vill fljúga með mér?",
+      "sent": "Upp með vængina! Hver vill fljúga með mér?",
+      "context": "Jæja krakkar, nú byrjar fjörið!",
+      "file": "lag-upp-med-vaengina-1.mp3",
+      "seed": 1,
+      "heard": "Upp með vængina. Hver vill fljúga með mér?",
+      "share": 1,
+      "seconds": 3.13,
+      "made": "2026-12-19T00:24:54.323Z"
+    },
+    "lag-upp-med-vaengina-2": {
+      "text": "Upp með vængina! Tökum dýfu!",
+      "sent": "Upp með vængina! Tökum dýfu!",
+      "context": "Jæja krakkar, nú byrjar fjörið!",
+      "file": "lag-upp-med-vaengina-2.mp3",
+      "seed": 1,
+      "heard": "Upp með vængina, tökum dýfu",
+      "share": 1,
+      "seconds": 2.88,
+      "made": "2026-12-19T00:27:11.544Z"
     }
   }
 }

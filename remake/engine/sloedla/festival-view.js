@@ -180,6 +180,14 @@ function flier(g, s, { w, h, topY, laneX, laneW, kick, bar, meterAt, spark }) {
   g.globalAlpha = strength;
   g.translate(x + (right ? drift : -drift), y);
   if (right) g.scale(-1, 1);
+  if (s.set.flight && !reduced && s.section?.name === 'vidlag') {
+    // Bank into the dive on “Nú!” after the two sets of three wingbeats.
+    const b = (t - s.section.start) / beat;
+    const rise = clamp((b % 16) / 3) * clamp((10 - b % 16) / 5);
+    const dive = Math.sin(Math.PI * clamp((b - 27) / 5));
+    g.translate(0, width * (compact ? .18 * dive : .49 * dive - .19 * rise));
+    g.rotate(.42 * dive - .14 * rise);
+  }
   if (!compact) {
     halo(g, 0, -width * 0.04, width * 0.52, '#825eff8a');
     if (!reduced) {
@@ -202,7 +210,8 @@ function flier(g, s, { w, h, topY, laneX, laneW, kick, bar, meterAt, spark }) {
         g.stroke();
       }
     }
-    deck(g, width * 0.76, beatNow, scratch, kick);
+    if (!s.set.flight || !['vidlag', 'sky', 'dyfa'].includes(s.section?.name))
+      deck(g, width * 0.76, beatNow, scratch, kick);
   }
   g.save();
   if (!compact) g.translate(0, -width * (0.12 + 0.05 * (reduced ? 0 : Math.cos(tau * beatNow))));
@@ -214,6 +223,73 @@ function flier(g, s, { w, h, topY, laneX, laneW, kick, bar, meterAt, spark }) {
     cell(g, portraits.dj, frame, -width * 0.5, -width * 0.375, width);
   } else g.drawImage(portraits.pteranodon, -width * 0.5, -width * 0.375, width, width * 0.75);
   g.restore();
+  g.restore();
+}
+
+// The dot at the pond turns out to be Mosi. Keep his shortcut clear of the
+// buttons and the score, including on narrow screens with three lanes.
+function onShortcut(s) {
+  return s.set.flight && ['maur', 'mosi', 'kall', 'endir'].includes(s.section?.name);
+}
+function flight(g, s, { w, h, laneX, laneW, topY, spark }) {
+  if (!s.section) return;
+  const { name, start, end } = s.section;
+  const b = (s.time - start) / s.beat;
+  const margin = laneX[0] - laneW / 2;
+  const compact = margin < 85;
+  const room = compact ? Math.min((w - laneX.at(-1)) * .65, 72) : Math.min(margin * .93, h * .29);
+  if (room < 16) return;
+  const cx = w - (compact ? room * .55 : margin * .5);
+  const cy = compact ? topY + room * 1.14 : h * .38;
+  if (onShortcut(s)) {
+    const mosi = s.portraits.mosi;
+    if (!mosi) return;
+    if (name === 'kall' && b >= 5) return;
+    const reveal = name === 'maur' ? clamp((b - 23) / 9) : 1;
+    const arrive = name === 'endir';
+    const size = room * (s.reduced ? .95 : .18 + .82 * reveal);
+    const running = !s.reduced && !arrive;
+    g.save();
+    g.globalAlpha = name === 'maur' ? clamp((b - 6) / 3) : name === 'kall' ? clamp(5 - b) : 1;
+    g.translate(cx, cy + (running ? Math.cos(b * tau) * size * .028 : 0));
+    if (compact) g.scale(-1, 1);
+    halo(g, 0, 0, size * .64, '#80e7ffab');
+    oval(g, 0, size * .3, size * .44, size * .055, '#ffe887bf');
+    if (running) {
+      for (let j = 0; j < 5; j++) {
+        const k = (b * 1.4 + j / 5) % 1;
+        const r = size * .055 * (1 - k);
+        oval(g, -size * (.22 + .35 * k), size * (.26 - k * .13), r, r, '#ffdea078');
+      }
+    }
+    if (running && s.portraits.runner)
+      cell(g, s.portraits.runner, Math.floor((b / 2 % 1) * 20), -size / 2, -size * .375, size);
+    else g.drawImage(mosi, -size / 2, -size * .375, size, size * .75);
+    g.restore();
+    return;
+  }
+  if (!['flugtak', 'vidlag', 'dyfa', 'sky', 'flug'].includes(name)) return;
+  const sky = name === 'sky';
+  const dive = name === 'vidlag' && b >= 27;
+  // Cloud puffs and three ascending stars live in the space opposite the DJ.
+  const x = !compact && s.djSide === 1 ? margin * .5 : cx;
+  g.save();
+  g.translate(x, cy);
+  g.scale(room, room);
+  g.globalAlpha = s.reduced ? .7 : Math.min(clamp(b * 2), clamp((end - s.time) / s.beat * 2));
+  halo(g, 0, 0, .68, '#5ccfff96');
+  for (let j = 0; j < 3; j++) {
+    const k = s.reduced ? .5 : clamp((b % 16 - j) * 1.4) * clamp((14 - b % 16) / 4);
+    const r = .13 + k * .14;
+    const y = (.04 - j * .13) + (dive && !s.reduced ? (b - 27) * .1 : 0);
+    g.drawImage(spark, (j - 1) * .23 - r / 2, y - r / 2, r, r);
+  }
+  for (let j = 0; j < 5; j++) {
+    const y = .28 + (s.reduced ? 0 : Math.sin(j * .85 + b * .6) * .042);
+    const r = (.11 + (j % 2) * .044) * (sky ? 1.26 : 1);
+    oval(g, (j - 2) * .146, y, r, r * .64, '#8ad4ff99');
+    oval(g, (j - 2) * .146, y - .025, r, r * .55, '#ecfaffc4');
+  }
   g.restore();
 }
 
@@ -233,6 +309,7 @@ function audience(g, s, { w, h, kick, laneX, laneW }) {
       if (i === 1 && s.streak < 25 && mood < 0.57) continue;
       if (i === 1 && sign === 1) continue;
       const image = portraits[sign === 1 ? 'trex' : i === 0 ? 'mosi' : 'spinosaurus'];
+      if (image === portraits.mosi && onShortcut(s)) continue;
       if (!image) continue;
       const x = margin * (i === 0 ? 0.29 : 0.73),
         d = size * (i === 0 ? 0.97 : 0.7);
@@ -465,6 +542,7 @@ export function drawFestival(g, s, layout) {
   fireflyTune(g, s, layout);
   audience(g, s, layout);
   if (s.set.pond || s.set.stomp) pondGuest(g, s, layout);
+  if (s.set.flight) flight(g, s, layout);
   flier(g, s, layout);
 }
 const byte = (k) =>

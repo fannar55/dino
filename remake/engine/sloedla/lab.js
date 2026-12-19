@@ -253,6 +253,9 @@ async function start({ again = false } = {}) {
   if ((entry.id === 'froskadjamm' || entry.id === 'jordin-hristist') && !portraits.frog) {
     loadImage(asset('sloedla/froskadjamm.webp')).then(image => { portraits.frog = image; });
   }
+  if (entry.id === 'upp-med-vaengina' && !reduced && !portraits.runner) {
+    loadImage(asset('sloedla/mosi-hleypur.webp')).then(image => { portraits.runner = image; });
+  }
   // the song (v2/format.js) owns everything it plays and has a player of its own (v2/player.js); an unknown id plays the first
   const master = await loadSongV2(entry.id);
   if (disposed || token !== startToken) return;

@@ -861,9 +861,12 @@
 .concert-ticket[data-track="stattu-upp"] { background:linear-gradient(130deg,#fff1ad,#f7b762); transform:rotate(3deg); }
 .concert-ticket[data-track="froskadjamm"] { background:linear-gradient(130deg,#d7ffbe,#67e4bf); transform:rotate(1.5deg); }
 .concert-ticket[data-track="jordin-hristist"] { background:linear-gradient(130deg,#ffe4bb,#ff926f); transform:rotate(-2deg); }
+.concert-ticket[data-track="upp-med-vaengina"] { background:linear-gradient(130deg,#c7faff,#b19bff); transform:rotate(2deg); }
 .concert-tickets:has(> :nth-child(3)) .concert-ticket { width:31%; min-width:0; font-size:clamp(9px,3cqmin,18px); padding-inline:.5cqw; }
 .concert-tickets:has(> :nth-child(4)) { gap:1cqw; }
 .concert-tickets:has(> :nth-child(4)) .concert-ticket { width:24%; font-size:clamp(8px,2.52cqmin,16px); overflow-wrap:anywhere; }
+.concert-tickets:has(> :nth-child(5)) { flex-wrap:wrap; gap:.9cqh 1cqw; }
+.concert-tickets:has(> :nth-child(5)) .concert-ticket { width:31%; padding-block:.42cqh; }
 .ticket-detail { font-weight:850; font-size:.74em; border-top:1px dashed #51426d80; padding-top:.35cqh; margin-top:.3cqh; }
 .book-sticker { /* Kambeðla on a round die-cut sticker with a shine */
   position: relative; flex: none; width: var(--sticker); aspect-ratio: 1; border-radius: 50%;

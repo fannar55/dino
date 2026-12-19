@@ -10,6 +10,7 @@ export const SONGS_V2 = [
   { id: 'stattu-upp', name: 'Stattu upp', card: 'stattu-upp.webp', hue: '#ffd76a', bpm: 130, brot: 81.23, file: 'stattu-upp.js', load: () => import('./stattu-upp.js'), bars: 96, shortBars: 32 },
   { id: 'froskadjamm', name: 'Froskadjamm', by: 'Kvakk, kvakk!', card: 'froskadjamm.webp', hue: '#59e5a4', bpm: 112, brot: 23.57, file: 'froskadjamm.js', load: () => import('./froskadjamm.js'), bars: 57, shortBars: 25 },
   { id: 'jordin-hristist', name: 'Jörðin hristist!', by: 'Stapp, stapp, klapp!', card: 'jordin-hristist.webp', hue: '#ff9258', bpm: 104, brot: 29.42, file: 'jordin-hristist.js', load: () => import('./jordin-hristist.js'), bars: 52, shortBars: 24 },
+  { id: 'upp-med-vaengina', name: 'Upp með vængina!', by: 'Tökum dýfu!', card: 'upp-med-vaengina.webp', hue: '#74e7ff', bpm: 148, brot: 63 * 60 / 148, file: 'upp-med-vaengina.js', load: () => import('./upp-med-vaengina.js'), bars: 74, shortBars: 34 },
 ];
 
 /** The v2 song called `id`, or null. */
