@@ -19,8 +19,8 @@ import * as THREE from 'three';
 import { seededRandom } from '../engine/random.js';
 import { waterShape } from '../world/props/water.js';
 import { createBerryBushes } from '../world/props/berries.js';
-import { thorsedlaLife } from './kafli3-thorsedla.js';
 import { lieLow, uggedlaLife } from './kafli2-uggedla.js';
+import { lakeBanks } from './kafli2-banks.js';
 
 // ---------------------------------------------------------------------------------------------
 // The frame
@@ -72,6 +72,8 @@ const depthAt = ([x, z]) => (SHAPE.signedAt(x, z) < 0 ? Math.max(0, SHAPE.level 
 export const MOSI_BANK = spot(0, 0, PATH_HEADING);
 /** Egill stands on the bank beside Mosi, right by the water's edge, while they fish. */
 export const EGILL_BANK = spot(2.5, -2.2, PATH_HEADING);
+// A reserved lily at the front of the fishing shot. No ambient frog shares it.
+export const GUEST_PAD = [3.2, 5.57];
 // Uggeðla waits behind the reeds on the shelf, facing out along its long side.
 export const UGGEDLA_REED = spot(13.4, -2.0, PATH_HEADING - 90);
 // The fish jump in the lake in front of her head, where it is when she is up and turned to the bank (kafli2-fishing.js): six
@@ -134,7 +136,15 @@ function reedBed() {
       plants.push({ name: 'horsetailReed', position: p, variant: plants.length % 4, scale: round2(2.0 + front() * 0.25) });
     }
   }
-  return plants;
+  // Two taller wings and a low opening, aligned with the sail, so her
+  // silhouette stays legible from Egill's height even on a narrow tablet.
+  return plants.map((plant, i) => {
+    const [x,z] = plant.position;
+    const side = Math.abs(x*LEFT[0] + z*LEFT[1] + 2) > 4.2;
+    const tuft = i%5 < 3, n = .5 + .5*Math.sin(i*1.873);
+    const scale = tuft ? (side ? 1.44+.73*n : 1.12+.24*n) : (side ? 2.19+1.18*n : 1.71+.37*n);
+    return { ...plant, variant: tuft ? i%4 : 4, scale: round2(scale) };
+  });
 }
 
 /** Water lilies in the shallows along the near bank, where the child stands: 0.2 to 0.8 m of water. */
@@ -166,9 +176,9 @@ function herTrees() {
   const [x, z] = [THORSEDLA_FAR.position[0], THORSEDLA_FAR.position[2]];
   // her frame: `ahead_` metres the way she faces, `side` metres to the south of her (the ferry is to the north)
   const local = (ahead_, side) => [round2(x + Math.cos(h) * ahead_ - Math.sin(h) * side), round2(z + Math.sin(h) * ahead_ + Math.cos(h) * side)];
-  const plants = [{ name: 'swampConifer', position: local(9.6, -2.1), scale: 0.72, variant: 7 }];
+  const plants = [{ name: 'swampConifer', position: local(9.6, -2.1), scale: 0.524, variant: 6 }];
   for (let a = -11.5; a <= 4; a += 3.9) {
-    plants.push({ name: 'swampConifer', position: local(a + (random() - 0.5) * 1.2, -(5 + random() * 2.5)), scale: round2(0.36 + random() * 0.06), variant: Math.floor(random() * 12) });
+    plants.push({ name: 'swampConifer', position: local(a + (random() - 0.5) * 1.2, -(5 + random() * 2.5)), scale: round2(0.329 + random() * 0.042), variant: Math.floor(random() * 12) });
   }
   for (let k = 0; k < 6; k++) {
     const p = local(-11 + k * 4.35 + (random() - 0.5) * 2, 5 + random() * 2.5);
@@ -186,7 +196,7 @@ function mossAtTheEnd() {
     const a = random() * Math.PI * 2, d = 1.2 + random() * 5.2;
     const p = [round2(HUMMOCK.position[0] + 1 + Math.cos(a) * d), round2(HUMMOCK.position[2] - 1 + Math.sin(a) * d)];
     if (SHAPE.signedAt(...p) < 1 || Math.hypot(p[0] - HUMMOCK.position[0], p[1] - HUMMOCK.position[2]) < 2.4) continue;
-    plants.push({ name: 'mossHummock', position: p, variant: k % 4, scale: round2(0.9 + random() * 0.5) });
+    plants.push({ name: 'mossHummock', paint: 'thufa', position: p, variant: k % 4, scale: round2(0.9 + random() * 0.5) });
   }
   return plants;
 }
@@ -197,7 +207,10 @@ function islandGroves() {
   const random = seededRandom('berry island');
   const plants = [];
   const grow = (name, x, z, scale, n = 4) => {
-    if (SHAPE.signedAt(x, z) > 1.4) plants.push({ name, position: [round2(x), round2(z)], scale, variant: Math.floor(random() * n) });
+    if (SHAPE.signedAt(x, z) <= 1.4) return;
+    const variant = Math.floor(random() * n);
+    const paint = name === 'bush' && variant !== 0 ? 'kjarr' : undefined;
+    plants.push({ name, position: [round2(x), round2(z)], scale: name === 'bush' ? scale*.69 : scale, variant, paint });
   };
   for (const [x, z, size] of [[72, 36, 1.26], [68, 37, 1.03], [68, 32, 0.65], [63, 32, 0.67],
     [48, 44, 0.76], [50, 51, 0.94], [54, 52, 0.7], [74, 46, 0.81]]) {
@@ -252,6 +265,9 @@ export const SIKI_LAYOUT = {
   biome: 'fen',
   tall: 0.6, // its shots are kept clear on a tall screen too (world/forest/plan.js): a portrait tablet sees the ground in front of the camera
   water: SIKI_WATER,
+  lifeKeepOut: (x, z) => Math.hypot(x-GUEST_PAD[0], z-GUEST_PAD[1]) < 1.27 ? 1 : 0,
+  shore: lakeBanks(headland, BERRY_ISLAND),
+  reedOpening: [UGGEDLA_REED.position[0], UGGEDLA_REED.position[2], ...LEFT],
   lift: liftBanks,
   // A raised island silhouette above the waterline and a low beach where Mosi climbs out.
   hummocks: [
@@ -319,9 +335,9 @@ export const SIKI_SHOTS = {
 /** The berry bushes behind the hummocks, as a picture of the place: two big ones with red bunches facing the pool, a smaller blue one. */
 export function berriesAtTheHummocks(world) {
   const spec = [
-    { position: [55.3, 24.6], kind: 'red', count: 3, facing: 205, size: 1.5 },
-    { position: [53.4, 32.4], kind: 'red', count: 2, facing: 215, size: 1.2 },
-    { position: [59.6, 29.0], kind: 'blue', count: 3, facing: 200, size: 1.3 },
+    { position: [55.3, 24.6], kind: 'red', count: 3, facing: 205, size: 2.18 },
+    { position: [53.4, 32.4], kind: 'red', count: 2, facing: 215, size: 1.61 },
+    { position: [59.6, 29.0], kind: 'blue', count: 3, facing: 200, size: 1.66 },
   ];
   return createBerryBushes(world, { bushes: spec.map(b => ({ ...b, position: [b.position[0], world.heightAt(...b.position), b.position[1]] })) });
 }
@@ -329,7 +345,7 @@ export function berriesAtTheHummocks(world) {
 /**
  * Síkið, under the black the trail's end leaves: the trail's prints and their animals let go of and Kambeðla hidden, Mosi (with Egill
  * in the saddle) at the path's start, Uggeðla at her reed, shown and lying low in it, alive (kafli2-uggedla.js) and Þórseðla in her trees, alive;
- * the Fen's water sounds go on, and the camera cuts to the arrival.
+ * the Fen's water sounds go on, and the camera cuts to the arrival. The first bite waits for the reveal.
  */
 export function arriveInSiki(s, c) {
   const { world, kambedla, mosi, uggedla, thorsedla } = c;
@@ -341,12 +357,11 @@ export function arriveInSiki(s, c) {
   const [sx, sz] = SIKI_PATH[0], [nx, nz] = SIKI_PATH[1];
   mosi.place(sx, sz, bearing([sx, sz], [nx, nz]));
   uggedla.place(UGGEDLA_REED.position[0], UGGEDLA_REED.position[2], UGGEDLA_REED.heading);
-  lieLow(c); // lies low in the reed, only her sail over it (kafli2-uggedla.js), shown from here on
+  lieLow(c); // hidden below the reed until the "boat" rises
   uggedlaLife(s, c); // and breathes, her sail swaying, rings by her
   thorsedla.raw.root.visible = false; // behind the trees until Egill spots her on the approach
   thorsedla.place(THORSEDLA_FAR.position[0], THORSEDLA_FAR.position[2], THORSEDLA_FAR.heading);
   c.berries = berriesAtTheHummocks(world);
-  thorsedlaLife(s, c); // idle, and a bite or a nod every 7 to 12 s: no taps here, she is too far off to be tapped
   s.sfx('fen'); // laid on the trail already: asked again, it stays as it is
   if (!c.resume) s.camera.cut('siki_arrive'); // returning to the ferry starts with the actors back on their mark
 }

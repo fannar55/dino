@@ -1,10 +1,11 @@
 // The Blender library has no runtime textures. Keep the planner's footprints,
 // anchors and shade, and send the paint through the forest's usual batcher.
 import { GLTFLoader } from '../../../dist/vendor/GLTFLoader.js';
-import { addBlob, MeshBuilder } from './geometry.js';
+import { addBlob, MeshBuilder, norm3 } from './geometry.js';
 import { FOREST } from './config.js';
 
 const FILE = new URL('../../assets/forest/skogur.glb', import.meta.url);
+const FEN = new URL('../../assets/forest/fenid.glb', import.meta.url);
 const KINDS = {
   broadleaf: ['lind', 'eik', 'almur', 'lind', 'eik', 'almur', 'lind', 'eik'],
   araucaria: ['apaskott', 'barr'],
@@ -63,18 +64,25 @@ export function readForestModels(gltf, mode = 'all') {
 
 // One immutable set of samples for all places on the page. A late or failed
 // download leaves the existing procedural forest intact for the whole chapter.
-export async function loadForestModels(world) {
+export async function loadForestModels(world, chapterId = world.chapter?.id) {
   const mode = world.params?.get('wood');
   if (mode === 'original') return;
+  const files = [FILE];
+  if (chapterId === 'kafli2' && mode !== 'leaves' && mode !== 'trees') files.push(FEN);
+  const sets = await Promise.all(files.map(file => fetchForest(world, file, mode)));
+  const models = new Map(sets.flatMap(set => set ? [...set] : []));
+  if (models.size) world.forestModels = models;
+}
+
+async function fetchForest(world, file, mode) {
   let timer;
   try {
-    const models = await Promise.race([
-      (world.loadModel ? world.loadModel(FILE) : new GLTFLoader().loadAsync(FILE.href)).then(gltf => readForestModels(gltf, mode)),
+    return await Promise.race([
+      (world.loadModel ? world.loadModel(file) : new GLTFLoader().loadAsync(file.href)).then(gltf => readForestModels(gltf, mode)),
       new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('Forest load timed out')), 8000); }),
     ]);
-    world.forestModels = models;
   } catch (e) {
-    console.warn('[forest] Keeping generated trees', e.message);
+    console.warn('[forest] Keeping generated plants for', file.pathname, e.message);
   } finally { clearTimeout(timer); }
 }
 
@@ -166,6 +174,50 @@ export function paintedModel(assets, kind, variant, lod, model) {
   const painted = { ...model, forestAsset: id, solid, thin: null };
   if (model.moss) painted.moss = model.moss.map(s => hang(s, solid, model.height)).filter(Boolean);
   return painted;
+}
+
+// Shore props keep their authored footprint at every distance. The root is
+// the pivot in Blender, including the tree whose crown leans over the lake.
+const SHORE = {
+  elfting: [1.9, 1.1], dunkefli: [1.82, 1.15], stor: [1.01, .94],
+  rekavidur: [1.02, 3.8], sker: [1.03, 2.1], hallatre: [9.4, 8.3],
+  thufa: [.68, 1.7], kjarr: [1.07, 1.81],
+};
+const REEDS = ['elfting', 'dunkefli', 'dunkefli', 'elfting', 'stor'];
+export function wetlandModel(assets, kind, variant, lod, paint) {
+  const id = paint ?? (kind === 'horsetailReed' ? REEDS[variant % REEDS.length] : null);
+  const src = id && assets?.get(id)?.[lod];
+  if (!src || !SHORE[id]) return null;
+  const { x, normals, rgb, index, size, floor } = src;
+  const [height, width] = SHORE[id];
+  const reed = kind === 'horsetailReed', tree = id === 'hallatre', bush = id === 'kjarr';
+  const b = new MeshBuilder();
+  if (tree) b.treeShare = treeShare;
+  const sx = width / Math.max(size.x, size.z), sy = height / size.y;
+  const tint = 1 + .047 * ((variant % 5) - 2);
+  for (let i = 0; i < x.length; i += 3) {
+    const t = clamp((x[i+1] - floor) / size.y);
+    const nx = normals[i], ny = normals[i+1] * sx / sy, nz = normals[i+2];
+    const r = rgb[i], g = rgb[i+1], blue = rgb[i+2];
+    // Broad leaves catch skylight on both sides, with warm tips above water.
+    const colour = reed ? [r*tint + .042*t, g + .033*t, blue*.87 + .023] : [r, g*tint, blue];
+    const leaf = reed ? .68 : tree || bush ? .78 * clamp(6*(g-r+.05)) : 0;
+    const n = reed ? norm3([nx*.5, .76+.35*ny, nz*.5]) : norm3([nx,ny,nz]);
+    const bend = reed ? .137 : tree || bush ? BEND * height : 0;
+    b.vertex([x[i]*sx, t*height - (reed ? .063 : .018), x[i+2]*sx],
+      n, colour, t*t*bend, leaf*t*.16, leaf, tree ? .28+.65*t : .94);
+  }
+  b.idx.push(...index);
+  const radius = width/2;
+  const made = { height, radius, forestAsset: id, solid: reed ? null : b, thin: reed ? b : null };
+  if (tree) {
+    made.trunk = { flare: .93, r: .44, top: height*.63 };
+    made.crown = { c: [2.4, height*.79, 0], r: radius, ry: height*.26 };
+  } else if (reed || bush) {
+    made.crown = { c: [0, height*.5, 0], r: radius, ry: height*.54 };
+  }
+  if (kind === 'log') made.length = width;
+  return made;
 }
 
 // Compact ground props use the same batching and distance bands as the log.

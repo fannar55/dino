@@ -298,6 +298,10 @@ function* forestSteps(world, layout) {
   if (aniso > 1) leafTexture.anisotropy = aniso;
   yield 'leaf';
   const shared = createSharedUniforms(world, noiseTexture, leafTexture, leafShadowsOf(layout) ? FOREST.leafShadow.strength : 0);
+  if (layout.reedOpening) {
+    shared.uReedBed = { value: new THREE.Vector4(...layout.reedOpening) };
+    shared.uReedSpread = { value: 0 };
+  }
   const actorUniforms = {
     uActors: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0, 1, 0)) },
     uActorShape: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(1.3, 0.9, 0.8, 0)) },
@@ -553,6 +557,7 @@ function* forestSteps(world, layout) {
     placements: plan.placements,
     touch: {
       tree: shared.uTreeTap.value, side: shared.uTreeSide.value,
+      reeds: shared.uReedSpread,
       grass: shared.uGrassTap.value, hasGrass: grass.hasGrass,
     },
     update,

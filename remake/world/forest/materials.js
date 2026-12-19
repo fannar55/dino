@@ -145,6 +145,10 @@ uniform float uWindStrength;
 uniform vec2 uWindDirection;
 uniform vec4 uTreeTap;
 uniform vec2 uTreeSide;
+#ifdef REED_BED
+uniform vec4 uReedBed;
+uniform float uReedSpread;
+#endif
 ${BEAT_GLSL}
 vec3 forestWind(vec3 wp, vec4 w, float tree) {
   float phase = w.x * 6.2831853;
@@ -427,6 +431,10 @@ export function createVegetationMaterial(shared, { side = THREE.FrontSide, key, 
   if (cardFade) key = `${key}-card${coverage ? '-a2c' : ''}`;
   if (cardFade && coverage) material.alphaToCoverage = true;
   if (whitePerch) material.defines = { ...material.defines, WHITE_PERCH: '' };
+  if (shared.uReedBed && side === THREE.DoubleSide) {
+    key += '-reeds';
+    material.defines = { ...material.defines, REED_BED: '' };
+  }
   // the card's share of a tree, from the way to its mid-height (aGrow, w -1), and the pixels left to its card
   const fadeHead = cardFade ? `\n${CARD_FADE_GLSL}\nvarying float vCardFade;` : '';
   const fadeLine = cardFade ? `vCardFade = aGrow.w < -0.5 ? forestCardShare( distance( ( modelMatrix * vec4( position + aGrow.xyz * ${GROW.reach.toFixed(1)}, 1.0 ) ).xyz, cameraPosition ) ) : 0.0;\n` : '';
@@ -448,6 +456,19 @@ export function createVegetationMaterial(shared, { side = THREE.FrontSide, key, 
   vec3 forestRest = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;
   transformed += forestWind( forestRest, aWind, aTree );
   transformed += forestPivot( forestRest, aWind, aPivot );
+  #ifdef REED_BED
+  // Only the plants on the shallow shelf move. Wind weight pins the roots.
+  if (uReedSpread > 0.0) {
+    // Use the foot for the direction so even a blade spanning the centre
+    // keeps its seed head and stem together as the reeds open.
+    vec2 delta = forestRest.xz + aGrow.xz * ${GROW.reach.toFixed(1)} - uReedBed.xy;
+    float across = dot(delta, uReedBed.zw);
+    float pull = (1.0 - smoothstep(2.4, 6.7, length(delta))) * smoothstep(0.0, .13, aWind.y);
+    float opening = pull * uReedSpread * clamp(across * 1.8, -1.0, 1.0);
+    transformed.xz += opening * uReedBed.zw;
+    transformed.y -= .27 * opening * opening;
+  }
+  #endif
   vForestPos = forestRest;
   #if !defined( DOUBLE_SIDED ) && !defined( FOREST_LOW )
   vForestNormal = normalize( mat3( modelMatrix ) * objectNormal );
@@ -480,6 +501,9 @@ export function createVegetationMaterial(shared, { side = THREE.FrontSide, key, 
   gShadowUse = smoothstep( 0.55, 0.92, vSun );
   #endif
   gLeaf = vLeaf;
+  #ifdef REED_BED
+    if (vLeaf > .674 && vLeaf < .687) totalEmissiveRadiance += vec3(.32,.33,.28)*diffuseColor.rgb;
+  #endif
   diffuseColor.a = 1.0;
   #if !defined( DOUBLE_SIDED ) && !defined( FOREST_LOW ) && !defined( FOREST_LEAF_FADE )
   if ( vLeaf > 0.5 ) {

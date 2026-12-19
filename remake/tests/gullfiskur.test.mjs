@@ -56,7 +56,8 @@ test('book replays load the same species as their parent scenes', async () => {
 test('only chapter assets load and a fish changes species without changing its tap transform', async () => {
   const world = { loadModel: loadGlb, q: { name: 'tablet' } };
   await loadStoryModels(world, 'kafli2');
-  assert.deepEqual(Object.keys(world.storyModels).sort(), ['runni', ...SPECIES].sort());
+  assert.deepEqual(Object.keys(world.storyModels).sort(),
+    ['runni', ...SPECIES, 'froskur', 'drekafluga', 'brunnklukka', 'vatnalaesingi', 'salamandra'].sort());
   const fish = lakeFish(world, 'gullfiskur', 5, true);
   fish.position.set(1, 2, 3);
   const start = fish.geometry;

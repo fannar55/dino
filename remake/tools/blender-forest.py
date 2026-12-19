@@ -26,8 +26,16 @@ limits = {
     'klettur': (280, 116, 68), 'steinar': (316, 126, 78),
     'sveppir': (496, 202, 90), 'kantarella': (484, 210, 94),
     'blom': (556, 220, 106), 'vatnalilja': (346, 138, 64),
-    'stubbur': (896, 320, 138), 'hreidur': (730, 310, 136)
+    'stubbur': (896, 320, 138), 'hreidur': (730, 310, 136),
 }
+
+# The wetland is its own download. Keep the 19-model forest as the default.
+forest = list(limits)
+limits.update({
+    'elfting': (530, 219, 66), 'dunkefli': (390, 219, 66), 'stor': (210, 121, 56),
+    'rekavidur': (880, 316, 134), 'sker': (326, 132, 66), 'hallatre': (2480, 914, 288),
+    'thufa': (446, 182, 82), 'kjarr': (698, 260, 100),
+})
 
 
 def select(obj):
@@ -198,6 +206,102 @@ def canopy_proxy(obj, name, lod, limit, source):
     data.update()
 
 
+def reed_surface(obj, name, lod, high, transfer):
+    """Retopologise the three wetland sculpts as bent, double-sided blades.
+
+    Fit each leaf to a radial section of the original. Trace the seed heads
+    with their own rings so a reduction never welds one to an adjacent leaf.
+    """
+    verts, faces, tint = [], [], []
+    cloud = np.array([v.co[:] for v in high.data.vertices])
+    high_z = cloud[:, 2].max()
+    az = np.arctan2(cloud[:, 1], cloud[:, 0])
+    radius = np.hypot(*cloud[:, :2].T)
+    sedge = name == 'stor'
+    gold = name == 'elfting'
+
+    def vert(v, base, amount):
+        i = len(verts)
+        verts.append(v)
+        tint.append((np.array(base), amount))
+        return i
+
+    # The apex positions are measured in the rooted unit sculpts.
+    if not sedge:
+        tips = ([(.016, -.144, 1.), (-.234, -.034, .787), (.269, -.002, .782),
+                 (-.144, .059, .786), (.15, .043, .782)] if gold else
+                [(-.005, .006, 1.), (-.103, -.07, .78), (.112, .002, .78)])
+        sides = (5, 4, 3)[lod]
+        for x, y, z in tips[:(5, 3, 1)[lod]]:
+            # Neck, rounded bottom, full seed head, dome, tip.
+            profile = [(0., .013), (.45, .012), (.761, .011), (.79, .034), (.856, .039),
+                       (.946, .024 if gold else .035), (.982, .014), (1., .003)]
+            keep = (range(8), (0, 2, 3, 5, 6, 7), (0, 2, 3, 5, 7))[lod]
+            last = None
+            for ring in keep:
+                t, r = profile[ring]
+                paint = ((.32+.41*t, .43+.27*t, .17) if ring <= 2 else
+                         (.76, .45, .115) if gold else (.61, .325, .13))
+                if ring >= 6:
+                    paint = (.94, .68, .25) if gold else (.84, .56, .26)
+                row = []
+                for j in range(sides):
+                    a = j*math.tau/sides
+                    p = (x*t+r*math.cos(a), y*t+r*math.sin(a), z*t)
+                    row.append(vert(p, np.array(paint)*(.91+.085*math.cos(a)), .7))
+                if last:
+                    for j in range(sides):
+                        faces.extend([(last[j-1], last[j], row[j]), (last[j-1], row[j], row[j-1])])
+                last = row
+
+    count = ((14, 11, 8) if sedge else (12, 9, 6))[lod]
+    segments = (8, 6, 4)[lod]
+    for k in range(count):
+        a = k*2.39996323
+        axis = np.array((math.cos(a), math.sin(a), 0.))
+        side = np.array((-math.sin(a), math.cos(a), 0.))
+        keep = (np.cos(az-a) > .947) & (radius > (.14 if sedge else .109))
+        if gold:
+            keep &= cloud[:, 2] < .423
+        if not sedge and not gold:
+            keep &= cloud[:, 2] < .95
+        part = cloud[keep]
+        length = max(.16, np.percentile(part @ axis, 98))
+        peak = np.percentile(part[:, 2], 97)
+        lift = (.22 if sedge else .09)*peak*(.84+.26*math.sin(3.2*a))
+        if sedge and k == 0:
+            length, peak, lift = .087, high_z, .026
+        width = (.046 if sedge else .024) * (1., 1.04, 1.12)[lod]
+        last = None
+        for j in range(segments+1):
+            t = j/segments
+            r = .02 + (length-.02)*(.27*t + .73*t*t)
+            p = axis*r + side*(.036*math.sin(a*4.2)*t*t)
+            p[2] = peak*math.sin(1.56*t) - lift*t**3
+            w = width*(.54+.46*math.sin(t*math.pi))*(1.-t**3)
+            twist = .56*math.sin(2.2*a)*t
+            cross = side*math.cos(twist) + axis*math.sin(twist)
+            colour = (.14+.43*t, .31+.43*t, .18+.13*t) if not gold else (.25+.39*t,.37+.34*t,.17+.08*t)
+            if j == segments:
+                faces.append((last[0], last[1], vert(p, colour, .63)))
+            else:
+                row = [vert(p+cross*sign*w, np.array(colour)*(1+.09*sign), .7) for sign in (-1, 1)]
+                if last:
+                    faces.extend([(last[0], last[1], row[0]), (row[0], last[1], row[1])])
+                last = row
+    mesh = bpy.data.meshes.new(obj.name+'-blades')
+    mesh.from_pydata(verts, [], faces)
+    mesh.update()
+    obj.data = mesh
+    transfer(obj, lod)
+    layer = mesh.color_attributes.active_color.data
+    for i, (colour, amount) in enumerate(tint):
+        col = np.array(layer[i].color_srgb[:3])
+        layer[i].color_srgb = (*np.clip(col*(1-amount)+colour*amount, .01, 1.), 1.)
+    for face in mesh.polygons:
+        face.use_smooth = True
+
+
 def make(name):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     folder = root/name
@@ -226,7 +330,7 @@ def make(name):
     lo, hi = box.min(axis=0), box.max(axis=0)
     centre = (hi + lo)*.5
     centre[2] = lo[2]
-    if name in list(limits)[:9]:
+    if name in forest[:9] or name in ('hallatre', 'elfting', 'dunkefli', 'stor'):
         # Place the pivot at the foot, not below the canopy midpoint.
         foot = box[(box[:, 2] - lo[2]) < .066 * (hi[2]-lo[2])]
         centre[:2] = np.median(foot[:, :2], axis=0)
@@ -247,7 +351,7 @@ def make(name):
     bmesh.ops.triangulate(bm, faces=bm.faces[:])
     bm.to_mesh(weld.data)
     bm.free()
-    if name in ('barr', 'burkni', 'sagopalmi', 'apaskott', 'myri', 'vatnalilja', 'klettur'):
+    if name in ('barr', 'burkni', 'sagopalmi', 'apaskott', 'myri', 'vatnalilja', 'klettur', 'hallatre', 'kjarr', 'thufa'):
         weld.data.remesh_voxel_size = 1/180
         weld.data.use_remesh_preserve_volume = True
         bpy.ops.object.voxel_remesh()
@@ -262,6 +366,11 @@ def make(name):
     result = []
     for i, n in enumerate(limits[name]):
         obj = duplicate(weld, f'{name}-{i}')
+        if name in ('elfting', 'dunkefli', 'stor'):
+            reed_surface(obj, name, i, high, sample)
+            obj.data.materials.append(material)
+            result.append(obj)
+            continue
         proxy = (i == 2 and name in ('barr', 'myri')) or (i and name in ('burkni', 'sagopalmi'))
         if proxy:
             canopy_proxy(obj, name, i, n, high)
@@ -320,7 +429,7 @@ def make(name):
 
 
 failed = []
-for asset in args[1:] or limits:
+for asset in args[1:] or forest:
     try:
         make(asset)
     except Exception as error:

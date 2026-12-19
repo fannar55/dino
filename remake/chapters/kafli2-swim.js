@@ -1,11 +1,14 @@
 // The crossing has two independent clocks. The actors wait afloat if the conversation runs long.
 import * as T from 'three';
-import { MOSI_SWIM_LINE, HUMMOCK } from './kafli2-siki.js';
+import { mergeGeometries } from '../../dist/vendor/BufferGeometryUtils.js';
+import { MOSI_SWIM_LINE, HUMMOCK, GUEST_PAD } from './kafli2-siki.js';
 import { POINTS, onBone } from './kafli1.js';
 import { BIRD, createModel } from '../world/critters/models.js';
 import { lakeFish } from '../world/critters/lake-fish.js';
+import { storyGeometry } from '../world/story-models.js';
 import { clip } from './kafli1-visitors.js';
 import { expression } from './kafli1-friend.js';
+import { thorsedlaLife } from './kafli3-thorsedla.js';
 
 const V = T.Vector3, TAU = Math.PI * 2;
 const { smoothstep, degToRad: rad, clamp } = T.MathUtils;
@@ -79,6 +82,37 @@ export function bigStep(c, last = false) {
       if (point) c.prints.rippleAt(point.toArray(), 0.73);
     });
   }
+}
+
+// Start the first bite on the reveal, regardless of how long fishing took.
+// The tip of this shoot reaches the mouth at the bottom of the nod. Release
+// it on the very frame that the leaves fall from the jaws.
+export function revealGiant(c) {
+  const { world, s } = c;
+  c.thorsedla.raw.root.visible = true;
+  const life = thorsedlaLife(s, c);
+  const { add, finish } = paintedParts();
+  const stem = new T.CatmullRomCurve3([
+    new V(), new V(-.09,.42,.71), new V(-.45,.68,1.55), new V(-.66,1.24,2.26),
+  ]);
+  add(new T.TubeGeometry(stem, 9, .044, 5).toNonIndexed(), 0x775437);
+  for (let k=0; k<11; k++) {
+    const side = k%2 ? 1 : -1;
+    const leaf = stem.getPoint(.19+k*.076);
+    const r = .32-.008*k;
+    add(new T.IcosahedronGeometry(1,0).scale(r, .085, .154)
+      .rotateZ(.69*side).rotateY(-.33*side)
+      .translate(leaf.x+.15*side, leaf.y+.12, leaf.z+.1),
+      [0x689737,0xa6c942,0x498643,0x91bc3c][k%4]);
+  }
+  const twig = finish();
+  twig.name = 'Þórseðla sprig';
+  twig.position.set(68.73, 8.18, 47.49);
+  c.animate(clip(world, twig, Infinity, () => {
+    if (c.reduced) return;
+    const elapsed = s.time - (life.lastBite ?? -10);
+    twig.rotation.x = .023*Math.sin(2.4*s.time) + .36*Math.exp(-2.2*elapsed)*Math.sin(8.7*elapsed);
+  }), 'sprig');
 }
 
 // A flock startled out of the crowns, then a soft bank of mist lifting off
@@ -420,46 +454,155 @@ function onGlass(c) {
   c.animate(clip(c.world, drops, 2.4, t => { age.value = t; }), 'glass');
 }
 
-function lily(c, launch) {
-  const pad = new T.Group();
-  const leaf = new T.Mesh(new T.CircleGeometry(0.39, 38, 0.3, 5.79), new T.MeshStandardMaterial({ color: 0x57953d, side: T.DoubleSide }));
-  leaf.rotation.x = -Math.PI / 2;
-  pad.position.copy(launch);
-  pad.add(leaf);
-  for (let i = 0; i < 7; i++) {
-    const petal = new T.Mesh(new T.SphereGeometry(1, 7, 4), new T.MeshStandardMaterial({ color: i ? 0xffecdf : 0xffcc34 }));
-    const angle = i * Math.PI / 3;
-    petal.position.set(0.2 + (i ? 0.049 * Math.cos(angle) : 0), 0.046, i ? 0.049 * Math.sin(angle) : 0);
-    petal.scale.set(i ? 0.054 : 0.039, 0.029, 0.033);
-    petal.rotation.y = -angle;
-    pad.add(petal);
+// A pair of buttery cheek spots on the original rest surface. Sampling the
+// bind position keeps them on the skin through breathing and jumping, and
+// never changes the map shared with all the other frogs.
+export function spottedFrog(world) {
+  const baked = world.storyModels?.froskur;
+  if (!baked) return critter('frog', 2.17);
+  const map = baked.material.map;
+  const material = new T.MeshStandardMaterial({ map, roughness: .63, emissive: 0xffffff,
+    emissiveMap: map, emissiveIntensity: .34 });
+  material.customProgramCacheKey = () => 'frog-two-gold-cheeks';
+  material.onBeforeCompile = shader => {
+    shader.vertexShader = 'varying vec3 vCheek;\n' + shader.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\n vCheek = position;');
+    shader.fragmentShader = 'varying vec3 vCheek;\n' + shader.fragmentShader.replace('#include <map_fragment>', `
+      #include <map_fragment>
+      vec2 cheek = vec2(abs(vCheek.z) - .031, vCheek.y - .111);
+      float gold = (1.0 - smoothstep(.009, .011, length(cheek))) * smoothstep(.050,.069,vCheek.x);
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1., .64, .014), gold);
+      totalEmissiveRadiance += vec3(.51, .28, .002)*gold;
+    `);
+  };
+  const frog = new T.Mesh(storyGeometry(world, 'froskur', true), material);
+  frog.name = 'Síkið frog';
+  frog.scale.setScalar(2.65);
+  return frog;
+}
+
+function frogPose(frog, jump, land, breath) {
+  const pose = frog.morphTargetDictionary;
+  frog.morphTargetInfluences[pose.leap] = jump;
+  if (pose.crouch != null) frog.morphTargetInfluences[pose.crouch] = land;
+  if (pose.breathe != null) frog.morphTargetInfluences[pose.breathe] = breath * (1-jump);
+}
+
+// Pieces that always move together can share a single draw.
+function paintedParts() {
+  const parts = [];
+  function add(g, hex) {
+    const rgb = new T.Color(hex);
+    const col = new T.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 3), 3);
+    for (let i=0; i<col.count; i++) col.setXYZ(i, rgb.r, rgb.g, rgb.b);
+    g.setAttribute('color', col);
+    parts.push(g);
   }
-  c.animate(clip(c.world, pad, 6, t => {
+  function finish() {
+    const mesh = new T.Mesh(mergeGeometries(parts), new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide }));
+    for (const piece of parts) piece.dispose();
+    return mesh;
+  }
+  return { add, finish };
+}
+
+function lily(c, launch, duration = 6) {
+  const { add, finish } = paintedParts();
+  add(new T.CircleGeometry(.47, 38, .3, 5.79).rotateX(-Math.PI/2), 0x57953d);
+  for (let i = 0; i < 7; i++) {
+    const angle = i * Math.PI / 3;
+    add(new T.SphereGeometry(1, 7, 4).scale(i ? .075 : .048, .029, .042)
+      .rotateZ(i ? .42 : 0).rotateY(-angle)
+      .translate(.057 + (i ? .061*Math.cos(angle) : 0), .052, -.338 + (i ? .061*Math.sin(angle) : 0)),
+      i ? 0xffecdf : 0xffcc34);
+  }
+  const pad = finish();
+  pad.position.copy(launch);
+  return c.animate(clip(c.world, pad, duration, t => {
     pad.position.y = launch.y - (c.reduced ? 0 : 0.081 * Math.sin(t * 11) * Math.exp(-t * 3.8));
   }), 'pad');
+}
+
+// This is the same passenger the splash later carries to the horn. He
+// celebrates each catch, then dives off to follow the ferry on the fifth.
+export function fishingGuest(c) {
+  const { world, s, reduced } = c;
+  if (!world.forest?.water || !c.animate) return;
+  const home = new V(GUEST_PAD[0], level(c)+.034, GUEST_PAD[1]);
+  const pad = lily(c, home, Infinity);
+  const frog = spottedFrog(world);
+  const size = frog.scale.x;
+  let began = -10, diving = false, landed = true;
+  const active = c.animate(clip(world, frog, Infinity, () => {
+    const age = Math.max(0, s.time - began);
+    const t = clamp((age-.15)/.56, 0, 1);
+    const arc = 4*t*(1-t), bend = Math.max(0, Math.sin(Math.PI * Math.min(age/.15, 1)));
+    const land = Math.sin(Math.PI * smoothstep(age,.71,.96));
+    const swim = diving ? smoothstep(age, .15, .81) : 0;
+    frog.position.copy(home);
+    frog.position.y += .023 + (reduced ? .04 : diving ? .53 : .32) * arc;
+    frog.position.x += 1.23*swim;
+    frog.position.z += .51*swim;
+    frog.position.y -= .61 * smoothstep(swim,.76,1);
+    frog.rotation.y = -3.08 + .21*Math.sin(s.time*1.6) + 2.68*smoothstep(swim,0,.5);
+    frog.rotation.z = -.1 + .26*arc*(1-2*t);
+    frogPose(frog, arc*.93, .61*(land+bend), .49+.41*Math.sin(s.time*5.2));
+    frog.scale.y = size*(1-.09*land);
+    if (!landed && t >= (diving ? .88 : 1)) {
+      landed = true;
+      wave(c, frog.position, .57, 'pad-wave');
+      if (diving) {
+        frog.visible = false;
+        wet(c, frog.position.clone().setY(level(c)), .66, 'pad-wet');
+        s.sfx('frogSplash');
+      }
+    }
+  }), 'fishing-guest');
+  function hop(last = false) {
+    if (diving || (!last && s.time-began < .89)) return;
+    diving = last;
+    began = s.time;
+    landed = false;
+  }
+  return {
+    frog, hop,
+    tap() {
+      if (diving || !landed) return;
+      s.sfx('frog');
+      hop();
+      c.discover?.('frog', frog.position);
+    },
+    stop() { active.cancel(); pad.cancel(); },
+  };
 }
 
 export function passenger(c) {
   const { s, mosi, world } = c, a = mosi.raw;
   const horns = [onBone(a, ...POINTS.mosiHorn), onBone(a, 'Head', [-0.113, 0.331, 0.889])];
-  const frog = critter('frog', 2.17), start = new V(), dest = new V();
+  const frog = spottedFrog(world), start = new V(), dest = new V();
+  const size = frog.scale.x;
   const eyes = expression(a, c.reduced);
   const launch = horns[0](new V()).add(new V(1.43, 0, 1.31).applyQuaternion(a.root.quaternion)).setY(level(c) + 0.042);
   lily(c, launch);
   wave(c, launch, 0.86);
   onGlass(c);
-  let began = s.time, side = 0, hopping = true;
+  let began = s.time, side = 0, hopping = true, boarding = true, croaked = -10;
   start.copy(launch);
   const active = c.animate(clip(world, frog, 28, () => {
-    horns[side](dest).y -= 0.019;
+    horns[side](dest).y -= world.storyModels?.froskur ? .061 : .019;
     const t = Math.min(1, (s.time - began) / 0.68);
     frog.position.lerpVectors(start, dest, t);
-    frog.position.y += (side || !hopping ? 0.37 : 0.86) * 4 * t * (1 - t);
-    frog.rotation.y = a.root.rotation.y - 0.34;
+    frog.position.y += (c.reduced ? .08 : boarding ? .86 : .37) * 4 * t * (1 - t);
+    frog.rotation.y = a.root.rotation.y - .28 + .11*Math.sin(s.time*3);
+    frog.rotation.z = -.205 + .22*Math.sin(2*Math.PI*t);
     eyes.pose.set(side ? -0.12 : 0.12, 0.19 * t, 0.3, 0.22 * t);
-    frog.scale.y = 2.17 * (1 + 0.085 * Math.sin(s.time * 6) - 0.24 * Math.sin(3.14 * smoothstep(t, 0.8, 1)));
+    const landing = Math.sin(Math.PI * smoothstep(t, .76, 1));
+    const puff = Math.max(0, 1-Math.abs(s.time-croaked-.15)*4);
+    frogPose(frog, .94*Math.sin(Math.PI*t), .66*landing, Math.max(puff, .44+.39*Math.sin(s.time*5)));
+    frog.scale.y = size * (.97 + .038*Math.sin(s.time*6) + .09*puff - .12*landing);
     if (t >= 1 && hopping) {
       hopping = false;
+      boarding = false;
       s.sfx('pearl', { index: side });
       a.blink();
     }
@@ -478,7 +621,7 @@ export function passenger(c) {
   });
   s.after(0.29, () => wet(c, a.headPosition(new V()), 1.18, 'face'));
   return {
-    croak() { s.sfx('frog'); a.blink(); },
+    croak() { croaked = s.time; s.sfx('frog'); a.blink(); },
     stop() {
       off(); s.target('passenger', null); active.cancel(); eyes.stop();
       c.peeking = false; c.passenger = null;

@@ -5,6 +5,7 @@ import { seededRandom } from '../../engine/random.js';
 import { clamp, smoothstep } from '../forest/random.js';
 import { crowdModelFrom } from './crowd-models.js';
 import { lakeFish } from './lake-fish.js';
+import { PRINT_MODELS, storyGeometry } from '../story-models.js';
 import { BEETLE_SIZE, BIRD, DRAGONFLY, EARLY_BIRD, KINDS, WINGED, createModel } from './models.js';
 
 export const FROG_MODEL = new URL('../../assets/critters/froskur.glb', import.meta.url).href;
@@ -108,6 +109,20 @@ const WINGS = {
   dragonfly: { shoulder: DRAGONFLY.shoulder, fold: { rotation: [0, 0, 0], offset: [0, 0, 0] } }, // a dragonfly never folds its wings
   earlyBird: EARLY_BIRD,
 };
+// The hinge on the new dragonfly lies between the four wing roots.
+const FEN_WING = { ...WINGS.dragonfly, shoulder: [0, .046, .016] };
+
+export function printModel(world, kind, flight) {
+  const name = PRINT_MODELS[kind];
+  if (!name || !world.storyModels?.[name]) return;
+  const map = world.storyModels[name].material.map;
+  const material = flight ? birdMaterial(kind, { flight, map, vertexColors: false, wing: FEN_WING })
+    : new THREE.MeshLambertMaterial({ map });
+  material.emissive.set(0xffffff);
+  material.emissiveMap = map;
+  material.emissiveIntensity = .42;
+  return new THREE.Mesh(storyGeometry(world, name, true), material);
+}
 export function birdMaterial(kind = 'bird', { flight = null, map = null, vertexColors = !map, wing = null } = {}) {
   const { shoulder, fold: folding } = wing ?? WINGS[kind];
   const e = new THREE.Matrix4().makeRotationZ(folding.rotation[2]).multiply(new THREE.Matrix4().makeRotationX(folding.rotation[0])).elements;
@@ -409,15 +424,15 @@ export function createCritters(world, { spots = [], birds = [], onReact, ripple,
   const list = spots.map(spot => {
     const model = createModel(spot.kind);
     const flight = WINGED.includes(spot.kind) ? { value: new THREE.Vector2(0, 0) } : null;
-    const material = flight ? birdMaterial(spot.kind, { flight }) : groundMaterial;
-    if (flight) materials.push(material);
+    const print = printModel(world, spot.kind, flight);
     const bakedFish = spot.kind === 'fish' && world.storyModels?.gullfiskur;
-    const mesh = bakedFish ? lakeFish(world) : new THREE.Mesh(model.geometry, material);
-    if (bakedFish) {
+    const mesh = print ?? (bakedFish ? lakeFish(world) :
+      new THREE.Mesh(model.geometry, flight ? birdMaterial(spot.kind, { flight }) : groundMaterial));
+    if (bakedFish || print) {
       model.geometry.dispose();
       model.geometry = mesh.geometry;
-      materials.push(mesh.material);
     }
+    if (mesh.material !== groundMaterial) materials.push(mesh.material);
     geometries.push(model.geometry);
     mesh.name = spot.kind;
     mesh.castShadow = true;

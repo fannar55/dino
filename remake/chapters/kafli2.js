@@ -45,9 +45,10 @@ import { createBerryBushes } from '../world/props/berries.js'; // (the warm-up's
 import { addPlateGlow } from '../engine/plate-glow.js';
 import { mapMoment } from '../engine/scene/map-moment-scene.js';
 import { ringsFor } from '../engine/neck-ride.js';
-import { swimAcross, underWater, passenger, wet, bigStep, aboveTheTrees } from './kafli2-swim.js';
+import { swimAcross, underWater, fishingGuest, passenger, wet, bigStep, revealGiant, aboveTheTrees } from './kafli2-swim.js';
 import { lightSail, waterStar, goldTrail, dragonfly } from './kafli2-lights.js';
 import { fenTouch, shoal } from './kafli2-touch.js';
+import { printBanks } from './kafli2-banks.js';
 
 // ---------------------------------------------------------------------------------------------
 // Burknalautin, the fern glade: chapter 1's
@@ -195,7 +196,7 @@ function* story(s, c) {
 }
 
 function* returnToLake(s, c) {
-  const { mosi, egill, thorsedla } = c;
+  const { mosi, egill } = c;
   const landed = c.resume === 'invite';
   yield s.goTo('siki', { fade: 0 });
   arriveInSiki(s, c);
@@ -206,7 +207,7 @@ function* returnToLake(s, c) {
   if (landed) {
     mark(c, 7);
     c.land = true;
-    thorsedla.raw.root.visible = true;
+    revealGiant(c);
     c.friend?.stop();
     c.friend = null;
   } else {
@@ -261,6 +262,15 @@ function* theLake(s, c) {
     const rising = s.after(0, () => riseSail(s, c, { seconds: SAIL_SECONDS }));
     yield s.wait(0.8);
     yield* say(s, c, 'mosi', 'k2_mosi_boat');
+    const spread = world.forest?.touch?.reeds;
+    if (spread && !c.reduced) c.animate({
+      duration: 5.6,
+      step(age) {
+        const k = THREE.MathUtils.smoothstep(age, 0, .92) * (1 - THREE.MathUtils.smoothstep(age, 2.8, 5.6));
+        spread.value = k * (1.08 + .12 * Math.sin(age * 5.8));
+      },
+      end() { spread.value = 0; },
+    }, 'reeds');
     yield* say(s, c, 'egill', 'k2_egill_helloboat');
     yield rising;
   } finally {
@@ -321,16 +331,22 @@ function* fishingScene(s, c) {
   yield s.camera.cut('siki_fishing');
   c.sail = lightSail(c);
   c.shoal = shoal(c);
+  c.guest = fishingGuest(c);
   yield mosi.lookAt('uggedla.head', { weight: 0.7 });
   const down = floatDown(egill.raw, c.saddle, [EGILL_BANK.position[0], EGILL_BANK.position[2]], { duration: 1.8, heading: EGILL_BANK.heading });
   c.riding = null;
   yield* say(s, c, 'uggedla', 'k2_uggedla_help');
   yield down;
   yield egill.lookAt('uggedla.head', { weight: 0.7, maxPitch: 40 });
-  yield* fishing(s, c);
-  c.shoal?.stop();
-  c.shoal = null;
-  yield* say(s, c, 'uggedla', 'k2_uggedla_thanks');
+  try {
+    yield* fishing(s, c);
+    c.shoal?.stop();
+    c.shoal = null;
+    yield* say(s, c, 'uggedla', 'k2_uggedla_thanks');
+  } finally {
+    c.guest?.stop();
+    c.guest = null;
+  }
   yield mosi.lookAt(null);
   yield egill.lookAt(null);
 }
@@ -437,7 +453,7 @@ function* ferryChat(s, c) {
     yield splash;
   } finally { visitor.stop(); }
   c.crossed?.();
-  c.thorsedla.raw.root.visible = true;
+  revealGiant(c);
   bigStep(c, true);
   yield s.camera.cut('ferry_back');
   aboveTheTrees(c);
@@ -659,6 +675,7 @@ export const chapter = {
         leafShadows: true,
         actors: { mosi: { position: [0, 0, 0], heading: 34 } },
         prints: TRAIL_PRINTS, // Þórseðla's ten footprints (world/props/mud-prints.js): not the forest's, it reads no `prints`
+        shore: printBanks(TRAIL_PRINTS),
         keepOut: TRAIL_BARE, // but it keeps its grass and plants out of them
       },
       shots: TRAIL_SHOTS,

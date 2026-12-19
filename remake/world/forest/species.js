@@ -7,7 +7,7 @@
 import { FOREST, PALETTE, BEAT_SHARE, WIND_PEAK, FEN } from './config.js';
 import { createRng, createNoise, clamp, smoothstep, lerp } from './random.js';
 import { runSync } from './slices.js';
-import { paintedModel } from './painted.js';
+import { paintedModel, wetlandModel } from './painted.js';
 import {
   MeshBuilder, srgb, mix3, mul3, tint3, norm3, add3, sub3, madd3, cross3,
   addBlob, addTube, addFrond, addLeafletFrond, addRibbonFrond, addFlowerHead, makeBumps,
@@ -1274,6 +1274,11 @@ export function createSpeciesLibrary(seed, assets = null) {
       if (!cache.has(key)) {
         const spec = SPECIES[name];
         if (!spec) throw new Error(`Unknown species ${name}`);
+        const shore = wetlandModel(assets, name, variant, lod, opts.paint);
+        if (shore) {
+          cache.set(key, shore);
+          return shore;
+        }
         // Colour and detail may change. The flier must land at exactly the same tip.
         const { fine, whitePerch, ...shapeOpts } = opts;
         const rng = createRng(seed, `species:${name}:${variant}:${JSON.stringify(shapeOpts)}`);

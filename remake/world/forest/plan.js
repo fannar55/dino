@@ -354,11 +354,13 @@ export function* planForestSteps({ world, layout, seed, terrain, library, q }) {
   // Plants that change with distance carry several detail levels; the batcher bakes them all and
   // the cull picks one by camera distance. The deep band starts at the middle level.
   const LOD_SPECIES = new Set(['broadleaf', 'araucaria', 'treeFern', 'cycad', 'fern', 'bush', 'horsetail', 'swampConifer', 'deadSnag', 'horsetailReed', 'horsetailTall', 'waterLily', 'mossHummock']);
-  function levelsFor(name, r, baseLod, variant) {
-    if (!LOD_SPECIES.has(name) && !hasPaintedLevels(world.forestModels, name, variant)) {
+  function levelsFor(name, r, baseLod, variant, paint, minLevel = 0) {
+    // The lake and forest can download independently. A painted stone
+    // still has three levels when the original forest didn't load.
+    if (!LOD_SPECIES.has(name) && !world.forestModels?.has(paint) && !hasPaintedLevels(world.forestModels, name, variant)) {
       return [Math.min(2, baseLod + lodBias)];
     }
-    const first = Math.min(2, (bandOf(r) === 'deep' ? 1 : 0) + lodBias);
+    const first = Math.min(2, Math.max(minLevel, (bandOf(r) === 'deep' ? 1 : 0) + lodBias));
     const out = [];
     for (let l = first; l <= 2; l++) out.push(l);
     return out;
@@ -370,7 +372,7 @@ export function* planForestSteps({ world, layout, seed, terrain, library, q }) {
     let shape = opts.shape || {};
     // the bushes right next to an authored camera get extra-fine lobes: they fill the frame there
     if (name === 'bush' && nearCamera(x, z) < 3.8) shape = { ...shape, fine: true };
-    const levels = levelsFor(name, radiusOf(x, z), opts.lod ?? 0, opts.variant);
+    const levels = levelsFor(name, radiusOf(x, z), opts.lod ?? 0, opts.variant, shape.paint, opts.minLevel);
     const lod = levels[0];
     const model = yield* library.getSteps(name, opts.variant, lod, shape); // built the first time it is asked for: a tree a part at a time
     yield;
@@ -778,6 +780,16 @@ export function* planForestSteps({ world, layout, seed, terrain, library, q }) {
   }
   if (biome.fen) yield* growFen();
 
+  // Place the hand-dressed margins after procedural growth. A missing library
+  // must not change any seeds, paths or sight lines in the underlying place.
+  for (const { name, paint, position: [x,z], scale, variant, rot, phase, sink, minLevel } of layout.shore ?? []) {
+    if (!world.forestModels?.has(paint)) continue;
+    yield* tryPlace(name, x, z, {
+      authored: true, skipShots: true, sky: .87, scale, rot, phase, variant, sink, minLevel, shape: { paint },
+      tall: !!SPECIES[name].tall, y: name === 'waterLily' ? layout.water?.surfaceAt(x,z) ?? undefined : undefined,
+    });
+  }
+
   // Authored additions come last. They make room in the grass without
   // consuming any of the seeds that place the characters' landmarks.
   for (const { id, position: [x,z], rot } of layout.woodland ?? []) {
@@ -864,7 +876,7 @@ export function* planForestSteps({ world, layout, seed, terrain, library, q }) {
         const p = yield* tryPlace(spec.name, x, z, {
           variant: spec.variant ?? 0, lod: 0, tall, rot: spec.rot ?? rng.angle(), scale: spec.scale ?? 1,
           authored: true, skipShots: true, sky: FEN.sky, phase: rng.next(), blocksGrass: true, grassRadius: 0.8,
-          shape: spec.whitePerch ? { whitePerch: true } : undefined,
+          shape: spec.paint ? { paint: spec.paint } : spec.whitePerch ? { whitePerch: true } : undefined,
           y: spec.name === 'waterLily' ? water?.surfaceAt(x, z) ?? undefined : undefined,
         });
         if (p && tall) treeHash.add({ x, z, s: 4.5 });

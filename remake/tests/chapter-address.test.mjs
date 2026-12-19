@@ -12,7 +12,7 @@ const read = name => fs.readFileSync(new URL(`../${name}`, import.meta.url), 'ut
 async function loadChapter(asked, files, saveAt = 'kafli1') {
   const main = read('main.js');
   const from = main.indexOf('let chapter;\ntry {');
-  const to = main.indexOf('// A chapter played again');
+  const to = main.indexOf('\n}\n', from) + 2; // closing brace of the chapter import's catch block
   assert.ok(from > 0 && to > from, 'main.js loads the chapter before anything reads it');
   const lines = main.slice(from, to);
   assert.equal((lines.match(/await import\(/g) ?? []).length, 2, 'the id asked for, and the fallback');
@@ -38,6 +38,7 @@ const FILES = {
   kafli3: { chapter: kafli3 },
   'hatid-song': { createSong() {} }, // a part of a chapter: a module, but no chapter
   'kafli2-trail': { TRAIL: [] },
+  'kafli2-banks': { printBanks() {}, lakeBanks() {} },
 };
 
 test('a chapter\'s own id plays that chapter, with nothing said', async () => {
@@ -56,7 +57,7 @@ test('an id with no file falls back to the chapter the save is at, with one warn
 });
 
 test('a file in chapters/ that is no chapter (it exports no `chapter`) falls back exactly as an unknown id does', async () => {
-  for (const part of ['hatid-song', 'kafli2-trail']) {
+  for (const part of ['hatid-song', 'kafli2-trail', 'kafli2-banks']) {
     const got = await loadChapter(part, FILES);
     assert.equal(got.chapter, kafli1, `${part}: the save's chapter, not undefined`);
     assert.equal(got.chapterId, 'kafli1', `${part}: and the page knows which chapter it plays`);
@@ -70,7 +71,7 @@ test('a file in chapters/ that is no chapter (it exports no `chapter`) falls bac
 });
 
 test('the part files the playtest named are such files: in chapters/, with no `chapter` of their own', () => {
-  for (const part of ['hatid-song', 'kafli2-trail']) {
+  for (const part of ['hatid-song', 'kafli2-trail', 'kafli2-banks']) {
     const source = read(`chapters/${part}.js`);
     assert.doesNotMatch(source, /export (const|let|var) chapter\b|export \{[^}]*\bchapter\b/, `${part}.js exports no chapter`);
   }

@@ -19,7 +19,7 @@ import { PRINT_ANIMALS, PRINT_SIZE } from '../chapters/kafli2-trail.js';
 import {
   BERRY_ISLAND, SIKI_LAYOUT, SIKI_SHOTS, MOSI_BANK, EGILL_BANK, UGGEDLA_REED, FISHING_SPOTS, FISH_ARC, FERRY_LINE, MOSI_SWIM_LINE, HUMMOCK, UGGEDLA_DROP, THORSEDLA_FAR, arriveInSiki,
 } from '../chapters/kafli2-siki.js';
-import { riseSail, headUpWithFish, catchFish, swimAlong, tailSplash, createBackSeat, BIG_FISH } from '../chapters/kafli2-uggedla.js';
+import { riseSail, headUpWithFish, catchFish, swimAlong, tailSplash, createBackSeat, BIG_FISH, SINK } from '../chapters/kafli2-uggedla.js';
 import { fishing, getUp, jumpOrder, jumpPath, FISH_SIZES, JUMP_SECONDS, HINT_AFTER, HELP_AFTER, FISH_COUNT, TAP_RADIUS } from '../chapters/kafli2-fishing.js';
 import { createSaddle, ride, floatTo } from '../engine/riding.js';
 import { ringsFor } from '../engine/neck-ride.js';
@@ -465,15 +465,18 @@ test('Síkið: Mosi comes down the path to the water, Uggeðla lies low in her r
   assert.equal(world.actors.get('kambedla').root.visible, false, 'Kambeðla stayed in her glade');
   // Uggeðla is seen, lying low in the reed, until she gets up
   const [ux, uz] = xz(UGGEDLA_REED);
-  assert.equal(flooded.visible, true, 'Uggeðla lies low in the reed: seen, her sail over it');
+  assert.equal(flooded.visible, true, 'Uggeðla is in place below the surface');
   assert.ok(Math.hypot(flooded.her.x - ux, flooded.her.z - uz) < 0.3, 'at her reed');
   assert.ok(flooded.sink > 3, 'her root deep under the water: she lies low');
-  assert.ok(c.life && c.uggedlaRig.life, 'and she lives there: her life goes on from the arrival');
+  assert.ok(c.uggedlaRig.life, 'Uggeðla breathes from the arrival');
   const thorsedla = world.actors.get('thorsedla');
   assert.equal(thorsedla.root.visible, true, 'Þórseðla is there');
   const [tx, tz] = xz(THORSEDLA_FAR);
   assert.ok(Math.hypot(thorsedla.root.position.x - tx, thorsedla.root.position.z - tz) < 0.3, 'far off, where Síkið puts her');
-  assert.ok(c.life && c.life.log.length >= 1, 'and alive: she nods or bites the treetop as she does in the Fen');
+  const reveal = seen.cuts.find(cut => cut.shot === 'ferry_back').at;
+  const firstBite = c.life.log[0];
+  assert.equal(firstBite.kind, 'bite');
+  assert.ok(firstBite.at > reveal && firstBite.at < reveal+3, 'the first bite is in the reveal shot');
   assert.equal(c.prints, null, 'the trail\'s prints are let go of');
   assert.equal(c.printCritters, null, 'and their animals');
   assert.ok(soundLog.filter(e => e.name === 'fen').length >= 1, 'the Fen\'s water sounds go on');
@@ -1012,11 +1015,11 @@ function sikiPlan() {
 }
 /**
  * How high the reed wall she lies behind stands: the median top of the clumps of it within 7 m of her middle (the place's own reed, the
- * rows toward the channel: scale 2 and over), as the forest deals them (planForest: each clump's height is its model's, times its scale).
+ * rows toward the channel, including the low sedges), as the forest deals them.
  */
 function reedTop() {
   const { layout, plan } = sikiPlan();
-  const wall = new Set(layout.plants.filter(p => p.name === 'horsetailReed' && p.scale >= 2).map(p => [p.position[0], p.position[1]].join()));
+  const wall = new Set(layout.plants.filter(p => p.name === 'horsetailReed').map(p => p.position.join()));
   const [hx, hz] = xz(UGGEDLA_REED);
   const tops = plan.placements.filter(p => p.name === 'horsetailReed' && wall.has([p.x, p.z].join()) && Math.hypot(p.x - hx, p.z - hz) < 7).map(p => p.y + p.model.height * p.scale).sort((x, y) => x - y);
   assert.ok(tops.length >= 20, `${tops.length} clumps of the wall near her`);
@@ -1203,7 +1206,7 @@ const phaseOf = (seen, name) => {
 };
 const during = (seen, name) => { const { from, to } = phaseOf(seen, name); return seen.frames.filter(f => f.t >= from && f.t < to); };
 
-test('Uggeðla lies low in her reed: nothing of her shows from the cameras of the scenes but her sail', async () => {
+test('Uggeðla lies low in the reeds with the sail underwater until the boat reveal', async () => {
   const { run, seen } = await reel();
   assert.equal(run.task.failed, false, String(run.task.error?.stack ?? run.task.error));
   assert.equal(run.task.done, true, `the reel was still going at ${run.stage.s.time.toFixed(1)} s`);
@@ -1211,6 +1214,7 @@ test('Uggeðla lies low in her reed: nothing of her shows from the cameras of th
   assert.equal(her.root.visible, true, 'she is there to be seen');
   assert.ok(seen.lying.rest < seen.lying.reed - 0.8, `her back, head and tail reach ${seen.lying.rest.toFixed(2)} m, well under the reed wall's middle height, ${seen.lying.reed.toFixed(2)} m`);
   assert.ok(seen.lying.sail < seen.lying.reed, 'the sail stays below the reeds until the boat joke starts');
+  assert.ok(seen.lying.sail < WATER_LEVEL(), 'even the aerial view cannot see the sail above water');
   assert.equal(seen.jaw.lying < 1, true, 'her mouth is shut');
   const cameras = LYING_SHOTS.filter(name => seen.lying.showing[name].visible > 0);
   for (const name of cameras) {
@@ -1691,7 +1695,8 @@ test('scene 3: the island is shown before Egill asks how to get across, then the
   assert.ok(sinkAt(at.k2_mosi_boat) > 2.5, `and the sail has hardly begun to rise as Mosi says "boat" (${sinkAt(at.k2_mosi_boat).toFixed(2)} m under)`);
   const high = sinkAt(at.k2_egill_helloboat);
   assert.ok(high > 3.65 && high < 4.1, 'at the greeting just the sail peeks out, the body stays down');
-  const rising = frames.filter(frame => frame.t >= at.k2_egill_across && frame.t < at.k2_egill_helloboat && frame.sink < 5.68 && frame.sink > 3.9);
+  assert.ok(wide.every(frame => frame.sink === SINK.hidden), 'the aerial view precedes the first glimpse of the sail');
+  const rising = frames.filter(frame => frame.t >= at.k2_egill_across && frame.t < at.k2_egill_helloboat && frame.sink < SINK.hidden-.02 && frame.sink > SINK.sail+.02);
   const riseSeconds = rising.at(-1).t - rising[0].t;
   assert.ok(riseSeconds >= 2 && riseSeconds <= 6, 'the sail rises slowly');
   // her head comes up with the fish after Egill's hello and before Mosi says it is Uggeðla

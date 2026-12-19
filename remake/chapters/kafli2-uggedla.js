@@ -1,11 +1,11 @@
 // Chapter 2's Uggeðla alive (remake/chapters/kafli2.js, scenes 3, 4 and 6; docs/superpowers/specs/2026-10-31-kafli-2-bod-til-uggedlu-design.md,
 // sections 2 and 4): the movements the scenes ask of her. She is the Spinosaurus of the owner's model (14 m, a coral sail 7.3 m up), glad and
 // teasing, and she lives in the water of Síkið. Each movement is a generator for the scheduler (`yield*`), or a plain call:
-//   lieLow(c)                         she lies in the water at her reed, only her sail over the reed, her neck laid down and
+//   lieLow(c)                         she lies under the water at her reed, her neck laid down and
 //                                     her head tucked in on the bank's side (arriveInSiki calls it, and shows her)
 //   uggedlaLife(s, c)                 she breathes, blinks, her sail sways, her head looks about, rings and bubbles come by her
 //                                     (arriveInSiki starts it; it leaves the water alone while she swims, strikes or splashes)
-//   riseSail(s, c, { seconds = 4 })   the sail rises out of the reed, rustling (her root comes up from SINK.low to SINK.sail)
+//   riseSail(s, c, { seconds = 4 })   the sail rises out of the reed, rustling (her root comes up from SINK.hidden to SINK.sail)
 //   headUpWithFish(s, c)              she turns toward Mosi (as far as 65 degrees), lifts her head with a fish in her jaws, tosses it back
 //                                     and swallows it; her head stays up (about 7 s)
 //   catchFish(s, c, fish)             her head darts to `fish.point`, the jaw opens a little (JAW_MAX = 9 degrees, the limit is 12) and
@@ -67,7 +67,7 @@ const findBone = (model, name) => model.getObjectByName(name) ?? model.getObject
  * The sail rises a first time without showing her back. Only after Egill greets the
  * "boat" does she rise the rest of the way, bring up the fish and look at him.
  */
-export const SINK = { low: 5.7, sail: 3.88, up: 0.9, swim: 1.93 };
+export const SINK = { hidden: 7.42, low: 5.7, sail: 3.98, up: 0.9, swim: 1.93 };
 /** The speed she swims at when a scene does not say, m/s. */
 export const SWIM_SPEED = 1.1;
 /** The jaw opens at most this many degrees (her bake notes: at 10 degrees and more four tiny triangles turn over at her left mouth corner; 12 is the limit). */
@@ -414,8 +414,8 @@ function ringAt(c, x, z, strength = 0.5, { always = false } = {}) {
 const herPlace = rig => ({ x: rig.actor.root.position.x, z: rig.actor.root.position.z });
 
 /**
- * She lies low in the water at her reed (arriveInSiki): her root SINK.low under the water, her neck laid down and her head tucked in on
- * the bank's side (LYING), so that nothing of her but the top of her sail shows over the reed. She breathes on her idle
+ * She lies low in the water at her reed (arriveInSiki): her root SINK.hidden under the water, her neck laid down and her head tucked in on
+ * the bank's side (LYING). Only ripples and bubbles give her away. She breathes on her idle
  * clip. Shown, if she was hidden.
  */
 export function lieLow(c) {
@@ -425,7 +425,7 @@ export function lieLow(c) {
   actor.lookAt(null);
   actor.play('idle', { fade: 0 });
   rig.tweens.length = 0;
-  Object.assign(rig.v, { sink: SINK.low, tuck: 0, shiver: 0, yaw: 0, lunge: 0, jaw: 0, strike: 0, toss: 0, swim: 0, curl: 0, life: 1 });
+  Object.assign(rig.v, { sink: SINK.hidden, tuck: 0, shiver: 0, yaw: 0, lunge: 0, jaw: 0, strike: 0, toss: 0, swim: 0, curl: 0, life: 1 });
   rig.mover = null;
   rig.carrying = false;
   rig.fish.hide();

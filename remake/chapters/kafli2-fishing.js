@@ -303,6 +303,7 @@ function* take(s, c, state, view, ring, fish, shine, heading) {
     state.since = s.time; // the child's waiting begins again from the catch
     state.hinted = false;
     const n = state.caught.length;
+    c.guest?.hop(n === FISH_COUNT);
     c.sail?.light(n - 1, fish.point);
     ring(hold.x, hold.z, 0.6);
     s.sfx('countTone', { index: n });

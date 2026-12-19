@@ -37,3 +37,41 @@ node tools/quantize-glb.mjs <art>/forest-raw.glb assets/forest/skogur.glb
 The first step writes the individual worked.blend files and forest.json records. The export collects vertex colour, positions and normals from the three levels. The final GLB has no images. The game applies lighting, wind and touch reactions in the shared forest batches. Its far cards come from these trees in places that use cards.
 
 For a matched opening shot use `?chapter=kafli1&t=19.5&quality=tablet`. Append `&wood=original` for the generated forest, `&wood=leaves` for just the broadleaf trees, or `&wood=trees` for all tree species. The default enables the complete set. Failed loads fall back to the generated forest.
+
+## Halló, bátur!
+
+The chapter 2 set was made with AssetHub and Tripo 3.5. Each row represents one concept image and one original mesh. The first eight share a texture-free GLB. The four animals keep a small colour map and their own poses. The passenger uses the existing froskur model with two gold spots applied at runtime.
+
+| Asset | AssetHub mesh | Source faces | Close | Mid | Far | GLB SHA-256 |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
+| elfting | mesh_272273 | 94862 | 530 | 219 | 66 | `426dea6664050dead618df722c32d5fc3f18ffd4558cb11b4b80d09ef154d5cb` |
+| dunkefli | mesh_272275 | 98746 | 390 | 219 | 66 | `e9da0aa25f6cf0e549ef34ff275958a7b95a1913cdd9900c80e1187c730a17fd` |
+| stor | mesh_272274 | 99346 | 210 | 121 | 56 | `dc4b4dec0e76b51becd4b2d217cb27917cc9e0ab32b9f13f4174050b5b7cabd9` |
+| rekavidur | mesh_272279 | 99652 | 880 | 316 | 134 | `9845fe82c6b36bb0eca5191dad0128c2919b34c578f1e7089569cac83b3f4d45` |
+| sker | mesh_272278 | 99568 | 326 | 132 | 66 | `824f293728c5b377c441a279eceb4844fd0cdd8c9a5b422150e7f7376c0da8cf` |
+| hallatre | mesh_272277 | 95136 | 2480 | 914 | 288 | `f755a18c9cf1e75abfe086f527ec7f794bc3d331433c7af6a8844adb384d8530` |
+| thufa | mesh_272276 | 99486 | 446 | 182 | 82 | `34126c03480e20763a6b03071ef09613a232fd02f2426f8704317adbd9f3ae9b` |
+| kjarr | mesh_272281 | 98600 | 698 | 260 | 100 | `092a4e3be5e7ffba3b41f4666e20758a6cb9841a9c7679a3b9895192f48d0b89` |
+| drekafluga | mesh_272280 | 99502 | 1260 | — | — | `e13185570284eeaae0b73e96c555fb9659d5bd56161dbe97d9502d03571a0401` |
+| brunnklukka | mesh_272282 | 99922 | 880 | — | — | `eeb8cd3f57b12a730d8effd10e8149b6380a3d173fb9d2a4ea9f3e8214fbea49` |
+| vatnalaesingi | mesh_272283 | 99924 | 914 | — | — | `6b8de51d7316235973376646f734342c456a71e22b70334178902f87ba96da59` |
+| salamandra | mesh_272284 | 99984 | 1290 | — | — | `84dfc3d8c322d95543203cb5f19e87ec2ff34faf44d4f49cfbe0419c5554c587` |
+
+### Rebuild the wetland
+
+Use the same archive layout as above, with ART set to the folder containing the twelve asset directories. The scripts save a worked.blend for each source. The animal bake uses Cycles.
+
+```sh
+banks="elfting dunkefli stor rekavidur sker hallatre thufa kjarr"
+animals="drekafluga brunnklukka vatnalaesingi salamandra"
+blender -b --factory-startup --python-exit-code 1 --python tools/blender-forest.py -- "$ART" $banks
+blender -b --factory-startup --python-exit-code 1 --python tools/export-forest.py -- "$ART" $banks
+node tools/quantize-glb.mjs "$ART/forest-raw.glb" assets/forest/fenid.glb
+blender -b --factory-startup --python-exit-code 1 --python tools/blender-fen-animals.py -- "$ART" $animals
+for animal in $animals
+do
+  node tools/quantize-glb.mjs "$ART/$animal/animal-raw.glb" "assets/critters/$animal.glb"
+done
+```
+
+For the first sail, the lily and the passenger use `?chapter=kafli2&quality=tablet&t=129.5`, `t=155.1` and `t=301` respectively.

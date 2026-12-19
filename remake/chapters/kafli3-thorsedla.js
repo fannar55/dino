@@ -142,6 +142,7 @@ function* living(s, c) {
     if (kind === 'bite') {
       yield s.wait(LIFE.bite);
       if (life.held) continue;
+      life.lastBite = s.time;
       leafFall(c, mouthOf(her));
       her.talk({ text: 'namm namm namm', duration: LIFE.chew });
       const heard = 1 - smoothstep01((her.headPosition(SCRATCH_HEAD).distanceTo(c.world.camera.position) - CHEW_HEARD[0]) / (CHEW_HEARD[1] - CHEW_HEARD[0]));

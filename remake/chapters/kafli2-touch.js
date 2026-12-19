@@ -150,6 +150,10 @@ export function fenTouch(c) {
       const d = ray.origin.distanceTo(p);
       return d < 24 && ray.distanceSqToPoint(p) < Math.max(r, px * d) ** 2;
     };
+    if (c.guest?.frog.visible && near(c.guest.frog.position, .39)) {
+      c.guest.tap();
+      return true;
+    }
     const boy = c.egill.raw;
     if (near(boy.headPosition(point), .44) || near(boy.centre(), .48)) {
       boy.blink();

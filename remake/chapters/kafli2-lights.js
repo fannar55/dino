@@ -3,6 +3,7 @@ import * as T from 'three';
 import { POINTS, onBone } from './kafli1.js';
 import { firstStar, createFirstStar } from './kafli1-star.js';
 import { critter, wave, wet } from './kafli2-swim.js';
+import { printModel } from '../world/critters/critters.js';
 import { clip } from './kafli1-visitors.js';
 import { sparkleTrail, sparkleBurst } from '../world/props/sparkles.js';
 
@@ -76,10 +77,14 @@ export function goldTrail(c) {
 
 export function dragonfly(c) {
   const { s, world, reduced } = c;
-  const bug = critter('dragonfly', 2.12);
-  const takeoff = c.prints.targets[2].point.clone(), end = onBone(c.mosi.raw, ...POINTS.mosiHorn);
+  const flight = { value: new T.Vector2(0, 1) };
+  const bug = printModel(world, 'dragonfly', flight) ?? critter('dragonfly', 2.12);
+  bug.name = 'Horn dragonfly';
+  const original = c.printCritters?.group.getObjectByName('Critter print-dragonfly')?.children[0];
+  const start = original?.getWorldPosition(new V()) ?? c.prints.targets[2].point.clone().add(new V(0,.48,0));
+  if (original) original.visible = false;
+  const end = onBone(c.mosi.raw, ...POINTS.mosiHorn);
   const aim = new V();
-  const start = takeoff.add(new V(0, 0.48, 0));
   let launch = -10;
   c.animate(clip(world, bug, 8.3, (age, k) => {
     const t = smoothstep(age, 0.24, 1.92);
@@ -87,10 +92,12 @@ export function dragonfly(c) {
     bug.position.lerpVectors(start, aim, t);
     const jump = smoothstep(s.time - launch, 0, 1.33);
     const flying = 4 * (jump * (1 - jump) + t * (1 - t)) + smoothstep(k, 0.74, 1);
-    bug.position.y += 0.041 + flying * (reduced ? 0.12 : 0.94) + smoothstep(k, 0.84, 1);
+    bug.position.y += .011 + flying * (reduced ? .12 : .94) + smoothstep(k, .84, 1);
     bug.position.x += flying * Math.cos(age * 5) * 0.33;
     bug.rotation.y = -0.75 + flying * 1.63;
-    bug.morphTargetInfluences[0] = 0.53 + 0.43 * Math.sin(age * 31);
+    c.wingLift = .84 * smoothstep(age, 0, 1.45) * (1-smoothstep(k, .69, .99));
+    flight.value.x = (reduced ? .06 : .11 + .52*clamp(flying, 0, 1)) * Math.sin(age*61);
+    bug.morphTargetInfluences[0] = .08 + .87*clamp(flying, 0, 1);
     bug.scale.setScalar(2.12 * (1 - smoothstep(k, 0.9, 1)));
   }), 'dragonfly');
   const off = s.onTap('wing', () => {
@@ -105,7 +112,7 @@ export function dragonfly(c) {
       yield s.wait(0.65);
       s.target('wing', { point: bug.position, radius: 0.38 });
       yield s.wait(7.41);
-    } finally { off(); s.target('wing', null); }
+    } finally { c.wingLift = 0; off(); s.target('wing', null); }
   });
 }
 

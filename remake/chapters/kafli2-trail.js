@@ -89,7 +89,7 @@ const NOD_DIP = { x: 0, y: -0.6, z: 0 };
 // was in the third, and is in the Fen now, where the child has to look for it: kafli3-fen.js).
 export const PRINT_ANIMALS = [
   { print: 2, kind: 'dragonfly', name: 'print-dragonfly', along: 0.1, across: 0.12, on: 'water', up: 0.28, turn: 40, scale: 1.6 },
-  { print: 5, kind: 'waterBeetle', name: 'print-beetle', along: -0.05, across: 0, on: 'water', turn: 0 },
+  { print: 5, kind: 'waterBeetle', name: 'print-beetle', along: -0.05, across: 0, on: 'water', turn: 0, scale: 1.72 },
   { print: 8, kind: 'waterStrider', name: 'print-strider', along: -0.1, across: 0, on: 'water', turn: 0 },
   { print: 9, kind: 'salamander', name: 'print-salamander', along: 0.26, across: 0.02, on: 'floor', turn: 0 },
 ];
@@ -144,7 +144,10 @@ export function printFollow(c) {
       cachedFocus = c.focus;
       cachedTarget.fromArray(printShot(c, c.focus).target);
     }
-    return out.copy(cachedTarget);
+    out.copy(cachedTarget);
+    // Keep the visitor on Mosi's horn clear of the book in landscape.
+    out.y += c.wingLift ?? 0;
+    return out;
   };
   return { offset: () => (isTall() ? tall : offset), local: true, look, fov: PRINT_SHOT.fov, stiffness: 1.5 };
 }
