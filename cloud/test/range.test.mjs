@@ -14,11 +14,18 @@ const THEME = fs.readFileSync(new URL('../../remake/assets/audio/theme.mp3', imp
 const total = THEME.length;
 const bytesOf = sliced => Buffer.from(sliced.body);
 
-test('every film in the book has a matching upload key and poster', () => {
+test('every film in the book streams from its upload key, including versioned URLs, and has a poster', async () => {
   for (const film of BOOK_VIDEOS) {
     const uploads = VIDEOS.filter(entry => entry.id === film.id);
     assert.equal(uploads.length, 1, film.id);
-    assert.equal(film.src, '/myndbond/' + uploads[0].key);
+    const key = uploads[0].key;
+    const url = new URL(film.src, 'https://mosi.example');
+    assert.equal(url.origin + url.pathname, 'https://mosi.example/myndbond/' + key);
+    const env = r2Bucket({ [key]: Buffer.from('film') });
+    const response = await worker.fetch(new Request(url, { headers: { Range: 'bytes=0-1' } }), env);
+    assert.equal(response.status, 206, film.id);
+    assert.equal(await response.text(), 'fi');
+    assert.deepEqual(env.calls, [{ op: 'get', key, range: { offset: 0, length: 2 } }]);
     assert.ok(fs.existsSync(new URL(film.poster)), film.poster);
   }
 });
