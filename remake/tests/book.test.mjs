@@ -2898,7 +2898,7 @@ test('a finished save needs no optional finds to read every page and replay ever
   }
   assert.equal(corner(1, 'next').hidden, false);
   assert.deepEqual(all('egill-token').map(e => e.getAttribute('data-keepsake')), [LETTER, TICKET, LEAF, FIREFLY]);
-  assert.deepEqual(all('pond-book').map(e => e.hidden), [false, false, false], 'pond, echo and festival are all playable');
+  assert.deepEqual(all('pond-book').map(e => e.hidden), [false, false], 'pond and festival are both playable');
   for (const id of ['eitt', 'veiddu', 'hals', 'yatzy-junior', 'minnisspil', 'sloedla']) {
     assert.equal(root.findAll(e => e.getAttribute('data-game') === id)[0].parentNode.hidden, false, id);
   }
@@ -3215,28 +3215,22 @@ test('the show ends with "Aftur" and "Hætta": in the book\'s frame Hætta close
   assert.equal(plain.went, '/remake/index.html', 'nothing kept: the page itself');
 });
 
-test('Bergmálshellirinn unlocks with the sixth star and opens once in the games spread', () => {
-  const { book, save, root, tap } = fenRig();
+test('the sixth star and saves from the retired game add no game tile or ribbon', () => {
+  const { book, save, root } = fenRig();
   book.open('games', 'child');
-  const cave = root.findAll(e => e.classList.contains('echo-book'))[0];
-  const badge = cave.findAll(e => e.classList.contains('badge-new'))[0];
-  assert.ok(cave.hidden);
-  tap(cave);
-  assert.equal(book.showPlayer.isOpen, false);
-  save.addStar('k5_sloedla');
-  book.refresh();
-  assert.ok(cave.hidden);
+  const games = root.findAll(e => e.classList.contains('ribbon') && e.getAttribute('data-tab') === 'games')[0];
+  const checkGames = () => {
+    book.refresh();
+    assert.equal(root.findAll(e => e.classList.contains('echo-book')).length, 0);
+    assert.equal(games.findAll(e => e.classList.contains('ribbon-new')).length, 0);
+    assert.equal(book.playGame('bergmal'), null);
+    assert.equal(book.showPlayer.isOpen, false);
+  };
   save.addStar('k6_gramedla');
-  book.refresh();
-  assert.equal(cave.hidden, false);
-  assert.equal(badge.hidden, false);
-  tap(cave);
-  assert.equal(book.showPlayer.isOpen, true);
-  assert.match(book.showPlayer.frame.src, /chapter=bergmal&syning=1/);
-  assert.equal(badge.hidden, true);
-  book.showPlayer.close();
-  assert.ok(save.get().seen.includes('echo-play'));
-  assert.equal(book.showPlayer.isOpen, false);
+  checkGames();
+  save.addSeen('echo-play');
+  checkGames();
+  assert.ok(save.get().stars.includes('k6_gramedla'));
 });
 
 test('start items have no Nýtt!, unfound tiles keep their name as "?", ribbons show Nýtt! for newly earned items, and 3D/Söngur Slóeðlu unlock with their chapters', () => {

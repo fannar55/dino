@@ -887,21 +887,6 @@
 .pond-book .badge-new { top: -.5em; right: -.36em; font-size: .73em; }
 .pond-caption { display: block; font-size: .64em; letter-spacing: .025em; color: white; margin-top: .24em; }
 .pond-book[hidden], .pond-book .badge-new[hidden] { display: none; }
-.sticker-page.has-echo .sticker-sheet {
-  --sticker: min((100cqw - 2 * var(--pad-x)) / 6, (100cqh - var(--pad-top) - var(--pad-bottom)) / 8.2, 92px);
-}
-.has-echo .pond-book {
-  min-height: max(42px, 12cqh);
-  width: min(84cqw, 440px);
-  padding-left: 23%;
-  font-size: clamp(12px, 5cqmin, 28px);
-}
-.has-echo .echo-book {
-  margin-top: 1.4cqh;
-  background: url('./assets/eitt/trex.webp') 4% 50% / auto 98% no-repeat,
-    radial-gradient(ellipse at 18% 72%, #4897ab, #4a438f 46%, #26194d 90%);
-  font-size: clamp(12px, 4.65cqmin, 26px);
-}
 .sticker-sheet {
   --sticker: min((100cqw - 2 * var(--pad-x)) / 5.8, (100cqh - var(--pad-top) - var(--pad-bottom)) / 4.8, 110px);
   display: flex; flex-wrap: wrap; justify-content: center; align-content: center; align-items: center;
@@ -2092,10 +2077,10 @@ body:has(:is(.eitt, .veiddu, .hals, .junior-frame):not([hidden])) #book *::after
   .book-leaf[data-tab="games"] .book-tiles.sticker-page {
     --pad-top: 3cqh; --pad-bottom: 3cqh; gap: 5px;
   }
-  .sticker-page.has-echo .pond-book { margin: 0; width: 96%; min-height: 44px; font-size: clamp(12px, 5.9cqw, 15px); }
-  .sticker-page.has-echo .pond-caption { font-size: .71em; letter-spacing: 0; }
-  .sticker-page.has-echo .festival-book { background-size: auto 94%, auto; }
-  .sticker-page.has-echo .sticker-sheet { max-width: 100%; }
+  .sticker-page.has-festival .pond-book { margin: 0; width: 96%; min-height: 44px; font-size: clamp(12px, 5.9cqw, 15px); }
+  .sticker-page.has-festival .pond-caption { font-size: .71em; letter-spacing: 0; }
+  .sticker-page.has-festival .festival-book { background-size: auto 94%, auto; }
+  .sticker-page.has-festival .sticker-sheet { max-width: 100%; }
   .sticker-page.has-tickets .concert-tickets { margin: 0; }
 }
 @container (max-height: 225px) {

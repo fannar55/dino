@@ -44,6 +44,9 @@ limits.update({
     'snunblad': (2480, 810, 260), 'froskalilja': (1540, 588, 184),
     'taktdrumbur': (1610, 690, 224), 'songblom': (1490, 510, 210),
     'skjaldbokusker': (970, 392, 156), 'bogasef': (1870, 724, 296),
+    'fjallabirki': (2280, 842, 296), 'stikla': (704, 338, 126),
+    'froskasteinn': (432, 164, 72), 'lambagras': (1180, 398, 164),
+    'fifa': (970, 326, 132), 'skard': (1230, 432, 138),
 })
 
 
@@ -126,6 +129,53 @@ def collapse(obj, n, repair=True):
     for p in obj.data.polygons:
         p.use_smooth = True
     obj.data.update()
+
+
+def saxifrage(obj, lod):
+    """Seat little five-petalled flowers on the simplified moss cushion.
+    Keep the centres and notches separate from the sampled leaf colours.
+    """
+    mesh = obj.data
+    paint = mesh.color_attributes['Leaves'].data
+    coords = [v.co.copy() for v in mesh.vertices]
+    faces = [f.vertices[:] for f in mesh.polygons]
+    tree = BVHTree.FromPolygons(coords, faces, all_triangles=True)
+    colors = []
+    for v, point in zip(coords, paint):
+        red, green, blue, _ = point.color_srgb
+        # A pink texel between green vertices otherwise produces grey streaks.
+        l = .23*red+.65*green+.12*blue
+        colors.append((.19+.23*l, .28+.46*l, .18+.16*l, 1.))
+    for i in range((18, 9, 5)[lod]):
+        theta = i*2.39996323
+        r = .39*math.sqrt((i+.24)/(18, 9, 5)[lod])
+        p, n, _, _ = tree.ray_cast((r*math.cos(theta), r*math.sin(theta), 1.), (0, 0, -1))
+        if p is None:
+            continue
+        normal = (n*.7+Vector((0, 0, .56))).normalized()
+        basis = normal.to_track_quat('Z', 'Y')
+        size = (.067, .092, .112)[lod]*(1+.17*math.sin(i*37))
+        center = len(coords)
+        coords.append(p+normal*.011)
+        colors.append((1., .74, .22, 1.))
+        # Pale edges, raspberry throat, a shallow cup to catch the sunset.
+        for j in range(15):
+            angle = theta+j*math.tau/15
+            edge = j % 3 != 0
+            d = size if edge else size*.46
+            local = Vector((d*math.cos(angle), d*math.sin(angle), .013+d*.38))
+            coords.append(p+basis @ local)
+            colors.append((1., .42+.13*(i % 3), .81, 1.) if edge else (.89, .14, .44, 1.))
+            faces.append((center, center+1+j, center+1+(j+1)%15))
+    fresh = bpy.data.meshes.new(obj.name)
+    fresh.from_pydata(coords, [], faces)
+    for face in fresh.polygons:
+        face.use_smooth = True
+    attr = fresh.color_attributes.new(name='Leaves', type='BYTE_COLOR', domain='POINT')
+    attr.data.foreach_set('color_srgb', np.array(colors, dtype=np.float32).ravel())
+    fresh.color_attributes.active_color_index = 0
+    obj.data = fresh
+    bpy.data.meshes.remove(mesh)
 
 
 def canopy_proxy(obj, name, lod, limit, source):
@@ -407,7 +457,7 @@ def make(name):
     lo, hi = box.min(axis=0), box.max(axis=0)
     centre = (hi + lo)*.5
     centre[2] = lo[2]
-    if name in forest[:9] or name in ('hallatre', 'elfting', 'dunkefli', 'stor', 'risarot', 'risakrona', 'hvitratre', 'vindtre', 'engitoppur', 'bogasef'):
+    if name in forest[:9] or name in ('hallatre', 'elfting', 'dunkefli', 'stor', 'risarot', 'risakrona', 'hvitratre', 'vindtre', 'engitoppur', 'bogasef', 'fjallabirki', 'fifa'):
         # Place the pivot at the foot, not below the canopy midpoint.
         foot = box[(box[:, 2] - lo[2]) < .066 * (hi[2]-lo[2])]
         centre[:2] = np.median(foot[:, :2], axis=0)
@@ -419,6 +469,20 @@ def make(name):
         # Nest centre, not box centre. Local +X is away from the cliff.
         centre += [.076, -.006, .556]
     high.data.transform(Matrix.Translation(-Vector(centre)))
+    if name in ('stikla', 'froskasteinn'):
+        # Keep the worn outer edge. Level the landing around the centre,
+        # including the frog's off-centre seat, before sampling the paint.
+        w, d, h = hi - lo
+        radius = .32 if name == 'stikla' else .23
+        for v in high.data.vertices:
+            x, y, z = v.co
+            r = math.hypot(x/w,y/d)
+            t = min(1., max(0., (radius+.115-r)/.115)) * min(1., max(0., (z/h-.46)/.22))
+            v.co.z = z + t*(.971*h-z)
+    if name == 'lambagras':
+        # The cushion hugs the banks even on a steep slope.
+        for v in high.data.vertices:
+            v.co.z *= .81
     if name == 'taktdrumbur':
         # Centre the raised keys at multiples of .12, half a spacing off
         # the origin. Level their saddle and keep the hollow ends round.
@@ -493,7 +557,7 @@ def make(name):
     bmesh.ops.triangulate(bm, faces=bm.faces[:])
     bm.to_mesh(weld.data)
     bm.free()
-    if name in ('barr', 'burkni', 'sagopalmi', 'apaskott', 'myri', 'vatnalilja', 'klettur', 'hallatre', 'kjarr', 'thufa', 'risarot', 'risakrona', 'vindtre', 'engitoppur'):
+    if name in ('barr', 'burkni', 'sagopalmi', 'apaskott', 'myri', 'vatnalilja', 'klettur', 'hallatre', 'kjarr', 'thufa', 'risarot', 'risakrona', 'vindtre', 'engitoppur', 'fjallabirki', 'lambagras'):
         weld.data.remesh_voxel_size = 1/180
         weld.data.use_remesh_preserve_volume = True
         bpy.ops.object.voxel_remesh()
@@ -550,10 +614,13 @@ def make(name):
                                   matrix=Matrix.Translation((.003, -.005, .24)))
             stem.to_mesh(obj.data)
             stem.free()
-        collapse(obj, n)
+        # Reserve a part of the existing budget for five-petalled cups.
+        collapse(obj, n - 15*(18, 9, 5)[i] if name == 'lambagras' else n)
         if obj.dimensions.z < high.dimensions.z * .57 or obj.dimensions.x < high.dimensions.x * .49:
             raise ValueError(f'{obj.name} lost its silhouette')
         sample(obj, i)
+        if name == 'lambagras':
+            saxifrage(obj, i)
         obj.data.materials.append(material)
         result.append(obj)
     bpy.data.objects.remove(weld, do_unlink=True)

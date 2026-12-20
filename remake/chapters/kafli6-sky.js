@@ -2,14 +2,18 @@
 // The projection sees just their skins, from the side, in a small depthless
 // pass. No other character, including Mosi, can obscure the waving hand.
 import * as T from 'three';
+import { painted } from './kafli5-art.js';
 
 const V = T.Vector3;
 const ease = T.MathUtils.smoothstep;
 const colour = hex => new T.Color(hex);
 
-function skyline(group, at) {
+function skyline(group, at, world) {
   const positions = [], colours = [];
   const centre = new V(...at);
+  const peakArt=painted(world,'skard',2,[1.34,.87,1.15]);
+  const peakSize=world.forestModels?.get('skard')?.[2];
+  const v=new V();
   const point = (angle, distance, y) => [centre.x + distance * Math.cos(angle), y, centre.z + distance * Math.sin(angle)];
   function face(a, b, d, colour, alpha) {
     positions.push(...a, ...b, ...d);
@@ -21,6 +25,24 @@ function skyline(group, at) {
     const angle = i * Math.PI * 2 / 17;
     const r = 196 + (i * 43 % 117);
     const h = 9 + (i * 7 % 14) + 4 * Math.sin(4 * i);
+    if(peakArt && i%3!==1){
+      // Reuse the two peaks as distant silhouettes in the same draw as
+      // the smaller ridges. Their feet dissolve under the cloud deck.
+      const {position:p,color}=peakArt.attributes;
+      const width=(i%2===0?73:54)/peakSize.size.x;
+      const height=(h+9)/peakSize.size.y;
+      for(let j=0;j<peakArt.index.count;j++){
+        const index=peakArt.index.getX(j);
+        v.fromBufferAttribute(p,index);
+        const y=(v.y-peakSize.floor)*height-6;
+        const x=v.x*width,z=r+v.z*width;
+        positions.push(centre.x+z*Math.cos(angle)-x*Math.sin(angle),y,centre.z+z*Math.sin(angle)+x*Math.cos(angle));
+        const gold=ease(y,h*.61,h+1);
+        colours.push(.085+.32*color.getX(index)+.35*gold,.04+.24*color.getY(index)+.18*gold,
+          .12+.29*color.getZ(index)+.082*gold,.91*ease(y,-4,6));
+      }
+      continue;
+    }
     const peak = point(angle, r, h);
     const shoulder = point(angle + .038, r - 4, h * .76);
     const a = point(angle - .15, r, -5), b = point(angle - .025, r - 25, -5);
@@ -34,6 +56,7 @@ function skyline(group, at) {
     face(b, peak, shoulder, colour(0x6a587b), .9);
     face(b, shoulder, d, colour(0x867193), .9);
   }
+  peakArt?.dispose();
   const geo = new T.BufferGeometry();
   geo.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
   geo.setAttribute('color', new T.Float32BufferAttribute(colours, 4));
@@ -130,7 +153,7 @@ export function cloudShadow(c, shot) {
   if (!world.renderer?.setRenderTarget || !world.scene?.add || !world.effects?.add) return null;
   const group = new T.Group();
   group.name = 'Regnbogabaugur';
-  const peaks = skyline(group, shot.position);
+  const peaks = skyline(group, shot.position,world);
   const shadow = shadowPass(c);
   const mist = new T.Mesh(new T.PlaneGeometry(1,1), new T.ShaderMaterial({
     uniforms: { weight: { value: 0 }, age: { value: 0 }, castMap: { value: shadow.map } },
@@ -147,6 +170,29 @@ export function cloudShadow(c, shot) {
   mist.renderOrder = 12;
   mist.frustumCulled = false;
   group.add(mist);
+  const shafts = new T.Mesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({
+    uniforms:{ sunlight:{value:0} },
+    transparent:true, depthWrite:false, depthTest:false, blending:T.AdditiveBlending,
+    vertexShader:`varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy*2.,.99,1.); }`,
+    fragmentShader:`
+      varying vec2 v;
+      uniform float sunlight;
+      void main(){
+        float u=(v.x+.18)/(1.31-v.y);
+        float k=0.0;
+        for(int i=0;i<5;i++){
+          float a=float(i);
+          float beam=1.-smoothstep(.0,.034+.016*mod(a,2.),abs(u-(.34+.141*a)));
+          k+=beam;
+        }
+        float weight=sunlight*smoothstep(.22,.96,v.y)*(1.-smoothstep(.62,1.,v.x));
+        gl_FragColor=vec4(1.,.764,.436,weight*(.11+.23*k));
+      }`,
+  }));
+  shafts.name='Sólargeislar yfir skýjum';
+  shafts.frustumCulled=false;
+  shafts.renderOrder=13;
+  group.add(shafts);
   world.scene.add(group);
   let stopped = false;
   const release = () => {
@@ -154,6 +200,9 @@ export function cloudShadow(c, shot) {
     mist.removeFromParent();
     mist.geometry.dispose();
     mist.material.dispose();
+    shafts.removeFromParent();
+    shafts.geometry.dispose();
+    shafts.material.dispose();
     shadow.dispose();
   };
   world.effects.add({
@@ -163,6 +212,7 @@ export function cloudShadow(c, shot) {
       if (stopped || t > 6 || c.shotLabel !== 'above_clouds') { release(); return false; }
       mist.material.uniforms.weight.value = .94 * ease(t,.12,1.25) * (1 - ease(t,4.63,6));
       mist.material.uniforms.age.value = c.reduced ? 0 : t * .65;
+      shafts.material.uniforms.sunlight.value=(c.reduced?.34:.86)*ease(t,.22,1.94)*(1-ease(t,3.8,5.97));
       shadow.draw(t);
       return true;
     },

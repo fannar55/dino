@@ -172,8 +172,14 @@ test("the untouched play: nearly night from the first frame, never brighter to t
   assert.equal(lastSeen.look, EVENING.afterRoar, 'and so is the last frame seen before the black');
   // and the top is never seen through the climb's camera: the cut to above_clouds is under the black too, so the picture that
   // comes up out of it is the top's own first shot
-  const wrong = frames.filter(f => f.place === 'toppur' && f.fade < 0.99 && !['above_clouds', 'top_wide'].includes(f.shot));
-  assert.deepEqual(wrong.slice(0, 3).map(f => `${f.shot} at ${f.time.toFixed(2)} s (fade ${f.fade.toFixed(2)})`), [], 'the top seen through another scene\'s camera');
+  const top = frames.filter(f => f.place === 'toppur' && f.fade < 0.99);
+  const cuts = top.filter((f, i) => f.shot !== top[i - 1]?.shot).map(f => f.shot);
+  assert.deepEqual(cuts, ['above_clouds', 'top_wide', 'mosi_tickle', 'top_wide'],
+    'the summit opens above the clouds and returns from the sneeze close-up for all six lights');
+  const tickle = top.filter(f => f.shot === 'mosi_tickle');
+  const seed = log.find(e => e.type === 'seed' && e.name === 'summit');
+  assert.ok(Math.abs(tickle[0].time - seed.at) < .1, 'the close-up begins when the seed drifts down');
+  assert.ok(tickle.at(-1).time - seed.at >= 5, 'the cut holds long enough to see Mosi open his eyes');
 });
 
 test('the sun wears its nightcap from the first frame to the last, wherever its face shows', async () => {

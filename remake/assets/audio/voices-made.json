@@ -8503,12 +8503,6 @@
    "duration": 3.29,
    "model": "eleven_v4"
   },
-  "leikbod/bod_bergmal": {
-   "key": "04c51be9fb2f76bb22031bd999cbd15a05a8212e8606c120d79b8c4d73aeed50",
-   "mp3": "9bcf2df3b9ed3499ee68bbacbb3cde5cbea1a815b96055cbcc746b74a9f7ac97",
-   "duration": 6.57,
-   "model": "eleven_v4"
-  },
   "leikbod/bod_flugedla": {
    "key": "8a1200560afcc461a620a0b9c59df4b6438b34f30a15628b26b5220486a27430",
    "mp3": "32088873cce1810e093dbfcfe3cd155dc4e4eb28d02d0798c2a92a0cac83ff96",
@@ -8516,9 +8510,9 @@
    "model": "eleven_v4"
   },
   "leikbod/bod_haetta": {
-   "key": "4f4ef991c5c5c5e1c025abadfb3eb49625e47d78ba9e7f5cc9f88907def39e01",
-   "mp3": "80ab94e1a93949903430ceac9dd2774f2462206dddab11b0c4cd83104ab04a2f",
-   "duration": 1.61,
+   "key": "65281f4b741e4a36ef65ce8439333c24fba8d8aa6409d398bbc74600b66300c3",
+   "mp3": "b2dcbb89a031e441b8e8eb10fa754394829bfab6941fa545948f61b4f5cce3b4",
+   "duration": 1.77,
    "model": "eleven_v4"
   },
   "leikbod/bod_kambedla": {

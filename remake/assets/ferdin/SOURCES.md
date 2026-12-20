@@ -7,12 +7,12 @@ Myndirnar eru teknar úr leiknum eftir uppfærslu Stjörnuhátíðarinnar (`0416
 Kaflarnir voru keyrðir í Edge með `?chapter=<kafli>&t=0.1&quality=tablet&<kafli>=pikk`.
 Tíminn er í sekúndum frá upphafi kaflans með sjálfvirkri spilun, skrefin 1/24 s.
 Myndin af kortinu inniheldur kortasíðuna, annars sýna myndirnar þrívíddarsenuna eina.
-Í Bergmálshellinum var fyrsti kristallinn snertur eftir 1,7 s.
+Myndin `gramedla-1` var tekin aftur í Chrome eftir að fífusagan bættist við sjötta kafla.
 Í hátíðinni eru skotin við 257,5 s frá upphafi tónleikanna og um 24 s frá upphafi kveðjunnar.
 
 | Skrá | Kafli | Sek. | Myndefni |
 |---|---|---:|---|
-| gramedla-1 | bergmal | 2.7 | Grameðla og Mosi kalla á milli kristallanna. |
+| gramedla-1 | kafli6 | 352 | Egill og Mosi horfa á fífufræið á nefinu á Grameðlu. |
 | gramedla-2 | kafli6 | 41 | Leiðin upp á fjallið teiknast þegar sungið er „Ég held á korti“. |
 | gramedla-3 | kafli6 | 448 | Grameðla ber Egil upp úr skýjunum með Mosa í kvöldsólinni. |
 | sloedla-1 | kafli5 | 341 | Slóeðla syngur í ljósunum á tjörninni. |

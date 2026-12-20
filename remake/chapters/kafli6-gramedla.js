@@ -46,7 +46,7 @@ export const STRIDE = { speed: 2.2, footfall: 0.95 };
  * out of the white, stays, and melts back into it (s), the step she takes toward them after her roar (m, m/s) and when its foot comes
  * down (s into it).
  */
-export const SHAPE = { colour: '#3a3632', white: '#f4eee2', seen: [0, 0.35, 0.7], ahead: 11, fadeIn: 1.2, hold: 0.8, fadeOut: 1.6, step: 1.5, stepSpeed: 0.85, footfall: 1.1 };
+export const SHAPE = { colour: '#71697c', white: '#afabb8', seen: [0, 0.35, 0.7], ahead: 11, fadeIn: 1.2, hold: 0.8, fadeOut: 1.6, step: 1.5, stepSpeed: 0.85, footfall: 1.1 };
 /**
  * Stepping out (scene 6): she comes out of the white `from` m behind where she stops, as the shape first (seen, s), and walks to
  * `stop` m ahead of Mosi's root in two heavy steps (her walk clip at this speed: its feet come down `footfalls` s in), her own
@@ -292,7 +292,7 @@ export function gramedlaLife(s, c) {
     hidden=false;
     now.tint=1;
     now.seen=0;
-    ease('seen', .97, 1.15);
+    ease('seen', .89, 1.15);
   }
 
   function roar() {

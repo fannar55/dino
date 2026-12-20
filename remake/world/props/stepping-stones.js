@@ -105,6 +105,13 @@ function layRock(model, { across, long = 1, up, down, flat = 0, paint }) {
 
 const mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 const paintDry = c => mix(c, DRY.toward, DRY.by).map(v => Math.min(1, v * 1.08));
+// A Blender stone goes through the same waterline, ray heights and wobble
+// transforms as its procedural counterpart. Source paint stays immutable.
+function paintedRock(world, name) {
+  const lod = world.q?.name === 'low' ? 1 : 0;
+  const model = world.forestModels?.get(name)?.[lod];
+  if (model) return { solid: { pos: model.x, col: model.rgb, idx: model.index } };
+}
 const paintWet = (c, y) => {
   const k = y < WET.band ? WET.band_dark * WET.dark : WET.dark;
   return [c[0] * k * WET.tint[0], c[1] * k * WET.tint[1], c[2] * k * WET.tint[2]];
@@ -157,13 +164,17 @@ export function createSteppingStones(world, { steps, level, heightAt = world.hei
   let rightMesh = null, wrongMesh = null;
   const greyMeshes = [];
   if (real) {
+    const dry = paintedRock(world, 'stikla'), wet = paintedRock(world, 'froskasteinn');
     // the right ones: a rock each (its own variant and turn), laid broad, low and flat, merged into one mesh
     const rights = list.filter(s => s.right);
     const rocks = rights.map((stone, k) => {
       const s = stones.get(stone.id);
       const [x, z] = stone.at;
       const down = level - bed(x, z);
-      const laid = layRock(library.get('rock', (k + seed) % VARIANTS, DRY.lod, { mossy: DRY.mossy }), { across: s.size.across * DRY.spread, long: DRY.long, up: s.size.up, down, flat: FLAT, paint: paintDry });
+      const laid = layRock(dry ?? library.get('rock', (k + seed) % VARIANTS, DRY.lod, { mossy: DRY.mossy }), {
+        across: s.size.across * DRY.spread, long: DRY.long, up: s.size.up, down, flat: FLAT,
+        paint: dry ? (c,y) => mix(c, [.98,.89,.73], .34 * THREE.MathUtils.smoothstep(y, .06, .33)) : paintDry,
+      });
       const turn = along + ((k * 37) % 30 - 15) * (Math.PI / 180);
       const cos = Math.cos(turn), sin = Math.sin(turn);
       for (let i = 0; i < laid.pos.length; i += 3) {
@@ -181,6 +192,7 @@ export function createSteppingStones(world, { steps, level, heightAt = world.hei
     const geometry = merged(rocks);
     geometry.userData.stones = rights.map(stone => ({ id: stone.id, ...stones.get(stone.id).range }));
     const material = new THREE.MeshLambertMaterial({ vertexColors: true });
+    if (dry) material.emissive.set(0x716054);
     material.name = 'stepping-stone-right';
     rightMesh = new THREE.Mesh(geometry, material);
     rightMesh.name = 'Stepping stones right';
@@ -192,9 +204,13 @@ export function createSteppingStones(world, { steps, level, heightAt = world.hei
     // the wrong ones: one small rock, round, dark and wet, instanced; each its own turn and a little larger or smaller
     const wrongs = list.filter(s => !s.right);
     const deepest = Math.max(...wrongs.map(s => level - bed(...s.at)), DEPTH);
-    const laid = layRock(library.get('rockSmall', seed % VARIANTS, 1, { mossy: WET.mossy }), { across: sizes.wrong.across, up: sizes.wrong.up, down: deepest, paint: paintWet });
+    const laid = layRock(wet ?? library.get('rockSmall', seed % VARIANTS, 1, { mossy: WET.mossy }), {
+      across: sizes.wrong.across, up: sizes.wrong.up, down: deepest,
+      paint: wet ? (c,y) => mix(c, paintWet(c,y), .31) : paintWet,
+    });
     const geometryW = merged([laid]);
     const materialW = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: WET.shininess, specular: new THREE.Color(WET.specular) });
+    if (wet) materialW.emissive.set(0x102630);
     materialW.name = 'stepping-stone-wrong';
     wrongMesh = new THREE.InstancedMesh(geometryW, materialW, wrongs.length);
     wrongMesh.name = 'Stepping stones wrong';

@@ -213,7 +213,14 @@ try {
   const spineT = y => ss(J.Spine.y - 0.04 * H, J.Spine.y + 0.02 * H, y);
   const chestT = y => ss(J.Spine.y + 0.02 * H, J.Chest.y, y);
   const neckT = y => ss(J.Neck.y - 0.03 * H, J.Neck.y + 0.015 * H, y);
-  const headT = y => ss(J.Neck.y + 0.01 * H, J.Head.y + 0.01 * H, y);
+  // Egill's chin reaches down almost to the collar. Stop blending at the
+  // underside of the jaw, well below his lips. Keep the centre of the neck
+  // flexible where it meets the shirt, even as the head tips down.
+  const headT = p => {
+    if (NAME !== 'Egill') return ss(J.Neck.y + 0.01 * H, J.Head.y + 0.01 * H, p.y);
+    const rim = ss(0.036 * H, 0.068 * H, Math.hypot(p.x, p.z));
+    return ss(0.006 * H, 0.038 * H, p.y - J.Neck.y + rim * 0.036 * H);
+  };
   const footT = (s, y) => 1 - ss(J[`${s}Foot`].y - 0.012 * H, J[`${s}Foot`].y + 0.018 * H, y);
   const kneeT = (s, y) => ss(J[`${s}LowerLeg`].y - 0.045 * H, J[`${s}LowerLeg`].y + 0.045 * H, y);
   const armT = (s, p) => ss(-0.02 * H, 0.03 * H, p.clone().sub(J[`${s}UpperArm`]).dot(axes[s].upperOut));
@@ -226,8 +233,8 @@ try {
     const [type, s] = k.split(' ');
     const side = s || (p.z < 0 ? 'Left' : 'Right');
     if (type === 'head') {
-      const n = neckT(p.y), h = headT(p.y);
-      add('Chest', 1 - n); add('Neck', n * (1 - h)); add('Head', n * h);
+      const n = neckT(p.y), h = headT(p);
+      add('Chest', (1 - n) * (1 - h)); add('Neck', n * (1 - h)); add('Head', h);
     } else if (type === 'torso') {
       const sp = spineT(p.y), ch = chestT(p.y), n = neckT(p.y);
       // Only the shoulder cap follows the arm (through the Shoulder bone); the side of the chest stays

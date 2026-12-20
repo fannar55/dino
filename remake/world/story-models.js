@@ -17,6 +17,7 @@ const needed = {
   kafli3: ['runni', 'karfa', ...SPECIES, 'froskur', 'ljosfluga', 'butterfly'],
   kafli4: ['bleikja'],
   kafli5: [...SPECIES, 'drekafluga'],
+  kafli6: ['hjartatre'],
   hatid: ['gullfiskur'],
   tjorn3d: SPECIES,
 };

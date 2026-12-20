@@ -38,7 +38,8 @@ test('the six pond models are shared with both book activities, with three level
   for(const id of ['djamm','tjornin','kafli4','kafli6']) {
     const page={loadModel};
     await loadForestModels(page,id);
-    for(const name of names)assert.equal(page.forestModels.has(name),['djamm','tjornin'].includes(id),id+' / '+name);
+    for(const name of names)assert.equal(page.forestModels.has(name),
+      ['djamm','tjornin'].includes(id) || (id==='kafli6' && name==='songblom'),id+' / '+name);
   }
 });
 

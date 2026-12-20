@@ -6,7 +6,6 @@ const covers = {
   hals: ['Háls og hali', 'eitt/brontosaurus', '✦', '#386c48'],
   minnisspil: ['Saman getum við það!', 'eitt/pteranodon', '✦', '#315c98'],
   sloedla: ['Söngur Slóeðlu', 'eitt/parasaurolophus', '♫', '#784a9c'],
-  bergmal: ['Bergmálshellirinn', 'eitt/trex', '✧', '#8e483d'],
 };
 
 export function createGameInvite(doc) {

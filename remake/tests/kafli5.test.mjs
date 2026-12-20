@@ -139,7 +139,9 @@ function playIt({ seeking = true, aspect = 1.6, reduced = false, eager = false, 
       // back from the root's turn, which past a quarter turn is not the heading she was given
       if (c.scene === 7) {
         const facing = who => world.actors.get(who).heading;
-        seen.west.push({ t: c.s.time, mosi: facing('mosi'), egill: facing('egill'), sloedla: c.her.points().heading });
+        const { x, z } = c.pond.snail.position;
+        seen.west.push({ t: c.s.time, mosi: facing('mosi'), egill: facing('egill'), sloedla: c.her.points().heading,
+          snail: headingTo(SPOTS.egill, [x, z]) });
       }
       // the note the choir wants now, and since when (scene time)
       const st = c.choir?.state();
@@ -681,6 +683,7 @@ test('the roar comes from the west and everyone turns toward it within 2 s', asy
   const frames = run.watched.west;
   const at = t => frames.findLast(frame => frame.t <= t);
   const [before, soon, last] = [at(roar.at), at(roar.at + 2), frames.at(-1)];
+  assert.ok(apart(before.egill, before.snail) < 15, 'Egill has stepped around to face the snail before the roar');
   for (const who of ['mosi', 'egill', 'sloedla']) {
     const [was, then, end] = [before, soon, last].map(frame => apart(frame[who], want[who]));
     assert.ok(was > 20, `${who} was not facing the west before it (${was.toFixed(0)} degrees off)`);

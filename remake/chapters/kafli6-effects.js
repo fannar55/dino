@@ -4,6 +4,8 @@ import { createRings } from '../engine/show/rings.js';
 import { printOutline } from '../world/props/mud-prints.js';
 import { FORD, PRINTS, ROUTE } from './kafli6-route.js';
 import { mountainLand } from './kafli6-land.js';
+import { cottonStory } from './kafli6-fifa.js';
+import { clay, scree } from './kafli6-traces.js';
 import { COLOURS } from './kafli6-score.js';
 import { FAR_POOL } from './kafli4-route.js';
 
@@ -53,9 +55,9 @@ export function mountainEffects(c) {
     marks = [],
     v = new V(),
     scratch = new V();
-  let land = null,
+  let land = null, traces,
     lastStage,
-    splashAt = -99,
+    splashAt = -99, mistAt = -1,
     shine = 0,
     dragAt = -1,
     nextTouch = 0;
@@ -74,6 +76,7 @@ export function mountainEffects(c) {
     if (active.length >= 20) active.shift();
     active.push({ p: p.clone(), color, size, kind, duration, born: s.time });
   }
+  const cotton=cottonStory(c,light,burst);
   function waves(p, color = ice, size = 1) {
     burst(p, color, size, 'wave', 2.45);
   }
@@ -81,6 +84,11 @@ export function mountainEffects(c) {
     const p = new V(at[0], FORD.level + 0.08, at[1]);
     waves(p, ice, 0.65);
     burst(p, ice, last ? 1.54 : 1, 'water');
+    const h=c.mosi.raw.heading*PI/180;
+    for(const side of [-.74,.74]){
+      v.set(p.x-side*sin(h),p.y+.26,p.z+side*cos(h));
+      burst(v,white,.37,'water',.68);
+    }
     splashAt = s.time;
   }
   function drawBursts(t) {
@@ -92,6 +100,18 @@ export function mountainEffects(c) {
         continue;
       }
       const fade = 1 - ease(a, 0.18, 1);
+      if(kind==='drip'){
+        for(let j=0;j<20;j++){
+          const u=a-prng(j)*.48;
+          if(u<0 || u>.48)continue;
+          const d=.47+u*.44, theta=j*2.39;
+          const x=p.x+cos(theta)*d, z=p.z+sin(theta)*d;
+          const y=Math.max(FORD.level+.02,p.y+.065-2.85*u*u);
+          light.add(x,y,z,.114,...ice,fade*.9);
+          if(u>.32)rings.ring(x,FORD.level+.042,z,(u-.32)*1.6,.036,...ice,fade*.49);
+        }
+        continue;
+      }
       if (kind === 'wave') {
         for (let j = 0; j < 3; j++) {
           const r = size * (0.35 + (reduced ? j + 1 : a * 6 - j));
@@ -99,7 +119,7 @@ export function mountainEffects(c) {
         }
         continue;
       }
-      const n = kind === 'water' ? 65 : 32;
+      const n = kind === 'water' ? 54 : 32;
       for (let j = 0; j < n; j++) {
         const b = tau * prng(j),
           f = prng(j + 198),
@@ -133,6 +153,8 @@ export function mountainEffects(c) {
         }
       }
     if (['falls_look', 'falls_edge'].includes(c.shotLabel)) {
+      if (c.shotLabel === 'falls_edge' && mistAt < 0) mistAt = t;
+      const arc = reduced ? 1 : mistAt < 0 ? 0 : ease(t - mistAt, .3, 2.4);
       for (let j = 0; j < 190; j++) {
         const a = (prng(j) + t * 0.29) % 1;
         light.add(
@@ -155,7 +177,7 @@ export function mountainEffects(c) {
             lip.z + cos(a) * r,
             1.32,
             ...[COLOURS[4], ice, COLOURS[2], gold, COLOURS[3], COLOURS[0]][j],
-            0.36 * sin(a),
+            0.42 * sin(a)*ease(arc-i/115,0,.2),
             0.75
           );
         }
@@ -198,6 +220,7 @@ export function mountainEffects(c) {
   }
   function thunder() {
     c.belt?.pebbles?.hop();
+    traces?.thud?.();
     for (const k of [3, 4]) {
       const target = c.prints?.targets[k]?.point;
       if (target) c.prints.rippleAt(target, 0.95);
@@ -376,6 +399,8 @@ export function mountainEffects(c) {
     const stage = c.scene === 2 && world.location === 'ardalur' ? 'ford' : world.location;
     if (lastStage !== stage) {
       lastStage = stage;
+      traces?.dispose();
+      traces=stage==='hlid' ? scree(c) : null;
       land?.dispose();
       land = null;
       marks.length = 0;
@@ -385,9 +410,13 @@ export function mountainEffects(c) {
       if (['ford', 'hlid', 'sky'].includes(stage)) c.land = land = mountainLand(c);
     }
     if (stage === 'toppur' && c.topStop && !land) c.land = land = mountainLand(c);
+    if(c.scene===4 && c.prints && stage==='sky' && !traces)traces=clay(c);
+    if(c.scene===5 && traces){traces.dispose();traces=null;}
+    traces?.update(t);
     land?.update(t);
     light.begin();
     rings.begin();
+    cotton.update(t);
     if (c.scene === 2 && c.stones) ford(t);
     if (c.scene === 4) prints(t);
     if (c.scene === 5) voices(t);
@@ -433,12 +462,14 @@ export function mountainEffects(c) {
   }
   return {
     light,
+    cotton,
     rings,
     update,
     burst,
     waves,
     flash,
     splatter,
+    trickle(p){if(!reduced)burst(p,ice,1,'drip',1.14);},
     print,
     thunder,
     call() {
@@ -457,6 +488,8 @@ export function mountainEffects(c) {
     dispose() {
       tap();
       stopDrag();
+      cotton.dispose();
+      traces?.dispose();
       land?.dispose();
       light.dispose();
       rings.dispose();

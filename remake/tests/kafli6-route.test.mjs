@@ -4,6 +4,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
+import { loadGlb } from './glb.mjs';
+import { readForestModels } from '../world/forest/painted.js';
 import {
   ROUTE, FORD, STEPS, STONE, FALLS_LOOK, BELT_PATH, PRINT_SIZE, PRINT_PACE, PRINT_TAP, PRINTS, mosiAt, CLOUD_BY_PRINT, CALL,
   callStand, directionPoint, herAt, SHOTS, SHOWS, STANDS, stepShot, printShot, callShot, meetShot, meetOf, MEET, BELT_GROUND,
@@ -367,7 +369,7 @@ test('buildPool with nothing more builds what chapter 5 built: the same sections
 const KEEP_SUM = -14937.170225784283;
 
 // The ford's stones as the chapter builds them in the real look: the valley's own rocks, standing on the river bed
-const fordStones = () => createSteppingStones({ THREE, scene: new THREE.Scene(), heightAt: (x, z) => terrain.heightAt(x, z) }, {
+const fordStones = (forestModels,q) => createSteppingStones({ THREE, forestModels, q, scene: new THREE.Scene(), heightAt: (x, z) => terrain.heightAt(x, z) }, {
   steps: STEPS, level: FORD.level, sizes: STONE, heightAt: (x, z) => terrain.heightAt(x, z), library: createSpeciesLibrary(4),
 });
 /** A stone's points over the water, in the world: the part a child sees. */
@@ -390,8 +392,9 @@ function widths(points, heading) {
   return [Math.max(...a) - Math.min(...a), Math.max(...b) - Math.min(...b)];
 }
 
-test('each right stone\'s top is dry (STONE.right.up over the river\'s level) and at least 2.8 m across', () => {
-  const stones = fordStones();
+for(const name of ['fallback','tablet','low'])test(name+' / flat dry landings, both front feet supported and all eight frogs can jump clear', async () => {
+  const models=name==='fallback'?null:readForestModels(await loadGlb(new URL('../assets/forest/fjall.glb',import.meta.url)));
+  const stones = fordStones(models,{name});
   const over = crossing(1).heading;
   for (const [step, { stones: list }] of STEPS.entries()) {
     for (const stone of list) {

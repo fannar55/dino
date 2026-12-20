@@ -526,6 +526,26 @@ export function createSfx({ context = null, theme = null, output, random = Math.
       }
       if (choir) noise({type: 'bandpass', kind: 'white', q: 5, frequency: 820, end: 710, duration, level: .018 * level, attack: .65, pan});
     },
+    scree({pan=0}={}) {
+      for(let i=0;i<5;i++){
+        const delay=.034*i*i;
+        noise({kind:'white',type:'bandpass',frequency:1900-i*140,end:445,attack:.004,duration:.1,level:.046-i*.006,delay,pan});
+        tone({type:'triangle',frequency:349+i*42,end:136,attack:.002,duration:.075,level:.031-i*.004,delay,pan});
+      }
+    },
+    fifa({pan=0}={}) {
+      noise({type:'bandpass',frequency:1130,end:3200,attack:.21,duration:.72,level:.046,pan});
+      tone({frequency:932,end:1396,attack:.09,duration:.48,level:.025,pan});
+      tone({frequency:1396,end:1396,attack:.025,duration:.87,level:.018,delay:.39,pan:-pan});
+    },
+    holdSneeze({pan=0}={}) {
+      for(const delay of [0,.48]) {
+        noise({frequency:410,end:1780,attack:.24,duration:.33,level:.055,delay,pan});
+        tone({type:'triangle',frequency:177,end:329,attack:.14,duration:.28,level:.036,delay,pan});
+      }
+      tone({frequency:235,end:149,duration:.28,delay:1.41,level:.045,pan});
+      noise({frequency:1480,end:392,duration:.32,delay:1.43,level:.072,pan});
+    },
     mountainSneeze({ pan = 0 } = {}) {
       noise({ type: 'bandpass', frequency: 470, end: 2100, duration: .45, attack: .21, level: .094, pan });
       tone({ frequency: 240, end: 670, duration: .4, level: .05, attack: .12, pan });

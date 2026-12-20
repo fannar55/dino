@@ -7539,15 +7539,10 @@
   "duration": 6.41,
   "mouth": "3f70dfe700dc968a90cc0000efebf900b5540555653500000000000009ecd8dccde000d07deb09bdcaaa9c808f509d6400000000000c00b00ebca200000000000"
  },
- "bod_bergmal": {
-  "src": "assets/audio/leikbod/bod_bergmal.mp3",
-  "duration": 6.57,
-  "mouth": "3ffa8eaec0dd60aecddcdc030000000000007fdedddeefdbdeb0cddcd50edd900eeb50bffc03dd6495000000000000cfefdded39bd38feddeecba600000000000000"
- },
  "bod_haetta": {
   "src": "assets/audio/leikbod/bod_haetta.mp3",
-  "duration": 1.61,
-  "mouth": "bdffa003ff79da4000dfec00000000000"
+  "duration": 1.77,
+  "mouth": "5bfb300cffd8068fc0000be6000000000000"
  },
  "sl_svid": {
   "src": "assets/audio/tonleikar/sl_svid.mp3",

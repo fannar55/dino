@@ -2,6 +2,7 @@
 import * as T from 'three';
 import { removeArt } from './kafli4-breeze.js';
 import { FORD, SLOPE } from './kafli6-route.js';
+import { paintedLand, blocksCrossing } from './kafli6-garden.js';
 
 const { sin, cos, PI } = Math;
 const tau = 2 * PI,
@@ -10,6 +11,8 @@ export const LAKE = [-495, 632];
 export const FLYBY = [-1570, 250];
 
 export function mountainLand(c) {
+  const painted = paintedLand(c);
+  if (painted) return painted;
   const { world } = c,
     { heightAt } = world,
     root = new T.Group();
@@ -133,7 +136,8 @@ export function mountainLand(c) {
   } else if (world.location === 'ardalur') {
     for (let i = 0; i < 34; i++) {
       const [x, z] = i % 2 ? FORD.from : FORD.to;
-      garden(x + r() * 25 - 12, z + (i % 2 ? -1 : 1) * (3 + r() * 3), i % 7 === 0);
+      const px=x+r()*25-12, pz=z+(i%2 ? -1 : 1)*(3+r()*3);
+      garden(px,pz,i%7===0 && !blocksCrossing(px,pz));
     }
   } else if (world.location === 'sky') {
     for (let i = 0; i < 28; i++) {

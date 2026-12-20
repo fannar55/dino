@@ -419,9 +419,13 @@ export function pondMagic(c) {
     west(){if(world.forest?.route?.falls && world.forestModels?.has('studlar'))westCliffs(world,root);},
     *lateGuest(){
       const eye=point(around(52.4,22.5),.67), aim=point(around(48.5,26.1),.47);
+      // The snail is behind him. Step around to face its eye stalks
+      // and leave only a small turn for the neck.
+      const eyes=snail.position.clone().add(new V(.13,.43,-.31)).toArray();
+      c.egill.turnTo(eyes,{rate:142});
+      c.egill.lookAt(eyes,{weight:.8,maxAngle:29,maxPitch:21});
       yield s.camera.cut({position:eye.toArray(),target:aim.toArray(),fov:34},{check:false});
       shake=s.time;
-      c.egill.lookAt(snail.position.toArray(),{weight:.83,maxAngle:68,maxPitch:35});
       burst(snail.position,gold,.46,'arc');
       s.sfx('pondWood',{level:.49});
       s.after(.56,()=>{s.sfx('gramedlaThump',{level:.68});wave(snail.position);return null;});

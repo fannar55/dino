@@ -35,9 +35,14 @@ export function mountainScore(c) {
   };
   return {
     horn() {
-      phrase(MELODY[1], 0.45, (group) => {
+      // Answer the ending of the child's full bar. Grameðla recognises
+      // its opening separately when she meets Egill further up the path.
+      const ending = tuneFor(s.journal.tune?.slice(-5));
+      const farewell = [...MELODY[3].slice(0, 5 - ending.length), ...ending];
+      phrase(farewell, .43, (group,i) => {
         c.sloedlaLife.blow({ seconds: 0.4 });
-        s.sfx('mountainVoice', { frequency: toneHz(group), level: 0.72, duration: 0.64 });
+        c.fx.cotton.note(i);
+        s.sfx('mountainVoice', { frequency: toneHz(group), level: .73-i*.083, duration:.73+i*.095, pan:.36-i*.1 });
       });
     },
     footprint(k) {

@@ -6,6 +6,5 @@
  {"id":"bod_flugedla","speaker":"flugedla","text":"Manstu eftir öllum dýrunum sem við sáum á fluginu? Þau eru í minnisspilinu mínu!"},
  {"id":"bod_sloedla","speaker":"sloedla","text":"Veistu hvað, Egill? Nú getum við alltaf spilað saman, líka þegar þú ert kominn heim!"},
  {"id":"bod_sloedla_song","speaker":"sloedla","text":"Í bókinni er tónlistarleikurinn minn. Þú getur líka búið til lag í tjörninni! Viltu prófa?"},
- {"id":"bod_bergmal","speaker":"mosi","text":"Heyrðirðu þetta, Egill? Grameðla býður þér í Bergmálshellinn! Eigum við að kalla með henni?"},
- {"id":"bod_haetta","speaker":"mosi","text":"Viltu hætta?"}
+ {"id":"bod_haetta","speaker":"mosi","text":"Viltu hætta?","say":"Viltu \"/ˈhaihta/\"?","context":"Eigum við að halda áfram að spila eða hætta?","seed":17}
 ]

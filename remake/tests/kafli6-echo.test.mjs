@@ -8,7 +8,6 @@ import { MELODY, GROUPS } from '../chapters/kafli5-song.js';
 import { tuneFor } from '../chapters/kafli6-score.js';
 import { printEdge } from '../chapters/kafli6-effects.js';
 import { printOutline } from '../world/props/mud-prints.js';
-import { caveGame } from '../chapters/bergmal.js';
 
 const toMountain = (save) =>
   ['k1_kambedla', 'k2_uggedla', 'k2_thorsedla', 'k4_flugedla', 'k5_sloedla'].forEach(save.addStar);
@@ -68,79 +67,6 @@ test('the traced light follows the actual three-toed mud print', () => {
   for (const [x, y] of edge) assert.ok(Math.abs(outline(x, y)) < 0.002);
 });
 
-function cave() {
-  const notes = [],
-    prompts = [];
-  const game = caveGame(
-    (n, voice, delay) => notes.push([n, voice, delay]),
-    (text, tune, n) => prompts.push({ text, tune, n })
-  );
-  game.free();
-  return { game, notes, prompts };
-}
-
-test('the cave echoes the last eight crystals, respects each tapped friend and can switch modes mid-echo', () => {
-  const { game, notes } = cave();
-  game.repeat(0);
-  assert.deepEqual(
-    notes.splice(0).map((e) => e[0]),
-    [0, 2]
-  );
-  game.free();
-  game.hit(0, 0, 'mosi');
-  game.hit(1, 0.02);
-  game.hit(2, 0.2, 'her');
-  assert.deepEqual(notes.splice(0), [
-    [0, 'mosi', 0],
-    [2, 'her', 0],
-  ]);
-  const tune = [2, 2, 1, 0, 1, 1, 0, 2];
-  tune.forEach((v, i) => game.hit(v, 1 + i * 0.25));
-  notes.length = 0;
-  game.repeat(4);
-  assert.deepEqual(
-    notes.map((e) => e[0]),
-    tune
-  );
-  assert.ok(notes.every(([n, voice, delay], i) => voice === 'echo' && delay === i * 0.66));
-  game.copy(4.01);
-  game.free();
-  game.hit(1, 4.1);
-  assert.deepEqual(notes.at(-1), [1, 'mosi', 0]);
-});
-
-test('a missed crystal replays gently, each completed phrase adds one note and the fourth win restores free play', () => {
-  const { game, notes, prompts } = cave();
-  let time = 0;
-  const listen = () => {
-    const start = notes.length;
-    for (let i = 0; i < 80 && !game.ready; i++) game.update((time += 0.15));
-    assert.ok(game.ready);
-    return notes
-      .slice(start)
-      .filter((e) => e[1] === 'her')
-      .map((e) => e[0]);
-  };
-  game.copy(time);
-  game.hit(1, 0.4);
-  assert.equal(notes.length, 0);
-  assert.deepEqual(listen(), [0, 2]);
-  game.hit(2, (time += 0.3));
-  assert.deepEqual(listen(), [0, 2]);
-  game.repeat(time);
-  for (let n = 2; n <= 5; n++) {
-    const answer = listen();
-    assert.equal(answer.length, n);
-    assert.deepEqual(prompts.at(-1).tune, answer);
-    for (const i of answer) game.hit(i, (time += 0.28));
-    assert.equal(notes.at(-1)[1], 'win');
-  }
-  game.update((time += 2.1));
-  assert.equal(game.copying, false);
-  assert.equal(game.ready, true);
-  assert.match(prompts.at(-1).text, /Frábært/);
-});
-
 for (const [key, scene, location] of [
   ['ford', 2, 'ardalur'],
   ['slope', 3, 'hlid'],
@@ -175,6 +101,9 @@ for (const collected of [false, true]) {
       const { task, world, save, director, book } = await playUnattended(chapter, {
         shaped: true,
         limit: 196,
+        onFrame({ world }) {
+          world.gameInvite ??= { open(id) { assert.fail('Unexpected invitation on the summit: ' + id); } };
+        },
         seeking: false,
         savedWith(s) {
           toMountain(s);
@@ -193,6 +122,7 @@ for (const collected of [false, true]) {
       if (!collected) assert.deepEqual(events('herTune')[0].notes, tuneFor(save.getTune()));
       assert.equal(events('seated').length, 1);
       assert.equal(events('tramped').length, 1);
+      assert.deepEqual(book.played, []);
       assert.equal(book.opened.at(-1)[0], 'map');
       assert.equal(save.get().stars.length, 6);
       assert.equal(save.getTune().length, 8);

@@ -323,17 +323,6 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
   pondBadge.textContent = 'Nýtt!';
   pond.append(pondTitle, pondCaption, pondBadge);
   gamesRight.classList.add('sticker-page');
-  const cave = make('button', 'pond-book echo-book');
-  cave.type = 'button';
-  cave.hidden = true;
-  cave.setAttribute('aria-label', 'Bergmálshellirinn, kallaðu með Grameðlu og Mosa');
-  const caveTitle = make('strong', 'pond-name');
-  caveTitle.textContent = 'Bergmálshellirinn';
-  const caveCaption = make('span', 'pond-caption');
-  caveCaption.textContent = 'Kallaðu með Grameðlu';
-  const caveBadge = make('span', 'badge-new');
-  caveBadge.textContent = 'Nýtt!';
-  cave.append(caveTitle, caveCaption, caveBadge);
   const festival = make('button', 'pond-book festival-book');
   festival.type = 'button';
   festival.hidden = true;
@@ -347,7 +336,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
   festival.append(festivalTitle, festivalCaption, festivalBadge);
   const tickets = make('div', 'concert-tickets');
   tickets.setAttribute('aria-label', 'Tónleikar Egils');
-  gamesRight.append(sheet, tickets, pond, cave, festival);
+  gamesRight.append(sheet, tickets, pond, festival);
 
   // Each content ribbon's own "Nýtt!", while a newly unlocked card, game, fossil or video has not been tapped yet (renderRibbonNew).
   const ribbonBadges = new Map(['dinosaurs', 'animals', 'games', 'fossils', 'videos'].map(name => {
@@ -591,7 +580,6 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
   function renderRibbonNew(state = bookState(save)) {
     const freshGames = GAME_TILES.some(spec => spec.ribbonNew && spec.isOpen(state, save) && !state.seen.includes(spec.seen))
       || (state.stars.includes(SLOEDLA_STAR) && !state.seen.includes('pond-play'))
-      || (state.stars.includes('k6_gramedla') && !state.seen.includes('echo-play'))
       || (festivalOpen(state) && !state.seen.includes('festival-play'));
     const status = [
       ['dinosaurs', dinosaurs.hasNew()],
@@ -658,9 +646,6 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     }));
     pondBadge.hidden = state.seen.includes('pond-play');
     gamesRight.classList.toggle('has-pond', !pond.hidden);
-    cave.hidden = !state.stars.includes('k6_gramedla');
-    caveBadge.hidden = state.seen.includes('echo-play');
-    gamesRight.classList.toggle('has-echo', !cave.hidden);
     festival.hidden = !festivalOpen(state);
     festivalBadge.hidden = state.seen.includes('festival-play');
     gamesRight.classList.toggle('has-festival', !festival.hidden);
@@ -1124,7 +1109,6 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
   for (const entry of gameEntries) pressable(entry.tile, { audio, sound: null, win, onTap: () => tapGameTile(entry) });
   const extraGames = {
     stjornusmidja: { tile: festival, title: 'Stjörnuhátíðin', seen: 'festival-play', unlocked: () => festivalOpen(bookState(save)) },
-    bergmal: { tile: cave, title: 'Bergmálshellirinn', seen: 'echo-play', unlocked: () => save.get().stars.includes('k6_gramedla') },
     tjornin: { tile: pond, title: 'Tjörnin mín', seen: 'pond-play', unlocked: () => save.get().stars.includes(SLOEDLA_STAR) },
   };
   for (const [game, { tile }] of Object.entries(extraGames)) {

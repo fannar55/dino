@@ -8,21 +8,24 @@ import { createJuniorFrame } from '../engine/yatzy-junior/frame.js';
 import { createSave } from '../engine/save.js';
 import { FakeDocument } from './fake-dom.mjs';
 
-const stars = ['k1_kambedla', 'k2_uggedla', 'k2_thorsedla', 'k4_flugedla', 'k5_sloedla', 'k6_gramedla'];
-const games = ['eitt', 'veiddu', 'hals', 'minnisspil', 'sloedla', 'bergmal'];
+const stars = ['k1_kambedla', 'k2_uggedla', 'k2_thorsedla', 'k4_flugedla', 'k5_sloedla'];
+const games = ['eitt', 'veiddu', 'hals', 'minnisspil', 'sloedla'];
 const json = path => JSON.parse(fs.readFileSync(new URL('../assets/audio/' + path, import.meta.url), 'utf8'));
 const lines = json('lines.json');
 const source = json('leikbod/lines-source.json');
 
 test('each invitation and the exit question have a real recording with mouth timing', () => {
-  assert.equal(source.length, 9);
+  assert.equal(source.length, 8);
   for (const { id } of source) {
     const { src, duration, mouth } = lines[id];
     assert.equal(src, 'assets/audio/leikbod/' + id + '.mp3');
     assert.ok(duration > 1 && mouth.length > 10);
     assert.ok(fs.statSync(new URL('../' + src, import.meta.url)).size > 10000);
   }
-  assert.equal(source.find(row => row.id === 'bod_haetta').text, 'Viltu hætta?');
+  const exit = source.find(row => row.id === 'bod_haetta');
+  assert.equal(exit.text, 'Viltu hætta?');
+  assert.equal(exit.speaker, 'mosi');
+  assert.match(exit.say, /haihta/);
 });
 
 for (const [index, gameId] of games.entries()) {
@@ -81,7 +84,7 @@ for (const [index, gameId] of games.entries()) {
     for (const { audio, text } of heard) assert.equal(text, source.find(row => row.id === audio)?.text);
     assert.deepEqual(heard.map(line => line.audio), [
       ['bod_mosi', 'bod_kambedla'], ['bod_uggedla'], ['bod_thorsedla'], ['bod_flugedla'],
-      ['bod_sloedla', 'bod_sloedla_song'], ['bod_bergmal'],
+      ['bod_sloedla', 'bod_sloedla_song'],
     ][index]);
     if (gameId === 'sloedla') assert.ok(run.seen.spoken.has('k5_mosi_gramedla'));
   });
@@ -145,19 +148,17 @@ test('3D games respect the stars, mark their own entry, and ask before closing, 
     assert.equal(book.playGame(id), null);
     assert.ok(!save.get().seen.includes(id));
   }
-  for (const [id, star, marker] of [['tjornin', stars[4], 'pond-play'], ['bergmal', stars[5], 'echo-play']]) {
-    assert.equal(book.playGame(id), null);
-    assert.ok(!save.get().seen.includes(marker));
-    save.addStar(star);
-    const player = book.playGame(id);
-    assert.ok(player.isOpen && save.get().seen.includes(marker));
-    assert.ok(!save.get().seen.includes('eitt'));
-    player.requestClose();
-    assert.ok(player.isOpen);
-    confirm();
-    assert.ok(!player.isOpen && book.isOpen);
-    confirm = null;
-  }
+  assert.equal(book.playGame('tjornin'), null);
+  assert.ok(!save.get().seen.includes('pond-play'));
+  save.addStar(stars[4]);
+  const player = book.playGame('tjornin');
+  assert.ok(player.isOpen && save.get().seen.includes('pond-play'));
+  assert.ok(!save.get().seen.includes('eitt'));
+  player.requestClose();
+  assert.ok(player.isOpen);
+  confirm();
+  assert.ok(!player.isOpen && book.isOpen);
+  confirm = null;
   book.showPlayer.open({ chapter: 'fidrildi3d' });
   book.showPlayer.requestClose();
   assert.ok(!book.showPlayer.isOpen && !confirm);

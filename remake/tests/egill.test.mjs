@@ -152,6 +152,32 @@ test('every vertex weight sums to one', async () => {
   }
 });
 
+test('looking down and sideways keeps the chin, smile and eyes together', async () => {
+  const { scene, mesh } = await model();
+  const head = scene.getObjectByName('Head');
+  const neck = scene.getObjectByName('Neck');
+  scene.updateMatrixWorld(true);
+  const toHead = head.matrixWorld.clone().invert();
+  const pos = mesh.geometry.attributes.position;
+  const face = [];
+  for (let i = 0; i < pos.count; i++) {
+    const p = new THREE.Vector3().fromBufferAttribute(pos, i);
+    if (p.y > .79 && p.y < .96 && p.x > .081) face.push([i, p.applyMatrix4(toHead)]);
+  }
+  assert.ok(face.length > 200 && face.some(([i]) => pos.getY(i) < .80));
+  neck.rotation.set(0, .35, -.15);
+  head.rotation.set(0, .55, -.25);
+  scene.updateMatrixWorld(true);
+  toHead.copy(head.matrixWorld).invert();
+  const now = new THREE.Vector3();
+  let worst = 0;
+  for (const [i, rest] of face) {
+    mesh.getVertexPosition(i, now).applyMatrix4(mesh.matrixWorld).applyMatrix4(toHead);
+    worst = Math.max(worst, now.distanceTo(rest));
+  }
+  assert.ok(worst < .0005, `face stretched by ${mm(worst)}`);
+});
+
 test('in the idle pose the shirt and waist stay where they are (arms move alone)', async () => {
   const { scene, mesh, clip } = await model();
   const mixer = new THREE.AnimationMixer(scene);

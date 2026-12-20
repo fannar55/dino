@@ -75,7 +75,7 @@ const NAMES = ['forest', 'step', 'frog', 'snail', 'beetle', 'birds', 'butterfly'
 NAMES.push('sunHello', 'cloudPuff', 'grassSwish', 'treeRustle', 'soilPuff', 'firstStarRise', 'starClaim');
 NAMES.push('letter', 'stamp', 'friend', 'whooshIn', 'liftOff', 'bloom', 'bloomHint');
 NAMES.push('windStroke', 'seedSneeze', 'windStar', 'wingSkim', 'jumpLog', 'sprayRise', 'crestLight');
-NAMES.push('mountainVoice', 'mountainStrings', 'mountainSurge', 'mountainSneeze');
+NAMES.push('mountainVoice', 'mountainStrings', 'mountainSurge', 'mountainSneeze', 'fifa', 'holdSneeze', 'scree');
 const ONE_SHOTS = NAMES.filter(name => name !== 'forest');
 const MELODIC = ['plate', 'star', 'flower', 'journal', 'saddle', 'float']; // the sounds made of bells
 

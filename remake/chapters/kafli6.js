@@ -26,7 +26,6 @@
 import * as THREE from 'three';
 import { cloudShadow } from './kafli6-sky.js';
 import { wave as seatedGreeting } from './hatid-moments.js';
-import { inviteGame } from './game-invitations.js';
 import { titleOf } from '../engine/book/story-titles.js';
 import { FAR_POOL } from './kafli4-route.js';
 import { SPOTS, WADE, WEST, headingTo, SHOTS as POOL_SHOTS } from './kafli5-pool.js';
@@ -340,6 +339,7 @@ function* hello(c) {
   egill.blink();
   her.nuzzle(1.75);
   const p=her.points().snout;
+  c.fx.cotton.sneeze();
   c.fx.burst(p,[1,.92,.78],1.46);
   c.cloud.liftAt(p);
   c.cloud.clearAt(p,9,.72);
@@ -472,6 +472,7 @@ function* farewell(s, c) {
   for (const who of [mosi, egill]) yield who.lookAt(null);
   yield egill.lookAt({ actor: 'mosi', part: 'head' }, { weight: 0.7, maxPitch: 30 });
   cut(s, c, shot('saddle_float'));
+  c.fx.cotton.visit();
   c.saddle.show();
   sound(s, c, 'saddle');
   yield s.wait(0.6);
@@ -555,6 +556,7 @@ function* theFord(s, c) {
   const up = hopTo(s, c, crossing(STEPS.length + 2), { seconds: UP_BANK.seconds, height: UP_BANK.height });
   soundWhile(s, c, 'step', 0.6, () => !up.done, { level: 0.6 });
   cut(s, c, 'ford_across');
+  c.fx.cotton.bank();
   yield up;
   letGo(mosi.raw);
   yield s.wait(0.3);
@@ -624,7 +626,7 @@ function onStone(s, c, event) {
         });
         c.fx.splatter(stone.at,last);
         if(last)s.sfx('mountainSurge',{level:.67}); // from the last, on at once
-        sound(s, c, 'hoofStone', { level: 1 });
+        sound(s, c, 'hoofStone', { level: 1, rate: [.94,1.14,1.02,1.18,.85][event.step] });
         sound(s, c, 'splash', { level: 0.35 });
         if (event.step === FALLS_LOOK) {
           // halfway: they stop and look down the falls, where they flew up with Flugeðla
@@ -646,6 +648,7 @@ function onStone(s, c, event) {
     case 'wobble': {
       // the small stone wobbles, its frog hops into the water with a splash and a ring, and Mosi laughs: never a no
       stones.wobble(event.stone);
+      c.fx.trickle(c.stones.topOf(event.stone));
       sound(s, c, 'stoneRock', { level: 0.5 });
       frogHops(s, c, event.stone);
       c.lines.say('mosi', 'k6_mosi_wobble', { ifQuiet: true });
@@ -708,10 +711,23 @@ function* theSlope(s, c) {
     },
   });
   s.releaseLocation('ardalur');
+  c.fx.cotton.ride();
   easeLight(world, EVENING.slope, 4);
+  s.sfx('mountainWind',{level:.26,seconds:4});
   sound(s, c, 'forest', { calls: false });
   if (c.resume === 'slope') yield s.fade(0, 1);
   const up = mosi.walkTo([SLOPE.ride.at, SLOPE.ledge.at], { speed: RIDE.speed, turnRate: 60 });
+  if(!c.reduced)for(const [sec,shot] of [[3.5,'hooves'],[6.55,'slope_ride'],[11,'path'],[16.2,'slope_ride']]){
+    s.after(sec,()=>{
+      if(c.scene===3&&!up.done)cut(s,c,slopeFrame(c,shot));
+      return null;
+    });
+  }
+  s.after(5.4,()=>{
+    c.fx.cotton.release();
+    s.sfx('mountainWind',{level:.49,seconds:5});
+    return null;
+  });
   soundWhile(s, c, 'step', 0.55, () => !up.done, { level: 0.5 });
   yield up;
   // he turns on the ledge: behind them, the whole forest
@@ -835,6 +851,7 @@ function onPrint(s, c, event) {
       prints.count(k);
       c.score.footprint(k);
       c.fx.print(k);
+      if(k===0 || k===3)c.fx.cotton.glance(target.point);
       sound(s, c, 'countTone', { index: k + 1 });
       sound(s, c, 'wetStep', { level: 0.6 });
       c.lines.say('mosi', `k2_mosi_${k + 1}`);
@@ -844,7 +861,14 @@ function onPrint(s, c, event) {
       const next = mosiAt(k + 1);
       const on = mosi.walkTo([[next.x, next.z]], { speed: PRINT_WALK, turnRate: 50 });
       soundWhile(s, c, 'step', 0.6, () => !on.done, { level: 0.6 });
-      if (k === PRINTS.length - 1) s.after(1.2, () => { thud(s, c); return null; });
+      if (k === PRINTS.length - 1) {
+        s.sfx('mountainWind',{level:.025,seconds:.29});
+        s.after(1.2, () => {
+          thud(s, c);
+          s.sfx('mountainWind',{level:WIND,seconds:1.5});
+          return null;
+        });
+      }
       break;
     }
     case 'swirl':
@@ -1093,6 +1117,7 @@ function* sheComes(s, c) {
   cut(s, c, shot('tilt'));
   yield* her.tilt();
   cut(s, c, shot('sniff_close'));
+  c.fx.cotton.tickle();
   const dip = dipHead(c); // Mosi lowers his head in greeting: his frill out of her way to Egill
   yield* her.bowAndSniff({ laugh: function* laugh() {
     yield* say(s,c,'egill','k6_egill_hi');
@@ -1195,8 +1220,14 @@ function* upToTheTop(s, c) {
     // Translate with her stride, without copying the bob of her head on every step.
     const root = c.gramedla.raw.root.position;
     const start = root.clone();
-    const follow = a => out => out.fromArray(a).add(root).sub(start);
-    if (!c.reduced) cut(s, c, { position: follow(view.position), target: follow(view.target), fov: view.fov, label: 'riding' });
+    const now=s.time;
+    const [dx,dz]=way(stand.heading);
+    const follow = (a,side,rise) => out => {
+      const u=THREE.MathUtils.smoothstep(s.time-now,0,4.38);
+      return out.fromArray(a).add(root).sub(start).addScaledVector(across,side*u).addScaledVector(UP,rise*u);
+    };
+    const across=new THREE.Vector3(-dz,0,dx);
+    if (!c.reduced) cut(s, c, { position: follow(view.position,.76,.32), target: follow(view.target,-3.8,1.62), fov: view.fov, label: 'riding' });
     else cut(s, c, shot('climb_side'));
     return null;
   });
@@ -1266,11 +1297,21 @@ function* upToTheTop(s, c) {
   c.log({ type: 'tramped' });
   yield s.wait(0.2);
   yield* say(s, c, 'mosi', 'k6_mosi_room');
+  c.fx.cotton.summit();
+  if(!c.reduced) {
+    // Let Mosi try to stifle a sneeze before we return to all six lights.
+    const eye=mosi.raw.headPosition(new THREE.Vector3());
+    eye.y+=.39;
+    const dir=new THREE.Vector3(...topShot(c,stop,towards).position).sub(eye).normalize();
+    const pos=eye.clone().addScaledVector(dir,tallScreen(c)?7.8:6.25);
+    cut(s,c,{position:pos.toArray(),target:eye.toArray(),fov:tallScreen(c)?41:43,label:'mosi_tickle'});
+  }
   yield s.wait(1.6);
   s.sfx('flyers',{pan:.5,level:.48,cutoff:1550,tail:1});
   s.sfx('grazers',{pan:-.4,level:.36,cutoff:1200});
   yield s.wait(3.6);
   const last = topShot(c, stop, towards);
+  if(!c.reduced)cut(s,c,topShot(c,stop,towards));
   const [dx, dz] = way(towards);
   last.position[0] += dx * 3.15;
   last.position[1] += 1.5;
@@ -1279,12 +1320,6 @@ function* upToTheTop(s, c) {
   c.fx.answerFriends();
   if (c.reduced) yield s.wait(5.2);
   else yield s.camera.move(last, { duration: 5.2 });
-  yield* inviteGame(s, c, 'bergmal', { flourish: function* () {
-    const roar = c.her.roar();
-    s.sfx('gramedlaRoar', { level: .4, tail: 1.2 });
-    c.fx.waves(c.her.points().snout, COLOURS[3], 3);
-    yield roar;
-  } });
   c.save('top');
   mark(c, 'end');
   s.fade(0.45, 1.6);

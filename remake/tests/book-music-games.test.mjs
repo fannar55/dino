@@ -1,51 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { caveGame } from '../chapters/bergmal.js';
 import { studioControls, constellationScore, pitchOf } from '../chapters/stjornusmidja.js';
 import { FRIENDS } from '../engine/scene/journal-data.js';
 import { BEAT } from '../chapters/hatid-score.js';
 import { FakeDocument } from './fake-dom.mjs';
-
-for (const slow of [true, false]) {
-  test('two misses bring Mosi, a longer echo and a choice to continue ' + (slow ? 'slowly' : 'normally'), () => {
-    let t = 0;
-    const sounds = [];
-    const game = caveGame((i, who, delay, guided) => sounds.push({ i, who, guided, t }), () => {});
-    function listen() {
-      sounds.length = 0;
-      for (let k = 0; k < 1500 && !game.ready; k++) game.update(t += .01);
-      assert.equal(game.ready, true);
-      return sounds.map(x => x.i);
-    }
-    game.copy(t);
-    assert.deepEqual(listen(), [0,2]);
-    game.hit(1, t += .2);
-    assert.deepEqual(listen(), [0,2]);
-    assert.equal(sounds[0].who, 'her');
-    game.hit(0, t += .2);
-    game.hit(1, t += .2);
-    assert.deepEqual(listen(), [0,2]);
-    assert.ok(sounds.every(({ who, guided }) => who === 'mosi' && guided));
-    assert.ok(sounds[1].t - sounds[0].t >= 1.54);
-    game.hit(0, t += .2);
-    game.hit(2, t += .2);
-    game.update(t += 2.1);
-    assert.equal(game.choosing, true);
-    const before = sounds.length;
-    game.hit(2, t += .3);
-    game.repeat(t);
-    game.update(t += 80);
-    assert.equal(sounds.length, before, 'no hurry while deciding');
-    game.pace(slow, t);
-    game.pace(!slow, t);
-    assert.deepEqual(listen(), [2,1,0]);
-    assert.ok(sounds.every(({ guided }) => guided === slow));
-    game.free();
-    game.copy(t);
-    assert.deepEqual(listen(), [0,2]);
-    assert.equal(sounds[0].who, 'her');
-  });
-}
 
 test('all 64 ensembles can handle 0–16 stars, including a one-star chord and no instruments', () => {
   for (let bits = 0; bits < 64; bits++) {

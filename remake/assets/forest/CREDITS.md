@@ -154,3 +154,25 @@ blender -b --factory-startup --python-exit-code 1 --python tools/blender-forest.
 blender -b --factory-startup --python-exit-code 1 --python tools/export-forest.py -- "$ART" $pond
 node tools/quantize-glb.mjs "$ART/forest-raw.glb" assets/forest/songtjorn.glb
 ```
+
+## Þar sem sporin enda — fjall.glb
+
+Six original AssetHub image and Tripo 3.5 model pairs. Blender levels both stone seats before sampling the paint, anchors the birch and cottongrass at their feet and reserves part of each cushion's triangle budget for five-petalled flowers. The pass also forms the distant skyline. The ford reuses the waterfall from ardalur.glb and the farewell reuses the song flower from songtjorn.glb.
+
+| Model | AssetHub | Source triangles | Near | Mid | Far | Source SHA-256 |
+|---|---|---:|---:|---:|---:|---|
+| fifa | mesh_272353 | 98064 | 970 | 326 | 132 | `1eccaa47324040819ccb4ce11ef6d9df13d5b7ffeaaa2500231b9a2f7dd4253d` |
+| fjallabirki | mesh_272351 | 99980 | 2280 | 842 | 296 | `d6712c5849ee0876f9f4e650c5ea1d0653fb48bb0f2024636a035cba006c5bf3` |
+| froskasteinn | mesh_272350 | 98370 | 430 | 164 | 72 | `7a5bdb3e1237e58e69912f9c5c5eb7e736de85cd128f8eaa1ec9fbc3e7a4e803` |
+| lambagras | mesh_272354 | 95900 | 1180 | 397 | 148 | `40fc789562afca06f8e96dd99467ff4eaf79d33811dc56a866f670fe5ab49376` |
+| skard | mesh_272352 | 97028 | 1230 | 430 | 138 | `f704d47ae8490d5e3bd488a9ba34c19a855eb618f51860efb6e2a6d5f5c7fa5f` |
+| stikla | mesh_272349 | 98104 | 704 | 338 | 126 | `7d458b92b9e5428d4a1a45366aac9c8275518b5ef9ade428de042c59cee6f2fb` |
+
+```sh
+mountain="fifa fjallabirki froskasteinn lambagras skard stikla"
+blender -b --factory-startup --python-exit-code 1 --python tools/blender-forest.py -- "$ART" $mountain
+blender -b --factory-startup --python-exit-code 1 --python tools/export-forest.py -- "$ART" $mountain
+node tools/quantize-glb.mjs "$ART/forest-raw.glb" assets/forest/fjall.glb
+```
+
+Check `?chapter=kafli6&kafli6=pikk&quality=tablet&t=112` for the little flier at the river. Use `t=133` for the path, `t=217` for the tracks, `t=352` for the seed, `t=427` for the pass and `t=464` for Mosi on the summit.

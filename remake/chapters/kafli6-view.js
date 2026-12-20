@@ -7,6 +7,8 @@ import { COLOURS } from './kafli6-score.js';
 import { FAR_POOL } from './kafli4-route.js';
 import { removeArt } from './kafli4-breeze.js';
 import { createLightPoints } from '../engine/show/lights.js';
+import { painted } from './kafli5-art.js';
+import { storyGeometry } from '../world/story-models.js';
 
 const { sin, cos, PI } = Math,
   V = T.Vector3;
@@ -15,12 +17,63 @@ export const memories = {
   flugedla: { position: [FLYBY[0], 0, FLYBY[1]], heightAt: () => 160, heading: 60, clip: 'fly', find: false },
 };
 
-export function slopeFrame(c) {
+export function slopeFrame(c, shot='slope_ride') {
   const follow = (x, y, z) => (out) => {
     const p = c.mosi.raw.root.position;
     return out.set(p.x + x, p.y + y, p.z + z);
   };
-  return { position: follow(10, 4.7, -6), target: follow(0, 2.1, -0.8), fov: 46, label: 'slope_ride', aerial: true };
+  if(shot==='hooves')return {position:follow(5.2,.98,-4.4),target:follow(.1,.77,-1.08),fov:48,label:shot,aerial:true};
+  if(shot==='path')return {position:follow(2.85,5.28,5.8),target:follow(-1.26,2.69,-5.5),fov:50,label:shot,aerial:true};
+  return { position: follow(10, 4.7, -6), target: follow(0, 2.1, -0.8), fov: 46, label: shot, aerial: true };
+}
+
+// Slightly oversized silhouettes in the valley. Only the far tree and
+// one batched row of blossoms are needed at this distance.
+function landmarks(world,root,anchors) {
+  const tree=storyGeometry(world,'hjartatre',false);
+  let heart,buds;
+  if(tree){
+    heart=new T.Mesh(tree,new T.MeshBasicMaterial({map:world.storyModels.hjartatre.material.map,fog:false}));
+    heart.position.copy(anchors[0]);
+    heart.rotation.y=-PI/2;
+    const leaves=painted(world,'lind',2,[.99,1.26,.72]);
+    if(leaves){
+      leaves.computeBoundingBox();
+      const {min,max}=leaves.boundingBox;
+      const canopy=new T.Mesh(leaves,new T.MeshBasicMaterial({vertexColors:true,fog:false}));
+      canopy.scale.setScalar(1.31/(max.y-min.y));
+      canopy.position.y=.23-min.y*canopy.scale.y;
+      heart.add(canopy);
+    }
+    root.add(heart);
+  }
+  const g=painted(world,'songblom',2,[1.38,1.08,1.38]);
+  if(g){
+    buds=new T.InstancedMesh(g,new T.MeshBasicMaterial({vertexColors:true,fog:false,side:T.DoubleSide}),5);
+    buds.position.copy(anchors[4]);
+    buds.frustumCulled=false;
+    root.add(buds);
+  }
+  const tmp=new T.Object3D();
+  return (age,fade)=>{
+    if(heart){
+      const a=age(0);
+      heart.scale.setScalar(fade*(58+25*Math.max(0,1-a/3.5)));
+      heart.material.color.setScalar(a<3?1.32:.78);
+    }
+    if(buds){
+      for(let i=0;i<5;i++){
+        const a=age(4)-i*.27;
+        const lift=a>0&&a<2?sin(PI*a/2):0;
+        tmp.position.set(-11*cos(i*2),9+lift*22,(i-2)*37);
+        tmp.scale.setScalar((34+16*lift)*fade);
+        tmp.rotation.set(0,0,1.15);
+        tmp.updateMatrix();
+        buds.setMatrixAt(i,tmp.matrix);
+      }
+      buds.instanceMatrix.needsUpdate=true;
+    }
+  };
 }
 
 export function* livingValley(c) {
@@ -48,6 +101,7 @@ export function* livingValley(c) {
   root.add(glow);
   const [tx, tz] = forest.thorsedla?.at?.() ?? [-1710, -185];
   const anchors = [at(-832, -192), lake, at(tx, tz), new V(FLYBY[0], 145, FLYBY[1]), at(...FAR_POOL.center)];
+  const places=landmarks(world,root,anchors);
   const offsets = [
     [-40, 220],
     [290, 167],
@@ -142,6 +196,7 @@ export function* livingValley(c) {
       else hint?.remove();
       faded = Math.min(1, t / 1.1, (32 - t) * 1.7, wanted == null ? (4.1 - s.time + previous) * 1.45 : 1);
       const age = (i) => s.time - (active.get(i) ?? -90);
+      places(age,faded);
       if (giant) {
         const wave = age(2);
         if (wave > 0 && wave < 3.2) {

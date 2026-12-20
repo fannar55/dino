@@ -9,6 +9,7 @@ const FEN = new URL('../../assets/forest/fenid.glb', import.meta.url);
 const VALLEY = new URL('../../assets/forest/thokudalur.glb', import.meta.url);
 const PERCH = new URL('../../assets/forest/hvitratre.glb', import.meta.url);
 const FLIGHT = new URL('../../assets/forest/ardalur.glb', import.meta.url);
+const MOUNTAIN = new URL('../../assets/forest/fjall.glb', import.meta.url);
 const POND = new URL('../../assets/forest/songtjorn.glb', import.meta.url);
 const KINDS = {
   broadleaf: ['lind', 'eik', 'almur', 'lind', 'eik', 'almur', 'lind', 'eik'],
@@ -55,6 +56,7 @@ export function readForestModels(gltf, mode = 'all') {
     const match = /^([a-z]+)-([012])$/.exec(node.name);
     if (!match) return;
     const [, name, level] = match;
+    if (mode === 'flowers' && name !== 'songblom') return;
     if (mode === 'falls' && !['fossbrun','studlar'].includes(name)) return;
     if (mode === 'leaves' && !KINDS.broadleaf.includes(name)) return;
     if (mode === 'trees' && !TREE_MODELS.has(name)) return;
@@ -79,11 +81,13 @@ export async function loadForestModels(world, chapterId = world.chapter?.id) {
     if (['kafli4', 'vaengir'].includes(chapterId)) files.push(FLIGHT);
     if (pond) files.push(POND);
     if (chapterId === 'kafli5') files.push(FLIGHT);
+    if (chapterId === 'kafli6') files.push(MOUNTAIN, FLIGHT, POND);
     if (chapterId === 'kafli3') files.push(VALLEY);
     if (['kafli3', 'kafli4', 'vaengir'].includes(chapterId)) files.push(PERCH);
   }
   const sets = await Promise.all(files.map(file => fetchForest(world, file,
-    file===FLIGHT && chapterId==='kafli5' ? 'falls' : mode)));
+    file === FLIGHT && ['kafli5','kafli6'].includes(chapterId) ? 'falls' :
+    file === POND && chapterId === 'kafli6' ? 'flowers' : mode)));
   const models = new Map(sets.flatMap(set => set ? [...set] : []));
   if (models.size) world.forestModels = models;
 }

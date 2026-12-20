@@ -6,8 +6,7 @@ const speech = {
   "bod_thorsedla": "Í spilinu mínu, Háls og hali, klifrum við upp hálsana og rennum okkur niður halana! Viltu prófa, Egill?",
   "bod_flugedla": "Manstu eftir öllum dýrunum sem við sáum á fluginu? Þau eru í minnisspilinu mínu!",
   "bod_sloedla": "Veistu hvað, Egill? Nú getum við alltaf spilað saman, líka þegar þú ert kominn heim!",
-  "bod_sloedla_song": "Í bókinni er tónlistarleikurinn minn. Þú getur líka búið til lag í tjörninni! Viltu prófa?",
-  "bod_bergmal": "Heyrðirðu þetta, Egill? Grameðla býður þér í Bergmálshellinn! Eigum við að kalla með henni?"
+  "bod_sloedla_song": "Í bókinni er tónlistarleikurinn minn. Þú getur líka búið til lag í tjörninni! Viltu prófa?"
 };
 const games = {
   'yatzy-junior': { friend: 'mosi' },
@@ -18,7 +17,6 @@ const games = {
   hals: { friend: 'thorsedla', distance: 8.6 },
   minnisspil: { friend: 'flugedla', question: 'k4_flugedla_play', distance: 8.2 },
   sloedla: { friend: 'sloedla' },
-  bergmal: { friend: 'gramedla', distance: 9.2 },
 };
 
 function* closeUp(s, c, { friend, distance, offset, aimY = 0 }) {
@@ -55,16 +53,11 @@ export function* inviteGame(s, c, id, { flourish, onChoice } = {}) {
     if (c.lines?.queue?.speaking) yield s.until(() => !c.lines.queue.speaking);
     const wide = yield* closeUp(s, c, game);
     const line = (speaker, audio) => s.say(speaker, { text: speech[audio], audio });
-    if (id === 'bergmal') {
+    yield line(friend, 'bod_' + friend);
+    if (question) yield s.say(friend, question);
+    if (id === 'sloedla') {
+      yield line(friend, 'bod_sloedla_song');
       yield* flourish();
-      yield line('mosi', 'bod_bergmal');
-    } else {
-      yield line(friend, 'bod_' + friend);
-      if (question) yield s.say(friend, question);
-      if (id === 'sloedla') {
-        yield line(friend, 'bod_sloedla_song');
-        yield* flourish();
-      }
     }
     card = ui.open(id, { reduced: c.reduced });
     s.sfx('starBell', { frequency: 659.25, level: .64 });
