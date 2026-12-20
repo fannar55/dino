@@ -11,9 +11,10 @@
 //                        it): { ready, sitOn(point), follow(point, time), update(time), at, dispose() }; on Mosi's horn from the
 //                        festival's first frame, and from the lift flying round Egill as he rises
 //
-// Nothing here is drawn by hand: the star is the six's own star picture (engine/scene/star-sprite.js, whitened as hatid-stars.js
-// does) in its own colour with a light point's halo, the cone and the disc are the stage's own kinds of light.
+// The painted crystal sits inside the original star's green halo during the farewell.
+// On the ride the sprite, beam and disc use the song's clock and colours.
 import * as THREE from 'three';
+import { painted } from '../world/forest/painted.js';
 import { GLTFLoader } from '../../dist/vendor/GLTFLoader.js';
 import { SKY } from './hatid-route.js';
 import { whiteStar } from './hatid-stars.js';
@@ -53,6 +54,19 @@ export function createSeventh(c) {
   sprite.renderOrder = -2;
   sprite.visible = false;
   world.scene.add(sprite);
+  // Keep the green halo behind the solid star. The original sprite takes
+  // over as he passes through the light and starts the ride back.
+  const shape = painted(world, 'sjounda', world.q?.name === 'low' ? 1 : 0);
+  let gem;
+  if (shape && world.camera) {
+    shape.center();
+    gem = new THREE.Mesh(shape, new THREE.MeshBasicMaterial({
+      vertexColors: true, toneMapped: false, fog: false, transparent: true, depthWrite: false,
+    }));
+    gem.name = 'Sjöunda stjarnan';
+    gem.renderOrder = 8;
+    world.scene.add(gem);
+  }
   const halo = createLightPoints(world, { capacity: 1, name: 'Hátíð seventh halo' });
   const beams = createBeams(world, { capacity: 1, name: 'Hátíð seventh light' });
   const rings = createRings(world, { capacity: 1, name: 'Hátíð seventh disc' });
@@ -90,6 +104,22 @@ export function createSeventh(c) {
     sprite.scale.setScalar(size * (1 + 0.04 * Math.sin(clock * 5.3) + 0.03 * pulse));
     sprite.material.opacity = Math.min(1, level);
     sprite.material.rotation = 0.12 * Math.sin(clock * 0.9);
+    if (gem) {
+      const strength = riding ? 0 : (1 - smooth(state.light)) * smooth(shown * 1.8);
+      gem.visible = strength > .002;
+      if (gem.visible) {
+        gem.position.copy(point);
+        gem.lookAt(world.camera.position);
+        if (!c.reduced) {
+          gem.rotateY(.39 * Math.sin(clock * 1.66));
+          gem.rotateZ(sprite.material.rotation);
+        }
+        gem.scale.setScalar(size * (.86 + .15 * blink));
+        gem.material.color.setScalar(1.02 + .23 * blink);
+        gem.material.opacity = strength;
+        sprite.material.opacity *= 1 - .58 * strength;
+      }
+    }
     halo.begin();
     halo.add(point.x, point.y, point.z, size * LOOK.halo * (1 + 0.16 * pulse), hr, hg, hb, Math.min(1, level * (0.8 + 0.16 * pulse)), 0);
     halo.end();
@@ -144,6 +174,11 @@ export function createSeventh(c) {
     dispose() {
       disposed = true;
       sprite.removeFromParent();
+      if (gem) {
+        gem.removeFromParent();
+        gem.geometry.dispose();
+        gem.material.dispose();
+      }
       star.dispose();
       halo.dispose();
       beams.dispose();

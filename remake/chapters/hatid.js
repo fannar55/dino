@@ -28,6 +28,7 @@ import {
 import { createOneTap, createStars, createSkyStars, starTone, TAP_HELP } from './hatid-stars.js';
 import { BEAT, END_BEAT, beatAt, secondsAt, CAMERA, PARTY_SOUNDS } from './hatid-score.js';
 import { SONG } from './hatid-song.js';
+import { summitGarden } from './hatid-garden.js';
 import { gramedlaLife } from './kafli6-gramedla.js';
 import { HEAD_SEAT } from './kafli6-seat.js';
 import { beckon, unbeckon, BECKON } from './kafli6-glitter.js';
@@ -249,6 +250,7 @@ function* arrival(s, c) {
   sound(s, c, 'mountainWind', { level: WIND });
   cut(s, c, 'top_empty');
   yield s.wait(OPEN.before);
+  c.whereAt = s.time;
   closeView(c, 'where', { distance: 5.8, height: -.25, bearing: -120, fov: 25 });
   yield* say(s, c, 'egill', 'h_egill_where');
   yield s.wait(OPEN.between);
@@ -1164,6 +1166,7 @@ function* seventh(s, c) {
   yield* goodbye(c);
   // Þórseðla sees it first, her head high (her liftUp, as when she saw the first star)
   cut(s, c, 'seventh_sky');
+  c.starLookAt = s.time;
   const thor = c.thorsedla.raw;
   thor.play('liftUp', { fade: 0.6, timeScale: FIRST.rate, once: true });
   yield s.wait(FOUR.head);
@@ -1785,7 +1788,7 @@ export const chapter = {
   theme: 'kafli2/theme.json', // Mosi's travel theme, low under the arrival, to nothing as the sun goes; the party has its own song
   start: 'toppur',
   locations: {
-    toppur: { build: world => guestsWith(world, createTop(world)), shots: SHOTS.toppur },
+    toppur: { build: world => guestsWith(world, createTop(world, { garden: summitGarden })), shots: SHOTS.toppur },
   },
   actors: Object.fromEntries(FRIENDS8.map(who => [who, { url: `../assets/characters/${MODELS[who]}.glb`, position: [0, 0, 0], heading: 0 }])),
   cast, // Grameðla speaks no line: she roars, snorts and nods
@@ -1867,7 +1870,7 @@ function asParty(s, c) {
   // at 0 with dull 0 draw as her own skin), so theParty finds them made
   if (!c.plates && c.kambedla?.raw && world.effects) c.plates = world.effects.add(addPlateGlow(c.kambedla.raw, { colour: '#ab85c1', dull: 0 }));
   if (!c.sail && c.uggedla?.raw) c.sail = addSailGlow(c.uggedla.raw);
-  warmParty(c, [c.kambedla?.raw?.root, c.uggedla?.raw?.root].filter(Boolean));
+  warmParty(c, [c.kambedla?.raw?.root, c.uggedla?.raw?.root, ...(c.fx?.warm ?? [])].filter(Boolean));
 }
 
 // Same cast, puppets and set in the book's music room. No story generator,

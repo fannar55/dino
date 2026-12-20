@@ -57,7 +57,7 @@ export function topRooms() {
   });
 }
 
-export function createTop(world, { grey = false, seed = 6, radius = FJALL.top.radius } = {}) {
+export function createTop(world, { grey = false, seed = 6, radius = FJALL.top.radius, garden } = {}) {
   const s = seed * 0.37;
   const flat = (x, z) => 1.2 + 0.45 * Math.sin(x * 0.07 + s) * Math.sin(z * 0.06 - s) + 0.25 * Math.sin((x + z) * 0.13 + s * 2);
   const drop = 1.2 - FJALL.top.sea + 6;
@@ -114,7 +114,8 @@ export function createTop(world, { grey = false, seed = 6, radius = FJALL.top.ra
       placements.push({ name, variant: Math.floor(rng() * 4), lod: 0, x, y: heightAt(x, z) - 0.05, z, rot: rng() * Math.PI * 2, scale, sky: 1, phase: rng() });
     }
   }
-  const plants = look ? plantMeshes(placements, { library: look.library, materials: look.plants, name: 'Top plants' }) : null;
+  const plants = look ? (garden?.(world, placements, heightAt) ??
+    plantMeshes(placements, { library: look.library, materials: look.plants, name: 'Top plants' })) : null;
   if (plants) group.add(...plants.meshes);
 
   // ---- the sea of cloud, its western bank and the veil ----

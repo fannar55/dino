@@ -176,3 +176,25 @@ node tools/quantize-glb.mjs "$ART/forest-raw.glb" assets/forest/fjall.glb
 ```
 
 Check `?chapter=kafli6&kafli6=pikk&quality=tablet&t=112` for the little flier at the river. Use `t=133` for the path, `t=217` for the tracks, `t=352` for the seed, `t=427` for the pass and `t=464` for Mosi on the summit.
+
+## Stjörnuhátíðin — hatid.glb
+
+Six new Tripo 3.5 meshes from AssetHub, five new concepts and the chapter six cottongrass reference. The second cottongrass mesh (mesh_272356) supplied the top tuft for the lamp. Blender isolates it, shapes it into a curved petal and places five copies around the lens. The original download is named 001-sjounda.glb in the blomaljos folder. The actual star is mesh_272361 in its own folder.
+
+| Model | AssetHub | Source triangles | Near | Mid | Far | Source SHA-256 |
+|---|---|---:|---:|---:|---:|---|
+| vaengbord | mesh_272357 | 96886 | 1370 | 738 | 300 | `8481cd75cb6fbacdc57aa44b6adad0d8cb85a5a1f84f6d23b43a7ec309ebc650` |
+| kudungur | mesh_272358 | 98398 | 1310 | 626 | 292 | `7e07ecc3fd82a1a862d82d9729e3dbe0ca86401aab11a42ba5aa518601dbbc6b` |
+| blomaljos | mesh_272356 | 98304 | 160 | 110 | 60 | `596748fe5495e9aade7757aeac6088697e42fdda178d9ee111e04e325eeef716` |
+| stjornustudull | mesh_272359 | 99428 | 910 | 386 | 168 | `20b8aa6b52aea375d20353478e86b978d115b6249a62128afc1167a8042102e9` |
+| glostjarna | mesh_272360 | 98374 | 570 | 190 | 86 | `026c078e737200788e9d159e6e39a284898b29c71b4b938849423290f8d9f19f` |
+| sjounda | mesh_272361 | 99612 | 862 | 436 | 192 | `c08bb4447967c87ebd793b4e1f26fe96cdf099c4144f6081aacde1e0607a4942` |
+
+```sh
+festival="vaengbord kudungur blomaljos stjornustudull glostjarna sjounda"
+blender -b --factory-startup --python-exit-code 1 --python tools/blender-forest.py -- "$ART" $festival
+blender -b --factory-startup --python-exit-code 1 --python tools/export-forest.py -- "$ART" $festival
+node tools/quantize-glb.mjs "$ART/forest-raw.glb" assets/forest/hatid.glb
+```
+
+Check `?chapter=hatid&hatid=pikk&quality=tablet&t=205` for the first flower. Use `t=219` for the lights, `t=258.2` for the scratch, `t=328` for the pillars, `t=382.5` for the seed, `t=505` for the farewell and `t=520` for the star. The replay, music room and opening of the ride share the summit. The original star sprite carries the song home.

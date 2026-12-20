@@ -1,5 +1,5 @@
 // Concert stage architecture, overhead lighting truss + spotlight cans, and Flugeðla's real animated DJ booth for Stjörnuhátíðin
-// (`?chapter=veisla`). Pure Three.js procedural geometry builders kept to 1 draw call each (Stage platform + Stage dj), zero
+// (`?chapter=veisla`). Bake Blender paint and moving fixtures into 1 draw call each (Stage platform + Stage dj), zero
 // shadows cast, deterministic from the song's beat, and pre-warmed by stageWarmers so zero shaders compile on the party's first frame.
 import * as THREE from 'three';
 
@@ -141,7 +141,21 @@ function createBuilder() {
     return g;
   };
 
-  return { push, quad, tri, addBox, addTube, addRingY, addTruss, toGeometry, get triangles() { return idx.length / 3; } };
+  // All props share the existing lighting passes. The vertex callback bakes
+  // position, tint and motion weights once, even for the six separate lamps.
+  const prop = (model, place) => {
+    const first = pos.length / 3;
+    const { x, rgb, index, size, floor } = model;
+    for (let i = 0; i < x.length; i += 3) {
+      const colour = linear.setRGB(rgb[i], rgb[i+1], rgb[i+2], THREE.SRGBColorSpace);
+      const [point, weights] = place(x[i]/size.x, (x[i+1]-floor)/size.y, x[i+2]/size.z, colour);
+      pos.push(...point);
+      col.push(colour.r, colour.g, colour.b);
+      fx.push(...weights);
+    }
+    for (const i of index) idx.push(first + i);
+  };
+  return { prop, push, quad, tri, addBox, addTube, addRingY, addTruss, toGeometry, get triangles() { return idx.length / 3; } };
 }
 
 /**
@@ -282,9 +296,24 @@ export function createConcertStage(world, { platform, stageDir, initialHue }) {
     { x: -7.75, z: 1.45, yaw: 0.34 },
     { x: 7.95, z: 1.45, yaw: -0.34 },
   ];
+  const low = world.q?.name === 'low';
+  const fossil = world.forestModels?.get('kudungur')?.[low ? 2 : 1];
+  const flower = world.forestModels?.get('blomaljos')?.[low ? 2 : 1];
   for (const sp of speakers) {
     const cy = Math.cos(sp.yaw), sy = Math.sin(sp.yaw);
     const toLocal = (lx, ly, lz) => [sp.x + lx * cy + lz * sy, ly, sp.z - lx * sy + lz * cy];
+    if (fossil) {
+      b.prop(fossil, (x, y, z, colour) => {
+        const front = Math.max(0, z * 2);
+        const shell = front * Math.max(0, Math.min(1, (0.32 - Math.hypot(x*.68, y-.34)) * 12));
+        const gold = Math.max(0, colour.r - colour.b);
+        const gem = Math.max(0, colour.g - colour.r);
+        colour.multiplyScalar(1.47);
+        return [toLocal(x*1.72, y*2.65, z*1.24),
+          [.033*front + gem*.77 + shell*.105, gold*.34, -shell, -1.-z]];
+      });
+      continue;
+    }
     // Lower sub cabinet
     b.addBox(sp.x, 0.68, sp.z, 1.38, 1.36, 0.98, '#2d3138', [0, 0, 0, 0], {
       ry: sp.yaw,
@@ -356,6 +385,19 @@ export function createConcertStage(world, { platform, stageDir, initialHue }) {
     ];
   });
   b.addTruss(archSecs, 0.058, 0.028, '#6a7480', '#4f5762', [2, 4, 6]);
+  if (flower) {
+    // Two tendrils, tucked into the truss so they never cover the drawings.
+    for (const sign of [-1, 1]) {
+      const stem = x => [x * sign, archY(x, spanX, towerH, 7.88) + .21 * Math.sin(x * 1.52), archZ + .38];
+      for (let i = 1; i <= 14; i++) {
+        const p = stem(i * .6);
+        b.addTube(stem((i-1)*.6), p, .041, .041, 3, '#ffa536', [.12,.26,0,0]);
+        if ([2,3,7,8,12,13].includes(i)) {
+          b.addTube(p, [p[0]+.31*sign, p[1]+.39, p[2]], .128, .008, 3, '#ffd568', [.09,.38,0,0]);
+        }
+      }
+    }
+  }
   // Luminous overhead festival accent strip running under the front bottom chord of the arch
   for (let i = 0; i < archBays; i++) {
     const p0 = archSecs[i][0], p1 = archSecs[i + 1][0];
@@ -413,6 +455,16 @@ export function createConcertStage(world, { platform, stageDir, initialHue }) {
     const collar0 = pivot.clone().addScaledVector(dir, 0.30);
     const collar1 = pivot.clone().addScaledVector(dir, 0.38);
     b.addTube(collar0.toArray(), collar1.toArray(), 0.265, 0.285, 7, '#e8eef5', [1.0, 0.45, 0, 0]);
+    if (flower) {
+      // The centre stays pinned to the original beam origin. aFx.z is
+      // the opening order and w the uncurled petal's height on the lens.
+      const id = lampLocals.length + 1;
+      b.prop(flower, (x, y, z) => {
+        const h = y - .5;
+        return [[nose.x + x*1.23, nose.y + h*1.08, nose.z + z*.31 - .09],
+          [.14, .23, id, h*1.08]];
+      });
+    }
     lampLocals.push({ local: nose.clone(), aim: new THREE.Vector3(...lamp.aim), kind: lamp.kind });
   }
 
@@ -420,6 +472,7 @@ export function createConcertStage(world, { platform, stageDir, initialHue }) {
   const uniforms = {
     uRimColour: { value: new THREE.Color(initialHue) },
     uRimLevel: { value: 0 },
+    uKick: { value: 0 },
     uBuild: { value: 1 },
     uLampLevel: { value: 0 },
   };
@@ -428,10 +481,19 @@ export function createConcertStage(world, { platform, stageDir, initialHue }) {
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', 'attribute vec4 aFx;\nvarying vec4 vFx;\nvarying vec3 vStone;\n#include <common>')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFx = aFx; vStone = position;');
+      .replace('#include <common>', 'uniform float uKick, uBuild;\nattribute vec4 aFx;\nvarying vec4 vFx;\nvarying vec3 vStone;\n#include <common>')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        vFx = aFx;
+        vStone = position;
+        if (aFx.z > .5) {
+          float open = smoothstep(0., .34, uBuild - .28 - .063 * (aFx.z - 1.));
+          transformed.y -= aFx.w * .83 * (1.-open);
+          transformed.z += .11 * (1.-open);
+        } else if (aFx.z < 0.) {
+          transformed.z -= aFx.z * uKick * .087;
+        }`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', 'uniform vec3 uRimColour;\nuniform float uBuild;\nuniform float uRimLevel;\nuniform float uLampLevel;\nvarying vec4 vFx;\nvarying vec3 vStone;\n#include <common>')
+      .replace('#include <common>', 'uniform vec3 uRimColour;\nuniform float uBuild, uKick;\nuniform float uRimLevel;\nuniform float uLampLevel;\nvarying vec4 vFx;\nvarying vec3 vStone;\n#include <common>')
       .replace(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
@@ -443,10 +505,31 @@ export function createConcertStage(world, { platform, stageDir, initialHue }) {
           totalEmissiveRadiance += (1.0 - smoothstep(0., .15, edge)) * vec3(2.7, 1.6, .6);
         }
         vec3 lampTint = mix( vec3( 1.0, 0.94, 0.78 ), uRimColour, 0.24 );
-        totalEmissiveRadiance += diffuseColor.rgb * 0.14 + uRimColour * ( vFx.x * uRimLevel * 1.45 ) + lampTint * ( vFx.y * uLampLevel * 1.65 );`,
+        // Inlay on the real shell. Only shade the speaker fronts.
+        if (vFx.w < -1.16) {
+          float side = sign(vStone.x);
+          vec2 d = vStone.xz - vec2(.1 + side*7.85, 1.45);
+          vec2 q = vec2(dot(d, vec2(.94275, .33349*side)), vStone.y - .89);
+          float cone = length(q-vec2(.115,1.15));
+          q.x += .093;
+          float r = length(q);
+          if (r < .745) {
+            float wave = fract(1.86*r - atan(q.y,q.x+.0001)/6.283185);
+            float stripe = smoothstep(.34,.48,abs(wave-.5)) * (1.-smoothstep(.58,.745,r));
+            float rim = 1.-smoothstep(.012,.042,abs(r-.659));
+            float light = .12 + .5*uRimLevel + .72*uKick*(1.-smoothstep(.1,.45,abs(r-.65*(1.-uKick))));
+            float enamel = (1.-stripe) * (1.-smoothstep(.59,.68,r));
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.015,.125,.146), .78*enamel);
+            totalEmissiveRadiance += (stripe + .7*rim) * mix(vec3(1.,.53,.1), uRimColour,.32)*light;
+          }
+          totalEmissiveRadiance += (1.-smoothstep(.018,.049,abs(cone-.307))) * uRimColour * uRimLevel;
+          totalEmissiveRadiance += (1.-smoothstep(.064,.12,cone)) * vec3(.34,1.,.89)*(.52+.9*uKick);
+        }
+        float lacquer = vFx.z > .5 || vFx.w < -.45 ? .62 : .14;
+        totalEmissiveRadiance += diffuseColor.rgb * lacquer + uRimColour * ( vFx.x * uRimLevel * 1.45 ) + lampTint * ( vFx.y * uLampLevel * 1.65 );`,
       );
   };
-  material.customProgramCacheKey = () => 'stage concert platform v3';
+  material.customProgramCacheKey = () => 'stage concert platform v4';
 
   const mesh = new THREE.Mesh(geometry, material);
   mesh.name = 'Stage platform';
@@ -506,18 +589,30 @@ export function createDjBooth(world, { stageDir, colour }) {
   //   w = bright cyan/gold cue-pad & badge accent glow
 
   // 1. Base kick-plate & main sculpted console cabinet
-  b.addBox(0, 0.06, 0, 2.46, 0.12, 0.92, '#22262d');
-  b.addBox(0, 0.50, 0, 2.54, 0.78, 0.96, '#2e333c', [0, 0, 0, 0], {
-    faceHex: { front: '#1b1f27', back: '#282d36', left: '#6d503a', right: '#6d503a', top: '#323842' },
-  });
-  // Warm carved timber/bronze front corner pillars framing the booth
-  for (const side of [-1.26, 1.26]) {
-    b.addBox(side, 0.50, 0.47, 0.12, 0.80, 0.08, '#9a7b56', [0.2, 0, 0, 0]);
-    b.addBox(side, 0.50, -0.47, 0.10, 0.80, 0.08, '#7a6144');
+  const cabinet = world.forestModels?.get('vaengbord')?.[world.q?.name === 'low' ? 1 : 0];
+  if (cabinet) {
+    // Keep the entire front behind the seven active bars at z=.495.
+    b.prop(cabinet, (x, y, z, colour) => {
+      const wing = THREE.MathUtils.smoothstep(Math.abs(x), .419, .49);
+      const enamel = Math.max(0, colour.g-colour.r);
+      const trim = Math.max(0, colour.r-colour.b);
+      colour.multiplyScalar(1.5);
+      return [[x*3.48, .054+y*.851, z*.93], [.06*trim, 0, -1-wing, .32*enamel]];
+    });
+  } else {
+    b.addBox(0, 0.06, 0, 2.46, 0.12, 0.92, '#22262d');
+    b.addBox(0, 0.50, 0, 2.54, 0.78, 0.96, '#2e333c', [0, 0, 0, 0], {
+      faceHex: { front: '#1b1f27', back: '#282d36', left: '#6d503a', right: '#6d503a', top: '#323842' },
+    });
+    // Warm carved timber/bronze front corner pillars framing the booth
+    for (const side of [-1.26, 1.26]) {
+      b.addBox(side, 0.50, 0.47, 0.12, 0.80, 0.08, '#9a7b56', [0.2, 0, 0, 0]);
+      b.addBox(side, 0.50, -0.47, 0.10, 0.80, 0.08, '#7a6144');
+    }
+    // Neon perimeter trim bars around the front DJ facade
+    b.addBox(0, 0.87, 0.495, 2.44, 0.045, 0.03, '#ffe0f6', [1.25, 0, 0, 0]);
+    b.addBox(0, 0.13, 0.495, 2.44, 0.045, 0.03, '#d6f8ff', [0.45, 0, 0, 1.1]);
   }
-  // Neon perimeter trim bars around the front DJ facade
-  b.addBox(0, 0.87, 0.495, 2.44, 0.045, 0.03, '#ffe0f6', [1.25, 0, 0, 0]);
-  b.addBox(0, 0.13, 0.495, 2.44, 0.045, 0.03, '#d6f8ff', [0.45, 0, 0, 1.1]);
 
   // 2. Front Animated 7-Band Concert LED Equalizer (`z = +0.495`)
   const eqCols = 7;
@@ -657,8 +752,15 @@ export function createDjBooth(world, { stageDir, colour }) {
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', 'attribute vec4 aFx;\nvarying vec4 vFx;\nvarying vec3 vLocal;\n#include <common>')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFx = aFx;\nvLocal = position;');
+      .replace('#include <common>', 'uniform float uScratch;\nattribute vec4 aFx;\nvarying vec4 vFx;\nvarying vec3 vLocal;\n#include <common>')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        vFx = aFx;
+        vLocal = position;
+        if (aFx.z < -1.) {
+          float wing = (-aFx.z - 1.) * uScratch;
+          transformed.x += sign(position.x) * .28 * wing;
+          transformed.y += .25 * wing;
+        }`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', 'uniform vec3 uColour;\nuniform float uPower;\nuniform float uBeat;\nuniform float uScratch;\nuniform float uSpin;\nvarying vec4 vFx;\nvarying vec3 vLocal;\n#include <common>')
       .replace(
@@ -667,7 +769,7 @@ export function createDjBooth(world, { stageDir, colour }) {
         float idleDim = 0.18 + 0.82 * uPower;
         float beatPop = 0.72 + 0.28 * exp( -4.0 * fract( max( 0.0, uBeat ) ) );
         vec3 cyanGold = mix( vec3( 0.32, 0.92, 1.0 ), vec3( 1.0, 0.84, 0.42 ), 0.35 + 0.35 * sin( uBeat * 1.57 ) );
-        vec3 em = diffuseColor.rgb * 0.15 + uColour * ( vFx.x * idleDim * ( beatPop + 0.75 * uScratch ) * 1.15 ) + cyanGold * ( vFx.w * idleDim * beatPop * 1.05 );
+        vec3 em = diffuseColor.rgb * (vFx.z < -.5 ? .80 : .15) + uColour * ( vFx.x * idleDim * ( beatPop + 0.75 * uScratch ) * 1.15 ) + cyanGold * ( vFx.w * idleDim * beatPop * 1.05 );
         // Animated 7-column concert LED equalizer & mixer VU meters
         if ( vFx.y > 0.5 ) {
           float col = floor( vFx.y );
@@ -695,7 +797,7 @@ export function createDjBooth(world, { stageDir, colour }) {
         totalEmissiveRadiance += em;`,
       );
   };
-  material.customProgramCacheKey = () => 'stage dj booth v1';
+  material.customProgramCacheKey = () => 'stage dj booth v2';
 
   const mesh = new THREE.Mesh(geometry, material);
   mesh.name = 'Stage dj';

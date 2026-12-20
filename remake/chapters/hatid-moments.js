@@ -20,6 +20,7 @@ export function dismountView(c) {
 // The big dinosaur crosses the foreground. Look down over his back, then
 // pick up Egill coming round to stand with Mosi on the near side.
 export function processionView(c) {
+  c.processionAt = c.s.time;
   const floor = (across, depth, y) => {
     const [x, z] = floorPoint(across, depth);
     return new Vector3(x, y, z);
@@ -383,48 +384,57 @@ export function* goodbye(c) {
   yield s.wait(1.85);
   const eye = foot.clone().add(offset(direction, portrait ? 0.48 : 0.9, 1.11));
   view(c, 'thanks', eye.clone().add(offset(24, 4.45, -0.43)), eye, portrait ? 29 : 36);
-  // The hand constraint runs after the actor mixer, so sample the animated
-  // fingers after this constraint, not the idle hand at the start of a frame.
-  const palm = foot
-    .clone()
-    .add(offset(direction, 0.21, 0.7))
-    .add(offset(direction + 90, 0.23));
-  const reach = holdWithHands(c.world, egill, { right: (out) => muzzle(out).lerp(palm, part()) }).grip(0.6);
-  c.onHand = true;
-  c.world.effects.add({
-    update() {
-      if (c.lifted || c.ended) {
-        c.onHand = false;
-        return false;
-      }
-      c.moth.update(s.time);
-      return true;
-    },
-  });
-  yield s.wait(0.65);
-  c.log({ type: 'touch' });
-  yield* c.say('mosi', 'h_mosi_thanks');
-  c.sound('gladeHum', { rate: 1, level: 0.56, fadeAfter: 3.78 });
-  fly = s.time;
-  const horn = hornOf(mosi),
-    hand = fingerOf(egill);
-  c.log({ type: 'perch' });
-  c.perchAt = fly;
-  c.moth.sitOn((out) => {
-    const k = smooth((s.time - fly) / 2.35);
-    horn(out).lerp(hand(there), k);
-    out.y += Math.sin(k * Math.PI) * 0.44;
-    out.x += Math.sin(k * Math.PI) * 0.6;
-    return out;
-  });
-  yield s.wait(1.52);
-  const near = foot.clone().add(offset(direction, 0.28, 0.87));
-  view(c, 'onHand', near.clone().add(offset(27, 2.55, -0.15)), near, portrait ? 30 : 35);
-  yield s.wait(0.85);
-  c.sound('littleLight');
-  yield s.wait(1.85);
-  finish = s.time;
-  reach.release(0.68);
+  // Clear the background between Egill's hand and Mosi's muzzle just for
+  // these two close-ups. The singer stays on her mark for the hand-off.
+  const singer = c.sloedla?.raw?.model;
+  const wasVisible = singer?.visible;
+  if (singer) singer.visible = false;
+  try {
+    // The hand constraint runs after the actor mixer, so sample the animated
+    // fingers after this constraint, not the idle hand at the start of a frame.
+    const palm = foot
+      .clone()
+      .add(offset(direction, 0.21, 0.7))
+      .add(offset(direction + 90, 0.23));
+    const reach = holdWithHands(c.world, egill, { right: (out) => muzzle(out).lerp(palm, part()) }).grip(0.6);
+    c.onHand = true;
+    c.world.effects.add({
+      update() {
+        if (c.lifted || c.ended) {
+          c.onHand = false;
+          return false;
+        }
+        c.moth.update(s.time);
+        return true;
+      },
+    });
+    yield s.wait(0.65);
+    c.log({ type: 'touch' });
+    yield* c.say('mosi', 'h_mosi_thanks');
+    c.sound('gladeHum', { rate: 1, level: 0.56, fadeAfter: 3.78 });
+    fly = s.time;
+    const horn = hornOf(mosi),
+      hand = fingerOf(egill);
+    c.log({ type: 'perch' });
+    c.perchAt = fly;
+    c.moth.sitOn((out) => {
+      const k = smooth((s.time - fly) / 2.35);
+      horn(out).lerp(hand(there), k);
+      out.y += Math.sin(k * Math.PI) * 0.44;
+      out.x += Math.sin(k * Math.PI) * 0.6;
+      return out;
+    });
+    yield s.wait(1.52);
+    const near = foot.clone().add(offset(direction, 0.28, 0.87));
+    view(c, 'onHand', near.clone().add(offset(27, 2.55, -0.15)), near, portrait ? 30 : 35);
+    yield s.wait(0.85);
+    c.sound('littleLight');
+    yield s.wait(1.85);
+    finish = s.time;
+    reach.release(0.68);
+  } finally {
+    if (singer) singer.visible = wasVisible;
+  }
   // The camera follows Þórseðla. Restore the original blocking before lift-off.
   s.after(1.65, function* back() {
     mosi.setOverlay(null);

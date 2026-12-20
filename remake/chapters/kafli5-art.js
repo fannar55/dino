@@ -2,6 +2,8 @@
 // the dancers on the far bank. All heights are measured from the water
 // (or from the ground under the log/rock). One draw per moving unit.
 import * as T from 'three';
+import { painted } from '../world/forest/painted.js';
+export { painted };
 import { mergeGeometries } from '../../dist/vendor/BufferGeometryUtils.js';
 import { FAR_POOL } from './kafli4-route.js';
 import { LOG } from './kafli5-stage.js';
@@ -9,19 +11,6 @@ import { CHOIR, around } from './kafli5-pool.js';
 
 const {sin,cos,PI}=Math;
 const level=FAR_POOL.level;
-
-export function painted(world,id,lod=0,tint=[1,1,1]) {
-  const src=world.forestModels?.get(id)?.[lod];
-  if(!src) return null;
-  const g=new T.BufferGeometry();
-  const color=new Float32Array(src.rgb.length);
-  for(let i=0;i<color.length;i++)color[i]=Math.min(1,Math.pow(src.rgb[i],1.28)*tint[i%3]);
-  g.setAttribute('position',new T.BufferAttribute(src.x.slice(),3));
-  g.setAttribute('color',new T.BufferAttribute(color,3));
-  g.setAttribute('normal',new T.BufferAttribute(src.normals.slice(),3));
-  g.setIndex(new T.BufferAttribute(src.index.slice(),1));
-  return g;
-}
 
 function assemble(world,parts) {
   const shapes=[];

@@ -47,6 +47,9 @@ limits.update({
     'fjallabirki': (2280, 842, 296), 'stikla': (704, 338, 126),
     'froskasteinn': (432, 164, 72), 'lambagras': (1180, 398, 164),
     'fifa': (970, 326, 132), 'skard': (1230, 432, 138),
+    'vaengbord': (1370, 738, 300), 'kudungur': (1310, 626, 292),
+    'blomaljos': (160, 110, 70), 'stjornustudull': (910, 386, 168),
+    'glostjarna': (570, 190, 86), 'sjounda': (864, 438, 192),
 })
 
 
@@ -413,6 +416,41 @@ def sleeping_calf(high, source):
     m.update()
 
 
+def festival_lamp(obj, lod, source, sample):
+    """Turn the tall cotton-grass head into a five petal floodlight bezel.
+    The lens and its moving beam stay with the stage rig. +Z is petal up,
+    -Y towards the audience, centre the attachment on the optical axis.
+    """
+    bm = bmesh.new()
+    bud = [bm.verts.new(v.co) for v in source.data.vertices
+           if v.co.z > .728 and v.co.x > .069]
+    bmesh.ops.convex_hull(bm, input=bud, use_existing_faces=False)
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
+    bmesh.ops.triangulate(bm, faces=bm.faces[:])
+    bm.to_mesh(obj.data)
+    bm.free()
+    collapse(obj, (32, 22, 14)[lod])
+    sample(obj, lod)
+    mesh = obj.data
+    petal = []
+    shades = []
+    for v, point in zip(mesh.vertices, mesh.color_attributes['Leaves'].data):
+        x, y, z = v.co
+        u = (z - .728) / .272
+        petal.append(Vector(((x-.149-.097*u)*1.47, (y+.035)*.86-.089*u, .174+.359*u)))
+        light = .81 + .19 * point.color_srgb[0]
+        shades.append((light, (.43+.5*u)*light, (.084+.54*u)*light, 1))
+    faces = [f.vertices[:] for f in mesh.polygons]
+    n = len(petal)
+    vertices = [Matrix.Rotation(k*math.tau/5, 3, 'Y') @ p for k in range(5) for p in petal]
+    mesh.clear_geometry()
+    mesh.from_pydata(vertices, [], [[i+k*n for i in f] for k in range(5) for f in faces])
+    paint = mesh.color_attributes.get('Leaves') or mesh.color_attributes.new(name='Leaves', type='BYTE_COLOR', domain='POINT')
+    paint.data.foreach_set('color_srgb', np.array(shades * 5, dtype=np.float32).ravel())
+    mesh.color_attributes.active_color_index = 0
+    mesh.update()
+
+
 def make(name):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     folder = root/name
@@ -572,6 +610,11 @@ def make(name):
     result = []
     for i, n in enumerate(limits[name]):
         obj = duplicate(weld, f'{name}-{i}')
+        if name == 'blomaljos':
+            festival_lamp(obj, i, high, sample)
+            obj.data.materials.append(material)
+            result.append(obj)
+            continue
         if name in ('elfting', 'dunkefli', 'stor'):
             reed_surface(obj, name, i, high, sample)
             obj.data.materials.append(material)

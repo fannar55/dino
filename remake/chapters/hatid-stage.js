@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { painted } from '../world/forest/painted.js';
 import { BEAT, END_BEAT, entered, sectionAt, soloAt, energyAt, pulseAt, cuesIn } from './hatid-score.js';
 import { SONG } from './hatid-song.js';
 import { BEARING, BUDGET, FLOOR, HEAD, SHOTS, SKY, STAGE, floorPoint, partyPlace, partyStands } from './hatid-route.js';
@@ -831,7 +832,7 @@ export function partyLook(beat, { reduced = false } = {}) {
 // blinks every 3 to 6 seconds of the song. All of it calm (`quiet` of itself) in the quiet part. Chunk 6 adds its moves to
 // MOON_MOVES (after these): the roar knocking the hat askew and the hand fixing it (as moonPose's 'askew' and 'fixHat' do, from the
 // roar cues' beats), and the slow rock in the quiet part (a move that scales `rock` by quietAt); nothing else changes.
-export const MOON_DANCE = { bob: 7, lift: 0.08, rock: 3, open: 0.4, quiet: 0.3 };
+export const MOON_DANCE = { bob: 9, lift: 0.106, rock: 3, open: 0.4, quiet: 0.3 };
 const QUIET_END = QUIET.startBeat + QUIET.beats;
 const choirSings = beat => entered('choir', beat) > 0 && !(beat >= QUIET.startBeat && beat < QUIET_END) && beat < END_BEAT;
 const danceOn = beat => smooth(beat / BAR) * (beat < END_BEAT ? 1 : 0) * lerp(1, MOON_DANCE.quiet, quietAt(beat));
@@ -994,7 +995,7 @@ const r2 = v => Math.round(v * 100) / 100;
 const RINGS = { capacity: 40, spot: 0.45, cone: 0.5, step: 0.35 }; // (Task 16: 24 + Grameðla's three prints of four discs)
 const linear = new THREE.Color();
 
-function stoneMesh(world) {
+function oldStone() {
   const library = createSpeciesLibrary(STONES.seed);
   const { solid } = library.get('rock', 0, 0, { mossy: 0.5 });
   const pos = Float32Array.from(solid.pos);
@@ -1013,9 +1014,22 @@ function stoneMesh(world) {
   geometry.translate(-(min.x + max.x) / 2, -min.y, -(min.z + max.z) / 2);
   geometry.scale(1 / (max.x - min.x), 1 / (max.y - min.y), 1 / (max.z - min.z));
   geometry.computeVertexNormals();
+  return geometry;
+}
+
+function stoneMesh(world) {
+  const pillar = painted(world, 'stjornustudull', world.q?.name === 'low' ? 2 : 1);
+  const geometry = pillar ?? oldStone();
+  if (pillar) {
+    geometry.computeBoundingBox();
+    const { min, max } = geometry.boundingBox;
+    const size = max.clone().sub(min);
+    geometry.translate(-(min.x+max.x)/2, -min.y, -(min.z+max.z)/2);
+    geometry.scale(1.38/size.x, 1/size.y, 1/size.z);
+  }
   // Task 14b: each stone's light from inside, an instance's own (rgb as light, linear; level): its rock tinted toward the hue and a
   // glow that is strongest where the stone turns away from the eye (its edges, as a lit stone's skin) and low on it
-  const glow = new THREE.InstancedBufferAttribute(new Float32Array((STAGE.stones + 1) * 4), 4); // (Task 16: and the deck)
+  const glow = new THREE.InstancedBufferAttribute(new Float32Array(STAGE.stones * 4), 4);
   glow.setUsage(THREE.DynamicDrawUsage);
   geometry.setAttribute('aGlow', glow);
   const material = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -1030,10 +1044,17 @@ function stoneMesh(world) {
       diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * 0.35 + vGlow.rgb * 0.45, clamp( vGlow.a, 0.0, 1.0 ) * ${STONE_GLOW.tint.toFixed(3)} );`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       float edge = 1.0 - abs( dot( normalize( normal ), normalize( vViewPosition ) ) );
-      totalEmissiveRadiance += vGlow.rgb * vGlow.a * ( ${STONE_GLOW.body.toFixed(3)} + ${STONE_GLOW.edge.toFixed(3)} * edge * edge ) * ( 1.0 - ${STONE_GLOW.low.toFixed(3)} * vUp );`);
+      ${pillar ? `
+        float gem = smoothstep(.747, .8, vUp);
+        float band = smoothstep(.613, .66, vUp) * (1.-smoothstep(.704, .762, vUp));
+        float vein = smoothstep(.44, .67, vColor.r);
+        totalEmissiveRadiance += band * vec3(.34,.17,.025) + .11 * diffuseColor.rgb;
+        totalEmissiveRadiance += vGlow.rgb * vGlow.a * (.065 + .35 * edge * edge + gem * (1.7 + edge) + .64 * vein);
+        totalEmissiveRadiance += gem * vGlow.a * .27;` : `
+      totalEmissiveRadiance += vGlow.rgb * vGlow.a * ( ${STONE_GLOW.body.toFixed(3)} + ${STONE_GLOW.edge.toFixed(3)} * edge * edge ) * ( 1.0 - ${STONE_GLOW.low.toFixed(3)} * vUp );`}`);
   };
-  material.customProgramCacheKey = () => 'stage stones glow';
-  const mesh = new THREE.InstancedMesh(geometry, material, STAGE.stones + 1); // the last: Flugeðla's deck (Task 16), when there is a band
+  material.customProgramCacheKey = () => pillar ? 'concert basalt' : 'stage stones glow';
+  const mesh = new THREE.InstancedMesh(geometry, material, STAGE.stones);
   mesh.name = 'Stage stones';
   mesh.castShadow = false;
   mesh.receiveShadow = false;
@@ -1065,13 +1086,18 @@ function stageParts(world, { heightAt, reduced }) {
   const stones = stoneMesh(world);
   const platform = createConcertStage(world, { platform: PLATFORM, stageDir, initialHue: HUES.sloedla });
   const dj = createDjBooth(world, { stageDir, colour: HUES.flugedla });
-  const floor = createGlowFloor(world, { heightAt, keep: FLOOR_KEEP, from: FLOOR_FROM, size: FLOOR_STYLE.size, rest: FLOOR_STYLE.rest, own: FLOOR_STYLE.own, hop: !reduced });
+  const floor = createGlowFloor(world, {
+    heightAt, keep: FLOOR_KEEP, from: FLOOR_FROM, size: FLOOR_STYLE.size, hop: !reduced,
+    rest: world.forestModels?.has('glostjarna') ? .155 : FLOOR_STYLE.rest,
+    own: world.forestModels?.has('glostjarna') ? .38 : FLOOR_STYLE.own,
+    focus: Object.values(STANDS).map(s => s.at),
+  });
   floor.mesh.name = 'Stage floor';
   const beams = createBeams(world, { capacity: 1 + SPOT_FROM.length + 4, name: 'Stage beams' });
   const points = createLightPoints(world, { capacity: BUDGET.lights, name: 'Stage lights' });
   const rings = createRings(world, { capacity: RINGS.capacity, name: 'Stage rings' });
   const feet = createPrintLight(world); // (fix 1) Grameðla's giant prints
-  const meshes = [stones.mesh, platform.mesh, dj.mesh, floor.mesh, beams.mesh ?? beams.object, points.mesh ?? points.object, rings.mesh ?? rings.object, feet.mesh].filter(Boolean);
+  const meshes = [stones.mesh, platform.mesh, dj.mesh, ...floor.meshes, beams.mesh ?? beams.object, points.mesh ?? points.object, rings.mesh ?? rings.object, feet.mesh].filter(Boolean);
   const dispose = () => {
     stones.mesh.removeFromParent();
     stones.geometry.dispose();
@@ -1128,7 +1154,6 @@ export function createStage(c) {
   let seaTouched = false;
   let now = null;
 
-  const deckAt = STAGE.stones;
   function update(beat, { dim = 1, fly = beat } = {}) {
     const parts = partsAt(beat);
     const band = c.band?.lights ? c.band.lights(beat) : null; // (Task 16) the band's: Þórseðla's neck, Flugeðla's lap, the prints
@@ -1147,6 +1172,7 @@ export function createStage(c) {
     const stageY = lerp(heightAt(...STAGE.centre) - 0.15, stageTopY, platRise);
     platform.mesh.visible = platRise > 0.001;
     platform.uniforms.uBuild.value = c.reduced ? 1 : platRise;
+    platform.uniforms.uKick.value = reduced ? 0 : pulseAt(beat) * dim * (1 - quietAt(beat));
     platform.mesh.position.set(PLATFORM.centre[0], stageY, PLATFORM.centre[1]);
     platform.uniforms.uRimColour.value.set(hueAt(beat));
     const quietDim = lerp(1, CONE.quiet, quietAt(beat));
@@ -1164,20 +1190,21 @@ export function createStage(c) {
     dj.uniforms.uColour.value.set(deck?.colour ?? HUES.flugedla);
     dj.uniforms.uPower.value = platRise * djPower * quietDim * fin;
     dj.uniforms.uBeat.value = Math.max(0, beat);
-    dj.uniforms.uScratch.value = djScratch * fin;
+    dj.uniforms.uScratch.value = reduced ? 0 : djScratch * fin;
     dj.uniforms.uSpin.value = reduced ? 0 : Math.max(0, beat) * 2.1 - djScrub * 2.8;
-    // retire the old stone-instance deck placeholder (replaced by the real Stage dj console above)
-    position.set(0, -50, 0); quaternion.identity(); scale.set(0, 0, 0);
-    stones.mesh.setMatrixAt(deckAt, matrix.compose(position, quaternion, scale));
     stones.mesh.instanceMatrix.needsUpdate = true;
     const stoneLights = stoneLightsAt(beat);
+    const f = floorAt(beat, c.dance?.feetAt ? { feet: c.dance.feetAt(beat), places: c.dance.places() } : undefined);
     stoneLights.forEach((l, k) => {
       linear.set(l.colour);
-      stones.glow.setXYZW(k, linear.r, linear.g, linear.b, l.level * rises[k]);
+      // Grameðla's first wave climbs each column as the flowers below it open.
+      const [x,z] = STONE_PLACES[k].at;
+      const travel = Math.hypot(x-FLOOR_FROM[0], z-FLOOR_FROM[1]);
+      const wave = reduced || beat >= FIRST_STOMP+BAR ? 0 : Math.max(0, 1 - Math.abs(f.open - travel) / 8);
+      stones.glow.setXYZW(k, linear.r, linear.g, linear.b, (l.level + wave*.72) * rises[k] * dim);
     });
     stones.glow.needsUpdate = true;
     // the floor
-    const f = floorAt(beat, c.dance?.feetAt ? { feet: c.dance.feetAt(beat), places: c.dance.places() } : undefined);
     // (Task 16) Grameðla's giant prints: a step under each for the flowers to jump on (as old as it is)
     for (const p of band?.prints ?? []) if (p.level > 0.003) f.steps.push([p.at[0], p.at[1], PRINTS_STEP_RADIUS, p.level * PRINT_LIGHT.step, Math.max(0, p.age)]);
     floor.set(f);
@@ -1306,7 +1333,7 @@ export function createStage(c) {
     rest(level, beat, fly = beat) { update(beat, { dim: Math.max(0, Math.min(1, level)), fly }); },
     state: () => (now ? structuredClone(now) : null),
     /** The stage's own triangles: the stones', the concert platform & rig's, the DJ booth's, the floor's (a test's, the bench's). */
-    get triangles() { return stones.triangles * STAGE.stones + platform.triangles + dj.triangles + (floor.mesh.geometry.index.count / 3) * floor.mesh.geometry.instanceCount; },
+    get triangles() { return stones.triangles * STAGE.stones + platform.triangles + dj.triangles + floor.triangles; },
     parts: { stones, platform, dj, floor, beams, points, rings, dusk },
     dispose() {
       dusk.restore();

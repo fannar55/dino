@@ -169,7 +169,31 @@ const smooth = (a, b, x) => {
  * The floor: `count` flowers within `radius` m of the top's middle ([0, 0]), each on `heightAt(x, z)`, none inside a `keep` disc
  * ({ at: [x, z], r } or [x, z, r]: the stage's stones). In world.scene. As made: all buds, no light, `colour` white.
  */
-export function createGlowFloor(world, { count = FLOOR.count, radius = FLOOR.radius, heightAt, keep = [], seed = 6, from = [0, 0], size: bloomSize = FLOOR_LOOK.size, rest = FLOOR_LOOK.rest, own = FLOOR_LOOK.own, hop: hops = false } = {}) {
+// Keep the clock, the feet and the palette common to both batches. Only
+// blooms within reach of the dancers need a rounded cup and stamens.
+function openFlower(model) {
+  const shape = new THREE.BufferGeometry();
+  const p = [], bud = [], colours = [], parts = [];
+  for (let i=0; i<model.x.length; i+=3) {
+    const x = model.x[i] * .302, z = model.x[i+2] * .302;
+    const h = (model.x[i+1]-model.floor) * .27;
+    const r = Math.hypot(x, z);
+    const edge = THREE.MathUtils.smoothstep(r, .025, .134);
+    const fold = 1 - edge*.72;
+    p.push(x, h, z);
+    bud.push(x*fold, h*.61 + r*.68, z*fold);
+    parts.push(.05 + edge*.94);
+    const [red, green, blue] = model.rgb.subarray(i, i+3);
+    colours.push(red, green * (.93 + .23*(1-edge)), blue * (.37 + .63*edge));
+  }
+  shape.setIndex(new THREE.BufferAttribute(model.index.slice(),1));
+  for (const [key, values] of Object.entries({ position:p, aBud:bud, color:colours, aPart:parts })) {
+    shape.setAttribute(key, new THREE.Float32BufferAttribute(values, key === 'aPart' ? 1 : 3));
+  }
+  return shape;
+}
+
+export function createGlowFloor(world, { count = FLOOR.count, radius = FLOOR.radius, heightAt, keep = [], seed = 6, from = [0, 0], size: bloomSize = FLOOR_LOOK.size, rest = FLOOR_LOOK.rest, own = FLOOR_LOOK.own, hop: hops = false, focus = [] } = {}) {
   const groundAt = heightAt ?? world.heightAt ?? world.forest?.heightAt ?? (() => 0);
   if (!(count > 0) || !(radius > 0)) throw new TypeError(`A glow floor needs flowers and room: ${count} in ${radius} m`);
   const random = seeded(seed);
@@ -177,19 +201,27 @@ export function createGlowFloor(world, { count = FLOOR.count, radius = FLOOR.rad
   const spots = places.map(([x, z]) => [x, groundAt(x, z) + FLOOR_LOOK.lift, z]);
 
   const bloom = buildSmallBloom(random);
-  const geometry = new THREE.InstancedBufferGeometry();
-  geometry.index = bloom.index;
-  for (const key of ['position', 'aBud', 'color', 'aPart']) geometry.setAttribute(key, bloom.getAttribute(key));
+  const lite = world.q?.name === 'low';
+  const model = world.forestModels?.get('glostjarna')?.[lite ? 2 : 1];
+  const order = spots.map((_,i) => i);
+  let near = [];
+  if (model && focus.length) {
+    const dist = spots.map(([x,,z]) => Math.min(...focus.map(([a,b]) => Math.hypot(x-a,z-b))));
+    order.sort((a,b) => dist[a]-dist[b]);
+    near = order.splice(0, Math.min(lite ? 18 : 34, count-1));
+    const {position, aPart} = bloom.attributes;
+    for (let i=0; i<position.count; i++) {
+      position.setY(i, position.getY(i) * .68);
+      aPart.setX(i, aPart.getX(i) * .70);
+    }
+  }
   const spot = new Float32Array(count * 4), size = new Float32Array(count);
   spots.forEach(([x, y, z], i) => {
     spot.set([x, y, z, random() * Math.PI * 2], i * 4);
     size[i] = bloomSize * (FLOOR_LOOK.spread[0] + (FLOOR_LOOK.spread[1] - FLOOR_LOOK.spread[0]) * random());
   });
-  geometry.setAttribute('aSpot', new THREE.InstancedBufferAttribute(spot, 4));
-  geometry.setAttribute('aSize', new THREE.InstancedBufferAttribute(size, 1));
-  geometry.instanceCount = count;
   const high = Math.max(...spots.map(s => s[1])), low = Math.min(...spots.map(s => s[1]));
-  geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, (high + low) / 2, 0), Math.hypot(radius + 1, high - low + 1));
+  const sphere = new THREE.Sphere(new THREE.Vector3(0, (high + low) / 2, 0), Math.hypot(radius + 1, high - low + 1));
 
   const uniforms = {
     ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
@@ -209,13 +241,26 @@ export function createGlowFloor(world, { count = FLOOR.count, radius = FLOOR.rad
     uMix: { value: 0 },
     uBorder: { value: FLOOR_LOOK.border },
   };
+  function batch(indices, shape, name) {
+    const geometry = new THREE.InstancedBufferGeometry();
+    geometry.index = shape.index;
+    for (const key of ['position','aBud','color','aPart']) geometry.setAttribute(key, shape.getAttribute(key));
+    const places = new Float32Array(indices.length*4);
+    indices.forEach((i,j) => places.set(spot.subarray(4*i,4*i+4),4*j));
+    geometry.setAttribute('aSpot', new THREE.InstancedBufferAttribute(places, 4));
+    geometry.setAttribute('aSize', new THREE.InstancedBufferAttribute(Float32Array.from(indices, i => size[i]), 1));
+    geometry.instanceCount = indices.length;
+    geometry.boundingSphere = sphere;
+    const obj = new THREE.Mesh(geometry,material);
+    obj.name = name;
+    world.scene?.add(obj);
+    return obj;
+  }
   const material = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms, vertexColors: true, fog: true, side: THREE.DoubleSide });
   material.name = 'glow floor';
-  const mesh = new THREE.Mesh(geometry, material);
-  mesh.name = 'Glow floor';
-  mesh.castShadow = false;
-  mesh.receiveShadow = false;
-  world.scene?.add(mesh);
+  const mesh = batch(order, bloom, 'Glow floor');
+  const meshes = [mesh];
+  if (near.length) meshes.push(batch(near, openFlower(model), 'Stage star flowers'));
 
   function set({ open, pulse, colour, steps, friends, mix, border } = {}) {
     if (open !== undefined) uniforms.uOpen.value = Math.max(0, open);
@@ -277,11 +322,13 @@ export function createGlowFloor(world, { count = FLOOR.count, radius = FLOOR.rad
   }
 
   return {
-    mesh, spots, set, flower,
+    mesh, meshes, spots, set, flower,
+    triangles: meshes.reduce((sum,o) => sum + o.geometry.index.count/3 * o.geometry.instanceCount, 0),
     dispose() {
-      mesh.removeFromParent();
-      geometry.dispose();
-      bloom.dispose();
+      for (const o of meshes) {
+        o.removeFromParent();
+        o.geometry.dispose();
+      }
       material.dispose();
     },
   };

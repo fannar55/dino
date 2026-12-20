@@ -1,5 +1,6 @@
 // The Blender library has no runtime textures. Keep the planner's footprints,
 // anchors and shade, and send the paint through the forest's usual batcher.
+import * as T from 'three';
 import { GLTFLoader } from '../../../dist/vendor/GLTFLoader.js';
 import { addBlob, MeshBuilder, norm3 } from './geometry.js';
 import { FOREST } from './config.js';
@@ -11,6 +12,7 @@ const PERCH = new URL('../../assets/forest/hvitratre.glb', import.meta.url);
 const FLIGHT = new URL('../../assets/forest/ardalur.glb', import.meta.url);
 const MOUNTAIN = new URL('../../assets/forest/fjall.glb', import.meta.url);
 const POND = new URL('../../assets/forest/songtjorn.glb', import.meta.url);
+const FESTIVAL = new URL('../../assets/forest/hatid.glb', import.meta.url);
 const KINDS = {
   broadleaf: ['lind', 'eik', 'almur', 'lind', 'eik', 'almur', 'lind', 'eik'],
   araucaria: ['apaskott', 'barr'],
@@ -49,6 +51,20 @@ function readMesh(node) {
   return { x, normals, rgb, index: g.index.array, size, floor: min.y * node.scale.y };
 }
 
+// Per-object geometry. Leave the immutable model bank intact for repeats.
+export function painted(world,id,lod=0,tint=[1,1,1]) {
+  const src=world.forestModels?.get(id)?.[lod];
+  if(!src) return null;
+  const g=new T.BufferGeometry();
+  const color=new Float32Array(src.rgb.length);
+  for(let i=0;i<color.length;i++)color[i]=Math.min(1,Math.pow(src.rgb[i],1.28)*tint[i%3]);
+  g.setAttribute('position',new T.BufferAttribute(src.x.slice(),3));
+  g.setAttribute('color',new T.BufferAttribute(color,3));
+  g.setAttribute('normal',new T.BufferAttribute(src.normals.slice(),3));
+  g.setIndex(new T.BufferAttribute(src.index.slice(),1));
+  return g;
+}
+
 export function readForestModels(gltf, mode = 'all') {
   const models = new Map();
   gltf.scene.traverse(node => {
@@ -56,6 +72,7 @@ export function readForestModels(gltf, mode = 'all') {
     const match = /^([a-z]+)-([012])$/.exec(node.name);
     if (!match) return;
     const [, name, level] = match;
+    if (mode === 'summit' && !['fifa','lambagras','skard'].includes(name)) return;
     if (mode === 'flowers' && name !== 'songblom') return;
     if (mode === 'falls' && !['fossbrun','studlar'].includes(name)) return;
     if (mode === 'leaves' && !KINDS.broadleaf.includes(name)) return;
@@ -74,8 +91,9 @@ export function readForestModels(gltf, mode = 'all') {
 export async function loadForestModels(world, chapterId = world.chapter?.id) {
   const mode = world.params?.get('wood');
   if (mode === 'original') return;
-  const files = [FILE];
-  if (mode !== 'leaves' && mode !== 'trees') {
+  const festival = ['hatid', 'veisla', 'stjornusmidja', 'ferdin'].includes(chapterId);
+  const files = festival ? [FESTIVAL, MOUNTAIN] : [FILE];
+  if (!festival && mode !== 'leaves' && mode !== 'trees') {
     const pond = ['kafli5', 'tjornin', 'djamm'].includes(chapterId);
     if (pond || ['kafli2', 'kafli3', 'kafli4', 'vaengir'].includes(chapterId)) files.push(FEN);
     if (['kafli4', 'vaengir'].includes(chapterId)) files.push(FLIGHT);
@@ -86,6 +104,7 @@ export async function loadForestModels(world, chapterId = world.chapter?.id) {
     if (['kafli3', 'kafli4', 'vaengir'].includes(chapterId)) files.push(PERCH);
   }
   const sets = await Promise.all(files.map(file => fetchForest(world, file,
+    file === MOUNTAIN && festival ? 'summit' :
     file === FLIGHT && ['kafli5','kafli6'].includes(chapterId) ? 'falls' :
     file === POND && chapterId === 'kafli6' ? 'flowers' : mode)));
   const models = new Map(sets.flatMap(set => set ? [...set] : []));

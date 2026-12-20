@@ -4,6 +4,7 @@ import * as T from 'three';
 import { createLightPoints } from '../engine/show/lights.js';
 import { FRIENDS } from '../engine/scene/journal-data.js';
 import { goldStar } from './gold-star.js';
+import { festivalSeed } from './hatid-fifa.js';
 import { FRIENDS8, LENGTH, SKY } from './hatid-route.js';
 import { platformRiseAt, PLATFORM } from './hatid-stage.js';
 import { returnGate } from './formali-gate.js';
@@ -405,6 +406,19 @@ export function festivalLights(c) {
     c.egill.raw.headPosition(p);
     q.copy(p).add(atFace);
     fill(q, quiet ? 4.8 : 3.25, quiet ? 0xffce80 : 0xffe3be);
+    // Keep both fountains independent of the stage's 600 strings and fireflies.
+    const dj = c.stage?.parts?.dj;
+    const scratch = dj?.uniforms.uScratch.value ?? 0;
+    if (!reduced && scratch > .035 && dj.mesh.visible) {
+      const scrub = c.band?.deck?.scrub?.(b) ?? 0;
+      for (let i = 0; i < 24; i++) {
+        const u = frac(b * 1.82 + i * .381966), side = i % 2 ? -1 : 1;
+        r.set(side * (.68 + u * (.46 + .74 * sin(i * 3.7))) + .12 * scrub,
+          1.04 + u * (2.42 + .79 * cos(i * 2.4) - u * 1.85), .12 + u * (.33 + .15 * sin(i)));
+        r.applyQuaternion(dj.mesh.quaternion).add(dj.mesh.position);
+        dot(r, .085 + .118 * (1 - u), i % 3 ? gold : white, scratch * (1 - u), .36);
+      }
+    }
     if (rise > 0 && rise < 1) {
       const [x, z] = PLATFORM.centre;
       for (let i = 0; i < 250; i++) {
@@ -559,6 +573,7 @@ export function festivalLights(c) {
     swarm(p, 1.22, k, white, 40);
   }
 
+  const cotton = festivalSeed(c, dot);
   const effect = {
     update() {
       if (disposed || c.ended) return false;
@@ -569,6 +584,7 @@ export function festivalLights(c) {
       else if (c.scene === 'arrival') arrivals();
       else if (c.scene === 'stars') night();
       else if (c.scene === 'seventh') last();
+      cotton?.update();
       lights.end();
       return true;
     },
@@ -576,7 +592,7 @@ export function festivalLights(c) {
   world.effects?.add?.(effect);
   return {
     // Only one of the identical star shaders needs to be linked up front.
-    warm: gate ? [gate.mesh, gems[0].star] : [],
+    warm: [gate?.mesh, gate && gems[0].star, cotton?.warm].filter(Boolean),
     light(key, n) {
       gems.find((g) => g.key === key).at = s.time;
       album.show(key);
@@ -585,6 +601,7 @@ export function festivalLights(c) {
     dispose() {
       if (disposed) return;
       disposed = true;
+      cotton?.dispose();
       gate?.dispose();
       album.dispose();
       shade.dispose();

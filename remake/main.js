@@ -183,7 +183,7 @@ const world = {
 };
 world.resolvePoint = createPointResolver(world);
 const storyModelsReady = loadStoryModels(world, chapterId);
-const forestReady = /^(kafli[1-6]|vaengir|djamm|tjornin|fidrildi3d|flugedla3d|flug)$/.test(chapterId)
+const forestReady = /^(kafli[1-6]|vaengir|djamm|tjornin|fidrildi3d|flugedla3d|flug|hatid|veisla|stjornusmidja|ferdin)$/.test(chapterId)
   ? loadForestModels(world) : null;
 
 const { createForest } = await import('./world/forest/forest.js');

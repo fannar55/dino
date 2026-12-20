@@ -343,7 +343,7 @@ export const SHOTS = {
     // Scene 3. The party, all toward the stage from the child's side
     stage_front: shot(fp(2, 14, 1.6), fp(3, 30, 3), 44),
     // Close-up of Flugeðla behind her glowing animated DJ booth & spinning vinyl turntables on the raised concert stage
-    stage_dj: shot(fp(4.4, 20.0, 2.4), fp(7.5, 28.4, 2.7), 44),
+    stage_dj: shot(fp(8.82, 19.65, 2.42), fp(7.7, 28.5, 2.79), 40),
     party_wide: shot(fp(0, -36, 4.2), fp(1, 10, 3.6), 55),
     // (Task 17b: 4 degrees higher, from 7 down to 3, so the moon up to the right is whole under its top edge: it was cut there)
     party_high: shot(fp(-14, -28, 6.8), toSky(fp(-14, -28, 6.8), { azimuth: 66.8, elevation: -3 }), 52),
@@ -585,6 +585,10 @@ export const BUDGET = {
   // `hideGuests` groups of guests not drawn (only ones neither in the frame nor missed)
   shots: {
     final_pose: { noShadow: ['uggedla', 'thorsedla'] },
+    // Keep both faces and their shadows. Uggeðla is behind Mosi at the edge of the frame.
+    quiet_egill: { noShadow: ['uggedla', 'thorsedla'], lighter: ['uggedla'] },
+    // The approach is framed dynamically in hatid-moments. Keep full detail on both faces.
+    comeClose: { noShadow: ['uggedla', 'thorsedla', 'kambedla', 'sloedla', 'flugedla', 'gramedla'], lighter: ['kambedla'] },
     // (Task 17b closing round) the party opens on it: nobody casts a shadow while it holds, as on the chapter's own way there (scene
     // 2 has every shadow off until the first cut away from it). The party alone had 284k triangles at beat 1 wide: Uggeðla's and
     // Þórseðla's shadows, the two in the sun's shadow box (Mosi far and Egill out of sight drew none into it); and the six flyers on
