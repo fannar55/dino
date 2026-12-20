@@ -56,15 +56,18 @@ export const flightShots = {
 const passes = [
   [15.55, -1], [16.93, .74], [18.38, -.91], [20.51, 1], [22.18, -.56, 'wingSkim'],
   [24.12, .8], [31.3, .64, 'wingSkim'], [58.95, -.63, 'jumpLog'],
-  [80.52, -.86], [82.39, .87], [90.27, -.82], [101.18, .64],
-  [112.38, -.33, 'sprayRise'], [116.31, .12, 'crestLight'], [151.79, -.21, 'littleLight'],
+  [80.52, -.86], [82.39, .87], [85.38, -.62, 'gorgeStones'], [89.1, .71, 'gorgeStones'],
+  [90.27, -.82], [91.43, .34, 'littleFlier', {unsure:true}], [94.83, .23, 'littleFlier'],
+  [101.18, .64], [101.96, .53, 'gorgeStones'], [110.92, -.51, 'littleFlier'],
+  [112.38, -.33, 'sprayRise'], [116.31, .12, 'crestLight'],
+  [135.79, -.26, 'meadowBreeze'], [151.79, -.21, 'littleLight'],
 ];
 export function* passSounds(s, c) {
-  for (const [t, pan, effect] of passes) {
+  for (const [t, pan, effect, options] of passes) {
     const left = t - (s.time - c.flight.started);
     if (left > 0) yield s.wait(left);
     if (c.flight.ended !== null) return;
-    if (effect) s.sfx(effect, { pan });
+    if (effect) s.sfx(effect, { pan, ...options });
     else if (!c.speaking) c.sounds.whoosh(pan);
   }
 }

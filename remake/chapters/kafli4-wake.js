@@ -85,7 +85,8 @@ function rush(root) {
 export function lensSpray(root, camera) {
   const geometry=new T.BufferGeometry();
   const points=[], beads=[];
-  for (const [i,[x,y,radius]] of [[-.67,.62,.042],[.83,.24,.055],[-.56,.31,.071]].entries()) {
+  for (const [i,[x,y,radius]] of [[-.67,.62,.042],[.83,.24,.055],[-.56,.31,.071],
+    [.62,.73,.021],[-.81,.06,.025],[.84,-.35,.032],[-.32,.82,.025]].entries()) {
     for (const [u,v] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]) {
       points.push(u,v,i);
       beads.push(x,y,radius);
@@ -102,7 +103,7 @@ export function lensSpray(root, camera) {
       varying vec2 p;
       varying float wet;
       void main(){
-        float u=clamp((elapsed-position.z*.48)/1.52,0.,1.);
+        float u=clamp((elapsed-mod(position.z*1.5,3.2)*.3)/1.52,0.,1.);
         wet=smoothstep(0.,.07,u)*(1.-smoothstep(.64,1.,u));
         float slide=u*(.32+.68*u);
         vec2 centre=bead.xy+vec2(-.18,-.63)*slide;
@@ -122,6 +123,8 @@ export function lensSpray(root, camera) {
         float gleam=1.-smoothstep(.09,.27,length(q-vec2(-.29,.43)));
         float glow=1.-smoothstep(.0,.45,length(q-vec2(.12,-.55)));
         vec3 tint=mix(vec3(.25,.55,.72),vec3(.99,1.,.96),clamp(gleam*1.7+glow+.7*rim,0.,1.));
+        vec3 prism=mix(vec3(.38,.76,1.),vec3(1.,.82,.48),smoothstep(-.4,.4,q.x-q.y));
+        tint=mix(tint,prism,rim*.68);
         float a=.14*(1.-smoothstep(.65,.94,d))+.36*rim+.77*gleam+.49*glow;
         gl_FragColor=vec4(tint,wet*a);
       }`,
@@ -138,6 +141,49 @@ export function lensSpray(root, camera) {
     if (!mesh.visible) return;
     material.uniforms.elapsed.value=elapsed;
     material.uniforms.aspect.value=camera.aspect;
+  };
+}
+
+// Low-cost shafts from the canopy gaps, then a soft fan through the spray.
+// Only drawn in these two shots, with no screen texture or depth copy.
+function sunbeams(root) {
+  const light={value:new T.Vector3()};
+  const material=new T.ShaderMaterial({
+    transparent:true,blending:T.AdditiveBlending,depthWrite:false,depthTest:false,
+    uniforms:{light},
+    vertexShader:`
+      varying vec2 at;
+      void main(){
+        at=uv;
+        gl_Position=vec4(position.xy,0.,1.);
+      }`,
+    fragmentShader:`
+      varying vec2 at;
+      uniform vec3 light;
+      void main(){
+        float d=(at.x-.86+light.x)/(.43+1.-at.y);
+        float ray=1.-smoothstep(.0,.115,abs(d+.45));
+        ray+=.72*(1.-smoothstep(.0,.037,abs(d+.65)));
+        ray+=.46*(1.-smoothstep(.0,.11,abs(d+.86)));
+        ray+=.54*(1.-smoothstep(.0,.245,abs(d+.074)));
+        float veil=1.-smoothstep(.08,.84,abs(d+.44));
+        float power=(.27*veil+ray)*smoothstep(.01,.94,at.y)*light.y;
+        gl_FragColor=vec4(1.,.87-light.z*.12,.56-light.z*.21,power);
+      }`,
+  });
+  const rays=new T.Mesh(new T.PlaneGeometry(2,2),material);
+  rays.name='Gegnum greinarnar';
+  rays.frustumCulled=false;
+  rays.visible=false;
+  rays.renderOrder=1099;
+  root.add(rays);
+  return t=>{
+    const opening=windowAt(t,14.95,15.84,18.86,20.56);
+    const crest=windowAt(t,116.22,116.99,118.06,121.74);
+    rays.visible=opening+crest>0;
+    if(!rays.visible)return;
+    light.value.set(opening*.116*sin(2.42*t)+crest*.055*(t-119),
+      opening*(.102-.044*cos((t-15.06)*7.6))+.161*crest,crest);
   };
 }
 
@@ -164,13 +210,13 @@ function skim(root, c) {
       const offset=side*(2.94+1.32*u+.23*cos(i*4.85));
       const trail=u*6.46-.61;
       const x=p.x-fx*trail-fz*offset, z=p.z-fz*trail+fx*offset;
-      if (i<2 && t-last>.25) world.forest?.rippleAt?.(x,z,.87*power);
+      if (i<2 && t-last>.25) world.forest?.rippleAt?.(x,z,1.08*power);
       const y=route.waterAt(x,z,1);
       const size=y===null?0:power*sin(PI*u);
       pivot.position.set(x,(y??0)+.075+(jet?(.16+.48*sin(i)**2)*size:0),z);
       pivot.rotation.set(0,-head+.19*side,jet?(u-.5)*2:0);
-      if(jet) pivot.scale.set(.077,.048,.045);
-      else pivot.scale.set(.34,.018,.052).multiplyScalar(.45+.53*sin(i*31.12)**2);
+      if(jet) pivot.scale.set(.091,.059,.053);
+      else pivot.scale.set(.51,.021,.068).multiplyScalar(.45+.53*sin(i*31.12)**2);
       pivot.scale.multiplyScalar(size);
       pivot.updateMatrix();
       foam.setMatrixAt(i,pivot.matrix);
@@ -257,6 +303,7 @@ export function createWake(c) {
   const air=reduced?null:flutter(egill.raw);
   const edge=reduced?null:rush(root);
   const spray=reduced?null:lensSpray(root,world.camera);
+  const sun=reduced?null:sunbeams(root);
   const skimWater=skim(root,c);
   const jump=crossing(root,c);
   const seed=littleSeed();
@@ -285,6 +332,7 @@ export function createWake(c) {
       air?.update(t,ease(flier.speed,1,16));
       edge?.(t);
       spray?.(t);
+      sun?.(t);
       skimWater(t);
       jump(t);
       seed.visible=Boolean(hand)&&t>148.9&&t<154.14;

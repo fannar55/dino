@@ -103,6 +103,9 @@ const VISTA = [-1408, 116]; // where the vista over the falls looks from, as she
 // The mist's cards: [x, z, width, height, opacity]; each stands on the ground there, a third of it under the ground. Two more are
 // Grameðla's (createFarLand): bright mist behind her, and a thin veil in front of her, on the line from the vista.
 const MIST = [
+  [-2090, 330, 960, 125, .48],
+  [-1950, -185, 720, 138, .42],
+  [-1700, -640, 790, 105, .41],
   [-2300, 720, 600, 160, 0.7],
   [-2380, -170, 500, 150, 0.7],
   [-2000, -680, 550, 160, 0.7],

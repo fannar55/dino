@@ -3,6 +3,7 @@
 import * as T from 'three';
 import { createSpeciesLibrary } from '../forest/species.js';
 import { seeded } from './banks.js';
+import { riverDetails } from './river-details.js';
 
 const UP = new T.Vector3(0, 1, 0), TAU = Math.PI * 2;
 const ease = T.MathUtils.smoothstep;
@@ -56,6 +57,7 @@ function patch(root, material, name, shadow = false) {
     mesh.receiveShadow = true;
     mesh.name = name;
     root.add(mesh);
+    return mesh;
   }
   return { add, finish };
 }
@@ -69,6 +71,10 @@ function shape(geo) {
 
 export function createCanopy(world, valley) {
   const { route, terrain } = valley;
+  const art = (name, level) => {
+    const data = world.forestModels?.get(name)?.[level];
+    if (data) return { pos:data.x, nrm:data.normals, col:data.rgb, idx:data.index };
+  };
   const low = world.q?.name === 'low';
   const random = seeded(97043);
   const library = createSpeciesLibrary(3001, world.forestModels);
@@ -144,7 +150,11 @@ export function createCanopy(world, valley) {
     const near = patch(banks,bark,'Laufþak',!low);
     for (let i = 0; i < 23; i++) {
       const t = 14.08 + i*.285 + random()*.11;
-      if (!low || i%3) rooted(near,trees[i%4],t,side*(i%3 ? 11.4+5*random() : 8.6+random()),.75+random()*.46,-side*(.04+random()*.143));
+      if (!low || i%3) {
+        const offset = side*(i%3 ? 11.4+5*random() : 8.6+random());
+        const scale = .75+random()*.46, tilt = -side*(.04+random()*.143);
+        if (i%5 !== 2 || !art('vindtre',1)) rooted(near,trees[i%4],t,offset,scale,tilt);
+      }
       if (i%2 || (!low && i%3===0)) rooted(near,['treeFern','bush','fern'][i%3],t+.22,side*(5.32+1.6*random()),.81+.57*random());
     }
     const floor = patch(banks,bark,'Burknar og blóm');
@@ -199,6 +209,24 @@ export function createCanopy(world, valley) {
       const group = patch(cliffs,distant,'Klettanef');
       const d = 894+i*22 + (side>0?10:0);
       const peak = 6+random()*10;
+      if (art('studlar',1)) {
+        // Several scales along the bend, each batch culled with its bank.
+        // The middle stays wide enough for a full wingspan.
+        for(let j=0;j<3;j++){
+          const v=route.river.at(d+j*7.35);
+          const h=(j===1?1.12:.82)*peak+2.25*random();
+          const edge=(v.half+1.6+random())*side;
+          const x=v.x-v.dir[1]*edge, z=v.z+v.dir[0]*edge;
+          const front=Math.atan2(v.dir[1]*side,-v.dir[0]*side);
+          group.add(art('studlar',low?2:1),x,v.level-.85,z,10.8+random()*4,h+1.2,8.2,front+.24*(random()-.5));
+          // Break up the waterline without a regular row of identical boulders.
+          const twist=random(), size=.52+.65*twist, reach=2.61+1.18*twist;
+          if ((i+j)%4!==2) group.add(stone,x+v.dir[1]*side*reach,v.level-.14,z-v.dir[0]*side*reach,
+            2.25*size,1.64-.88*twist,1.78*size,twist*5,UP,0,greys[j]);
+        }
+        group.finish();
+        continue;
+      }
       for(let j=0;j<7;j++){
         const h = 2.7 + peak*(.3+.7*Math.sin(Math.PI*j/7))*(.6+.58*random());
         const v=route.river.at(d+j*2.15);
@@ -223,6 +251,14 @@ export function createCanopy(world, valley) {
     const p=along(t,0), v=route.river.at(route.river.nearest(p.x,p.z).d);
     const off=(v.half+1.5)*side,x=v.x-v.dir[1]*off,z=v.z+v.dir[0]*off;
     const group=patch(cliffs,bark,'Steinar og gróður');
+    if (art('studlar',1)) {
+      const front=Math.atan2(v.dir[1]*side,-v.dir[0]*side);
+      group.add(art('studlar',low?2:1),x,v.level-.55,z,6.8,5.4+3.1*random(),6.2,front);
+      plant(group,'fern',x,v.level+.21,z-side*1.72,1.5);
+      group.finish();
+      spray.push([x,v.level,z-side*2.56]);
+      continue;
+    }
     for (let j=-2;j<=2;j++){
       const h=2+2.3*random()+1.3*(2-Math.abs(j));
       group.add(pillar,x+j*1.57,v.level+h/2-.65,z,1.74,h,2,random(),UP,0,basalt[j+2]);
@@ -242,6 +278,13 @@ export function createCanopy(world, valley) {
       const z=mid+side*(width*.5+1.6+scatter()*1.28)-.087*i;
       const y=top+scatter()*.6;
       const h=1.1+scatter()*2.13;
+      if (art('fossbrun',1)) {
+        if (i%3===0) {
+          ledges.add(art('fossbrun',low||i>4?2:0),x-1.98,y-1.71,z+side*1.72,9.92,6.38,8.35,side>0 ? 0 : Math.PI);
+          if (i<6) ledges.add(art('studlar',1),face-1.8,y-31,mid+side*(13+i*2.48),12,30,6.8,-Math.PI/2);
+        }
+        continue;
+      }
       ledges.add(pillar,x,y-h*.57,z,2.1,h,2.22,scatter(),UP,0,greys[i%3]);
       ledges.add(stone,x,y-.12,z,1.81,.59,1.93,scatter(),UP,0,greens[i%6]);
       if(i<6) {
@@ -256,10 +299,14 @@ export function createCanopy(world, valley) {
   const hills=patch(meadow,distant,'Trjákrónur í kvöldsól');
   function crown(hills,x,y,z,size,i) {
     const h = (i%4 ? 9 : 12)*size, width=(3.05+.82*random())*size;
+    // Keep the five grazing heads clear, retaining the same placements
+    // beyond the clearing on both graphics presets.
+    const a=i%4?random():0, b=i%4?random():0;
+    if (x>-1393 && x<-1344 && z<43 && z>-14) return;
     hills.add(trunk,x,y+h*.35,z,.29*size,h*.7,.29*size,0,UP,0,wood);
     if(i%4){
-      hills.add(stone,x,y+h*.78,z,width,h*.33,width,random(),UP,0,greens[i%6]);
-      hills.add(stone,x+width*.57,y+h*.87,z-.18*width,width*.64,h*.26,width*.67,random(),UP,0,greens[(i+2)%6]);
+      hills.add(stone,x,y+h*.78,z,width,h*.33,width,a,UP,0,greens[i%6]);
+      hills.add(stone,x+width*.57,y+h*.87,z-.18*width,width*.64,h*.26,width*.67,b,UP,0,greens[(i+2)%6]);
       if(i%5===1 && y<12) bloom(hills,x,y+h*.78,z,width,true);
     } else for(let j=0;j<4;j++)
       hills.add(cone,x,y+h*(.46+j*.16),z,width*(1-.22*j),h*(.26-j*.018),width*(1-.22*j),0,UP,0,greens[i%6]);
@@ -296,17 +343,20 @@ export function createCanopy(world, valley) {
 
   const motes = createMotes(banks,cliffs,meadow,along,spray,random,low);
   const haze = createGlow(meadow,random,low);
+  const details = riverDetails(world,valley,{art,patch,segment,root,along,bark,low,library,stone});
   for (const part of segments) part.group.updateMatrixWorld(true);
   valley.group.add(root);
   return {
-    update(t) {
+    update(t, time) {
       for (const part of segments) part.group.visible=t>=part.a && t<part.b;
+      details.update(t,time);
       motes.update(t,world.flightReduced);
       haze.update(t);
     },
     dispose() {
       motes.dispose();
       haze.dispose();
+      details.dispose();
       for(const m of [bark,distant,shine]) m.dispose();
     },
   };
@@ -384,7 +434,7 @@ function createGlow(meadow, random, low) {
     const z=flash?105:mist?126+(random()-.5)*30:-30+random()*317;
     const width=flash?95:mist?8+random()*13:52+random()*92;
     const height=flash?96:mist?width:9+random()*21;
-    const alpha=flash?.56:(.15+.18*random())*(low?1.27:.96);
+    const alpha=flash?.69:(.15+.18*random())*(low?1.27:.96);
     for(let k=0;k<4;k++){
       attrs.position.push(x,y,z);
       attrs.box.push((k===0||k===3?-.5:.5)*width,(k<2?-.5:.5)*height);

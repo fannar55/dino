@@ -586,6 +586,7 @@ function* atTheFarPool(s, c) {
   const out = mosi.walkTo([FAR_POOL.reed, FAR_POOL.mosi], { speed: TIRED, turnRate: 40 });
   mosi.lookAt(LOW_AHEAD, { weight: 0.5, maxPitch: 30 }); // his head low: out of breath
   yield s.camera.cut('pool_bank');
+  const visitor = world.forest?.life?.greet?.();
   yield flugedla.lookAt(EGILL_HEAD, { weight: 0.6, maxAngle: 70, maxPitch: 45 });
   yield* say(s, c, 'egill', 'k4_egill_laugh2');
   yield s.wait(1.6);
@@ -598,6 +599,12 @@ function* atTheFarPool(s, c) {
   c.landing.downAt = s.time;
   yield egill.lookAt(FLUGEDLA_HEAD, { weight: 0.8, maxAngle: 70, maxPitch: 50 });
   yield* say(s, c, 'egill', 'k4_egill_thanks'); // the juice review
+  if (visitor) {
+    const perch = visitor.gather.at;
+    yield egill.lookAt(new world.THREE.Vector3(perch.x,perch.y+.7,perch.z),{ weight:.86,maxPitch:33,maxAngle:77 });
+    world.forest.life.hop(visitor,{height:.32,seconds:.51});
+    s.sfx('littleFlier', { pan: -.12, home: true });
+  }
   if (c.screening) {
     yield s.wait(2.2);
     c.song?.stop(1.5);

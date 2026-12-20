@@ -128,6 +128,7 @@ export function birdMaterial(kind = 'bird', { flight = null, map = null, vertexC
   const e = new THREE.Matrix4().makeRotationZ(folding.rotation[2]).multiply(new THREE.Matrix4().makeRotationX(folding.rotation[0])).elements;
   const fold = `mat3( ${[e[0], e[1], e[2], e[4], e[5], e[6], e[8], e[9], e[10]].map(v => v.toFixed(6)).join(', ')} )`;
   const [sx, sy, sz] = shoulder;
+  const foldedScale = `vec3( ${(wing?.chord ?? 1).toFixed(5)}, 1., ${(wing?.span ?? 1).toFixed(5)} )`;
   const material = new THREE.MeshLambertMaterial({ map, vertexColors, side: THREE.DoubleSide });
   material.name = kind === 'bird' ? 'critter birds' : `critter ${kind}`;
   material.userData.wingShader = true;
@@ -146,6 +147,7 @@ export function birdMaterial(kind = 'bird', { flight = null, map = null, vertexC
 attribute float aWing; // 0 for the body, +1 for the right wing, -1 for the left
 ${beat}
 const mat3 BIRD_FOLD = ${fold};
+const vec3 BIRD_SPREAD = ${foldedScale};
 const vec3 BIRD_SHOULDER = vec3( ${sx.toFixed(4)}, ${sy.toFixed(4)}, ${sz.toFixed(4)} );`)
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
   float birdSide = abs( aWing ) > 0.5 ? sign( aWing ) : 0.0;
@@ -155,7 +157,7 @@ const vec3 BIRD_SHOULDER = vec3( ${sx.toFixed(4)}, ${sy.toFixed(4)}, ${sz.toFixe
     vec3 n = objectNormal;
     n.z *= birdSide;
     vec3 flown = vec3( n.x, n.y * birdCos - n.z * birdSin, n.y * birdSin + n.z * birdCos );
-    n = normalize( mix( BIRD_FOLD * n, flown, aFlight.y ) );
+    n = normalize( mix( BIRD_FOLD * normalize(n * BIRD_SPREAD), flown, aFlight.y ) );
     n.z *= birdSide;
     objectNormal = n;
   }`)
@@ -165,13 +167,13 @@ const vec3 BIRD_SHOULDER = vec3( ${sx.toFixed(4)}, ${sy.toFixed(4)}, ${sz.toFixe
     vec3 rel = position - pivot;
     rel.z *= birdSide;
     vec3 flown = vec3( rel.x, rel.y * birdCos - rel.z * birdSin, rel.y * birdSin + rel.z * birdCos );
-    vec3 folded = BIRD_FOLD * rel + vec3( ${folding.offset.map(v => v.toFixed(4)).join(', ')} );
+    vec3 folded = BIRD_FOLD * (rel / BIRD_SPREAD) + vec3( ${folding.offset.map(v => v.toFixed(4)).join(', ')} );
     vec3 w = mix( folded, flown, aFlight.y );
     w.z *= birdSide;
     transformed = pivot + w;
   }`);
   };
-  const wingKey = wing ? `-${shoulder.map(v => v.toFixed(4)).join(',')}` : '';
+  const wingKey = wing ? `-${shoulder.map(v => v.toFixed(4)).join(',')}-${wing.span ?? 1}-${wing.chord ?? 1}` : '';
   const colorKey = vertexColors ? '' : '-uv';
   const flightKey = flight ? '-u' : '';
   const baseKey = kind === 'bird' ? 'critter-birds' : `critter-wings-${kind}`;

@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { createRoute, BEATS } from '../../chapters/kafli4-route.js';
 import { createSections, createBuildQueue, finish } from './sections.js';
-import { createTerrain, createRouteIndex, groundSteps, CORRIDOR, GREY } from './terrain.js';
+import { createTerrain, createRouteIndex, groundSteps, groundDrawnAt, CORRIDOR, GREY } from './terrain.js';
 import { createRiverSurface, createFallsSlot, createPoolSurface, poolPlants, landPlants, createLandWaters } from './river.js';
 import { bankSteps, plantSteps, outcropProps, LUSH, viewKeeper, FAR_CUT, propFarModel } from './banks.js';
 import { beltSteps } from './belt.js';
@@ -91,11 +91,13 @@ export function createArdalur(world, { grey = false, seed = 4, route = createRou
   // the animal groups of C (animals.js), in the real look; the grey one has their marks. They are drawn as crowds (each kind of
   // critter in one draw call), begun and ended round them each frame; only those in view, or near enough to cast a shadow into it;
   // a soft shade under each on the ground where the sun's shadow map does not reach (crowd.js groundAt)
-  const crowds = real ? createCrowds(world, { parent: group, inView: true, groundAt: (x, z) => terrain.heightAt(x, z) }) : null;
-  const animals = real ? createAnimals(world, route, { heightAt: (x, z) => terrain.heightAt(x, z), library: real.library, crowds, critters }) : null;
+  const flight = Boolean(perchGeometry && thick);
+  const shore = (x,z) => groundDrawnAt(terrain.heightAt,x,z);
+  const crowds = real ? createCrowds(world, { parent: group, inView: true, groundAt: flight ? shore : terrain.heightAt }) : null;
+  const animals = real ? createAnimals(world, route, { heightAt: terrain.heightAt, library: real.library, crowds, critters, shore: flight ? shore : null }) : null;
   // the life nobody taps (life.js): the Fen's birds, the fish, the birds in the bank trees, the water striders, and the big call's
   // rows of small lizards and flocks of birds; in the same crowds
-  const life = real ? createLife(world, route, { heightAt: (x, z) => terrain.heightAt(x, z), library: real.library, crowds, critters, choir }) : null;
+  const life = real ? createLife(world, route, { heightAt: terrain.heightAt, library: real.library, crowds, critters, choir, flight }) : null;
   // every kind is reserved: their meshes now, with the valley, so the warm-up before the start button draws them (main.js getReady)
   crowds?.ready();
   // the far pool's beds of reed, and where nothing else grows by it (river.js): grown with the banks, as the animals' props are
@@ -103,7 +105,10 @@ export function createArdalur(world, { grey = false, seed = 4, route = createRou
   // the land above the falls: its ponds' lilies and reed, its outcrops of rock, and nothing else in its water (river.js, banks.js)
   const upland = real ? landPlants(terrain.waters, (x, z) => terrain.heightAt(x, z)) : null;
   const outcrops = real ? outcropProps(route, (x, z) => terrain.heightAt(x, z)) : null;
-  const props = real ? [...animals.props, ...life.props, ...pond.props, ...upland.props, ...outcrops.props] : [];
+  const ledgeArt = flight && world.forestModels?.has('sylla');
+  const hidden = new Set(ledgeArt ? life.ledges.map(l => l.prop) : []);
+  if (flight) for (const g of animals.groups) if (g.kind === 'frogs') for (const p of g.pads) hidden.add(p);
+  const props = real ? [...animals.props, ...life.props, ...pond.props, ...upland.props, ...outcrops.props].filter(p => !hidden.has(p)) : [];
   const gardenProps = real && garden ? garden(terrain, real.library) : [];
   props.push(...gardenProps);
   const clear = real ? [...animals.clear, ...life.clear, ...pond.clear, ...upland.clear, ...outcrops.clear, ...keep] : [];
@@ -176,7 +181,7 @@ export function createArdalur(world, { grey = false, seed = 4, route = createRou
     always.add(marks);
   }
   group.add(always);
-  const canopy = perchGeometry && thick ? createCanopy(world, { group, terrain, route }) : null;
+  const canopy = flight ? createCanopy(world, { group, terrain, route, life, animals, shore }) : null;
 
   // Each section's bounds seen from above (its route piece and the corridor round it), and when the flight first needs it.
   const bounds = sections.list.map(({ from, to }) => {
@@ -337,7 +342,6 @@ export function createArdalur(world, { grey = false, seed = 4, route = createRou
       const hide = sightActive ? hideBoth : hideHazed;
       // the belt is the horizon below the falls until the far land shows (from the crest of E), which stands in for it then
       const t = world.flightTime ?? -1;
-      canopy?.update(t);
       const farOn = farLand.shown && t >= FAR.from && t < FAR.to;
       for (const i of lastVisible) if (belts[i]) belts[i].group.visible = !farOn;
       setCardFade(real.cardFade, cardFrom); // the shaders fade a tree into its card over the band the cull draws both in
@@ -388,6 +392,7 @@ export function createArdalur(world, { grey = false, seed = 4, route = createRou
       animals.update(dt, time);
       life.update(dt, time);
       crowds.end();
+      canopy?.update(t, time);
       // Thin the mist over the lip for the overhead shot, then let it close
       // around the camera just before the cut into sunlight.
       const mist = 1 - .84 * THREE.MathUtils.smoothstep(t,113.1,113.4) * (1-THREE.MathUtils.smoothstep(t,115.5,116));

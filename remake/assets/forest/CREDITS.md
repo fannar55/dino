@@ -109,3 +109,28 @@ blender -b --factory-startup --python-exit-code 1 --python tools/blender-valley.
 ```
 
 Check `?chapter=kafli3&quality=tablet&t=166` for the wet wing, `t=312` for the trees, `t=398.5` for the horn, `t=488.8` for the last light, and `t=543` for the white tree. The same perch is visible in `?chapter=kafli4&quality=tablet&t=53`.
+
+## Hærra en skýin
+
+Six original AssetHub references and Tripo 3.5 meshes for Árdalurinn, shared by chapter 4 and its book screening, Vængir yfir dalnum. Each has three painted levels in `ardalur.glb`. The nesting ledge has its pivot at the feet in the middle of the nest, the back embedded into the wall and the rim lowered for the launch. The bank's roots are narrowed behind the animals.
+
+| Model | AssetHub | Source faces | Near | Mid | Far | Source GLB SHA-256 |
+|---|---|---:|---:|---:|---:|---|
+| studlar | mesh_272337 | 96274 | 1120 | 448 | 154 | `de5c71e3accea654620a174de1c62a9e7cd61a9411c4709209aacfd45fd6bdb3` |
+| fossbrun | mesh_272338 | 99914 | 1150 | 428 | 172 | `955847fb930cc309fd45ccb75eab050c51d81509db9a676ad3d9d6824be39c16` |
+| sylla | mesh_272339 | 99130 | 3540 | 1010 | 332 | `d11056bfe23873a9938c3c27389f74036093577a64c65496c7eb370d8ab99e1b` |
+| arbakki | mesh_272340 | 99692 | 1189 | 479 | 176 | `4c7c5a99ae17bdb58751c5a5012030ccabd64e1901219bcb360a66ef1aee55fe` |
+| vindtre | mesh_272341 | 99500 | 2840 | 1090 | 346 | `5dc448f5e6dfe4e04e7b26dd0d0d63f2f7beb7e1c12e8e31b943b3ecfe0c96ef` |
+| engitoppur | mesh_272342 | 99884 | 1170 | 442 | 160 | `f85f665f72637a4d556a4395a06bb7e1920ce02baecf5529047a698a4fc5ec69` |
+
+The songbird `arflug.glb` is a Blender adaptation of the game's `fugl.glb`. Its broader wings reuse the existing texture and fold back to the original seated shape.
+
+```sh
+flight="sylla studlar fossbrun arbakki vindtre engitoppur"
+blender -b --factory-startup --python-exit-code 1 --python tools/blender-forest.py -- "$ART" $flight
+blender -b --factory-startup --python-exit-code 1 --python tools/export-forest.py -- "$ART" $flight
+node tools/quantize-glb.mjs "$ART/forest-raw.glb" assets/forest/ardalur.glb
+blender -b --factory-startup --python-exit-code 1 --python tools/blender-flight-bird.py -- "$ART"
+```
+
+Check `?chapter=kafli4&quality=tablet&t=186` for the canopy, `t=210` for the riverbank, `t=262` for the nest, `t=276` for the little flier, `t=282` for the waterfall lip, `t=306` for the meadow and `t=366` for the reunion.

@@ -691,6 +691,32 @@ export function createSfx({ context = null, theme = null, output, random = Math.
       noise({ frequency: 7200, end: 2200, type: 'bandpass', level: .08, duration: .93, attack: .09, pan });
       for (let i = 0; i < 6; i++) tone({ frequency: 380 + i*92, end: 960 + i*157, duration: .072, delay: .07*i, level: .016, pan: pan*.6 });
     },
+    // The same upward chirp at the nest and above the falls, answered
+    // with a softer downward one when the little flier hops on the bank.
+    littleFlier({pan=0, unsure=false, home=false} = {}) {
+      const motif = home ? [3,2,0] : unsure ? [1,2] : [1,3,4];
+      motif.forEach((note,i) => {
+        const delay = i * (unsure ? .235 : .113);
+        const hz = key[note]*2;
+        const last = i===motif.length-1;
+        const level = unsure ? .026 : home ? .033 : .036;
+        tone({ frequency:hz*(home?1.13:.78), end:hz, duration:last?.201:.11, attack:.021, delay, level, pan });
+        noise({ type:'bandpass', frequency:hz*1.3, end:hz*1.8, duration:.079, level:level*.55, delay, pan });
+      });
+    },
+    gorgeStones({pan=0} = {}) {
+      for (const [i,delay] of [0,.084,.257,.41].entries()) {
+        const frequency = [395,740,520,905][i];
+        tone({ type:'triangle', frequency, end:frequency*.59, duration:.117, delay, level:.027, pan });
+        noise({ type:'bandpass', frequency:frequency*3, end:280, duration:.17, delay, level:.084, pan });
+      }
+    },
+    meadowBreeze() {
+      for (const [i,pan] of [-.7,-.12,.51].entries()) {
+        noise({ type:'bandpass', frequency:1700, end:490, attack:.44, duration:1.55, level:.068, pan, delay:i*.55 });
+        noise({ type:'bandpass', frequency:6700, end:3200, attack:.31, duration:1.21, level:.032, pan, delay:i*.55+.18 });
+      }
+    },
     jumpLog({ pan = 0 } = {}) {
       tone({ frequency: 90, end: 260, duration: .32, type: 'triangle', level: .084, pan });
       noise({ frequency: 350, end: 110, duration: .23, delay: .67, level: .19, pan });

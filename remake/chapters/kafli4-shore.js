@@ -10,19 +10,29 @@ export function tiredMosi(c) {
   const {s, mosi, reduced} = c;
   const head = mosi.raw.model.getObjectByName('Head');
   if (!head) return;
-  const leaves = new T.Group();
+  // Four bent leaves on one fork. The raised middle catches light as
+  // Mosi pants. Keep all four blades and their stems in one draw.
+  const blade = new T.BufferGeometry();
+  const points=[0,0,0, -.38,.43,.09, -.34,.74,.15, 0,1.12,.34, .29,.74,.15, .41,.43,.09, 0,.52,.225,
+    -.03,-.31,-.05, .03,-.31,-.05, .04,.53,.239, -.04,.53,.239];
+  blade.setAttribute('position',new T.Float32BufferAttribute(points,3));
+  blade.setIndex([0,6,1,1,6,2,2,6,3,3,6,4,4,6,5,5,6,0,7,8,9,7,9,10]);
+  blade.setAttribute('color',new T.Float32BufferAttribute([1,.87,.94,1.23,.86,.75,1.07,.62,.62,1.27,1.27].flatMap(k=>[k,k,k]),3));
+  blade.computeVertexNormals();
+  const leaves = new T.InstancedMesh(blade,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),4);
   leaves.name = 'Minjagripir úr skóginum';
   head.add(leaves);
-  const blade = new T.OctahedronGeometry(1);
-  const colours = [0xffc333,0x93cf38,0xf4a221,0xc3df47];
+  const leaf = new T.Object3D();
+  const colours = [0xffb13a,0x72bc32,0xf69a21,0xc3df47];
   // Mosi's brow horn, in local space, as in his first encounter with Egill.
   leaves.position.set(.352,.56,.594);
   for (let i=0;i<4;i++) {
-    const leaf = new T.Mesh(blade,new T.MeshStandardMaterial({color:colours[i],side:T.DoubleSide}));
-    leaf.position.set(.095*cos(2*i),.08*sin(i*2),-.078*i);
-    leaf.scale.set(.061,.144,.032);
-    leaf.rotation.set(.43*i,i*.79,i-1.6);
-    leaves.add(leaf);
+    leaf.position.set(.034*cos(2*i),.02*sin(i*2),-.025*i);
+    leaf.scale.set(.178,.222+.038*cos(i*4),.15);
+    leaf.rotation.set(.51*sin(i*2),.52*cos(i*3),i*1.3-1.86);
+    leaf.updateMatrix();
+    leaves.setMatrixAt(i,leaf.matrix);
+    leaves.setColorAt(i,new T.Color(colours[i]));
   }
   const start = s.time;
   let breath = null;
@@ -32,7 +42,8 @@ export function tiredMosi(c) {
     pose.pitchNeck(2.26*pant);
     pose.pitchHead(1.47*pant-tired*2);
     leaves.rotation.z = .27*pant;
-    leaves.rotation.y = .26*sin(t*4);
+    leaves.rotation.y = (reduced?.06:.26)*sin(t*4);
+    leaves.rotation.x = .18*pant;
   });
   return {
     pant() { breath=s.time; },

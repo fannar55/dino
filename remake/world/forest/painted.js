@@ -8,6 +8,7 @@ const FILE = new URL('../../assets/forest/skogur.glb', import.meta.url);
 const FEN = new URL('../../assets/forest/fenid.glb', import.meta.url);
 const VALLEY = new URL('../../assets/forest/thokudalur.glb', import.meta.url);
 const PERCH = new URL('../../assets/forest/hvitratre.glb', import.meta.url);
+const FLIGHT = new URL('../../assets/forest/ardalur.glb', import.meta.url);
 const KINDS = {
   broadleaf: ['lind', 'eik', 'almur', 'lind', 'eik', 'almur', 'lind', 'eik'],
   araucaria: ['apaskott', 'barr'],
@@ -71,7 +72,8 @@ export async function loadForestModels(world, chapterId = world.chapter?.id) {
   if (mode === 'original') return;
   const files = [FILE];
   if (mode !== 'leaves' && mode !== 'trees') {
-    if (['kafli2', 'kafli3', 'kafli4'].includes(chapterId)) files.push(FEN);
+    if (['kafli2', 'kafli3', 'kafli4', 'vaengir'].includes(chapterId)) files.push(FEN);
+    if (['kafli4', 'vaengir'].includes(chapterId)) files.push(FLIGHT);
     if (chapterId === 'kafli3') files.push(VALLEY);
     if (['kafli3', 'kafli4', 'vaengir'].includes(chapterId)) files.push(PERCH);
   }

@@ -56,6 +56,7 @@ export const SKJALDBAKA_MODEL = new URL('../../assets/critters/skjaldbaka.glb', 
 export const BJALLA_MODEL = new URL('../../assets/critters/bjalla.glb', import.meta.url).href;
 /** The owner's songbird (0.30 m across its spread wings at scale 1), as tools/prep-critter.mjs bakes it with `_WING` tags. */
 export const FUGL_MODEL = new URL('../../assets/critters/fugl.glb', import.meta.url).href;
+const RIVER_BIRD = new URL('../../assets/critters/arflug.glb', import.meta.url).href;
 const critterFiles = new Map(); // url -> the page's load of it, once however many valleys are built
 /**
  * The valley's baked critters: { smaedla, grasbitur, flugdyr, froskur, skjaldbaka, fugl, bjalla } as crowd models (world/critters/crowd-models.js),
@@ -64,10 +65,11 @@ const critterFiles = new Map(); // url -> the page's load of it, once however ma
  * flyers (life.js), and without the frog, turtle, bird or beetle their procedural meshes stand in.
  */
 export async function loadCritters(world) {
+  const bird = ['kafli4','vaengir'].includes(world.chapter?.id) ? RIVER_BIRD : FUGL_MODEL;
   const files = [
     ['smaedla', SMAEDLA_MODEL, 'the salamander stands in'], ['grasbitur', GRASBITUR_MODEL, 'there is no herd'],
     ['flugdyr', FLUGDYR_MODEL, 'there are no flyers'], ['froskur', FROSKUR_MODEL, 'the procedural frog stands in'],
-    ['skjaldbaka', SKJALDBAKA_MODEL, 'the procedural turtle stands in'], ['fugl', FUGL_MODEL, 'the procedural bird stands in'],
+    ['skjaldbaka', SKJALDBAKA_MODEL, 'the procedural turtle stands in'], ['fugl', bird, 'the procedural bird stands in'],
     ['bjalla', BJALLA_MODEL, 'the procedural beetle stands in'],
   ];
   const loaded = await Promise.all(files.map(async ([name, url, without]) => {
@@ -164,6 +166,7 @@ const RUN = { turn: 0.3, metres: 24, seconds: 4, out: 1.4, ahead: 8, inland: 25,
 const hiddenAt = seconds => RUN.turn + seconds + RUN.into * (0.5 - Math.sin(Math.asin(1 - 2 * RUN.hide) / 3));
 // The frogs: a crouch and a leap `out` metres off the pad into the river, then they swim upstream on the surface and dive at `dive`.
 const HOP = { crouch: 0.22, air: 0.62, height: 1.25, out: 1.5, stagger: 0.18 };
+export const padRelease = index => index * HOP.stagger + HOP.crouch;
 const SWIM = { speed: 1.5, kick: 2.2, dive: 6.0 };
 // The splash as one goes in: a frog where it lands (at the end of its hop), a turtle partway down its slide (`at` of the way), each
 // `size` of a splash her size (splash.js); one a frame late (a seek past it) by more than `fresh` seconds is left out.
@@ -214,7 +217,7 @@ export function leafTop(prop, model, x, z) {
   return top === null ? null : prop.y - (model.sink ?? 0) * sc + top * sc;
 }
 
-export function createAnimals(world, route, { heightAt = () => 0, library = null, crowds = null, critters = {} } = {}) {
+export function createAnimals(world, route, { heightAt = () => 0, library = null, crowds = null, critters = {}, shore = null } = {}) {
   const { river } = route;
   const own = !crowds;
   crowds ??= createCrowds(world);
@@ -254,6 +257,18 @@ export function createAnimals(world, route, { heightAt = () => 0, library = null
   }
   const headingOf = (dx, dz) => THREE.MathUtils.radToDeg(Math.atan2(dz, dx)); // degrees: 0 faces +X, 90 faces +Z
 
+  // The mesh interpolates the bank across 2.5 m cells. At an oblique edge
+  // its waterline can be a whole stride away from the abstract river.
+  function waterline(d, side, along, above) {
+    let lo = -2.7, hi = 2.7;
+    for (let i=0; i<10; i++) {
+      const e = (lo+hi)/2, at = spot(d,side,along,e);
+      if (shore(at.x,at.z) > at.level+above) hi=e;
+      else lo=e;
+    }
+    return hi;
+  }
+  const foot = shore ?? heightAt;
   const props = [];
   const clear = [];
   let trees = 0;
@@ -269,10 +284,11 @@ export function createAnimals(world, route, { heightAt = () => 0, library = null
     const placed = [];
     for (const p of PROPS[g.kind] ?? []) {
       const variant = p.name === 'broadleaf' ? trees++ : p.variant;
-      const at = spot(d, side, p.along, p.e);
+      const e = shore && p.name === 'waterLily' ? Math.min(-.84,waterline(d,side,p.along,0)-.87) : p.e;
+      const at = spot(d, side, p.along, e);
       const y = p.name === 'waterLily' ? at.level + 0.012 : heightAt(at.x, at.z);
       const rot = p.lengthwise ? Math.atan2(-at.dir[1], at.dir[0]) : (props.length * 1.7) % TAU;
-      const prop = { name: p.name, variant, x: at.x, y, z: at.z, rot, scale: p.scale };
+      const prop = { name: p.name, variant, x: at.x, y, z: at.z, rot, scale: p.scale, e };
       props.push(prop);
       placed.push(prop);
       clear.push({ x: at.x, z: at.z, r: CLEAR[p.name] ?? 0.9 });
@@ -281,6 +297,7 @@ export function createAnimals(world, route, { heightAt = () => 0, library = null
     const crown = g.kind === 'birds' ? crownOf(placed[0], library) : null;
     const members = LAYOUT[g.kind].map((m, k) => {
       let at;
+      let offset = m.e;
       let y;
       let heading;
       if (g.kind === 'birds') {
@@ -302,10 +319,12 @@ export function createAnimals(world, route, { heightAt = () => 0, library = null
         at = { x: crown.middle.x + ox * ring, z: crown.middle.z + oz * ring, dir: water.dir, out: water.out };
         heading = headingOf(ox, oz);
       } else {
-        at = spot(d, side, m.along, m.e);
+        if (shore && g.kind === 'lizards' && m.e < 1) offset = waterline(d,side,m.along,.064);
+        if (shore && g.kind === 'frogs') offset = placed[m.on].e;
+        at = spot(d, side, m.along, offset);
         if (g.kind === 'frogs' || g.kind === 'turtle') y = tops[m.on];
         else if (g.kind === 'dragonflies') y = at.level + m.up;
-        else y = heightAt(at.x, at.z);
+        else y = foot(at.x, at.z);
         // they face the river (her), the lizards the water they drink, a little each their own way
         const toRiver = headingOf(-at.out[0], -at.out[1]);
         heading = g.kind === 'dragonflies' ? toRiver + 70 * Math.sin(k * 2.3) : toRiver + 22 * Math.sin(k * 2.9 + d);
@@ -315,14 +334,14 @@ export function createAnimals(world, route, { heightAt = () => 0, library = null
       return {
         kind, home, heading, rest: heading, position: home.clone(), morphs: Object.fromEntries(model.morphs.map(name => [name, 0])),
         visible: true, height: model.height * scale, scale, pitch: 0, squash: [1, 1, 1], wings: model.wings ? [0, 0] : null,
-        along: g.kind === 'birds' ? 0 : m.along, e: g.kind === 'birds' ? PROPS.birds[0].e : m.e, d, side, phase: k * 1.37 + d * 0.01,
+        along: g.kind === 'birds' ? 0 : m.along, e: g.kind === 'birds' ? PROPS.birds[0].e : offset, drinks: m.e < 1, d, side, phase: k * 1.37 + d * 0.01,
       };
     });
     crowds.reserve(kind, members.length, bakedKinds[kind] ?? { model });
     const point = crown ? crown.middle.clone() : members.reduce((sum, m) => sum.add(m.home), new THREE.Vector3()).divideScalar(members.length);
     const entry = {
       id: g.id, kind: g.kind, point, radius: crown ? Math.max(RADIUS, crown.r) : RADIUS, members, answered: false, start: null, handle: null,
-      heard: null,
+      heard: null, pads: g.kind === 'frogs' ? placed : [],
       /** It hears her call at game second `at` (once): it turns to her and looks up from then (HEAR). */
       hear(at) {
         if (entry.heard === null) entry.heard = at;
@@ -488,6 +507,10 @@ export function createAnimals(world, route, { heightAt = () => 0, library = null
         const toHer = headingOf(target.x - m.home.x, target.z - m.home.z);
         m.heading = lerpAngle(lerpAngle(toHer, headingOf(fx, fz), reach), headingOf(fx + m.out[0], fz + m.out[1]), peel);
         m.pitch = 0.4 * (1 - reach) + 0.35 * peel;
+        if (shore) {
+          m.pitch += .21*reach;
+          m.squash[1] *= 1-.17*reach;
+        }
         m.wings[0] = 0.15 + 0.6 * Math.sin(TAU * FLY.beat * t + p);
         m.wings[1] = smooth(u / 0.25);
         break;
@@ -539,7 +562,7 @@ export function createAnimals(world, route, { heightAt = () => 0, library = null
         const along = g.run.metres * run + RUN.ahead * inland;
         const e = m.e + RUN.out * smooth((u - RUN.turn) / 1.0) + RUN.inland * inland;
         const at = spot(m.d, m.side, m.along + along, e);
-        m.position.set(at.x, heightAt(at.x, at.z), at.z);
+        m.position.set(at.x, foot(at.x, at.z), at.z);
         const upstream = headingOf(at.dir[0], at.dir[1]);
         const into = headingOf(at.dir[0] * RUN.ahead + at.out[0] * RUN.inland, at.dir[1] * RUN.ahead + at.out[1] * RUN.inland);
         m.heading = lerpAngle(lerpAngle(m.rest, upstream, smooth(u / RUN.turn)), into, smooth((u - RUN.turn - g.run.seconds) / 0.6));
@@ -572,7 +595,7 @@ export function createAnimals(world, route, { heightAt = () => 0, library = null
       m.grow = growWindow(u, -Infinity, hiddenAt(own.seconds));
       const e = m.e + RUN.out * smooth((u - RUN.turn) / 1.0) + RUN.inland * inland;
       const at = spot(m.d, m.side, m.along + own.metres * run + RUN.ahead * inland, e);
-      m.position.set(at.x, heightAt(at.x, at.z), at.z);
+      m.position.set(at.x, foot(at.x, at.z), at.z);
       const upstream = headingOf(at.dir[0], at.dir[1]);
       const into = headingOf(at.dir[0] * RUN.ahead + at.out[0] * RUN.inland, at.dir[1] * RUN.ahead + at.out[1] * RUN.inland);
       m.heading = lerpAngle(lerpAngle(m.rest, upstream, smooth(u / RUN.turn)), into, smooth((u - RUN.turn - own.seconds) / 0.6));
@@ -583,7 +606,8 @@ export function createAnimals(world, route, { heightAt = () => 0, library = null
     const look = Math.max(heard, body ? 1 - smooth((Math.hypot(body.x - m.home.x, body.z - m.home.z) - LOOK.near) / LOOK.fade) : 0);
     const still = 1 - running;
     const { clips } = baked;
-    add(clipPose(baked, m.e < 1 ? 'drink' : 'idle', t, m.phase), still * (1 - look));
+    if (shore && m.drinks) m.pitch = -.19 * still * (1-look);
+    add(clipPose(baked, m.drinks ? 'drink' : 'idle', t, m.phase), still * (1 - look));
     add(clipPose(baked, 'look', ((look * LOOK.frame) / clips.look.frames) * clips.look.seconds), still * look);
     add(clipPose(baked, 'run', (travelled / RUN.stride) * clips.run.seconds, m.phase), running);
   }

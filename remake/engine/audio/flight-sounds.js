@@ -49,7 +49,7 @@ export const FLIGHT_SOUND = {
   ground: 0.25,
   groundRamp: 0.3,
   // the gorge: a few echoes off its walls, duller each time, of everything sent to it
-  echo: { send: 0.35, taps: [[0.13, 0.5], [0.24, 0.32], [0.39, 0.18]], cutoff: 2200 },
+  echo: { send: 0.35, taps: [[0.13, 0.5], [0.24, 0.38], [0.39, 0.21]], cutoff: 2200 },
 };
 
 /** Each loop's recorded layers: [file, its gain in the loop]. */

@@ -38,6 +38,9 @@ limits.update({
     'risarot': (3690, 1330, 490), 'risakrona': (4050, 1450, 530),
     'mosagrein': (1980, 876, 336), 'felublad': (1280, 590, 210),
     'hvitratre': (1890, 744, 284), 'ungi': (2390, 930, 360),
+    'sylla': (3540, 1010, 332), 'studlar': (1120, 450, 154),
+    'fossbrun': (1150, 430, 172), 'arbakki': (1190, 480, 176),
+    'vindtre': (2840, 1090, 346), 'engitoppur': (1170, 442, 160),
 })
 
 
@@ -396,7 +399,7 @@ def make(name):
     lo, hi = box.min(axis=0), box.max(axis=0)
     centre = (hi + lo)*.5
     centre[2] = lo[2]
-    if name in forest[:9] or name in ('hallatre', 'elfting', 'dunkefli', 'stor', 'risarot', 'risakrona', 'hvitratre'):
+    if name in forest[:9] or name in ('hallatre', 'elfting', 'dunkefli', 'stor', 'risarot', 'risakrona', 'hvitratre', 'vindtre', 'engitoppur'):
         # Place the pivot at the foot, not below the canopy midpoint.
         foot = box[(box[:, 2] - lo[2]) < .066 * (hi[2]-lo[2])]
         centre[:2] = np.median(foot[:, :2], axis=0)
@@ -404,7 +407,21 @@ def make(name):
         # The cut end is the hinge, and the fork lies one unit along X.
         centre = np.median(box[box[:, 0] < lo[0]+.033], axis=0)
         centre[0] = lo[0]
+    if name == 'sylla':
+        # Nest centre, not box centre. Local +X is away from the cliff.
+        centre += [.076, -.006, .556]
     high.data.transform(Matrix.Translation(-Vector(centre)))
+    if name == 'sylla':
+        for v in high.data.vertices:
+            x, y, z = v.co
+            # Splay the hidden back into the cliff and lower the lip so
+            # the flier can clear it even on the first beat of its wings.
+            v.co.x -= max(0., -.23-x)*.76
+            v.co.z = z * (.48 if z > 0 else 1.21)
+    if name == 'arbakki':
+        # Narrow the back of the bank to fit behind the drinking animals.
+        for v in high.data.vertices:
+            v.co.y *= .68 if v.co.y > 0 else .9
     if name == 'hvitratre':
         # Turn just the upper fork so its flattened ends support the toes
         # in the spread pose at heading 215. Their centres in world X/Z
@@ -441,7 +458,7 @@ def make(name):
     bmesh.ops.triangulate(bm, faces=bm.faces[:])
     bm.to_mesh(weld.data)
     bm.free()
-    if name in ('barr', 'burkni', 'sagopalmi', 'apaskott', 'myri', 'vatnalilja', 'klettur', 'hallatre', 'kjarr', 'thufa', 'risarot', 'risakrona'):
+    if name in ('barr', 'burkni', 'sagopalmi', 'apaskott', 'myri', 'vatnalilja', 'klettur', 'hallatre', 'kjarr', 'thufa', 'risarot', 'risakrona', 'vindtre', 'engitoppur'):
         weld.data.remesh_voxel_size = 1/180
         weld.data.use_remesh_preserve_volume = True
         bpy.ops.object.voxel_remesh()
@@ -471,7 +488,7 @@ def make(name):
             obj.data.remesh_voxel_size = 1 / 68
             obj.data.use_remesh_preserve_volume = True
             bpy.ops.object.voxel_remesh()
-        if i and not proxy and name in ('barr', 'vatnalilja', 'myri', 'risarot', 'risakrona'):
+        if i and not proxy and name in ('barr', 'vatnalilja', 'myri', 'risarot', 'risakrona', 'vindtre'):
             # Keep long narrow stems and the rim of the lily pad when the
             # rest of the crown has many more edges to spend the budget on.
             if name == 'vatnalilja':
@@ -482,7 +499,7 @@ def make(name):
             vg.add(keep, 1., 'REPLACE')
             mod = obj.modifiers.new('Keep trunk', 'DECIMATE')
             mod.vertex_group = vg.name
-            mod.vertex_group_factor = 2.8 if name in ('risarot', 'risakrona') else 30
+            mod.vertex_group_factor = 2.8 if name in ('risarot', 'risakrona', 'vindtre') else 30
             mod.invert_vertex_group = True
             mod.ratio = min(1., n / len(obj.data.polygons))
             mod.use_collapse_triangulate = True

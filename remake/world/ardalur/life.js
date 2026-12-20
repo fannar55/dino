@@ -59,13 +59,13 @@
 // they are gone; and once scene 7 has begun (arrive), the arrivals stand at the far pool. They are drawn in the crowds
 // (world/critters/crowd.js), given or their own.
 import * as THREE from 'three';
-import { BEATS, FAR_POOL, MEADOW, NESTS, NEST_ROCKS } from '../../chapters/kafli4-route.js';
+import { BEATS, CALL_SHOTS, FAR_POOL, MEADOW, NESTS, NEST_ROCKS } from '../../chapters/kafli4-route.js';
 import { createModel } from '../critters/models.js';
 import { createCrowds, growWindow } from '../critters/crowd.js';
 import { clipPose } from '../critters/crowd-models.js';
 import { crownOf } from './animals.js';
 import { groveAt } from './banks.js';
-import { fenShare } from './terrain.js';
+import { fenShare, groundDrawnAt } from './terrain.js';
 import { stageLife } from '../../chapters/kafli5-stage.js';
 
 /**
@@ -215,7 +215,7 @@ function rockSurface(model, { x, y, z, rot, scale, top = POOL_LIFE.rockTop }) {
   };
 }
 
-export function createLife(world, route, { heightAt = () => 0, library = null, crowds = null, critters = {}, choir = null } = {}) {
+export function createLife(world, route, { heightAt = () => 0, library = null, crowds = null, critters = {}, choir = null, flight = false } = {}) {
   const { river } = route;
   const own = !crowds;
   crowds ??= createCrowds(world);
@@ -342,6 +342,18 @@ export function createLife(world, route, { heightAt = () => 0, library = null, c
     const at = new THREE.Vector3(x, level, z);
     const fish = add(`fish-${k}`, 'fish', at, headingOf(way.rx * side, way.rz * side), { dir: [way.rx * side, way.rz * side] });
     fish.trigger = firstWithin(at, FISH.ahead, true);
+    // Two small followers break the water just after the lead char in
+    // the low river shots. Reuse its mesh, with a shorter jumping arc.
+    if (flight && fish.trigger != null && (k === 0 || k === 1 || k === 5)) {
+      for (let j=1; j<=2; j++) {
+        const p = at.clone();
+        p.x += way.fx*j*1.17 - fish.dir[0]*.63*j;
+        p.z += way.fz*j*1.17 - fish.dir[1]*.63*j;
+        const small = add(`fish-${k}-young-${j}`, 'fish', p, fish.heading, {dir:fish.dir, arc:1-j*.18});
+        small.scale *= small.arc;
+        small.trigger = fish.trigger+.127*j;
+      }
+    }
   }
 
   // C: the bank trees between the groups, and their birds
@@ -502,6 +514,9 @@ export function createLife(world, route, { heightAt = () => 0, library = null, c
   });
   const spotsOf = who => FAR_POOL.gather.filter(g => g[2] === who);
   const perches = spotsOf('flyer');
+  // Keep the ledge camera's actor in the same crowd
+  // from that perch to the waterfall and the greeting on Egill's bank.
+  const friend = flight ? ledges[CALL_SHOTS.find(row=>row.shot==='ledge').nest]?.flyer ?? null : null;
   for (const side of ['left', 'right']) {
     flyers.filter(b => b.side === side).forEach((b, j) => {
       b.slot = SLOTS[side][j];
@@ -535,7 +550,12 @@ export function createLife(world, route, { heightAt = () => 0, library = null, c
   };
   toTheirSpots(rows.filter(r => r.where === GATHER.rows).flatMap(r => r.members), 'lizard', GATHER.lane[0]);
   toTheirSpots(herd.find(g => g.id === GATHER.herd)?.members ?? [], 'grazer', GATHER.lane[1]);
-  for (const b of flyers) { b.gather = { at: b.land.spot, heading: b.land.heading }; arrivals.push(b); }
+  for (const b of flyers) {
+    b.gather = { at: b.land.spot.clone(), heading: b.land.heading };
+    // Only the cheering audience stays in place. The visitor crosses
+    // the pond in scene 7, so track it separately from that audience.
+    if (b !== friend) arrivals.push(b);
+  }
   spotsOf('turtle').forEach(([x, z], k) => {
     const heading = headingOf(lx - x, lz - z) + GATHER.turn * Math.sin(k * 1.9 + 0.7);
     const t = add(`pool-turtle-${k}`, 'turtle', new THREE.Vector3(x, heightAt(x, z), z), heading);
@@ -823,9 +843,20 @@ export function createLife(world, route, { heightAt = () => 0, library = null, c
     const { p, fx, fz } = herFrame(t);
     const [a0, r0, up] = b.slot;
     const turn = wheeled(t);
-    const a = a0 * Math.cos(turn) - r0 * Math.sin(turn) + FLY.sway * Math.sin((TAU * t) / 4.7 + 2 * b.phase) + ahead;
-    const r = r0 * Math.cos(turn) + a0 * Math.sin(turn);
-    return out.set(p.x + fx * a - fz * r, p.y + up + FLY.bob * Math.sin((TAU * t) / 3.1 + b.phase), p.z + fz * a + fx * r);
+    let a = a0 * Math.cos(turn) - r0 * Math.sin(turn) + FLY.sway * Math.sin((TAU * t) / 4.7 + 2 * b.phase) + ahead;
+    let r = r0 * Math.cos(turn) + a0 * Math.sin(turn);
+    let y = up + FLY.bob * Math.sin((TAU * t) / 3.1 + b.phase);
+    if (b === friend) {
+      // Take the wide lane past the chase camera, then slip into the light
+      // above the left wing. Fall back before the formation starts turning.
+      const wide = smooth((t-97.6)/1.8) * (1-smooth((t-120.4)/1.8));
+      const catchUp = smoother((t-100.3)/8.5) * (1-smoother((t-116.9)/5.5));
+      const beside = smoother((t-105.4)/3.3) * (1-smoother((t-116.3)/2.8));
+      r -= wide*2.85 - beside*2.17;
+      a += catchUp*12.21;
+      y += catchUp*4.11;
+    }
+    return out.set(p.x + fx * a - fz * r, p.y + y, p.z + fz * a + fx * r);
   }
   const launchAt = new THREE.Vector3();
   /** Where a flyer is at flight second t: on its ledge, off it into its place, round her, down onto the far pool's bank. */
@@ -847,6 +878,7 @@ export function createLife(world, route, { heightAt = () => 0, library = null, c
         b.nest.z - (b.nest.z - (b.wall?.z ?? 0)) * back + b.look[1] * FLY.out * o + b.way[1] * FLY.along * s,
       );
       out.lerpVectors(launchAt, out, joined);
+      if (flight) out.y += .54*Math.sin(Math.PI * Math.min(1,s/.82));
     }
     if (tau > 0) {
       const w = smooth(tau / FLY.land.seconds);
@@ -873,10 +905,30 @@ export function createLife(world, route, { heightAt = () => 0, library = null, c
       b.heading = b.gather.heading;
       cheering(b, clock);
       blend('perch', clock, 1);
+      if (b === friend && b.greetAt != null && !b.trip) {
+        const u = clock-b.greetAt;
+        const nod = Math.sin(6*Math.min(1.05,Math.max(0,u)))**2;
+        b.pitch = .17 - .26*nod;
+        b.roll = .12*Math.sin(2.7*u);
+        b.heading += 11*Math.sin(1.6*u);
+      }
       return;
     }
     const s = ft === null ? -1 : ft - b.trigger;
-    if (s <= 0) { blend('perch', clock, 1); return; }
+    if (s <= 0) {
+      if (b !== friend || s < -4.25) { blend('perch',clock,1); return; }
+      const shy = window01(s,[-3.63,-2.52]);
+      const glance = window01(s,[-2.39,-.63]);
+      const brace = smooth((s+.51)/.32);
+      const tryWings = .46 * Math.sin(Math.PI*smooth((s+3.45)/.78));
+      b.heading += 29*shy - 31*glance;
+      b.roll = -.12*glance;
+      b.pitch = -.23*shy + .13*glance - .19*brace;
+      b.squash[1] = 1-.17*shy-.18*brace;
+      blend('perch',clock,1-tryWings);
+      blend('flap',clock,tryWings);
+      return;
+    }
     const tau = ft - b.land.from;
     if (tau >= FLY.land.seconds) {
       b.position.copy(b.land.spot);
@@ -891,6 +943,11 @@ export function createLife(world, route, { heightAt = () => 0, library = null, c
     const flat = Math.hypot(vx, vz);
     if (flat > 0.02) b.heading = headingOf(vx, vz);
     b.pitch = THREE.MathUtils.clamp(0.6 * Math.atan2(vy, flat), -0.45, 0.45);
+    if (b === friend) {
+      const glance = window01(ft,[107.5,109.55]);
+      b.heading += 24*glance;
+      b.roll = (world.flightReduced ? .06 : .23)*Math.sin(3*s)*glance;
+    }
     const beatAt = ((((ft / FLY.beat[1] + b.phase) % 1) + 1) % 1) * FLY.beat[1];
     const flap = Math.max(
       1 - smooth((s - (FLY.wait + FLY.join - 0.6)) / 0.6), // off the ledge and into its place
@@ -970,8 +1027,9 @@ export function createLife(world, route, { heightAt = () => 0, library = null, c
         if (!(s >= 0 && s <= FISH.seconds)) { b.visible = false; break; }
         b.grow = growWindow(s, 0, FISH.seconds, FISH.seconds * FISH.grow); // out of the water and back in, never whole at once
         const a = s / FISH.seconds;
-        b.position.set(b.at.x + b.dir[0] * FISH.across * a, b.at.y + 4 * FISH.height * a * (1 - a), b.at.z + b.dir[1] * FISH.across * a);
-        b.pitch = 0.8 * Math.atan2(4 * FISH.height * (1 - 2 * a), FISH.across);
+        const height = FISH.height * (b.arc ?? 1);
+        b.position.set(b.at.x + b.dir[0] * FISH.across * a, b.at.y + 4 * height * a * (1 - a), b.at.z + b.dir[1] * FISH.across * a);
+        b.pitch = 0.8 * Math.atan2(4 * height * (1 - 2 * a), FISH.across);
         b.morphs.flex = BAKED.fish ? .5 + .5 * Math.sin(TAU * a) : Math.sin(TAU * a);
         break;
       }
@@ -1145,6 +1203,18 @@ export function createLife(world, route, { heightAt = () => 0, library = null, c
     b.squash[1] *= 1 + 0.08 * Math.sin(Math.PI * u);
   }
 
+  // Fly in from across the water. Land between Egill and Mosi, lakeward
+  // of Mosi's last step, well clear of his feet as he comes to a stop.
+  function greet() {
+    if (!friend || !arrived || friend.greetAt != null) return;
+    const [ex,ez] = FAR_POOL.bank;
+    const x=ex+.96, z=ez-.46, seconds=6.15;
+    moveTo(friend,{at:[x,z],heading:headingOf(ex-x,ez-z)+18,seconds});
+    friend.trip.to.y = groundDrawnAt(heightAt,x,z);
+    friend.greetAt = friend.trip.start+seconds;
+    return friend;
+  }
+
   /** Scene 7: she has landed (chapters/kafli4.js), and those that came hop for joy from the game second `at` (CHEER). */
   function cheer(at = now()) {
     if (Number.isFinite(at)) cheerAt = at;
@@ -1171,7 +1241,8 @@ export function createLife(world, route, { heightAt = () => 0, library = null, c
   }
 
   return {
-    things, rows, flocks, herd, flyers, flyersOff, ledges, arrivals, props, clear, crowds, update, skim, bigCall, arrive, cheer, pool, moveTo, hop,
+    things, rows, flocks, herd, flyers, flyersOff, ledges, friend, greet, arrivals, props, clear, crowds, update, skim, bigCall, arrive, cheer, pool, moveTo, hop,
+    get callAt() { return call; },
     dispose() { if (own) crowds.dispose(); },
   };
 }

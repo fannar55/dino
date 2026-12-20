@@ -260,6 +260,7 @@ function* frames(s, c, wake) {
   const look = world.look ?? pickLook(world.chapter?.look);
   const scratch = new THREE.Color();
   let lastGolden = null;
+  let lastShade = 0;
   let lastSun = null;
   let lastHemi = null;
   let clip = null;
@@ -273,8 +274,15 @@ function* frames(s, c, wake) {
     c.play.update(t);
     const golden = goldenAt(t);
     const lighting = world.lighting;
-    if (golden !== lastGolden || lighting?.sun !== lastSun || lighting?.hemi !== lastHemi) {
+    // Broad gaps between the six crowns, timed to the opening branches.
+    // Always restore the authored intensity on leaving the last one.
+    const shade = c.reduced || t<14.5 || t>=20 ? 0 :
+      THREE.MathUtils.smoothstep(t,14.5,15.2) * (1-THREE.MathUtils.smoothstep(t,19.1,20))
+      * (.18+.117*Math.cos((t-15.06)*7.6)+.036*Math.sin(t*5));
+    if (shade !== lastShade || golden !== lastGolden || lighting?.sun !== lastSun || lighting?.hemi !== lastHemi) {
       lightAt(world, look, golden, scratch);
+      if (shade && lighting?.sun) lighting.sun.intensity *= 1-shade;
+      lastShade = shade;
       lastGolden = golden;
       lastSun = lighting?.sun;
       lastHemi = lighting?.hemi;
@@ -447,9 +455,12 @@ function* beats(s, c) {
   mark('E');
   yield* at(106);
   say('egill', 'k4_egill_falls', FALLS_CALL);
+  const friend = world.forest?.life?.friend;
+  if (friend) c.egill?.raw.lookAt?.(friend.position, {weight:.82, maxAngle:52, maxPitch:19});
   yield* at(108.3);
   say('flugedla', 'k4_flugedla_up', FALLS_CALL);
   yield* at(fallsSide.from);
+  if (friend) c.egill?.raw.lookAt?.(null);
   fallsSide.cut();
   yield* at(fallsTop.from);
   fallsTop.cut({ tall: 1.48 }); // the last of the climb from over the lip: the rainbow in the spray (flight-camera.js)
