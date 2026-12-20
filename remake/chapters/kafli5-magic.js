@@ -14,6 +14,8 @@ import { removeArt } from './kafli4-breeze.js';
 import { createModel } from '../world/critters/models.js';
 import { lakeFish } from '../world/critters/lake-fish.js';
 import { SPECIES } from '../world/story-models.js';
+import { songGarden } from './kafli5-blossoms.js';
+import { westCliffs } from './kafli5-art.js';
 
 const {sin,cos,PI}=Math, TAU=2*PI, V=T.Vector3;
 const {smoothstep:ease,clamp}=T.MathUtils;
@@ -26,7 +28,7 @@ const across=point(around(232,21));
 const glimmer=point(WADE.at).add(new V(2.2,0,-1.85));
 const ray=new T.Raycaster(), mouse=new T.Vector2();
 const basic=color=>new T.MeshBasicMaterial({color,toneMapped:false,side:T.DoubleSide});
-const keySound=['pondBass','pondWood','frogSplash','grassSwish','callChime'];
+const keySound=['pondBass','starBell','frogSplash','pondWood','callChime'];
 const ACTIONS=[
   [40,62,'clap'], [128,141,'stomp'], [208,221,'click'], [264,272,'higher'], [272,286,'yes'],
   [296,300,'jump'], [305,311,'again'], [362,371,'freeze'], [383,389,'clap'], [389,393,'jump'],
@@ -80,11 +82,14 @@ export function pondMagic(c) {
     if(dots.length>=22)dots.shift();
     dots.push({p:p.clone(),color,size,kind,at:s.time+delay});
   }
-  function note(group,at) {
+  const garden=songGarden(c,root,{lights,rings,burst,wave});
+  function note(group,at,counted) {
+    garden.answer(group,at,counted);
     const k=GROUPS.indexOf(group),p=one.fromArray(at);
     burst(p,colors[k],k===0?1.27:.88,['stomp','wood','splash','run','arc'][k]);
     if(c.keys) {
-      s.sfx(keySound[k],{pan:(k-2)*.24,level:.4});
+      // The crystal and the wooden bars follow the soloist's pitch.
+      s.sfx(keySound[k],{pan:(k-2)*.24,level:.4,frequency:2*toneHz(group)});
       wave(p,k===0?1.5:.65);
       if(k===2) s.after(.43,()=>{wave(new V(...at),1.25);return null;});
     }
@@ -134,6 +139,8 @@ export function pondMagic(c) {
         }
         return null;
       });
+    } else if(garden.touch(aim,pan)) {
+      return;
     } else if(fishHit) {
       fishHit.userData.leap=s.time;
       wave(fishHit.position); burst(fishHit.position,ice,.65); s.sfx('fish',{pan});
@@ -148,6 +155,10 @@ export function pondMagic(c) {
       if(flower) wave(at);
     } else if(wet) {
       s.sfx('ripple',{pan}); wave(one); burst(one,ice,.79);
+      // Five ascending notes across the open water, independent of
+      // the choir's answers. They never enter a recording in the book.
+      const tone=GROUPS[clamp(Math.floor((mouse.x+1)*2.5),0,4)];
+      s.sfx('starBell',{frequency:toneHz(tone),level:.38,pan});
       forest?.life?.skim(one.x,one.z);
     } else {
       aim.at(9,two);
@@ -158,6 +169,7 @@ export function pondMagic(c) {
   const off=s.onTap(null,pondTap);
 
   function concert(start,sing) {
+    garden.release();
     const jam=c.jam={jump:0,clap:0,giggle:0,when:-10,kind:null,guide:answerCue(c)};
     let due=-1,yes=-100;
     const pending=new Map();
@@ -183,6 +195,8 @@ export function pondMagic(c) {
       const k=group?GROUPS.indexOf(group):clamp(Math.floor((mouse.x+1)*2.5),0,4);
       if (due===n && (action || pending.get(k)===n)) return;
       due=n; pending.set(k,n);
+      // Keep concert notes quantised even when the child finds a flower.
+      if(!action && !group)garden.touch(aim,mouse.x*.68,true);
       aim.at(3.4,one);
       burst(one,action==='freeze'?ice:colors[k],.27,'spark');
       if (!action) c.log({type:'freeTap',group:GROUPS[k],beat:at});
@@ -301,6 +315,7 @@ export function pondMagic(c) {
     const now=reduced?0:live;
     const night=c.nightfall?1:video?ease(video.setBeat,225,249):0;
     lights.begin(); rings.begin();
+    garden.update(t,now,video);
     if(video) showLights(video,t);
     beams.visible=night<1 && !c.keys;
     beams.material.uniforms.sun.value=(1-night)*.115;
@@ -346,11 +361,20 @@ export function pondMagic(c) {
       hitPlant=null;
     }
     for(let i=0;i<fish.length;i++) {
-      const f=fish[i], u=clamp((t-f.userData.leap)/1.04,0,1);
+      const f=fish[i];
+      const chorus=video && ['groove','drop','redrop','anthem','carnival','lastchorus'].includes(video.section?.id);
+      const u=chorus ? clamp(((video.beat+32-i*2)%16)/2,0,1) : clamp((t-f.userData.leap)/1.04,0,1);
       const a=now*(.123+i*.007)+i*2.39;
       const d=8+i*2;
       f.position.set(cx+d*cos(a),level-.33+.081*sin(now+i)+(reduced?0:1.61*sin(PI*u)),cz+d*sin(a));
-      f.rotation.set(0,-a-PI/2,u>0&&u<1&&!reduced ? .87*cos(u*PI):0,'YXZ');
+      if(c.keys && i<5){
+        const key=c.keys.players[i].island.position;
+        f.position.x=key.x+1.65*cos(now*.81+i);
+        f.position.z=key.z+1.71*sin(now*.81+i);
+        f.rotation.y=-now*.81-i-PI/2;
+      }
+      f.rotation.set(0,c.keys&&i<5?f.rotation.y:-a-PI/2,u>0&&u<1&&!reduced ? .87*cos(u*PI):0,'YXZ');
+      if(chorus && !reduced && u<1)rings.ring(f.position.x,level+.04,f.position.z,.28+u,.042,...ice,1-u);
       f.morphTargetInfluences[0]=.5+.45*sin(now*7+i);
       if(u===1 && f.userData.leap>0) {wave(f.position); f.userData.leap=-1000;}
     }
@@ -363,6 +387,13 @@ export function pondMagic(c) {
     const bounce=video && !reduced ? Math.max(0,1-Math.abs(video.setBeat-473)*.62):0;
     snail.position.y=world.heightAt(snail.position.x,snail.position.z)-.011+.4*bounce;
     snail.rotation.y=1.14;
+    if(snail.visible && (arrival>0 || c.nightfall)){
+      for(let j=1;j<=14;j++){
+        const step=Math.max(0,arrival-j*.036);
+        const [x,z]=around(54.9-step*5.2,27.7-step*1.48);
+        lights.add(x,world.heightAt(x,z)+.043,z,.09+.041*sin(now*5+j),...gold,(1-j/15)*.85);
+      }
+    }
     const hide=sin(PI*clamp((t-startled)/1.53,0,1));
     snail.morphTargetInfluences[snail.morphTargetDictionary.hide??0]=hide;
     const sway=snail.morphTargetDictionary.sway;
@@ -379,12 +410,13 @@ export function pondMagic(c) {
     drawBursts(t);
     lights.end();rings.end();
   }
-  return {update,note,concert,burst,wave,fish,snail,
+  return {update,note,concert,burst,wave,fish,snail,garden,bloom:garden.bloom,restore:garden.restore,
     listen(){listen=s.time;wave(across);},
     answered:()=>s.time>=replyAt,
     sky(moon,glow){root.add(moon);skyGlow=glow;},
-    peek(){peek=s.time;wave(across);burst(across,gold,1.58);},
-    solo(){solo=s.time;wave(point(WADE.at));s.sfx('crestLight');},
+    peek(){peek=s.time;garden.peek();wave(across);burst(across,gold,1.58);},
+    solo(){solo=s.time;garden.bloom(4);wave(point(WADE.at));s.sfx('crestLight');},
+    west(){if(world.forest?.route?.falls && world.forestModels?.has('studlar'))westCliffs(world,root);},
     *lateGuest(){
       const eye=point(around(52.4,22.5),.67), aim=point(around(48.5,26.1),.47);
       yield s.camera.cut({position:eye.toArray(),target:aim.toArray(),fov:34},{check:false});
@@ -399,7 +431,7 @@ export function pondMagic(c) {
       s.after(.28,()=>{s.sfx('wingbeat',{level:.28});return null;});
     },
     dispose(){
-      off(); lights.dispose(); rings.dispose(); removeArt(root);
+      off(); garden.release(); lights.dispose(); rings.dispose(); removeArt(root);
       guest?.material.dispose();
       shell?.dispose();
       if(hitPlant && forest?.treeTap) forest.treeTap.w=0;
@@ -568,6 +600,7 @@ export function songStar(c) {
             const age=s.time-start;
             if(n<5 && age>=.21*n){
               const g=MELODY[3][n++];
+              c.pond.garden.star(n-1);
               s.sfx('starBell',{frequency:toneHz(g)*2,pan:.23*(3-n),level:.72});
               c.glow.flash(g);
               for(const m of c.members[g])world.forest?.life?.hop(m,{height:.51});
@@ -596,6 +629,7 @@ export function* westward(c) {
     yield s.camera.move({...crane,position:here.add(new V(-.82,2.18,0)).toArray()},{duration:3.64});
   }
   const end=new V(FALLS.x+3,48,FALLS.z+5);
+  c.pond.west();
   const start=new V(-1205,59,136);
   const shot={position:start.toArray(),target:end.toArray(),aerial:true,fov:39};
   yield s.camera.cut(shot);

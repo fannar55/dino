@@ -192,7 +192,7 @@ export const CHEER = { hops: 2, seconds: 0.45, spread: 0.9, height: { smaedla: 0
  * is placed as world/ardalur/banks.js places a prop (lod 1, sunk by its model's sink, turned by `rot`, scaled); without its model it
  * is a smooth top POOL_LIFE.rockTop of its scale high.
  */
-function rockSurface(model, { x, y, z, rot, scale, top = POOL_LIFE.rockTop }) {
+function rockSurface(model, { x, y, z, rot, scale, top = POOL_LIFE.rockTop, miss = null }) {
   const smooth = () => y + top * scale;
   const pos = model?.solid?.pos;
   if (!pos?.length) return smooth;
@@ -211,7 +211,7 @@ function rockSurface(model, { x, y, z, rot, scale, top = POOL_LIFE.rockTop }) {
   return (px, pz) => {
     ray.set(from.set(px, y + 4 * scale, pz), down);
     const hit = ray.intersectObject(mesh, false)[0];
-    return hit ? hit.point.y : smooth();
+    return hit ? hit.point.y : miss ?? smooth();
   };
 }
 
@@ -227,7 +227,7 @@ export function createLife(world, route, { heightAt = () => 0, library = null, c
   // frogs and its log's beetles; a kind without its model is drawn from the game's own procedural one, world/critters/models.js)
   const BAKED = {
     smaedla: baked, grasbitur: grazer, flugdyr: flyer, bird: critters.fugl ?? null, turtle: critters.skjaldbaka ?? null,
-    frog: critters.froskur ?? null, beetle: critters.bjalla ?? null,
+    frog: critters.froskur ?? null, beetle: critters.bjalla ?? null, dragonfly: critters.drekafluga,
     fish: world.storyModels?.bleikja ?? null,
   };
   const her = new THREE.Vector3();
@@ -516,7 +516,8 @@ export function createLife(world, route, { heightAt = () => 0, library = null, c
   const perches = spotsOf('flyer');
   // Keep the ledge camera's actor in the same crowd
   // from that perch to the waterfall and the greeting on Egill's bank.
-  const friend = flight ? ledges[CALL_SHOTS.find(row=>row.shot==='ledge').nest]?.flyer ?? null : null;
+  const visitor = ledges[CALL_SHOTS.find(row=>row.shot==='ledge').nest]?.flyer ?? null;
+  const friend = flight ? visitor : null;
   for (const side of ['left', 'right']) {
     flyers.filter(b => b.side === side).forEach((b, j) => {
       b.slot = SLOTS[side][j];
@@ -567,11 +568,11 @@ export function createLife(world, route, { heightAt = () => 0, library = null, c
   let cheerAt = null; // the game second they cheer from (life.cheer)
 
   // Chapter 5: the far pool's frogs, each on a lily pad, and its turtles on their stone, there from the build
-  const pool = { frogs: [], turtles: [], beetles: [], dragonflies: [] };
+  const pool = { frogs: [], turtles: [], beetles: [], dragonflies: [], visitor };
   if (choir) {
     const level = choir.level ?? FAR_POOL.level;
     choir.frogs.forEach(({ at: [x, z], heading }, k) => {
-      props.push({ name: 'waterLily', variant: k % 6, x, y: level + POOL_LIFE.padUp, z, rot: (k * 1.7) % TAU, scale: POOL_LIFE.pad });
+      if (!choir.art?.pads) props.push({ name: 'waterLily', variant: k % 6, x, y: level + POOL_LIFE.padUp, z, rot: (k * 1.7) % TAU, scale: POOL_LIFE.pad });
       clear.push({ x, z, r: 0.9 });
       const frog = add(`pool-frog-${k}`, 'frog', new THREE.Vector3(x, level + POOL_LIFE.lily, z), heading);
       frog.gather = { at: frog.at.clone(), heading };
@@ -582,10 +583,10 @@ export function createLife(world, route, { heightAt = () => 0, library = null, c
       const [x, z] = rock.at;
       const y = heightAt(x, z);
       const rot = POOL_LIFE.rockTurn;
-      props.push({ name: 'rock', variant: rock.variant, x, y, z, rot, scale: rock.scale });
+      if (!choir.art?.stone) props.push({ name: 'rock', variant: rock.variant, x, y, z, rot, scale: rock.scale });
       clear.push({ x, z, r: 1.2 * rock.scale });
-      const model = library?.get?.('rock', rock.variant, 1, {}) ?? null;
-      const surface = rockSurface(model, { x, y, z, rot, scale: rock.scale });
+      const model = choir.art?.stone ? null : library?.get?.('rock', rock.variant, 1, {}) ?? null;
+      const surface = choir.art?.stone ? () => y + choir.art.stone : rockSurface(model, { x, y, z, rot, scale: rock.scale });
       choir.turtles.forEach(({ at: [tx, tz], heading }, k) => {
         const turtle = add(`stone-turtle-${k}`, 'turtle', new THREE.Vector3(tx, surface(tx, tz), tz), heading, { stone: true, surface });
         turtle.gather = { at: turtle.at.clone(), heading };
@@ -599,17 +600,20 @@ export function createLife(world, route, { heightAt = () => 0, library = null, c
       const { log } = stage;
       const [x, z] = log.at;
       const y = heightAt(x, z);
-      props.push({ name: 'log', variant: log.variant, x, y, z, rot: log.rot, scale: log.scale });
-      const model = library?.get?.('log', log.variant, 1, {}) ?? null;
-      const surface = rockSurface(model, { x, y, z, rot: log.rot, scale: log.scale, top: POOL_LIFE.logTop });
+      if (!choir.art?.log) props.push({ name: 'log', variant: log.variant, x, y, z, rot: log.rot, scale: log.scale });
+      const model = choir.art?.log ? null : library?.get?.('log', log.variant, 1, {}) ?? null;
+      // Missing the curved edge must not win a search for the highest hit.
+      const surface = choir.art?.log ? () => y + choir.art.log :
+        rockSurface(model, { x, y, z, rot: log.rot, scale: log.scale, top: POOL_LIFE.logTop, miss: -Infinity });
       stage.beetles.forEach(({ at: [bx, bz], heading }, k) => {
         // the log bends: the beetle sits on its ridge, the highest of it across where it lies
         let best = [bx, surface(bx, bz), bz];
-        for (let across = -0.6; across <= 0.6 + 1e-9; across += 0.1) {
+        if (model?.solid?.pos?.length) for (let across = -0.6; across <= 0.6 + 1e-9; across += 0.1) {
           const px = bx - log.axis[1] * across, pz = bz + log.axis[0] * across;
           const top = surface(px, pz);
-          if (model?.solid?.pos?.length && top > best[1] + 1e-6) best = [px, top, pz];
+          if (top > best[1] + 1e-6) best = [px, top, pz];
         }
+        if (!Number.isFinite(best[1])) best[1] = y + POOL_LIFE.logTop * log.scale;
         const beetle = add(`pool-beetle-${k}`, 'beetle', new THREE.Vector3(...best), heading, { reach: stage.beetlesSeen ?? null });
         if (stage.beetleScale) { beetle.height *= stage.beetleScale / beetle.scale; beetle.scale = stage.beetleScale; }
         beetle.gather = { at: beetle.at.clone(), heading };

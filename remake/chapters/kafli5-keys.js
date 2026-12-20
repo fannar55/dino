@@ -7,6 +7,7 @@ import { MELODY } from './kafli5-song.js';
 import { GROUP_COLOURS } from './kafli5-show-score.js';
 import { FAR_POOL } from './kafli4-route.js';
 import { removeArt } from './kafli4-breeze.js';
+import { islandShape } from './kafli5-art.js';
 
 const {sin,cos,PI}=Math, TAU=2*PI;
 const water=FAR_POOL.level, V=T.Vector3;
@@ -100,19 +101,54 @@ function batchIsland(island, material) {
   island.add(new T.Mesh(shape, material));
 }
 
+// Used only if the painted models are unavailable.
+function simpleIsland(island,i,h,surface,gold,color) {
+  const lam = color=>new T.MeshStandardMaterial({color,roughness:.89,flatShading:true});
+  const turf=lam('#97c94f'), moss=lam('#4c9e64'), wet=lam('#25625a'), wood=lam('#935032');
+  const stone=lam('#809198'), petals=lam('#fff8ce');
+  const pebble = new T.IcosahedronGeometry(1,1);
+  const log = new T.CylinderGeometry(1,1,1,12).rotateZ(PI/2);
+  const pad = new T.CylinderGeometry(1,.9,.13,32,1,false,.22,TAU-.46);
+  if(i===2) {
+    form(island,pad,moss,0,.114,0,1.63,1,1.43);
+    form(island,pad,turf,0,.154,0,1.56,.36,1.35);
+  } else if (i===3) {
+    form(island,log,wood,0,.19,0,3.15,.42,.46);
+    for (let side of [-1,1]) {
+      form(island,log,lam('#ffcc81'),side*1.58,.19,0,.024,.33,.36);
+      form(island,log,wood,side*1.6,.19,0,.026,.13,.14);
+    }
+    form(island,pebble,moss,-.76,.52,.06,.65,.16,.41);
+  } else {
+    form(island,pebble,i===1?stone:wet,0,-.17,0,1.85,h+.19,1.28);
+    form(island,pebble,i===1?stone:turf,0,h-.19,0,1.44,.22,1.01);
+    for(let j=0;j<5;j++) {
+      const a=j*1.25+.4;
+      form(island,pebble,j%2?wet:moss,1.4*cos(a),.04,1.02*sin(a),.42,.29,.49);
+    }
+  }
+  for (let j=0;j<3;j++) {
+    const x = j===0 ? -1.11 : 1.01 + j*.14, z=.34-j*.26;
+    const y = Math.max(.22,h-.13)+.085*(j%2);
+    form(island,pebble,moss,x,y-.12,z,.36,.15,.38);
+    for(let n=0;n<5;n++) {
+      const a=TAU*n/5;
+      const leaf=form(island,pebble,j===1?color:petals,x+.12*sin(a),y,z+.12*cos(a),.065,.07,.155);
+      leaf.rotation.set(-.37,a,0,'YXZ');
+    }
+    form(island,pebble,gold,x,y+.04,z,.087,.074,.087);
+  }
+  batchIsland(island, surface);
+}
+
 export function makeKeys(c) {
   const {world,s,reduced} = c;
   const root = new T.Group();
   root.name = 'Tjörnin • einsöngvarar';
   world.scene.add(root);
-  const lam = color=>new T.MeshStandardMaterial({color,roughness:.89,flatShading:true});
   const bright = color=>new T.MeshBasicMaterial({color,toneMapped:false,side:T.DoubleSide});
-  const turf=lam('#97c94f'), moss=lam('#4c9e64'), wet=lam('#25625a'), wood=lam('#935032');
-  const stone=lam('#809198'), petals=lam('#fff8ce'), gold=bright('#ffde56'), white=bright('#fffadd');
+  const gold=bright('#ffde56'), white=bright('#fffadd');
   const shadow=new T.MeshBasicMaterial({color:0x18263c,transparent:true,opacity:.32,depthWrite:false});
-  const pebble = new T.IcosahedronGeometry(1,1);
-  const log = new T.CylinderGeometry(1,1,1,12).rotateZ(PI/2);
-  const pad = new T.CylinderGeometry(1,.9,.13,32,1,false,.22,TAU-.46);
   const disc = new T.CircleGeometry(1,48).rotateX(-PI/2);
   const ring = new T.TorusGeometry(1,.027,6,56).rotateX(-PI/2);
   const glyph = glyphGeometry();
@@ -125,36 +161,9 @@ export function makeKeys(c) {
     root.add(island);
     island.rotation.y = Math.atan2(-right.z,right.x);
     const h=tops[i];
-    if(i===2) {
-      form(island,pad,moss,0,.114,0,1.63,1,1.43);
-      form(island,pad,turf,0,.154,0,1.56,.36,1.35);
-    } else if (i===3) {
-      form(island,log,wood,0,.19,0,3.15,.42,.46);
-      for (let side of [-1,1]) {
-        form(island,log,lam('#ffcc81'),side*1.58,.19,0,.024,.33,.36);
-        form(island,log,wood,side*1.6,.19,0,.026,.13,.14);
-      }
-      form(island,pebble,moss,-.76,.52,.06,.65,.16,.41);
-    } else {
-      form(island,pebble,i===1?stone:wet,0,-.17,0,1.85,h+.19,1.28);
-      form(island,pebble,i===1?stone:turf,0,h-.19,0,1.44,.22,1.01);
-      for(let j=0;j<5;j++) {
-        const a=j*1.25+.4;
-        form(island,pebble,j%2?wet:moss,1.4*cos(a),.04,1.02*sin(a),.42,.29,.49);
-      }
-    }
-    for (let j=0;j<3;j++) {
-      const x = j===0 ? -1.11 : 1.01 + j*.14, z=.34-j*.26;
-      const y = Math.max(.22,h-.13)+.085*(j%2);
-      form(island,pebble,moss,x,y-.12,z,.36,.15,.38);
-      for(let n=0;n<5;n++) {
-        const a=TAU*n/5;
-        const leaf=form(island,pebble,j===1?colors[i]:petals,x+.12*sin(a),y,z+.12*cos(a),.065,.07,.155);
-        leaf.rotation.set(-.37,a,0,'YXZ');
-      }
-      form(island,pebble,gold,x,y+.04,z,.087,.074,.087);
-    }
-    batchIsland(island, surface);
+    const shape=islandShape(world,i,h);
+    if(shape) island.add(new T.Mesh(shape,surface));
+    else simpleIsland(island,i,h,surface,gold,colors[i]);
     form(island,disc,shadow,0,h+.075,0,.8,1,.46).renderOrder=4;
     const rim=form(island,ring,colors[i],0,.09,0,1.75,1,1.45);
     const lit=form(island,ring,white,0,.12,0,1.89,1,1.61);
@@ -209,7 +218,9 @@ export function makeKeys(c) {
       const a = reduced?0:sin(PI*u);
       const bob = reduced ? 0 : sin(t*1.54+i)*.04;
       const high=litGroup===group;
-      island.position.y=water+bob;
+      const rebound=i===2 && !reduced ? -.095*sin(TAU*2*u)*a : 0;
+      island.position.y=water+bob+rebound;
+      if(i===2) island.rotation.z=.074*sin(TAU*u)*a;
       k.lit.visible=high||u<1;
       k.lit.scale.set(1.86+.25*a,1,1.57+.22*a);
       k.rim.material=high?gold:colors[i];
@@ -225,10 +236,12 @@ export function makeKeys(c) {
       const home=b.gather.at, along=i===3 ? .89*sin(TAU*u)*a : i===4 ? .8*sin(TAU*u)*a : 0;
       pose.dx=point[0]-home.x+along*right.x;
       pose.dz=point[2]-home.z+along*right.z;
-      pose.dy=water+tops[i]+bob-home.y+(i===4 ? .02+1.22*a : i===0 ? .12*a : 0);
-      pose.turn=turn-b.gather.heading+[28,-17,0,21,-24][i]+(i===4 && !reduced ? u*360 : 0);
-      pose.pitch=a*[11,-14,0,8,-9][i];
-      pose.roll=(i===1?16:6)*sin(TAU*u)*a;
+      pose.dy=water+tops[i]+bob+rebound-home.y+(i===4 ? .02+1.22*a : i===0 ? .12*a : 0);
+      pose.turn=turn-b.gather.heading+[28,-17,0,21,23][i]+(i===4 && !reduced ? u*360 : 0);
+      // Crowd headings are degrees. Pitch and roll are radians.
+      pose.pitch=a*[11,-14,0,8,-9][i]*PI/180;
+      pose.roll=(i===1?16:6)*sin(TAU*u)*a*PI/180;
+      if(i===4)pose.clips=a>.001?[['flap',u*1.6,a],['perch',0,1-a]]:null;
       b.dance=pose;
     }
     const n=c.compose ? 0 : MELODY[current]?.length ?? 0;

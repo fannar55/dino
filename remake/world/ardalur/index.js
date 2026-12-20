@@ -108,8 +108,9 @@ export function createArdalur(world, { grey = false, seed = 4, route = createRou
   const ledgeArt = flight && world.forestModels?.has('sylla');
   const hidden = new Set(ledgeArt ? life.ledges.map(l => l.prop) : []);
   if (flight) for (const g of animals.groups) if (g.kind === 'frogs') for (const p of g.pads) hidden.add(p);
-  const props = real ? [...animals.props, ...life.props, ...pond.props, ...upland.props, ...outcrops.props].filter(p => !hidden.has(p)) : [];
   const gardenProps = real && garden ? garden(terrain, real.library) : [];
+  choir?.prepareGarden?.(gardenProps, pond?.props);
+  const props = real ? [...animals.props, ...life.props, ...pond.props, ...upland.props, ...outcrops.props].filter(p => !hidden.has(p)) : [];
   props.push(...gardenProps);
   const clear = real ? [...animals.clear, ...life.clear, ...pond.clear, ...upland.clear, ...outcrops.clear, ...keep] : [];
   // round each animal group, on its side of the river, only low plants grow (banks.js LOW): the child sees the animals over them
@@ -392,6 +393,7 @@ export function createArdalur(world, { grey = false, seed = 4, route = createRou
       animals.update(dt, time);
       life.update(dt, time);
       crowds.end();
+      choir?.afterDance?.(time);
       canopy?.update(t, time);
       // Thin the mist over the lip for the overhead shot, then let it close
       // around the camera just before the cut into sunlight.

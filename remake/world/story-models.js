@@ -16,7 +16,7 @@ const needed = {
   kafli2: ['runni', ...SPECIES, 'froskur', ...Object.values(PRINT_MODELS)],
   kafli3: ['runni', 'karfa', ...SPECIES, 'froskur', 'ljosfluga', 'butterfly'],
   kafli4: ['bleikja'],
-  kafli5: SPECIES,
+  kafli5: [...SPECIES, 'drekafluga'],
   hatid: ['gullfiskur'],
   tjorn3d: SPECIES,
 };

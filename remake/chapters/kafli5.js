@@ -279,11 +279,38 @@ function* shyInTheReed(s, c) {
   yield s.camera.cut({ position: close.toArray(), target: eyes.toArray(), fov: 29 });
   yield s.wait(1.45);
   c.sloedla.closeEyes(.55, { duration: .45 });
+  const visitor=c.world.forest?.life?.pool?.visitor;
+  if(visitor) s.after(3.1,()=>{
+    const v=visitor.gather.at;
+    if(!c.reduced)egill.turnTo(headingTo(SPOTS.egill,[v.x,v.z]),{rate:145});
+    // The previous target is on the other side of the pond. Give his
+    // eyes time to settle on the little face before we see him again.
+    egill.lookAt([v.x,v.y+.74,v.z],{weight:.92,maxAngle:80,maxPitch:56});
+    return null;
+  });
   yield* say(s, c, 'sloedla', 'k5_sloedla_forgot');
   c.sloedla.openEyes({ duration: .4 });
   calm(c, false); // her song is lost: no music now, until the choir finds it
   c.her.peek(false);
-  yield s.wait(1.4); // down again, sad
+  // Keep the pause in her line. The little animal that was afraid to
+  // leave the ledge looks up at Egill before volunteering to sing.
+  if(visitor){
+    const v=visitor.gather.at, start=s.time;
+    const eye=[v.x+2.48,v.y+.97,v.z-2.63];
+    yield s.camera.cut({position:eye,target:[v.x-.48,v.y+.46,v.z-.75],fov:33},{check:false});
+    s.sfx('littleFlier',{pan:-.28,unsure:true});
+    c.log({type:'littleWing',id:visitor.id});
+    while(s.time-start<1.4) {
+      const u=(s.time-start)/1.4;
+      const lift=c.reduced ? .45 : Math.sin(Math.PI*u)**2;
+      visitor.dance={turn:headingTo([v.x,v.z],SPOTS.egill)-visitor.gather.heading+17*lift,
+        pitch:.09*lift,roll:-.08*lift,morphs:{'perch.0':1-lift,shy:lift}};
+      yield;
+    }
+    visitor.dance=null;
+    if(!c.reduced)egill.turnTo(headingTo(SPOTS.egill,SPOTS.reed),{rate:126});
+    egill.lookAt(REED_POINT,{weight:.8,maxAngle:70,maxPitch:30});
+  }else yield s.wait(1.4);
   yield s.camera.cut('bank_talk');
   sendTheChoir(c); // "they remember": the animals set off for their places
   calm(c, true); // and the music is back
@@ -396,6 +423,7 @@ function onChoir(s, c, event) {
       }
       break;
     case 'phrase':
+      c.pond.bloom(event.phrase);
       c.save(POND.phrases[event.phrase]);
       s.after(0, () => phraseDone(s, c, event.phrase));
       break;
@@ -661,6 +689,10 @@ function* theSet(s, c) {
 /** One event of the set, as the child sees it (the sound is the set's own, but for its level: RIDE). */
 function onSet(s, c, event) {
   switch (event.kind) {
+    case 'scratch':
+      c.pond.garden.scratch();
+      c.log({ type: 'cue', kind: event.kind, beat: event.beat });
+      break;
     case 'section': {
       const { section } = event;
       c.set.section = section;
@@ -769,7 +801,7 @@ function choirMembers(life) {
     turtles: life.pool.turtles,
     frogs: life.pool.frogs,
     lizards: near(['smaedla', 'salamander'], 'lizards'),
-    flyers: near(['flugdyr'], 'flyers'),
+    flyers: [...new Set([life.pool.visitor,...near(['flugdyr'],'flyers')].filter(Boolean))].slice(0,CHOIR_SIZE.flyers),
   };
 }
 
@@ -802,7 +834,9 @@ function sendTheChoir(c, { atOnce = false } = {}) {
       const via = group === 'flyers' || atOnce ? [] : roundThePool(from, seat.at);
       const way = [from, ...via, seat.at];
       const length = way.slice(1).reduce((sum, p, i) => sum + Math.hypot(p[0] - way[i][0], p[1] - way[i][1]), 0);
-      const seconds = atOnce ? 0 : Math.min(GOING_SECONDS[1], Math.max(GOING_SECONDS[0], length / GOING[group])) + k * 0.7;
+      // The volunteer gets a head start so it has landed by the cut to the keys.
+      const seconds = atOnce ? 0 : b === life.pool.visitor ? 4.3 :
+        Math.min(GOING_SECONDS[1], Math.max(GOING_SECONDS[0], length / GOING[group])) + k * 0.7;
       life.moveTo(b, { at: seat.at, via, heading: seat.heading, seconds });
       c.log({ type: 'go', group, id: b.id, length, seconds });
     });
@@ -853,7 +887,7 @@ function leanTo(s, c, group) {
 /** The group sings its tone: its sound, and every member hops. */
 function sing(s, c, group, { counted = false, level, log = null } = {}) {
   c.keys?.strike(group, counted);
-  c.pond.note(group,tapPoint(c,group));
+  c.pond.note(group,tapPoint(c,group),counted);
   c.sounds.sing(group, { pan: panOf(c.world, tapPoint(c, group)), ...(level ? { level } : {}) });
   hop(c, group);
   if (log) c.log({ type: log, group, counted });
@@ -1123,6 +1157,13 @@ export const chapter = {
     c.save = id => { if (!stars.includes('k5_sloedla') || c.resume === 'west' || c.resume === 'invite') s.journal.seen(id); };
     // As chapter 4 ended: Egill on the bank by Flugeðla in the shallows, Mosi out of his reed, the animals on the banks; she hides
     world.forest?.life?.arrive?.();
+    const visitor=world.forest?.life?.pool?.visitor;
+    if(visitor && !c.resume){
+      const [x,z]=FAR_POOL.bank;
+      visitor.gather.at.set(x+.96,world.heightAt(x+.96,z-.46),z-.46);
+      visitor.gather.heading=headingTo([x+.96,z-.46],FAR_POOL.bank)+18;
+    }
+    if(c.resume)c.pond.restore(c.resume);
     mosi.place(FAR_POOL.mosi[0], FAR_POOL.mosi[1], headingTo(FAR_POOL.mosi, FAR_POOL.farReed));
     egill.place(FAR_POOL.bank[0], FAR_POOL.bank[1], headingTo(FAR_POOL.bank, FAR_POOL.farReed));
     flugedla.place(FAR_POOL.landing[0], FAR_POOL.landing[1], FAR_POOL.facing);

@@ -3,6 +3,29 @@
 import { FAR_POOL } from './kafli4-route.js';
 import { around, SPOTS } from './kafli5-pool.js';
 
+// Two parallel views of the setting sun. Keep shorter growth in the
+// skylights, without hiding or changing a tree on a camera cut.
+export const skyline = [{x:-995,z:49,r:4.7},{x:-1020.6,z:42,r:3.3}];
+export function prepareGarden(plants,reeds=[]) {
+  for(const p of plants) {
+    if(p.name!=='broadleaf' && p.name!=='araucaria')continue;
+    const a=180+Math.atan2(FAR_POOL.center[1]-p.z,FAR_POOL.center[0]-p.x)*180/Math.PI;
+    if(a>=195 && a<=225) {
+      const height=a<201 ? .29 : .48;
+      p.scale*=height;
+      p.h*=height;
+    }
+  }
+  // Keep the taller seed heads at the sides and behind the crest.
+  for(const p of [...plants,...reeds]) {
+    if(!p.name.startsWith('horsetail'))continue;
+    const dx=p.x-SPOTS.reed[0],dz=p.z-SPOTS.reed[1];
+    if(dz<-.5 || dz>8 || Math.abs(dx-.21*dz)>2.35)continue;
+    p.scale*=.61;
+    if(p.h)p.h*=.61;
+  }
+}
+
 export function pondGarden(terrain, library) {
   const plants = [];
   let seed = 552;

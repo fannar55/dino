@@ -223,6 +223,7 @@ export function createAnimals(world, route, { heightAt = () => 0, library = null
   crowds ??= createCrowds(world);
   const baked = critters.smaedla ?? null;
   const bakedKinds = {
+    dragonfly: critters.drekafluga,
     smaedla: baked,
     frog: critters.froskur ?? null,
     turtle: critters.skjaldbaka ?? null,

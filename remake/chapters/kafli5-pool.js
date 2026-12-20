@@ -165,7 +165,7 @@ const SET_SHOTS = {
   // the lizards' run along the water's edge, from their place (204 degrees) past the frogs (181) and back: from the water west of her
   set_lizards_run: { position: up(around(211.3, 16.4), LEVEL + 1.3), target: up(around(192, 27.5), LEVEL + 0.9), fov: 44 },
   // the beetles' log on the bank between the turtles and the frogs (173 degrees, 29.6 m: kafli5-dances.js), from the water's edge
-  set_beetles: seen(around(173, 29.6), 173, 4.2, 1.5, 1.55, 44), // level with the log's top, where they sit and hop
+  set_beetles: seen(around(173, 29.6), 173, 4.85, 2.13, 1.5, 44),
   // the whole dance floor: low over the water from the north-east, wide; and lower still, from the pool's middle
   set_low_wide: { position: up(around(335, 15), LEVEL + 1.2), target: up(around(188, 24), LEVEL + 1.7), fov: 56 },
   set_water_low: { position: up(around(285, 9), LEVEL + 1.0), target: up(around(176, 26), LEVEL + 1.9), fov: 50 },
@@ -173,7 +173,8 @@ const SET_SHOTS = {
   set_sky: { position: up(around(300, 21), LEVEL + 1.2), target: up(around(170, 3), LEVEL + 10), fov: 50 },
   // the audience: Egill close, and Flugeðla at her decks in the shallows
   set_egill_close: { position: up(around(47, 21), LEVEL + 1.1), target: up(around(47.5, 25.6), LEVEL + 0.65), fov: 34 }, // he stands ankle-deep: his face is 0.8 m over the water
-  set_flugedla: { position: up(around(60, 15), LEVEL + 1.7), target: up(FAR_POOL.landing, LEVEL + 2.3), fov: 36 },
+  // Both the crest and the contact with the floating record, even on the push.
+  set_flugedla: { position: up(around(60, 14), LEVEL + 4.4), target: up([FAR_POOL.landing[0]-.85,FAR_POOL.landing[1]-.19], LEVEL + 1.55), fov: 42 },
   // "Hopp!": Egill low in the picture, in its right third, Mosi on the bank behind him on the left. The word stands in the upper
   // part of the screen (kafli5-show-score.js WORDS), so he hops under it: at the top of his hop his head stays under the word's
   // foot (halfway down a 16:10 screen), and the water round his ankles over the caption (kafli5-video.test.mjs measures both)

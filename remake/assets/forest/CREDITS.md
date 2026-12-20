@@ -134,3 +134,23 @@ blender -b --factory-startup --python-exit-code 1 --python tools/blender-flight-
 ```
 
 Check `?chapter=kafli4&quality=tablet&t=186` for the canopy, `t=210` for the riverbank, `t=262` for the nest, `t=276` for the little flier, `t=282` for the waterfall lip, `t=306` for the meadow and `t=366` for the reunion.
+
+## Hvar er lagið mitt? — songtjorn.glb
+
+Six original AssetHub image and Tripo 3.5 mesh pairs. Blender centres the record on its spindle, levels the playing surfaces and fits the flower to its waterline. The chapter, the concert and Tjörnin mín share the same vertex colours and three levels per object.
+
+| Model | AssetHub | Source triangles | Near | Mid | Far | Source SHA-256 |
+|---|---|---:|---:|---:|---:|---|
+| snunblad | mesh_272344 | 98074 | 2480 | 810 | 260 | `1ea080268b60320f6c1985e075fd707bcb38993415bfeb60cc364bc63d491305` |
+| froskalilja | mesh_272345 | 97498 | 1539 | 587 | 183 | `4e8dae844bdd6b386ebd0186eba6183fbe364215c1c8f7f8ded60d5b05c86dcd` |
+| taktdrumbur | mesh_272343 | 99578 | 1610 | 690 | 224 | `4a6c7248af7b37652e967d7b4baa7b22f636f49449466df9dd037fd834769960` |
+| songblom | mesh_272346 | 97364 | 1490 | 510 | 210 | `9ffcb49409f6fe3b3d0e3d99687aaa4dc27bc2f05da02766ce824d005cc693c8` |
+| skjaldbokusker | mesh_272348 | 99364 | 969 | 391 | 156 | `9c8df639c559cb5dbeee3af6fb77602022cb911f45ad6307fd6a23e636b3a450` |
+| bogasef | mesh_272347 | 99878 | 1870 | 724 | 296 | `45dcae447d6bc4f8ff9d42434996aebb6b79a6e293ba24f3098b5ef2dfacd0af` |
+
+```sh
+pond="snunblad froskalilja taktdrumbur songblom skjaldbokusker bogasef"
+blender -b --factory-startup --python-exit-code 1 --python tools/blender-forest.py -- "$ART" $pond
+blender -b --factory-startup --python-exit-code 1 --python tools/export-forest.py -- "$ART" $pond
+node tools/quantize-glb.mjs "$ART/forest-raw.glb" assets/forest/songtjorn.glb
+```

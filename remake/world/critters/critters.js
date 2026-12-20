@@ -110,7 +110,7 @@ const WINGS = {
   earlyBird: EARLY_BIRD,
 };
 // The hinge on the new dragonfly lies between the four wing roots.
-const FEN_WING = { ...WINGS.dragonfly, shoulder: [0, .046, .016] };
+export const FEN_WING = { ...WINGS.dragonfly, shoulder: [0, .046, .016] };
 
 export function printModel(world, kind, flight) {
   const name = PRINT_MODELS[kind];

@@ -129,7 +129,7 @@ const there = b => ramp(b, 0, 3) * (1 - ramp(b, END + 2.5, END + 4.6));
 
 // Where things are, for a look: [x, y, z].
 const up = ([x, z], over) => [x, LEVEL + over, z];
-const SPOT = [-13.8, 2.4]; // the place over the pool Flugeðla shoots up from on the drop, from the pool's middle (east, south)
+export const SPOT = [-13.8, 2.4]; // the place over the pool Flugeðla shoots up from on the drop, from the pool's middle (east, south)
 const fromMiddle = ([x, z]) => [FAR_POOL.center[0] + x, FAR_POOL.center[1] + z];
 const LOOKS = {
   her: up(WADE.at, 2.4),
@@ -526,7 +526,7 @@ const WING_SLAP = 46; // degrees down from her spread pose: her wing tips on the
  * than a beat apart are one scratch); the wing is `ahead` degrees forward of its spread pose and `down` degrees under it, and
  * saws `saw` degrees each way, twice a beat.
  */
-export const SCRATCH = { ahead: 40, down: 26, saw: 13, lead: 0.3, tail: 0.4 };
+export const SCRATCH = { ahead: 40, down: 32, saw: 13, lead: 0.3, tail: 0.4 };
 export const SCRATCHES = cues('scratch').reduce((runs, beat) => {
   if (runs.length && beat - runs.at(-1)[1] < 1) runs.at(-1)[1] = beat;
   else runs.push([beat, beat]);

@@ -41,6 +41,9 @@ limits.update({
     'sylla': (3540, 1010, 332), 'studlar': (1120, 450, 154),
     'fossbrun': (1150, 430, 172), 'arbakki': (1190, 480, 176),
     'vindtre': (2840, 1090, 346), 'engitoppur': (1170, 442, 160),
+    'snunblad': (2480, 810, 260), 'froskalilja': (1540, 588, 184),
+    'taktdrumbur': (1610, 690, 224), 'songblom': (1490, 510, 210),
+    'skjaldbokusker': (970, 392, 156), 'bogasef': (1870, 724, 296),
 })
 
 
@@ -384,6 +387,11 @@ def make(name):
         sleeping_calf(high, source)
     else:
         high.data.transform(turn)
+    if name == 'snunblad':
+        # The supplied disc stands on edge, gem toward -Y.
+        high.data.transform(Matrix.Rotation(-math.pi/2, 4, 'X'))
+    if name == 'bogasef':
+        high.data.transform(Matrix.Rotation(math.pi/2, 4, 'Z'))
     high.data.update()
     if name == 'bolur':
         # Tripo returned a vertical strip of three takes of one log. Use
@@ -399,7 +407,7 @@ def make(name):
     lo, hi = box.min(axis=0), box.max(axis=0)
     centre = (hi + lo)*.5
     centre[2] = lo[2]
-    if name in forest[:9] or name in ('hallatre', 'elfting', 'dunkefli', 'stor', 'risarot', 'risakrona', 'hvitratre', 'vindtre', 'engitoppur'):
+    if name in forest[:9] or name in ('hallatre', 'elfting', 'dunkefli', 'stor', 'risarot', 'risakrona', 'hvitratre', 'vindtre', 'engitoppur', 'bogasef'):
         # Place the pivot at the foot, not below the canopy midpoint.
         foot = box[(box[:, 2] - lo[2]) < .066 * (hi[2]-lo[2])]
         centre[:2] = np.median(foot[:, :2], axis=0)
@@ -411,6 +419,33 @@ def make(name):
         # Nest centre, not box centre. Local +X is away from the cliff.
         centre += [.076, -.006, .556]
     high.data.transform(Matrix.Translation(-Vector(centre)))
+    if name == 'taktdrumbur':
+        # Centre the raised keys at multiples of .12, half a spacing off
+        # the origin. Level their saddle and keep the hollow ends round.
+        for v in high.data.vertices:
+            x, y, z = v.co
+            x -= .010
+            v.co.x = x
+            t = min(1., max(0., (.39-abs(x))/.052))
+            z -= t*(.067*x*x + .75*(y+.027)**2)*min(1., z/.17)
+            v.co.z = z + t*(min(.199, z)-z)
+    if name in ('froskalilja', 'skjaldbokusker'):
+        # Make room for the dancers' feet, leaving the raised flower,
+        # beads of water, moss and crystals outside the dancing circle.
+        seat, radius = (.084, .235) if name == 'froskalilja' else (.196, .35)
+        for v in high.data.vertices:
+            x, y, z = v.co
+            k = min(1., max(0., (radius+.035-math.hypot(x,y))/.035))
+            v.co.z += k*max(0., 1.-max(0., abs(z-seat)-.012)/.026)*(seat-z)
+    if name == 'songblom':
+        # Shorten the green socket below the petals. The central gold
+        # stamens stay still as the game folds the outer petals up.
+        for v in high.data.vertices:
+            v.co.z -= .095*min(1., v.co.z/.18)
+    if name == 'snunblad':
+        for v in high.data.vertices:
+            x,y,z = v.co
+            v.co.z += .035*max(0., 1.-math.hypot(x,y)/.087)**2 * min(1., z/.11)
     if name == 'sylla':
         for v in high.data.vertices:
             x, y, z = v.co

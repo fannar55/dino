@@ -242,6 +242,19 @@ test('nobody touching: every phrase comes on the help, and Mosi names the group 
   }
 });
 
+test('one volunteer from the ledge, a gold answer for each of its notes, and one bloom per phrase plus the solo',async()=>{
+  const run=await quick();
+  const [visitor]=logOf(run,'littleWing');
+  assert.ok(visitor && visitor.at<sceneAt(run,3));
+  assert.equal(logOf(run,'littleWing').length,1);
+  const answers=logOf(run,'flowerAnswer');
+  assert.equal(answers.length,MELODY.flat().filter(g=>g==='flyers').length);
+  assert.ok(answers.every(row=>row.id===visitor.id));
+  const blooms=logOf(run,'bloom');
+  assert.deepEqual(blooms.map(row=>row.index),[0,1,2,3,4]);
+  assert.ok(blooms[4].at>=sceneAt(run,6));
+});
+
 test('a child who taps everything at once (eager) finishes the choir in under 90 s and no help is heard', async () => {
   const run = await quick();
   ended(run, 'eager');

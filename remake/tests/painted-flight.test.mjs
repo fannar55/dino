@@ -31,7 +31,7 @@ test('six painted flight models, three levels each, shared by the chapter and th
   await loadForestModels(video,'vaengir');
   await loadForestModels(next,'kafli5');
   for(const name of names) {
-    assert.ok(!next.forestModels?.has(name));
+    assert.equal(next.forestModels.has(name),['studlar','fossbrun'].includes(name),'only the closing waterfall returns in chapter 5');
     const models=art.forestModels.get(name);
     assert.equal(models.length,3,name);
     let budget=3600;

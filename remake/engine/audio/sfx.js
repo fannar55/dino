@@ -545,10 +545,10 @@ export function createSfx({ context = null, theme = null, output, random = Math.
       tone({frequency:121,end:55,level:.12,duration:.32,attack:.006,pan});
       noise({frequency:430,end:114,level:.105,duration:.18,attack:.01,pan});
     },
-    pondWood({ pan = 0 } = {}) {
+    pondWood({ pan = 0, frequency = 494, level = 1 } = {}) {
       for (let i=0;i<2;i++) {
-        tone({ frequency:494, end:487, delay:i*.105,level:.08, duration:.12,attack:.002,pan });
-        noise({ frequency:880,end:505,delay:i*.105,level:.075,duration:.067,attack:.002,pan });
+        tone({ frequency, end:frequency*487/494, delay:i*.105,level:.08*level, duration:.12,attack:.002,pan });
+        noise({ frequency:880,end:505,delay:i*.105,level:.075*level,duration:.067,attack:.002,pan });
       }
     },
     callChime({ pan = 0 } = {}) {

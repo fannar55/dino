@@ -207,7 +207,7 @@ function fallingStones(root,route,low) {
 // A little yellow blossom from the nest, just below the beak. Sample the
 // neck and breast of the near mesh, including its blend weights. These
 // vertices stay on the body even as the wings unfold.
-function friendFlower(root,life) {
+export function friendFlower(root,life) {
   const bird=life.friend;
   if(!bird) return;
   const source=life.crowds.meshes.find(m=>m.name==='flugdyr');
@@ -237,8 +237,8 @@ function friendFlower(root,life) {
   // from behind in the chase shot. Use the same draw as the blossom.
   for(let i=7;i<10;i++) petals.setColorAt(i,new T.Color(i===9?0xffac20:0xffde60));
   const neck=new T.Vector3();
-  return {update(t){
-    petals.visible=bird.shown && (t<0 || t>79);
+  return {material:petals.material,update(t, show=t<0 || t>79, size=1){
+    petals.visible=bird.shown && show;
     if(!petals.visible)return;
     for(const [key,i] of weights)pose.morphTargetInfluences[i]=bird.morphs[key]??0;
     pose.getVertexPosition(439,v);
@@ -249,7 +249,8 @@ function friendFlower(root,life) {
     v.z-=.05;
     neck.multiplyScalar(bird.scale).sub(v);
     d.fromArray(bird.squash);
-    neck.multiply(d);
+    // Keep the ribbon pinned to the neck even when the flower pulses.
+    neck.multiply(d).divideScalar(size);
     v.multiply(d).multiplyScalar(bird.grow??1);
     for(let i=7;i<10;i++) {
       const side=i===9?0:i===7?-1:1;
@@ -265,6 +266,6 @@ function friendFlower(root,life) {
     petals.instanceMatrix.needsUpdate=true;
     petals.rotation.set(bird.roll,-bird.heading*PI/180,bird.pitch,'YXZ');
     petals.position.copy(v).applyQuaternion(petals.quaternion).add(bird.position);
-    petals.scale.setScalar(bird.grow??1);
+    petals.scale.setScalar((bird.grow??1)*size);
   },dispose(){petals.material.dispose();}};
 }
