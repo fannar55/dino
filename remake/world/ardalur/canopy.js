@@ -18,8 +18,8 @@ function geometry(src) {
 
 // Same species, seed, fork and broken tip as at the invitation. Fit the tip
 // exactly to the route's perch, extending only the buried end of the roots.
-export function whitePerchGeometry(seed) {
-  const { solid, trunk } = createSpeciesLibrary(seed).get('deadSnag', 2, 0, { whitePerch: true });
+export function whitePerchGeometry(seed, assets) {
+  const { solid, trunk } = createSpeciesLibrary(seed, assets).get('deadSnag', 2, 0, { whitePerch: true });
   const geo = geometry(solid);
   geo.translate(-trunk.tip[0], -trunk.top, -trunk.tip[1]);
   geo.scale(1.5, 11.2 / trunk.top, 1.5);

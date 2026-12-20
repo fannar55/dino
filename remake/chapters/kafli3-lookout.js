@@ -93,6 +93,15 @@ export function farFriends(s, c, spots) {
   const { world } = c;
   const friends = Object.fromEntries(Object.entries(FRIENDS).map(([name, { y, ...spec }]) => {
     const [x, z] = spots[name];
+    if (spec.perch === 'snag' && world.forestModels?.has('hvitratre')) {
+      const snag = world.forest.info.placementList.find(p => p.name === 'deadSnag' && Math.hypot(p.x-x,p.z-z)<1);
+      if (snag?.tip) {
+        const [tx,tz] = snag.tip;
+        // The idle flier's toes sit just over its origin. Set them in the fork
+        // using the authored landing point, rather than the old splinter height.
+        return [name, { ...spec, levels: [174,122,91,63], position: [tx,snag.top-snag.height-.24,tz] }];
+      }
+    }
     const reed = spec.reed && { ...spec.reed, toward: Math.atan2(LOOKOUT_HEAD[2] - z, LOOKOUT_HEAD[0] - x) }; // thickest on the lookout's side
     return [name, { ...spec, levels: [174, 122, 91, 63], ...(reed && { reed }), position: [name === 'flugedla' ? x - .38 : x, y, z] }];
   }));

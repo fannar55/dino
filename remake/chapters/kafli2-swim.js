@@ -137,29 +137,33 @@ export function aboveTheTrees(c) {
   veil.quaternion.copy(world.camera.quaternion);
   c.animate(clip(world, veil, 4.2, age => { veil.material.uniforms.t.value = age; }), 'fog');
   for (let i = 0; i < 6; i++) s.after(0.35 + i * 0.12, () => {
-    const bird = critter('bird', 1.2 + i * 0.09);
-    bird.material.side = T.DoubleSide;
-    const { aWing, position } = bird.geometry.attributes;
-    const wing = [];
-    for (let j = 0; j < aWing.count; j++) if (aWing.getX(j)) {
-      wing.push([j, aWing.getX(j), Math.abs(position.getZ(j)) - BIRD.shoulder[2]]);
-    }
     const start = new V(66.9 + Math.cos(i * 35) * .68, 7.69 + i * .12, 46.7 + Math.sin(i * 13));
-    const side = i % 3 === 1 ? -1 : 1;
-    const right = new V(1, 0, 0).applyQuaternion(world.camera.quaternion);
-    bird.rotation.set(0, Math.atan2(-right.z, right.x) + (side < 0 ? Math.PI : 0), 0.32, 'YXZ');
-    c.animate(clip(world, bird, 3.65, (age, k) => {
-      const flap = Math.sin(i + age * (24 + i * 1.62)) * .96;
-      for (const [j, sign, width] of wing) {
-        position.setY(j, BIRD.shoulder[1] + width * Math.sin(flap));
-        position.setZ(j, sign * (BIRD.shoulder[2] + width * Math.cos(flap)));
-      }
-      position.needsUpdate = true;
-      bird.position.copy(start).addScaledVector(right, side * age * (1.9 + 0.18 * i));
-      bird.position.y += (1 - Math.exp(-age * 2)) * (2.03 + i * .21) + age * .93 + .097 * Math.sin(9 * age);
-      bird.scale.setScalar((1.21 + .11 * i) * Math.min(1, 14 * k, 8 * (1 - k)));
-    }));
+    flockBird(c, i, start, i % 3 === 1 ? -1 : 1);
   });
+}
+
+export function flockBird(c, i, start, side) {
+  const { world } = c;
+  const bird = critter('bird', 1.2 + i * 0.09);
+  bird.material.side = T.DoubleSide;
+  const { aWing, position } = bird.geometry.attributes;
+  const wing = [];
+  for (let j = 0; j < aWing.count; j++) if (aWing.getX(j)) {
+    wing.push([j, aWing.getX(j), Math.abs(position.getZ(j)) - BIRD.shoulder[2]]);
+  }
+  const right = new V(1, 0, 0).applyQuaternion(world.camera.quaternion);
+  bird.rotation.set(0, Math.atan2(-right.z, right.x) + (side < 0 ? Math.PI : 0), 0.32, 'YXZ');
+  c.animate(clip(world, bird, 3.65, (age, k) => {
+    const flap = Math.sin(i + age * (24 + i * 1.62)) * .96;
+    for (const [j, sign, width] of wing) {
+      position.setY(j, BIRD.shoulder[1] + width * Math.sin(flap));
+      position.setZ(j, sign * (BIRD.shoulder[2] + width * Math.cos(flap)));
+    }
+    position.needsUpdate = true;
+    bird.position.copy(start).addScaledVector(right, side * age * (1.9 + 0.18 * i));
+    bird.position.y += (1 - Math.exp(-age * 2)) * (2.03 + i * .21) + age * .93 + .097 * Math.sin(9 * age);
+    bird.scale.setScalar((1.21 + .11 * i) * Math.min(1, 14 * k, 8 * (1 - k)));
+  }));
 }
 
 // Two widening lines of broken foam. Each pair breaks at the shoulders, then

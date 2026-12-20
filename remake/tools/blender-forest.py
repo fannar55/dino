@@ -35,6 +35,9 @@ limits.update({
     'elfting': (530, 219, 66), 'dunkefli': (390, 219, 66), 'stor': (210, 121, 56),
     'rekavidur': (880, 316, 134), 'sker': (326, 132, 66), 'hallatre': (2480, 914, 288),
     'thufa': (446, 182, 82), 'kjarr': (698, 260, 100),
+    'risarot': (3690, 1330, 490), 'risakrona': (4050, 1450, 530),
+    'mosagrein': (1980, 876, 336), 'felublad': (1280, 590, 210),
+    'hvitratre': (1890, 744, 284), 'ungi': (2390, 930, 360),
 })
 
 
@@ -302,19 +305,82 @@ def reed_surface(obj, name, lod, high, transfer):
         face.use_smooth = True
 
 
+def sleeping_calf(high, source):
+    # The sleeping animal in the telescope is the little Memory triceratops.
+    # Project its two eyelid frames onto the original UVs before reduction.
+    raw = source.read_bytes()
+    gltf = json.loads(raw[20:20+int.from_bytes(raw[12:16], 'little')])
+    eyes = next(n['extras']['face']['eyes'] for n in gltf['nodes'] if 'mesh' in n)
+    m = high.data
+    shader = next(n for n in high.active_material.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
+    tex = shader.inputs['Base Color'].links[0].from_node.image
+    w, h = tex.size[:]
+    px = np.empty(w*h*4, np.float32)
+    tex.pixels.foreach_get(px)
+    image = px.reshape(h, w, 4)
+    uv = np.array([v.uv[:] for v in m.uv_layers.active.data]) * [w, h]
+    p = np.array([v.co[:] for v in m.vertices])
+    points = p[:, [0,2,1]] * [1,1,-1] / .37515690048
+    for eye in eyes:
+        rel = points - eye['centre']
+        u = rel @ eye['right'] / eye['halfWidth']
+        v = rel @ eye['down'] / eye['top']
+        depth = rel @ eye['normal']
+        for tri in m.loop_triangles:
+            ids = list(tri.vertices)
+            if min(abs(depth[ids])) > .16 or min(u[ids]**2 + v[ids]**2) > 3.9:
+                continue
+            a,b,c = uv[list(tri.loops)]
+            edges = np.array([b-a, c-a])
+            if abs(np.linalg.det(edges)) < .001:
+                continue
+            lo,hi = np.floor(np.min([a,b,c],0)).astype(int), np.ceil(np.max([a,b,c],0)).astype(int)
+            y,x = np.mgrid[lo[1]:hi[1], lo[0]:hi[0]]
+            bc = (np.stack([x,y],-1)+.5-a) @ np.linalg.inv(edges)
+            bary = np.concatenate([1-bc.sum(-1, keepdims=True),bc],-1)
+            cut = bary.min(-1) >= -.03
+            U,V = bary @ u[ids], bary @ v[ids]
+            cover = cut & (U**2+V**2*.72 < 1.94)
+            lash = (np.abs(V-.39+.44*U**2) < .21) & (abs(U)<.96)
+            image[y[cover]%h,x[cover]%w,:3] = np.where(lash[cover,None], [.20,.15,.07], [.57,.69,.32])
+    tex.pixels.foreach_set(px)
+    tex.update()
+    tex.pack()
+    # Fold all four legs under the belly, curl the tail and lower the snout.
+    for v in m.vertices:
+        x,y,z = v.co
+        head = min(1.,max(0.,(x-.21)/.39))
+        tail = min(1.,max(0.,(-x-.08)/.25))
+        v.co.z = max(.01, z-.087-.072*head*head-.056*tail) + .17*z
+        v.co.y += .144*tail*tail - .058*head
+        v.co.x += .093*tail*tail
+    m.update()
+
+
 def make(name):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     folder = root/name
-    source = next((folder/'original').glob('*.glb'))
+    folder.mkdir(exist_ok=True)
+    source = (Path(__file__).resolve().parents[1]/'assets/memory/triceratops-baby.glb'
+              if name == 'ungi' else next((folder/'original').glob('*.glb')))
     bpy.ops.import_scene.gltf(filepath=str(source))
-    high, = [o for o in bpy.context.scene.objects if o.type == 'MESH']
+    high, = [o for o in bpy.context.scene.objects if o.type == 'MESH' and o.active_material]
     high.data.transform(high.matrix_world)
     high.parent = None
     high.matrix_world = Matrix.Identity(4)
     high.name = f'{name}-source'
     # The log is authored vertically, its longest axis needs to be X.
     turn = Matrix.Rotation(-math.pi/2, 4, 'Z')
-    high.data.transform(turn)
+    if name == 'ungi':
+        high.modifiers.clear()
+        high.vertex_groups.clear()
+        for other in list(bpy.context.scene.objects):
+            if other != high:
+                bpy.data.objects.remove(other, do_unlink=True)
+        high.data.calc_loop_triangles()
+        sleeping_calf(high, source)
+    else:
+        high.data.transform(turn)
     high.data.update()
     if name == 'bolur':
         # Tripo returned a vertical strip of three takes of one log. Use
@@ -330,11 +396,35 @@ def make(name):
     lo, hi = box.min(axis=0), box.max(axis=0)
     centre = (hi + lo)*.5
     centre[2] = lo[2]
-    if name in forest[:9] or name in ('hallatre', 'elfting', 'dunkefli', 'stor'):
+    if name in forest[:9] or name in ('hallatre', 'elfting', 'dunkefli', 'stor', 'risarot', 'risakrona', 'hvitratre'):
         # Place the pivot at the foot, not below the canopy midpoint.
         foot = box[(box[:, 2] - lo[2]) < .066 * (hi[2]-lo[2])]
         centre[:2] = np.median(foot[:, :2], axis=0)
+    if name == 'mosagrein':
+        # The cut end is the hinge, and the fork lies one unit along X.
+        centre = np.median(box[box[:, 0] < lo[0]+.033], axis=0)
+        centre[0] = lo[0]
     high.data.transform(Matrix.Translation(-Vector(centre)))
+    if name == 'hvitratre':
+        # Turn just the upper fork so its flattened ends support the toes
+        # in the spread pose at heading 215. Their centres in world X/Z
+        # are (+.22,-.32) and (-.22,+.32) from the authored landing point.
+        for v in high.data.vertices:
+            x, y, z = v.co
+            k = min(1., max(0., (z-.77)/.19))**2
+            x = x * (1.-.49*k) - .019*k
+            y += .048*k
+            t = min(1., max(0., (z-.85)/.126))
+            t = t*t*(3.-2.*t)
+            u, w = x+.004, y-.107+.20*x
+            v.co.x = x + t*(.516*u-.57*w-x)
+            v.co.y = y + t*(.735*u+.405*w-y)
+            v.co.z = min(1., z + .018*k)
+    if name == 'mosagrein':
+        for v in high.data.vertices:
+            x, y, z = v.co
+            v.co.y = y*.77
+            v.co.z = .66*z-.095*x+.018*math.sin(4*x)
     high.data.update()
     sample = colour_transfer(high)
     weld = duplicate(high, 'weld')
@@ -351,7 +441,7 @@ def make(name):
     bmesh.ops.triangulate(bm, faces=bm.faces[:])
     bm.to_mesh(weld.data)
     bm.free()
-    if name in ('barr', 'burkni', 'sagopalmi', 'apaskott', 'myri', 'vatnalilja', 'klettur', 'hallatre', 'kjarr', 'thufa'):
+    if name in ('barr', 'burkni', 'sagopalmi', 'apaskott', 'myri', 'vatnalilja', 'klettur', 'hallatre', 'kjarr', 'thufa', 'risarot', 'risakrona'):
         weld.data.remesh_voxel_size = 1/180
         weld.data.use_remesh_preserve_volume = True
         bpy.ops.object.voxel_remesh()
@@ -381,7 +471,7 @@ def make(name):
             obj.data.remesh_voxel_size = 1 / 68
             obj.data.use_remesh_preserve_volume = True
             bpy.ops.object.voxel_remesh()
-        if i and not proxy and name in ('barr', 'vatnalilja', 'myri'):
+        if i and not proxy and name in ('barr', 'vatnalilja', 'myri', 'risarot', 'risakrona'):
             # Keep long narrow stems and the rim of the lily pad when the
             # rest of the crown has many more edges to spend the budget on.
             if name == 'vatnalilja':
@@ -392,7 +482,7 @@ def make(name):
             vg.add(keep, 1., 'REPLACE')
             mod = obj.modifiers.new('Keep trunk', 'DECIMATE')
             mod.vertex_group = vg.name
-            mod.vertex_group_factor = 30
+            mod.vertex_group_factor = 2.8 if name in ('risarot', 'risakrona') else 30
             mod.invert_vertex_group = True
             mod.ratio = min(1., n / len(obj.data.polygons))
             mod.use_collapse_triangulate = True

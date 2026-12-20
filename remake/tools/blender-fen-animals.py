@@ -21,6 +21,7 @@ specs = {
     'brunnklukka': (90, .220, -.058, 880, ['paddle']),
     'vatnalaesingi': (-90, .326, .012, 914, ['row']),
     'salamandra': (0, .405, .060, 1290, ['walkA', 'walkB', 'curl']),
+    'ljosfluga': (-58, .398, 0, 3690, ['left', 'right']),
 }
 
 
@@ -72,7 +73,8 @@ def bake(obj, src):
     scene.render.engine = 'CYCLES'
     scene.cycles.device = 'CPU'
     scene.cycles.samples = 2
-    tex = bpy.data.images.new(obj.name, 384, 384, alpha=False)
+    size = 640 if src.name == 'ljosfluga-source' else 384
+    tex = bpy.data.images.new(obj.name, size, size, alpha=False)
     m = bpy.data.materials.new(obj.name)
     n = m.node_tree.nodes
     surface = next(i for i in n if i.type == 'BSDF_PRINCIPLED')
@@ -82,12 +84,36 @@ def bake(obj, src):
     obj.data.materials.append(m)
     src.select_set(True)
     bpy.ops.object.bake(type='DIFFUSE', pass_filter={'COLOR'}, use_selected_to_active=True,
-                        cage_extrusion=.024, max_ray_distance=.09, margin=4, margin_type='EXTEND')
+                        cage_extrusion=.012 if size == 640 else .024, max_ray_distance=.09, margin=4, margin_type='EXTEND')
     m.node_tree.links.new(image.outputs['Color'], surface.inputs['Base Color'])
     surface.inputs['Roughness'].default_value = .58
     m.use_backface_culling = True
     tex.pack()
     activate(obj)
+
+
+def firefly_wings(src, coords):
+    # The wing bases overlap the shell and antennae. Find each membrane
+    # on the textured original before reducing each side to a hinge weight.
+    from mathutils.kdtree import KDTree
+    mesh = src.data
+    tree = KDTree(len(mesh.vertices))
+    for v in mesh.vertices:
+        tree.insert(v.co, v.index)
+    tree.balance()
+    bsdf = next(n for n in src.active_material.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
+    tex = bsdf.inputs['Base Color'].links[0].from_node.image
+    w, h = tex.size[:]
+    rgba = np.empty(w*h*4, np.float32)
+    tex.pixels.foreach_get(rgba)
+    uv = np.array([v.uv[:] for v in mesh.uv_layers.active.data])
+    rgb = np.empty((len(mesh.vertices), 3))
+    rgb[[l.vertex_index for l in mesh.loops]] = rgba.reshape(h,w,4)[(uv[:,1]*h).astype(int)%h, (uv[:,0]*w).astype(int)%w, :3]
+    blue = rgb[:,2] > 1.12*rgb[:,0]
+    for x, y, z in coords:
+        near = tree.find_n((x, y, z), 5)
+        weight = sum(blue[j] for _, j, _ in near)/5 if z > -.135 else 0
+        yield weight * ramp(abs(y), .046, .146) * ramp(z, -.12, .028) * (1 if y < 0 else -1)
 
 
 def make(name):
@@ -134,6 +160,13 @@ def make(name):
     coords = np.array([v.co[:] for v in obj.data.vertices])
     # Z=0 at the feet. The swimming beetle rests with its belly partly under.
     floor = coords[:, 2].min() + (.111 if name == 'brunnklukka' else 0)
+    if name == 'ljosfluga':
+        # Match the existing lantern and foot placement on the snout.
+        floor = -.18
+        weights = list(firefly_wings(high, coords))
+        wing = obj.data.attributes.new('_wing', 'FLOAT', 'POINT')
+        for i, f in enumerate(weights):
+            wing.data[i].value = f
 
     def convert(x, y, z):
         return ((x-origin)*scale, y*scale, (z-floor)*scale)
@@ -149,8 +182,17 @@ def make(name):
     obj.shape_key_add(name='Basis', from_mix=False)
     for motion in motions:
         key = obj.shape_key_add(name=motion, from_mix=False)
-        for v, point in zip(key.data, coords):
-            v.co = convert(*pose(name, motion, point))
+        for i, (v, point) in enumerate(zip(key.data, coords)):
+            if name == 'ljosfluga':
+                d = 1 if motion == 'right' else -1
+                x, y, z = point
+                # Positive Y in Blender is negative Z in the game.
+                a = d * .86 * max(0., d*weights[i])
+                dy, dz = y+d*.105, z+.076
+                v.co = convert(x, y + dy*(math.cos(a)-1) - dz*math.sin(a),
+                               z + dz*(math.cos(a)-1) + dy*math.sin(a))
+            else:
+                v.co = convert(*pose(name, motion, point))
     high.data.transform(Matrix.Scale(scale, 4) @ Matrix.Translation((-origin, 0, -floor)))
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.wm.save_as_mainfile(filepath=str(folder/'worked.blend'), compress=True)
@@ -164,5 +206,6 @@ def make(name):
     print('ANIMAL', data, flush=True)
 
 
-for asset in args[1:] or specs:
+# An existing chapter 2 source archive has only the four wetland animals.
+for asset in args[1:] or [name for name in specs if name != 'ljosfluga']:
     make(asset)

@@ -2,7 +2,8 @@
 import * as T from 'three';
 import { clip, visitor } from './kafli1-visitors.js';
 import { createFirstStar, firstStar } from './kafli1-star.js';
-import { wet, wave, critter } from './kafli2-swim.js';
+import { wet, wave } from './kafli2-swim.js';
+import { familyFrog, poseFrog } from './kafli3-paint.js';
 import { lakeFish } from '../world/critters/lake-fish.js';
 import { marshGround, surface } from './kafli2-touch.js';
 import { LEAF, MARKS, leaf, firefly } from '../engine/book/keepsakes.js';
@@ -247,8 +248,10 @@ export function islandTouch(c) {
     if (s.seeking || s.journal.isOpen) return;
     if (key === 'lily') {
       if (!reduced) {
-        const frog = critter('frog', 1.73);
+        const frog = familyFrog(world, 2, false);
+        frog.scale.multiplyScalar(.62);
         c.animate(clip(world, frog, .89, (_, t) => {
+          poseFrog(frog, 0, Math.sin(Math.PI*t));
           frog.position.copy(p);
           frog.position.x += t;
           frog.position.y += Math.sin(t * Math.PI) * .67 - .12 * t;
@@ -418,6 +421,7 @@ export function leafStar(c, flock, guide) {
             while (true) {
               const t = c.s.time - start;
               flock.fade = c.reduced ? 0 : 1 - smoothstep(t, .12, .85);
+              if (flock.passenger) flock.passenger.fade = flock.fade;
               shine(c.reduced ? 1.85 : t);
               if (t >= (c.reduced ? 2.42 : 3.58)) break;
               yield;

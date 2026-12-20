@@ -75,3 +75,37 @@ done
 ```
 
 For the first sail, the lily and the passenger use `?chapter=kafli2&quality=tablet&t=129.5`, `t=155.1` and `t=301` respectively.
+
+## Þórseðla og minnsta ljósið
+
+The six chapter 3 originals each use one AssetHub concept and one Tripo 3.5 mesh. Counts are Blender triangles before packing. The hash identifies the original GLB.
+
+| Asset | AssetHub mesh | Source faces | Close | Mid | Far | GLB SHA-256 |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
+| ljosfluga | mesh_272322 | 97282 | 3688 | — | — | `ab478439621d8d53ac4c9431ea707e6de29584bbacf071cbc68c9d84ccb5d322` |
+| risarot | mesh_272323 | 99674 | 3690 | 1330 | 490 | `c44a7f27706fd4856d93266af6edc2e16fa81b46d5dbb5c338d0664778dc8d78` |
+| felublad | mesh_272324 | 97300 | 1280 | 590 | 210 | `ddd3c00a1c57959bebfd924b1b9c8f42193c04afd21e372f3203a657db4a700f` |
+| mosagrein | mesh_272325 | 96352 | 1980 | 874 | 336 | `6e39bb1aa1962c505a36e2ff69edf32e4bb8927e3f907b54a8e835232327ba02` |
+| risakrona | mesh_272326 | 95246 | 4050 | 1450 | 530 | `9250cfe70d5ec196e48ee40e7c96ed65d02573c8d507c8a00fd73e23e0d8a35f` |
+| hvitratre | mesh_272327 | 97834 | 1889 | 743 | 283 | `faf61e344fd5281ce951550057a94a48126e2089bc10497a0914e2169684e72e` |
+
+The sleeping calf is a new pose and eye treatment of `assets/memory/triceratops-baby.glb`, reduced from 25222 to 2389, 929 and 359 triangles. The nest, lilies, wetland plants, frog and butterfly come from the game library. The firefly has two independent wing poses. The other lights share a single instanced mesh. The white perch has a separate file so the flight can use it without downloading the chapter 3 valley.
+
+### Rebuild the valley
+
+Run from `remake` with ART pointing to the six original asset directories. The scripts also save the individual Blender files and an editable collection with all four leaf shapes. The game makes these shapes from one shared mesh and applies the bend on touch.
+
+```sh
+valley="felublad mosagrein risarot risakrona ungi"
+blender -b --factory-startup --python-exit-code 1 --python tools/blender-forest.py -- "$ART" $valley hvitratre
+blender -b --factory-startup --python-exit-code 1 --python tools/export-forest.py -- "$ART" $valley
+node tools/quantize-glb.mjs "$ART/forest-raw.glb" assets/forest/thokudalur.glb
+blender -b --factory-startup --python-exit-code 1 --python tools/export-forest.py -- "$ART" hvitratre
+node tools/quantize-glb.mjs "$ART/forest-raw.glb" assets/forest/hvitratre.glb
+blender -b --factory-startup --python-exit-code 1 --python tools/blender-fen-animals.py -- "$ART" ljosfluga
+node tools/quantize-glb.mjs "$ART/ljosfluga/animal-raw.glb" assets/critters/ljosfluga.glb
+blender -b --factory-startup --python-exit-code 1 --python tools/blender-thorsedla-eyes.py -- "$ART"
+blender -b --factory-startup --python-exit-code 1 --python tools/blender-valley.py -- "$ART"
+```
+
+Check `?chapter=kafli3&quality=tablet&t=166` for the wet wing, `t=312` for the trees, `t=398.5` for the horn, `t=488.8` for the last light, and `t=543` for the white tree. The same perch is visible in `?chapter=kafli4&quality=tablet&t=53`.

@@ -55,6 +55,9 @@ vBindNormal = normal;
 vSkinAo = uHasSkinAo > 0.5 ? _skinao : 1.0;
 `;
 const STORYBOOK_FRAG_HEAD = `
+#ifdef STORYBOOK_IRIS
+uniform sampler2D uEyePaint;
+#endif
 uniform float uEyeCount;
 uniform vec3 uEyeCentre[ 2 ];
 uniform vec3 uEyeRight[ 2 ];
@@ -82,6 +85,16 @@ const STORYBOOK_EYE_ROUGHNESS = `
 				float er2 = eu * eu + ev * ev;
 				float em = ( 1.0 - smoothstep( 0.68, 0.96, er2 ) ) * ( 1.0 - smoothstep( 0.55, 0.95, eDepth ) ) * smoothstep( 0.15, 0.45, eFacing );
 				skinEyeMask = max( skinEyeMask, em );
+				#ifdef STORYBOOK_IRIS
+				// Paint in the same rest frame as the moving lid. Its UVs remain
+				// stable through skinned animation and changes of detail level.
+				if ( er2 < 1.36 && eDepth < 0.94 ) {
+					vec2 eyeUV = vec2( eu, -ev ) / 2.32 + .5;
+					vec4 iris = texture2D( uEyePaint, eyeUV );
+					float rim = smoothstep( .12,.36,eFacing )*( 1.0-smoothstep( .59,.94,eDepth ) );
+					diffuseColor.rgb = mix( diffuseColor.rgb, iris.rgb, iris.a*rim );
+				}
+				#endif
 				vec2 glintOff = vec2( eu + 0.24, ev + 0.26 );
 				float eg = ( 1.0 - smoothstep( 0.012, 0.048, dot( glintOff, glintOff ) ) ) * em;
 				skinEyeCatch = max( skinEyeCatch, eg );
@@ -225,10 +238,11 @@ function eyeUniformsOf(eyes, hasAo) {
   };
 }
 
-const storybookMaterials = new WeakMap();
-function storybookSkinOf(source, eyes, hasAo, aniso) {
+const storybookMaterials = new WeakMap(), paintedSkins = new WeakMap();
+function storybookSkinOf(source, eyes, hasAo, aniso, iris) {
   if (!source?.isMeshStandardMaterial) return source;
-  let copy = storybookMaterials.get(source);
+  const cache = iris ? paintedSkins : storybookMaterials;
+  let copy = cache.get(source);
   if (copy) return copy;
   copy = source.clone();
   if (aniso > 1) {
@@ -237,6 +251,10 @@ function storybookSkinOf(source, eyes, hasAo, aniso) {
     }
   }
   const uniforms = eyeUniformsOf(eyes, hasAo);
+  if (iris) {
+    uniforms.uEyePaint = { value: iris };
+    copy.defines = { ...copy.defines, STORYBOOK_IRIS: 1 };
+  }
   copy.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, uniforms);
     if (shader.vertexShader.includes('#include <common>') && shader.vertexShader.includes('#include <begin_vertex>')) {
@@ -256,19 +274,19 @@ function storybookSkinOf(source, eyes, hasAo, aniso) {
     );
   };
   copy.customProgramCacheKey = () => 'storybook-skin';
-  storybookMaterials.set(source, copy);
-  storybookMaterials.set(copy, copy);
+  cache.set(source, copy);
+  cache.set(copy, copy);
   return copy;
 }
-function applyStorybookSkin(model, renderer) {
+function applyStorybookSkin(model, renderer, iris) {
   const aniso = Math.min(4, renderer?.capabilities?.getMaxAnisotropy?.() || 1);
   model.traverse(o => {
     if (!o.isMesh) return;
     const hasAo = ensureSkinAo(o.geometry);
     const eyes = o.userData?.face?.eyes ?? null;
     o.material = Array.isArray(o.material)
-      ? o.material.map(m => storybookSkinOf(m, eyes, hasAo, aniso))
-      : storybookSkinOf(o.material, eyes, hasAo, aniso);
+      ? o.material.map(m => storybookSkinOf(m, eyes, hasAo, aniso, eyes && iris))
+      : storybookSkinOf(o.material, eyes, hasAo, aniso, eyes && iris);
   });
 }
 
@@ -370,13 +388,30 @@ function measureGait(model, root, clip, feet, rest, tuning) {
   return naturalSpeed > 0.01 ? { naturalSpeed, cycle: clip.duration, stopPhase, duty, feet: tracks } : null;
 }
 
+// Optional detail. A missing image must never prevent an actor from entering.
+const eyeTextures = new Map();
+async function loadEyePaint(url) {
+  if (!url || typeof document === 'undefined') return null;
+  if (eyeTextures.has(url)) return eyeTextures.get(url);
+  let timer;
+  const ready = Promise.race([
+    new THREE.TextureLoader().loadAsync(url).then(texture => {
+      texture.colorSpace = THREE.SRGBColorSpace;
+      return texture;
+    }),
+    new Promise(resolve => { timer = setTimeout(() => resolve(null), 5000); }),
+  ]).catch(() => null).finally(() => clearTimeout(timer));
+  eyeTextures.set(url, ready);
+  return ready;
+}
+
 /**
  * Load (or reuse) a character. `gltf` may be passed in instead of `url` (tests, preloaded assets). `scale` sizes the model uniformly
  * inside its root (chapter 4's size test: Flugeðla at 7.5 or 10 m), so the root's frame stays in metres and everything measured
  * from the model (its size, its gait, its feet) is at the new size.
  */
-export async function createActor(world, { name, url, gltf: given, position = [0, 0, 0], heading = 0, scale = 1 }) {
-  const gltf = given ?? await loadTemplate(url);
+export async function createActor(world, { name, url, gltf: given, position = [0, 0, 0], heading = 0, scale = 1, eyePaint }) {
+  const [gltf, iris] = await Promise.all([given ?? loadTemplate(url), world.renderer && loadEyePaint(eyePaint)]);
   const model = cloneSkinned(gltf.scene);
   const root = new THREE.Group();
   root.name = `Actor ${name}`;
@@ -393,7 +428,7 @@ export async function createActor(world, { name, url, gltf: given, position = [0
   });
   // Soft storybook skin lighting and simpler levels for far away + low-poly sun shadow (character-lod.js).
   if (world.renderer) {
-    applyStorybookSkin(model, world.renderer);
+    applyStorybookSkin(model, world.renderer, iris);
     prepareCharacter(model, world.lighting?.sun);
   }
 

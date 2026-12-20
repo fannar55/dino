@@ -2,7 +2,9 @@
 // The trail bends round the near trunk. Tall foliage never stands between the lens and the trail.
 import * as T from 'three';
 import { seededRandom } from '../engine/random.js';
-import { critter, wave, wet } from './kafli2-swim.js';
+import { wave, wet } from './kafli2-swim.js';
+import { familyFrog, lilyPad, makeWood } from './kafli3-paint.js';
+import { valleyBanks } from './kafli3-banks.js';
 import { clip } from './kafli1-visitors.js';
 import { sparkleBurst } from '../world/props/sparkles.js';
 
@@ -36,6 +38,7 @@ const plants = [
   tree(48, 3, 1.22, 5),
   tree(39, -24, 1.42),
   tree(23, -17, 1.18, 7),
+  ...valleyBanks(),
 ];
 
 export const VALLEY = {
@@ -56,7 +59,9 @@ export const VALLEY = {
     },
     mist: [{ center: [30, 0], radius: 26, height: 2.4 }, { center: [-18, 0], radius: 12, height: 1.4 }],
     keepOut: (x, z) => Math.abs(x) < 48 && z > -4 && z < 19 ? 1 : 0,
-    leaveOut: ({ x, z, height, name }) => {
+    leaveOut: ({ x, z, height, name }, placement) => {
+      if (placement?.paint) return false;
+      if (name === 'swampConifer' && z >= 18) return false;
       if (x > 11 && x < 52 && z < -4 && z > -36 && height > 3) return true;
       if (x > -22 && x < -11 && z > .5 && z < 7 && name === 'waterLily') return true;
       if (name === 'horsetailReed' && x < -21 && z < -1.5) return false;
@@ -139,11 +144,29 @@ export function leafFan(parent, at, scale = 1) {
 
 // Buttressed trunks close to the path, with the crowns growing outwards.
 // Leave a clear vertical slot for the entire neck and its rider, even at full height.
-export function passTrees(parent) {
+export function passTrees(c, life) {
+  const parent = life.root;
+  const trees = [];
   for (const side of [-1, 1]) {
     const g = new T.Group();
-    g.position.set(-3.2, 0, side * 2.52);
+    g.position.set(-3.2, side > 0 ? -.48 : -.22, side * 2.52);
     parent.add(g);
+    trees.push(g);
+    const wood = makeWood(c, life, g, side < 0 ? 'risarot' : 'risakrona', geo => {
+      geo.rotateY(-side*1.35);
+      const p = geo.attributes.position;
+      for (let j = 0; j < p.count; j++) {
+        const h = p.getY(j);
+        const z = p.getZ(j)*10.4 + side*1.25*h*h;
+        // Ease the inward foliage away from Egill and the rising neck.
+        const limit = 1.23 - .48*T.MathUtils.smoothstep(h,.19,.56);
+        const outward = side*z;
+        p.setXYZ(j, p.getX(j)*12.6, h*(side < 0 ? 12.35 : 13.41), side*(outward < -limit ? -limit+.24*(outward+limit) : outward));
+      }
+      geo.computeVertexNormals();
+      return geo;
+    });
+    if (wood) continue;
     const trunk = new T.Mesh(new T.CylinderGeometry(.35, .76, 10.8, 12), mat(0x704c36));
     trunk.position.y = 4.86;
     g.add(trunk);
@@ -166,6 +189,13 @@ export function passTrees(parent) {
       }
     }
   }
+  life.run(() => {
+    const age = c.s.time - (c.trek.rustleAt ?? -10);
+    if (age > 3.1 || c.reduced) return;
+    trees.forEach((m,i) => {
+      m.rotation.x = (i ? 1 : -1)*.051*sin(10*age)*Math.exp(-2.1*age);
+    });
+  });
 }
 
 // The three families have a matching flower colour, shape and lane. A ripple from behind carries one forward.
@@ -178,18 +208,22 @@ export function makePads(c, parent) {
       const g = new T.Group();
       g.position.set(x, water + .077, z);
       parent.add(g);
-      const leaf = new T.Mesh(new T.CylinderGeometry(.87, .75, .095, 32, 1, false, .32, 5.78), mat(adult ? 0x468349 : 0x76b741));
-      g.add(leaf);
-      for (let j = 0; j < 5 + i; j++) {
-        const a = j * TAU / (5 + i);
-        const petal = oval(g, .18 * cos(a) - .45, .128, .18 * sin(a) - .27, .21, .057, .086, color);
-        petal.rotation.y = -a;
-        petal.rotation.z = .21;
+      const base = new T.CylinderGeometry(.87, .75, .095, 32, 1, false, .32, 5.78);
+      const lily = lilyPad(c.world, i, adult, base);
+      if (lily) g.add(lily);
+      else {
+        g.add(new T.Mesh(base, mat(adult ? 0x468349 : 0x76b741)));
+        for (let j = 0; j < 5 + i; j++) {
+          const a = j * TAU / (5 + i);
+          const petal = oval(g, .18 * cos(a) - .45, .128, .18 * sin(a) - .27, .21, .057, .086, color);
+          petal.rotation.y = -a;
+          petal.rotation.z = .21;
+        }
+        oval(g, -.45, .16, -.27, .113, .09, .113, 0xffb722);
       }
-      oval(g, -.45, .16, -.27, .113, .09, .113, 0xffb722);
-      const frog = critter('frog', adult ? 3.9 : 2.71);
-      frog.position.set(.03, .084, .085);
-      frog.rotation.y = adult ? -2.63 : -.42;
+      const frog = familyFrog(c.world, i, adult);
+      frog.position.set(.123, .064, .158);
+      frog.rotation.y = adult ? -2.44 : -.61;
       g.add(frog);
       return { g, frog };
     }
@@ -269,11 +303,34 @@ export function makeSurge(parent, reduced) {
   };
 }
 
-export function makeBough(parent) {
+export function makeBough(c, life) {
   const bough = new T.Group();
   bough.name = 'Grein Mosa';
-  parent.add(bough);
+  life.root.add(bough);
   bough.position.set(15.86, 2.39, -.35);
+  const limb = makeWood(c, life, bough, 'mosagrein', geo => {
+    geo.rotateY(-Math.PI/2).scale(6.6,6.45,11.38);
+    const p = geo.attributes.position;
+    const flex = new T.Float32BufferAttribute(new Float32Array(p.count*3),3);
+    for (let i=0; i<p.count; i++) {
+      const u = p.getZ(i)/11.38;
+      p.setX(i,p.getX(i)+.29*u*u);
+      flex.setY(i, .46*sin(u*Math.PI)*u-.32*u**3);
+    }
+    flex.name = 'weight';
+    geo.morphAttributes.position = [flex];
+    geo.morphTargetsRelative = true;
+    return geo;
+  });
+  if (limb) {
+    life.run(() => {
+      const angle = -bough.rotation.x;
+      const age = c.s.time-(c.trek.releasedAt ?? -10);
+      const spring = c.reduced ? 0 : sin(age*8)*Math.exp(-age*2.7);
+      limb.forEach(m => { m.morphTargetInfluences[0] = .8*T.MathUtils.smoothstep(angle,0,.94) + spring; });
+    });
+    return bough;
+  }
   const path = new T.CatmullRomCurve3([
     new V(),
     new V(.21, .36, 2.65),

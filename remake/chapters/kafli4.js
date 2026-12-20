@@ -1046,7 +1046,7 @@ export const chapter = {
       // word of 2026-11-19), ?skogur=0 the valley as it was
       build: async world => createArdalur(world, { lush: lushValley(world),
         grey: false, route: ROUTE, critters: await loadCritters(world), keep: FAR_POOL.wayIn, ...whiteTreesFor(world),
-        perchGeometry: whitePerchGeometry(HVITATRE_LAYOUT.seed),
+        perchGeometry: whitePerchGeometry(HVITATRE_LAYOUT.seed, world.forestModels),
       }),
       shots: FAR_POOL.shots, warmUp: [],
       async ready(world, valley) {

@@ -6,6 +6,8 @@ import { FOREST } from './config.js';
 
 const FILE = new URL('../../assets/forest/skogur.glb', import.meta.url);
 const FEN = new URL('../../assets/forest/fenid.glb', import.meta.url);
+const VALLEY = new URL('../../assets/forest/thokudalur.glb', import.meta.url);
+const PERCH = new URL('../../assets/forest/hvitratre.glb', import.meta.url);
 const KINDS = {
   broadleaf: ['lind', 'eik', 'almur', 'lind', 'eik', 'almur', 'lind', 'eik'],
   araucaria: ['apaskott', 'barr'],
@@ -68,7 +70,11 @@ export async function loadForestModels(world, chapterId = world.chapter?.id) {
   const mode = world.params?.get('wood');
   if (mode === 'original') return;
   const files = [FILE];
-  if (chapterId === 'kafli2' && mode !== 'leaves' && mode !== 'trees') files.push(FEN);
+  if (mode !== 'leaves' && mode !== 'trees') {
+    if (['kafli2', 'kafli3', 'kafli4'].includes(chapterId)) files.push(FEN);
+    if (chapterId === 'kafli3') files.push(VALLEY);
+    if (['kafli3', 'kafli4', 'vaengir'].includes(chapterId)) files.push(PERCH);
+  }
   const sets = await Promise.all(files.map(file => fetchForest(world, file, mode)));
   const models = new Map(sets.flatMap(set => set ? [...set] : []));
   if (models.size) world.forestModels = models;
@@ -166,6 +172,22 @@ function hang(strand, solid, h) {
 }
 
 export function paintedModel(assets, kind, variant, lod, model) {
+  if (kind === 'deadSnag' && model.solid.whitePerch && assets?.has('hvitratre')) {
+    // Keep the procedural planting, footprint and landing point in all three
+    // scenes. The upper fork is centred over its foot in Blender.
+    const src = assets.get('hvitratre')[lod], { top, tip } = model.trunk;
+    const solid = new MeshBuilder();
+    solid.whitePerch = true;
+    for (let i = 0; i < src.x.length; i += 3) {
+      const t = (src.x[i+1]-src.floor)/src.size.y;
+      const bend = t*t*(3-2*t);
+      const n = src.normals;
+      solid.vertex([src.x[i]*top*.8 + tip[0]*bend, t*(top+.16)-.16, src.x[i+2]*top*.8 + tip[1]*bend],
+        norm3([n[i], n[i+1]*.8, n[i+2]]), [src.rgb[i], src.rgb[i+1], src.rgb[i+2]], 0, 0, 0, .66+.31*t);
+    }
+    solid.idx.push(...src.index);
+    return { ...model, forestAsset: 'hvitratre', solid };
+  }
   const id = assetOf(assets, kind, variant);
   if (!id) return model;
   const src = assets.get(id)?.[lod];

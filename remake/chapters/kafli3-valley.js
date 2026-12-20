@@ -3,7 +3,8 @@ import { createSeat, ride } from '../engine/riding.js';
 import { SEAT, tapOnHer, thorsedlaLife } from './kafli3-thorsedla.js';
 import { haze } from './kafli3-lookout.js';
 import { sparkleBurst } from '../world/props/sparkles.js';
-import { critter, wave, wet } from './kafli2-swim.js';
+import { flockBird, wave, wet } from './kafli2-swim.js';
+import { familyFrog, hidingLeaf, poseFrog, hornLeaf } from './kafli3-paint.js';
 import { lakeFish } from '../world/critters/lake-fish.js';
 import { awardLeaf, gust, leafStar, liftMagic } from './kafli3-island.js';
 import { makeFirefly, makeFlock, mist } from './kafli3-fireflies.js';
@@ -142,6 +143,8 @@ export function* helpFirefly(c) {
     ['light', 1.24, -.39],
   ].map(([id, x, z], i) => {
     const at = patch.clone().add(new V(x, 0, z));
+    const leaf = hidingLeaf(c, life.root, at, i);
+    if (leaf) return { id, at, ...leaf };
     const obj = leafFan(life.root, at, [1, 1.26, .86, 1.1][i]);
     obj.rotation.y = i * 1.63;
     if (i === 1) leafFan(obj, new V(0, .15, 0), .78).rotation.y = .52;
@@ -153,9 +156,10 @@ export function* helpFirefly(c) {
   fly.mode = 'waiting';
   fly.root.position.copy(lamp);
   fly.root.scale.setScalar(.12);
-  const frog = critter('frog', 2.45);
+  const frog = familyFrog(world, 0, false);
+  frog.scale.multiplyScalar(.84);
   frog.position.copy(props[0].at);
-  frog.position.y -= .26;
+  frog.position.y -= .51;
   life.root.add(frog);
   const fish = lakeFish(world, 'aborri', 2.35);
   fish.position.copy(props[2].at);
@@ -168,6 +172,7 @@ export function* helpFirefly(c) {
     const left = [...props];
     const shimmer = s.after(0, function* () {
       while (true) {
+        fly.signal = s.time;
         s.sfx('littleLight', { pan: .34 });
         sparkleBurst(world, lamp, { count: 9, spread: .29, colour: '#ffed65', size: .105 });
         yield s.wait(4.85);
@@ -190,10 +195,12 @@ export function* helpFirefly(c) {
         wave(c, from, .89);
         if (name === 'light') break;
         yield* animate(c, 1.42, (u, t) => {
+          entry.move?.(u);
           entry.obj.rotation.z = .82 * sin(PI * u);
           entry.obj.position.y = from.y + .48 * sin(PI * t);
           if (name === 'leaf' || name === 'print') {
             const animal = name === 'leaf' ? frog : fish;
+            if (animal === frog) poseFrog(frog, 0, sin(PI*t));
             if (animal === fish) fish.morphTargetInfluences[0] = .5 + .48 * sin(6 * PI * t);
             animal.position.copy(from);
             animal.position.x += 1.36 * u;
@@ -206,11 +213,13 @@ export function* helpFirefly(c) {
       shimmer.cancel();
     }
     yield* animate(c, 1.43, (u, t) => {
+      props[3].move?.(u);
       props[3].obj.position.x = props[3].at.x + u * 1.35;
       props[3].obj.rotation.z = .88 * sin(PI * t);
       fly.root.position.y = lamp.y + .11 * u;
       fly.root.scale.setScalar(.12 + .88 * u);
     });
+    fly.signal = s.time;
     s.sfx('littleLight');
     yield* shot(c, {
       position: lamp.clone().add(new V(.4, .54, 1.51)),
@@ -236,10 +245,12 @@ export function* helpFirefly(c) {
       fly.weight = u;
     });
     fly.mode = 'nose';
+    fly.greeting = true;
     c.thorsedla.raw.blink();
     s.sfx('littleLight');
     yield* shot(c, 'fen_eyes');
     yield* line(c, 'thorsedla_together');
+    fly.greeting = false;
   } finally {
     life.dispose();
     c.travelling = false;
@@ -314,6 +325,11 @@ function* frogs(c) {
     for (const [i, lane] of lanes.entries()) {
       lane.mum.g.position.y = level + .08 + .026 * sin(s.time * 2 + i);
       lane.baby.g.rotation.z = .031 * sin(s.time * 3 + i) + (lane.pitch ?? 0);
+      const age = s.time-(lane.reunion ?? -10);
+      const breath = c.reduced ? 0 : .46+.29*sin(s.time*3+i*1.6);
+      const leap = age < 1.13 ? sin(PI*age/1.13) : 0;
+      poseFrog(lane.mum.frog,breath,0,.49*leap);
+      poseFrog(lane.baby.frog,breath,leap,.67*Math.abs(lane.pitch ?? 0));
     }
   });
   try {
@@ -350,10 +366,11 @@ function* frogs(c) {
       yield* sendWave(c, l, end, surge);
       s.sfx('frog', { pan: (i - 1) * .44 });
       if (l.steps === 2) {
+        l.reunion = s.time;
         yield* animate(c, 1.13, (u, t) => {
           const a = l.baby.frog;
-          a.position.x = 1.32 * u;
-          a.position.z = .47 * u;
+          a.position.x = .123 + 1.13*u;
+          a.position.z = .158 + .39*u;
           a.position.y = .084 + .89 * sin(t * PI);
           l.mum.frog.position.y = .085 + .15 * sin(t * PI) ** 2;
         });
@@ -385,11 +402,18 @@ function* forest(c) {
   t.goal = .15;
   yield* shot(c, 'trunks');
   yield* line(c, 'thorsedla_trees');
-  yield* ask(c, 'squeeze', 'Kemst hún á milli?', [spot('trees', [-3.2, 2.41, 0], 2.42)]);
+  yield* ask(c, 'squeeze', 'Kemst Þórseðla á milli?', [spot('trees', [-3.2, 2.41, 0], 2.42)]);
   yield* shot(c, { position: [4, 2.9, 17.8], target: [-3, 3.8, 0], fov: 46, label: 'Maginn minn!' });
   yield her.walkTo([-6.46, 0], { speed: 1.04 });
+  t.rustleAt = s.time;
   s.sfx('treeRustle', { drops: true });
   kickLeaves(c, new V(-3.2, 6.35, 1.78));
+  if (!c.reduced) {
+    s.sfx('birds', { pan: -.31 });
+    for (let i=0; i<4; i++) s.after(.07+i*.094, () => {
+      flockBird(c, i, new V(-3.1+i*.36, 5.87+i*.21, 2.62), i%3 ? 1 : -1);
+    });
+  }
   yield* line(c, 'thorsedla_belly');
   yield* shot(c, { position: [-6, 4.2, 12.92], target: [-10.2, 2.5, 2], fov: 36, label: 'Mosi ýtir' });
   yield s.all(line(c, 'mosi_belly'), giveAPush(c));
@@ -406,6 +430,7 @@ function* forest(c) {
     mosi.turnTo(49, { rate: 54 }),
   );
   s.sfx('treeRustle', { drops: true });
+  t.rustleAt = s.time;
   kickLeaves(c, new V(-2.87, 5.6, 2.42));
   // Clear the full length of her neck before turning. Mosi leads around the outside.
   yield* shot(c, { position: [6.7, 2.54, 1.16], target: [-4, 3.49, 0], fov: 43, label: 'Til baka milli stofnanna' });
@@ -432,7 +457,7 @@ function* branch(c, bough) {
     spot('tip', [16.21, 1.93, 10.77], 1.31),
     spot('limb', [15.7, 2.57, 4.68], 2.27),
   ]);
-  yield* shot(c, { position: [9.13, 4.88, 20.22], target: [13.9, 5.15, 6.28], fov: 45, label: 'Greinin lyftist' });
+  yield* shot(c, { position: [11.6, 5.72, 19.7], target: [13.9, 5.15, 6.28], fov: 45, label: 'Greinin lyftist' });
   t.lifting = true;
   const passenger = c.passenger.root;
   s.after(0, function* () {
@@ -445,8 +470,10 @@ function* branch(c, bough) {
   kickLeaves(c, new V(15.96, 7.3, 7.5));
   yield* shot(c, { position: [20.48, 1.26, 17.7], target: [14.3, 4.24, 7.88], fov: 49, label: 'Mosi kemst undir' });
   t.goal = .33;
+  if (!c.reduced) hornLeaf(c);
   yield c.mosi.walkTo([22.58, 10.13], { speed: 2.55 });
   const raised = bough.rotation.x;
+  t.releasedAt = s.time;
   yield* animate(c, 1.15, (u) => {
     bough.rotation.x = lerp(raised, -1.34, u);
   });
@@ -460,6 +487,10 @@ function* lake(c, flock, fog) {
   fog.thick = 1;
   flock.mode = 'lake';
   yield* shot(c, 'reflections');
+  c.passenger.signal = s.time;
+  flock.signal = s.time+1.15;
+  s.sfx('littleLight', { pan: -.28 });
+  s.after(1.15, () => s.sfx('littleLight', { pan: .31 }));
   yield* line(c, 'egill_mirror');
   yield* line(c, 'thorsedla_mirror');
   for (let n = 0; n < 3; n++) {
@@ -480,6 +511,7 @@ function* lake(c, flock, fog) {
     drag: (e) => e.dy < 0 ? 'sky' : null,
   });
   flock.mode = 'sky';
+  flock.signal = s.time;
   s.sfx('littleLight');
   yield* line(c, 'egill_sky');
   yield* reunion(c, flock, fog);
@@ -515,7 +547,10 @@ function* reunion(c, flock, fog) {
     label: 'Sólin á vængjunum',
   });
   s.sfx('windHigh');
+  fly.sunlight = s.time;
+  s.after(1.43, () => s.sfx('ripple', { level: .34 }));
   yield* line(c, 'egill_sun');
+  yield s.until(() => s.time-fly.sunlight > 2.68);
   fly.wings = true;
   yield* line(c, 'thorsedla_fly');
   fly.from.copy(fly.root.position);
@@ -523,6 +558,8 @@ function* reunion(c, flock, fog) {
   fly.weight = 0;
   yield* shot(c, 'haven');
   s.sfx('fireflyChoir');
+  fly.signal = s.time;
+  flock.signal = s.time + 1.15;
   c.thorsedla.raw.blink();
   yield* animate(c, 6.3, (u, k) => {
     fly.weight = smoothstep(k, 0, .54);
@@ -532,8 +569,9 @@ function* reunion(c, flock, fog) {
   });
   sparkleBurst(world, fly.root.position, { count: 17, size: .24, spread: 1.33, colour: '#ffec7d' });
   c.discover('firefly', fly.root.position);
-  fly.dispose();
-  c.passenger = null;
+  fly.from.copy(fly.root.position);
+  fly.free.copy(fly.from);
+  fly.mode = 'star';
   c.egill.lookAt(flock.center, { maxAngle: 42, maxPitch: 32 });
   yield* shot(c, {
     position: (out) => out.set(34.55, 7.45, 13.82 - (c.reduced ? 0 : .56 * (1 - flock.fade))),
@@ -544,12 +582,21 @@ function* reunion(c, flock, fog) {
   });
   s.sfx('littleLight');
   const egill = s.after(1.18, () => line(c, 'egill_lights'));
+  const last = new V();
   const formation = s.after(0, () =>
     animate(c, 3.14, (u) => {
       flock.form = u;
+      last.set(.065,1.46,0).applyQuaternion(world.camera.quaternion).add(flock.center);
+      const a = smoothstep(u,.18,.83);
+      fly.free.lerpVectors(fly.from,last,a);
+      if (!c.reduced) fly.free.x += 1.85*sin(PI*a);
     }));
   // The outline becomes recognizable a little before the last few lights settle.
   yield s.until(() => flock.form >= .83);
+  fly.signal = s.time;
+  s.sfx('littleLight');
+  if (!c.reduced) sparkleBurst(world,last,{ count: 9, spread: .59, colour: '#ffe486', size: .135 });
+  flock.passenger = fly;
   t.reunited = true;
   const guide = cue(c, 'Snertu stjörnuna');
   try {
@@ -560,6 +607,8 @@ function* reunion(c, flock, fog) {
   } finally {
     c.egill.lookAt(null);
     guide?.remove();
+    fly.dispose();
+    c.passenger = flock.passenger = null;
   }
   flock.mode = 'off';
   checkpoint(c, 'lookout');
@@ -620,9 +669,9 @@ export function* visitValley(c, resume) {
     try {
       stage(c, from);
       feet(c, life.root);
-      passTrees(life.root);
+      passTrees(c, life);
       const fog = mist(c, life);
-      const bough = makeBough(life.root);
+      const bough = makeBough(c, life);
       bough.visible = stops.indexOf(from) <= stops.indexOf('branch');
       life.run(() => {
         if (t.lifting) bough.rotation.x = -.96 * smoothstep(t.height, 0, .85);

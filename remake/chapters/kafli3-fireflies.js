@@ -3,9 +3,51 @@
 import * as T from 'three';
 import { seededRandom } from '../engine/random.js';
 import { attach } from './kafli3-land.js';
+import { storyGeometry } from '../world/story-models.js';
 
 const V = T.Vector3, TAU = 2 * Math.PI;
 const { sin, cos } = Math, { smoothstep: s, lerp } = T.MathUtils;
+
+// Two soft flashes, repeated by the family after a short pause. Use the
+// chapter clock so a pause, a seek and the reduced-motion mode stay in sync.
+export function callOfLight(age, reduced = false) {
+  const beat = t => s(t,0,.16)*(1-s(t,.18,.43));
+  return reduced ? .48*s(age,0,.36)*(1-s(age,.59,1.05)) : beat(age)+beat(age-.56);
+}
+
+function lantern(world) {
+  const geo = storyGeometry(world, 'ljosfluga');
+  if (!geo) return null;
+  const map = world.storyModels.ljosfluga.material.map;
+  const mat = new T.MeshStandardMaterial({ map, roughness: .68, emissive: 0xffffff,
+    emissiveMap: map, emissiveIntensity: .23, transparent: true, depthWrite: true });
+  const glow = { value: 0 };
+  mat.customProgramCacheKey = () => 'ljosfluga';
+  mat.onBeforeCompile = shader => {
+    shader.uniforms.uLantern = glow;
+    shader.vertexShader = 'attribute float aWing; varying vec2 vFirefly;\n' + shader.vertexShader.replace(
+      '#include <begin_vertex>', `#include <begin_vertex>
+      vFirefly = vec2(1.0-smoothstep(-.102,-.062,position.x), abs(aWing));`);
+    shader.fragmentShader = 'uniform float uLantern; varying vec2 vFirefly;\n' + shader.fragmentShader.replace(
+      '#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      diffuseColor.a *= 1.0 - .18*vFirefly.y;
+      totalEmissiveRadiance += vec3(1.,.61,.045)*vFirefly.x*(1.-vFirefly.y)*uLantern
+                            + vec3(.14,.28,.32)*vFirefly.y;`);
+  };
+  const model = new T.Mesh(geo, mat);
+  model.name = 'Minnsta ljósið';
+  model.renderOrder = 9;
+  // Follow an actual point of the heavy wing through its shape keys.
+  const { position, aWing } = geo.attributes;
+  let best = Infinity, at = 0;
+  const tmp = new V(), target = new V(-.06,.171,.128);
+  for (let i=0; i<position.count; i++) {
+    if (aWing.getX(i)<.6) continue;
+    const dist = tmp.fromBufferAttribute(position,i).distanceToSquared(target);
+    if (dist<best) { best=dist; at=i; }
+  }
+  return { model, glow, at };
+}
 
 export function makeFirefly(c, parent = null) {
   const life = attach(c, 'Ljósfluga'), bug = life.root;
@@ -18,10 +60,14 @@ export function makeFirefly(c, parent = null) {
     bug.add(mesh);
     return mesh;
   };
-  const bulb = ball(-.073, 0, 0, .112, .105, .108, 0xfff69c, true);
-  ball(.057, .066, 0, .115, .1, .104, 0x94461c);
-  const wings = [], dew = [];
-  for (const d of [-1, 1]) {
+  const hero = lantern(c.world);
+  const bulb = hero ? new T.Object3D() : ball(-.073, 0, 0, .112, .105, .108, 0xfff69c, true);
+  if (hero) {
+    bug.add(hero.model);
+    bulb.position.set(-.139,-.008,0);
+  } else ball(.057, .066, 0, .115, .1, .104, 0x94461c);
+  const wings = [];
+  if (!hero) for (const d of [-1, 1]) {
     ball(.147, .093, d * .052, .033, .039, .03, 0xfff2d3, true);
     ball(.162, .094, d * .056, .026, .032, .024, 0x252044);
     ball(.183, .106, d * .063, .009, .009, .009, 0xffffff, true);
@@ -29,47 +75,78 @@ export function makeFirefly(c, parent = null) {
     wing.rotation.order = 'ZXY';
     wing.rotation.z = .54;
     wings.push(wing);
-    const drop = ball(0, 0, 0, .019, .019, .019, 0x5abced, true);
-    const sparkle = ball(0, 0, 0, .006, .006, .006, 0xffffff, true);
-    dew.push({ drop, sparkle });
     ball(.097, .168, .061 * d, .014, .078, .012, 0x8c471b).rotation.z = -.42;
   }
-  const lamp = new T.PointLight(0xffb636, 1.35, 2.4);
-  lamp.position.set(-.05, .05, 0);
+  const drop = ball(0,0,0,.023,.029,.023,0x70c7fc);
+  drop.material.roughness = .12;
+  drop.material.emissive.setHex(0x244981);
+  const sparkle = ball(0,0,0,.008,.008,.008,0xffffff,true);
+  drop.renderOrder = sparkle.renderOrder = 10;
+  const lamp = new T.PointLight(0xffb636, .13, 1.08);
+  lamp.position.copy(bulb.position);
   bug.add(lamp);
   const dots = halo(bug, 1);
   const nose = c.thorsedla.raw.model.getObjectByName('Head');
-  const data = { ...life, mode: 'nose', weight: 1, wings: false, free: new V(), from: new V(), face: new V() };
-  let t = 0;
+  const data = { ...life, mode: 'nose', weight: 1, wings: false, free: new V(), from: new V(), face: new V(),
+    signal: -100, sunlight: Infinity, fade: 1, greeting: false };
+  let t = 0, greeting = 0, tilt = 0;
   life.run((dt) => {
     t += dt;
-    const pulse = .5 + .5 * cos(t * 6.5);
-    const flap = data.wings ? sin(t * 39) * .55 : sin(t * 3) * .07;
+    const pulse = .5 + .5*cos(t*4.2);
+    const flash = callOfLight(c.s.time-data.signal, c.reduced);
+    const dry = c.s.time-data.sunlight;
+    const roll = data.wings ? 1 : s(dry,.37,1.46);
+    const tryWing = a => a < 0 || a > .64 ? 0 : sin(Math.PI*a/.64)**2;
+    const flap = data.wings ? (c.reduced ? .27+.14*sin(t*7) : .5+sin(t*33)*.46) : .058+.045*sin(t*3);
+    const left = flap + .71*tryWing(dry-1.42);
+    const right = flap + .49*(1-roll) + .71*tryWing(dry-2.04);
+    if (hero) {
+      const { model, glow, at } = hero;
+      model.morphTargetInfluences[model.morphTargetDictionary.left] = left;
+      model.morphTargetInfluences[model.morphTargetDictionary.right] = right;
+      glow.value = .58+.25*pulse+flash*1.13;
+      if (roll < 1) model.getVertexPosition(at,drop.position);
+    }
     wings.forEach((m, i) => {
-      const a = (data.wings ? .71 : .52) + flap;
+      const a = .45 + (i ? right : left);
       m.rotation.x = i ? a : -a;
       m.position.y = .115 + .1 * cos(a);
       m.position.z = (i ? 1 : -1) * (.068 + .096 * sin(a));
-      const { drop, sparkle } = dew[i];
-      drop.visible = sparkle.visible = !data.wings;
-      if (drop.visible) {
+      if (i && roll < 1) {
         m.updateMatrix();
         drop.position.set(.56, .46, .17).applyMatrix4(m.matrix);
-        sparkle.position.copy(drop.position);
-        sparkle.position.y += .009;
-        sparkle.position.z += .013;
       }
     });
+    drop.visible = sparkle.visible = roll < 1;
+    if (drop.visible) {
+      drop.position.x -= .036*roll;
+      drop.position.y -= .051*roll+.29*roll**4;
+      drop.position.z += .017+.072*roll;
+      sparkle.position.copy(drop.position);
+      sparkle.position.y += .013;
+      sparkle.position.z += .021;
+    }
     bulb.scale.setScalar(.102 + .014 * pulse);
-    lamp.intensity = .9 + .65 * pulse;
-    dots.put(0, bulb.position, .155 + .028 * pulse, 1);
+    const hidden = data.mode === 'waiting' && bug.scale.x < .47;
+    lamp.intensity = (hidden ? .0003+.033*flash : .06+.046*pulse+.17*flash)*data.fade;
+    dots.put(0, bulb.position, .089+.009*pulse+.058*flash, (.36+.72*flash)*data.fade);
     dots.flush();
-    const p = nose.localToWorld(data.face.set(.97, .67, .22));
+    // Turn towards Egill as she lands. The snout slopes down in this pose,
+    // so sit a little further back until Þórseðla raises his head.
+    if (data.mode === 'board') greeting = s(data.weight, .52, .98);
+    else if (!data.greeting) greeting = Math.max(0, greeting - dt*1.35);
+    tilt = c.scene === 5 ? 1 : Math.max(0, tilt - dt*1.35);
+    const p = nose.localToWorld(data.face.set(.97-.11*tilt, .67-.063*tilt, .22+.1*tilt-.18*greeting));
     if (data.mode === 'nose') bug.position.copy(p);
     if (data.mode === 'board') bug.position.lerpVectors(data.from, p, data.weight).y += sin(data.weight * Math.PI) * .83;
     if (data.mode === 'fly') bug.position.lerpVectors(p, data.free, data.weight);
     if (data.mode === 'fly' || data.mode === 'nose') bug.position.y += .023 * sin(3.2 * t);
-    bug.rotation.y = (data.mode === 'waiting' ? -.68 : -.61) + .18 * sin(.77 * t);
+    if (data.mode === 'star') {
+      bug.position.copy(data.free);
+      bug.scale.setScalar(data.fade*1.38);
+      bug.visible = data.fade > .001;
+    }
+    bug.rotation.y = (data.mode === 'waiting' ? -1.02 : -.68+1.61*greeting) + .18 * sin(.77 * t);
   });
   return data;
 }
@@ -201,6 +278,7 @@ export function makeFlock(c, life) {
   const state = {
     mode: 'off',
     join: 0,
+    signal: -100,
     form: 0,
     center: new V(33.46, 10.54, 1.56),
     fade: 1,
@@ -216,6 +294,7 @@ export function makeFlock(c, life) {
     if (!dots.mesh.visible) return;
     const t = reduced ? 0 : scene.time, wave = t * .74;
     const pulse = 1 + .028 * sin(t * 3.5);
+    const reply = callOfLight(scene.time-state.signal, reduced);
     points.forEach((joint, i) => joint.getWorldPosition(path[i]));
     for (const { i, u, a, beam, q: z, band } of swarm) {
       if (state.mode === 'lake' || approaching) {
@@ -225,7 +304,7 @@ export function makeFlock(c, life) {
         p.x += cos(ring) * (.87 + z * .75 + ranges[band] * 1.7);
         p.z += sin(ring) * (.68 + z * .65 + ranges[band] * 1.4);
         p.y = water + .061 + .029 * sin(a * 22 + t * 3);
-        dots.put(i, p, (approaching ? .075 : .046) * beam * (.85 + .22 * sin(t * 4 + a)), k);
+        dots.put(i, p, (approaching ? .075 : .046) * beam * (.85 + .22 * sin(t * 4 + a) + .66*reply), k*(1+.87*reply));
         continue;
       }
       const run = wave * .48 + a;
@@ -247,7 +326,9 @@ export function makeFlock(c, life) {
         dest.z += z * .66;
         p.lerp(dest, make);
       }
-      dots.put(i, p, (.061 + .018 * cos(4 * t + 29 * a)) * beam * (1 - .4 * make), state.fade);
+      // Leave the very top of the last point for our passenger.
+      const gap = Math.min(u,1-u) < .024 ? 1-s(state.form,.42,.71) : 1;
+      dots.put(i, p, (.061 + .018 * cos(4 * t + 29 * a)) * beam * (1 - .4 * make + .36*reply), state.fade*gap*(1+reply));
     }
     dots.flush();
   });

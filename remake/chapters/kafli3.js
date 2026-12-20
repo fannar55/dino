@@ -15,6 +15,7 @@ import { bringClearingToLife } from './kafli1-touch.js';
 import { inviteGame } from './game-invitations.js';
 import { titleOf } from '../engine/book/story-titles.js';
 import { VALLEY, visitValley, resumeValley, checkpoint, helpFirefly } from './kafli3-valley.js';
+import { lookoutBanks } from './kafli3-banks.js';
 import { islandTouch, landfall, stomp, breath, scent } from './kafli3-island.js';
 import { createSaddle, ride, floatDown } from '../engine/riding.js';
 import { preloadSamples } from '../engine/audio/sfx.js';
@@ -542,10 +543,11 @@ export const chapter = {
         plants: [
           { name: 'swampConifer', position: [7.6, -11.1], scale: 0.72, variant: 7 },
           { name: 'swampConifer', position: [9.0, -7.0], scale: 0.9, variant: 3 },
-          { name: 'deadSnag', position: [-52, -88], scale: 1.5, variant: 2, whitePerch: true },
+          { name: 'deadSnag', position: [-52, -88], scale: 1.5, variant: 2, rot: Math.PI / 9, whitePerch: true },
           // reed on p1's west shore and round p2 and p4, and lilies in p1, all clear of her and of the shots across her pool
           ...[[-11.2, -5.6], [-11.3, -12.8], [-8.3, 6], [-14, 0.2], [-9.5, 3], [14.5, 10], [9, 13.8]].map((position, k) => ({ name: 'horsetailReed', position, variant: (k + 1) % 4, scale: 1.1 })),
           ...[[-7.5, -6.3], [-7, -12], [-5.5, -14.2], [-6.5, -3.8]].map((position, k) => ({ name: 'waterLily', position, variant: k % 6, scale: 1.1 })),
+          ...lookoutBanks(),
         ],
         mist: [{ center: [-6, -2], radius: 26, height: 1.2 }],
         // no moss hangs between Egill and where her face comes down to him (x 6.0 to 7.3): the north conifer's lowest strands hung
@@ -571,7 +573,8 @@ export const chapter = {
   actors: {
     mosi: { url: '../assets/characters/mosi.glb', ...FEN_ENTRY }, // where the trail comes into the Fen, Egill on his back: the script seats him in the saddle
     egill: { url: '../assets/characters/egill.glb', ...FEN_ENTRY },
-    thorsedla: { url: '../assets/characters/brontosaurus.glb', ...THORSEDLA },
+    thorsedla: { url: '../assets/characters/brontosaurus.glb', ...THORSEDLA,
+      eyePaint: new URL('../assets/characters/gullauga.png', import.meta.url).href },
   },
   // Caption names; the colour is the dark tone of each character's main hue (STYLE.md section 3).
   cast: {

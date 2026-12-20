@@ -1,5 +1,6 @@
 // The glass is a real optical zoom. The director still owns the child's drag, hints and targeting.
 import * as T from 'three';
+import { paint, painted } from './kafli3-paint.js';
 import { clip, visitor } from './kafli1-visitors.js';
 import { wet, wave } from './kafli2-swim.js';
 import { sparkleBurst } from '../world/props/sparkles.js';
@@ -32,13 +33,21 @@ function treasure(c, id, x, z, height) {
   g.position.set(x, world.heightAt(x,z) + height, z);
   g.rotation.y = Math.atan2(-x, -z);
   g.name = 'Treetop ' + id;
+  const calf = id === 'baby' && paint(world, 'ungi');
+  const moth = id === 'butterfly' && world.storyModels?.butterfly;
   if (id === 'eggs') {
-    for (let i = 0; i < 13; i++) {
+    const nest = paint(world, 'hreidur');
+    if (nest) g.add(painted(nest.scale(3.24,2.83,3.2).translate(0,-.18,0)));
+    else for (let i = 0; i < 13; i++) {
       const a = i * 2.4;
       const straw = orb(g, i % 2 ? 0xb66823 : 0xe7a440, 1.07 * Math.cos(a), i * .027, 1.07 * Math.sin(a), .24, .21, .89);
       straw.rotation.y = -a;
     }
     for (let i = -1; i < 2; i++) orb(g, i ? 0xfcf2be : 0x86efd4, i * .68, .68, -.3 + .58 * i * i, .43, .64, .43).rotation.z = -.26 * i;
+  } else if (calf) {
+    const sleeping = painted(calf.scale(3.71,2.76,3.26));
+    sleeping.rotation.y = -.69;
+    g.add(sleeping);
   } else if (id === 'baby') {
     const green = 0x95c458;
     orb(g, green, -.25, .65, 0, 1.32, .76, .9);
@@ -50,6 +59,21 @@ function treasure(c, id, x, z, height) {
     }
     for (let i = 0; i < 4; i++) orb(g, 0xf89f46, -.99 + i * .41, 1.24, 0, .24, .31, .12);
     for (let i = 0; i < 7; i++) orb(g, green, -1.21 - .64 * Math.sin(i * .49), .31, .24 + i * .18, .46 - i * .047);
+  } else if (moth) {
+    const model = moth.clone(true);
+    model.traverse(o => {
+      if (!o.isMesh) return;
+      o.geometry = o.geometry.clone();
+      o.material = o.material.clone();
+      if (o.name === 'Body') return;
+      o.material.color.setHex(0xffc337);
+      o.material.emissive.setHex(0xff9010);
+      o.material.emissiveIntensity = .55;
+    });
+    model.scale.setScalar(6.7);
+    model.rotation.set(1.34,0,Math.PI/2,'XYZ');
+    wings.push(model.getObjectByName('WingL'), model.getObjectByName('WingR'));
+    g.add(model);
   } else {
     orb(g, 0x6a371d, 0, 0, 0, .075, .46, .1);
     for (const side of [-1, 1]) {
@@ -65,7 +89,10 @@ function treasure(c, id, x, z, height) {
     if (c.reduced) return;
     if (wings.length) {
       g.position.y = point.y + .28 * Math.sin(age * 2);
-      wings.forEach((w,i) => { w.rotation.y = (i ? 1 : -1) * .94 * Math.sin(17 * age); });
+      wings.forEach((w,i) => {
+        if (moth) w.rotation.x = (i ? -1 : 1)*(.51+.57*Math.sin(13*age));
+        else w.rotation.y = (i ? 1 : -1) * .94 * Math.sin(17 * age);
+      });
     } else if (id === 'baby') g.scale.y = 1 + .057 * Math.sin(age * 2);
   });
   return { id, point, g, handle: c.animate(effect) };
