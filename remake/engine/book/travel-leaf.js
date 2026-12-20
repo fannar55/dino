@@ -1,4 +1,5 @@
 import { TITLE_NOTES } from '../audio/title-notes.js';
+import { FRIEND_LIGHTS } from './medallions.js';
 
 // This narrow birch leaf belongs to the reader. The gold leaf in the collection
 // belongs to Þórseðla and still opens its own film.
@@ -16,6 +17,10 @@ export function leafStage({ stars = [], seen = [] }, home = false) {
 }
 
 const details = {
+  home: [[24, 61, 11, 49], [24, 61, 40, 49], [24, 49, 13, 37],
+    [24, 49, 39, 35], [26, 35, 19, 26], [26, 35, 35, 26]].map(([x,y,u,v], i) =>
+    `<path d="M${x} ${y}L${u} ${v}" stroke="${FRIEND_LIGHTS[i]}" stroke-width="3"/>
+    <circle cx="${u}" cy="${v}" r="3.3" fill="${FRIEND_LIGHTS[i]}" stroke="#7c4c18" stroke-width="1"/>`).join(''),
   water: '<g stroke="#e8ffff" stroke-width="1.6"><path d="M37 34Q22 48 30 55C41 63 48 51 37 34" fill="#569fac"/><path d="M31 49q0-3 3-5" fill="none" stroke-width="3"/></g>',
   light: '<g class="leaf-spark"><circle cx="37" cy="33" r="13" fill="#fff679" opacity=".42"/><path d="M38 31Q25 15 23 25Q22 32 38 31M38 31Q46 12 51 24Q52 32 38 31" fill="#ebffff" stroke="#34736a"/><circle cx="38" cy="29" r="5" fill="#523620"/><circle cx="38" cy="37" r="6" fill="#fff589" stroke="#aa650c" stroke-width="2"/></g>',
   wing: '<path d="M5 38Q19 27 26 40L28 34L32 39Q43 30 54 43Q38 39 28 51Q19 38 5 38" fill="#16434c" opacity=".72"/>',

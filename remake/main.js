@@ -1163,7 +1163,10 @@ function drawNow() {
   else if (cover) cover.draw();
   else if (card) card.draw();
   else if (gler?.on) gler.draw();
-  else renderer.render(scene, camera);
+  else {
+    renderer.render(scene, camera);
+    world.chapterState?.ride?.drawHome?.();
+  }
 }
 // While the child's book covers the screen the game stands still behind it (the clock is held), and the canvas keeps the last frame it
 // was given: nothing is drawn again, not the same frozen scene every frame for nothing. A resize clears the canvas, so that draws once.

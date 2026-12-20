@@ -45,7 +45,8 @@ import { ORDER, stopOf, stopAt, VIEW, STOP_LOOK, BELOW, createStops } from './fe
 import { textAt, createText } from './ferdin-words.js';
 import { createBows } from './ferdin-bows.js';
 import { photosAt, layoutOf, createPhotos } from './ferdin-photos.js';
-import { createGreetings, BOOK_MARK, bookLightAt } from './ferdin-kvedjur.js';
+import { createGreetings, GIFTS, BOOK_MARK, bookLightAt } from './ferdin-kvedjur.js';
+import { createHomecoming, HEART_SOUND, HOME_SOUND } from './ferdin-heim.js';
 import { travellerSkin, createTraveller, reachAt } from './ferdin-egill.js';
 import { LETTER } from '../engine/book/keepsakes.js';
 import { titleOf, titleVoice } from '../engine/book/story-titles.js';
@@ -265,20 +266,24 @@ const headingAt = seconds => BEARING.stage + 180 * smooth(seconds / TURN.around)
 
 // ---------------------------------------------------------------------------------------------
 // The seventh star. The festival leaves it LOOK.close (10) degrees across LOOK.distance (46) m from the ground under him. While the
-// lens looks down in the intro it goes out to the sky's distance, 2 degrees across from where he is, and from the first stop it
-// grows evenly to 10 by the outro's first bar: he is on his way to it.
+// lens looks down in the intro it goes out to the sky's distance, 2 degrees across from where he is.
+// Keep the points above the names inside the narrow band of sky. Once the lens
+// leaves the friends, the star can fill more of the sky before the final note.
 // (Task 8) Through the outro it grows on from 10 until, on the song's last note (FRAMHALD.at), it fills the frame's upper half:
 // `full` degrees across on each shape of screen (the upright lens is taller), eased in and out on a log scale (so it seems to come
 // evenly nearer), and stays so to the end.
-const STAR = { from: { degrees: 10, distance: 46 }, far: 2, close: 10, away: 2.5, full: { wide: 41, upright: 70 } };
+const STAR = { from: { degrees: 10, distance: 46 }, far: 2, aboveNames: 2.45, close: 10, away: 2.5, full: { wide: 41, upright: 70 } };
+const LAST_NAME = stopOf('kambedla').to;
 export function starAt(seconds, aspect = 1.6) {
   const t = Math.max(0, seconds);
   const k = smooth(t / STAR.away);
-  const grown = clamp((t - FIRST) / (OUTRO - FIRST), 0, 1);
+  const approach = t < LAST_NAME
+    ? mix(STAR.far, STAR.aboveNames, smooth((t - FIRST) / (LAST_NAME - FIRST)))
+    : STAR.aboveNames * (STAR.close / STAR.aboveNames) ** smooth((t - LAST_NAME) / (OUTRO - LAST_NAME));
   const full = aspect >= 1 ? STAR.full.wide : STAR.full.upright;
   const near = smooth((t - OUTRO) / (FRAMHALD.at - OUTRO));
   return {
-    degrees: k < 1 ? mix(STAR.from.degrees, STAR.far, k) : near > 0 ? STAR.close * (full / STAR.close) ** near : mix(STAR.far, STAR.close, grown),
+    degrees: k < 1 ? mix(STAR.from.degrees, STAR.far, k) : near > 0 ? STAR.close * (full / STAR.close) ** near : approach,
     distance: STAR.from.distance * (SKY_DISTANCE / STAR.from.distance) ** k,
     height: heightAt(t) * k,
   };
@@ -308,13 +313,35 @@ export function moonRideAt(seconds) {
 // bars; waving on the song's second. So the sky is at its brightest only through the held "skóginn".
 export const AURORA_RIDE = { allir: 0.6, held: 1 };
 const ALLIR_AT = stopOf('allir').from;
-export function auroraRideAt(seconds) {
+// RMS × 1000 of risaedlu-skogur.mp3 in consecutive 250 ms windows centred
+// on 162, 162.25, … seconds. FFmpeg -ss 161.875 -t 34 -ar 8000 -ac 1 -f f32le.
+// The same light on a paused or muted frame, without decoding another song.
+const SUNG = [
+  275, 254, 269, 246, 239, 273, 288, 270, 148, 123, 59, 120, 95, 50, 118, 116,
+  126, 46, 130, 99, 71, 165, 151, 85, 61, 121, 124, 156, 165, 121, 134, 156,
+  150, 136, 186, 108, 215, 163, 158, 189, 116, 211, 172, 171, 182, 161, 171, 147,
+  176, 179, 159, 183, 199, 172, 169, 204, 183, 211, 183, 192, 191, 209, 169, 183,
+  216, 157, 202, 187, 196, 196, 167, 228, 174, 223, 217, 154, 220, 143, 194, 203,
+  145, 232, 179, 200, 211, 209, 212, 209, 213, 200, 175, 218, 168, 209, 193, 196,
+  202, 192, 214, 214, 238, 229, 226, 229, 213, 226, 200, 226, 134, 96, 96, 79,
+  228, 165, 201, 183, 228, 161, 219, 228, 180, 244, 207, 196, 232, 233, 224, 230,
+  223, 233, 165, 244, 187, 199, 223, 183,
+];
+function sungStrength(seconds) {
+  const index = Math.max(0, Math.min(SUNG.length - 1, (seconds - 162) * 4));
+  const i = Math.floor(index);
+  const rms = j => (SUNG[j - 1] + 2 * SUNG[j] + SUNG[j + 1]) / 4;
+  if (i < 1 || i + 2 >= SUNG.length) return .5;
+  return smooth((mix(rms(i), rms(i + 1), smooth(index - i)) - 90) / 135);
+}
+export function auroraRideAt(seconds, reduced = false) {
   const up = smooth((seconds - ALLIR_AT) / (secondsAtBar(barAt(ALLIR_AT) + 2) - ALLIR_AT));
   const toHeld = smooth((seconds - secondsAtBar(barAt(SONG.held.from) - 1)) / (SONG.held.from - secondsAtBar(barAt(SONG.held.from) - 1)));
   const fromHeld = smooth((seconds - SONG.held.to) / (secondsAtBar(barAt(SONG.held.to) + 0.5) - SONG.held.to));
   const down = 1 - smooth((seconds - OUTRO) / (secondsAtBar(barAt(OUTRO) + 2) - OUTRO));
   const level = up * down * (AURORA_RIDE.allir + (AURORA_RIDE.held - AURORA_RIDE.allir) * toHeld * (1 - fromHeld));
-  return level > 1e-4 ? level : 0;
+  if (level <= 1e-4) return 0;
+  return reduced ? level : level + .55 * level * (1 - level) * (sungStrength(seconds) - .5);
 }
 /** The sky's light, 0 to 1, from the drawings' places (their light and breath) and the northern lights. */
 function skyShineOf(places, aurora) {
@@ -382,6 +409,10 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
   const seat = egill.root.position.clone();
   const traveller = createTraveller(egill, reduced);
   const greetings = createGreetings(world, { egill, mosi: mosiActor, star, reduced, drawing: c.s.journal?.constellation });
+  const homecoming = c.rideWarm?.homecoming ?? (world.renderer?.isWebGLRenderer ? createHomecoming(world) : null);
+  if (c.rideWarm?.homecoming) c.rideWarm.homecoming = null;
+  else if (homecoming && world.renderer.compileAsync) homecoming.warm(moth).catch(() => {});
+  const cues = [...HEART_SOUND.map(at => ({at,kind:'heartbeat'})), {at:HOME_SOUND,kind:'door'}];
   const mothOrigin = new THREE.Vector3();
   const restAngle = t => -mothRideAt(t, { reduced }).angle / rad - 90;
   const firstRest = restAngle(9.2), lastRest = restAngle(157.6);
@@ -406,7 +437,9 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
     // their bones here so the butterfly and the lights don't trail the pose.
     traveller.pose(reach.hand);
     moth?.update(second);
-    const flash = greetings.update(second, rig, stops.places(), now.text, lensOf(view.fov, laid), laid);
+    const fov = lensOf(view.fov, laid);
+    const veins = homecoming?.frame(second, laid, rig, fov, moth, greetings.notes.length > 0, reduced);
+    const flash = greetings.update(second, rig, stops.places(), now.text, fov, laid, veins);
     traveller.light(second, flash, reach.hand);
     particles.update(second, {
       place, egillPos: seat, height: heightAt(second), endingLight: ending.light,
@@ -459,7 +492,7 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
     stops = createStops(c, hand, { doc: doc ?? NO_PAGE, aspect: laid, reduced, layout, look: askedLook(), tint: createTint, shift: bows.shift });
     if (!root) return;
     root.classList.toggle('upprett', laid < 1);
-    photos = createPhotos(doc, { base: PHOTO_BASE, aspect: laid, reduced, load, letter: c.s.journal?.hasSeen?.(LETTER) });
+    photos = createPhotos(doc, { base: PHOTO_BASE, aspect: laid, reduced, load, gifts: GIFTS, letter: c.s.journal?.hasSeen?.(LETTER) });
     text = createText(doc, { aspect: laid, ...words });
     root.append(photos.element, stops.element, stops.mosiName, text.element);
     if (core) root.append(core);
@@ -487,9 +520,11 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
     rays = doc.createElement('div');
     rays.className = 'ferdin-birta-geislar';
     rays.style.opacity = '0';
-    bookMark = doc.createElement('div');
-    bookMark.className = 'ferdin-bokarljos';
-    bookMark.innerHTML = BOOK_MARK;
+    if (!homecoming) {
+      bookMark = doc.createElement('div');
+      bookMark.className = 'ferdin-bokarljos';
+      bookMark.innerHTML = BOOK_MARK;
+    }
     seventhBadge = doc.createElement('div');
     seventhBadge.className = 'ferdin-sjounda';
     seventhBadge.innerHTML = STAR_SVG;
@@ -539,7 +574,7 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
     // and points' Float32 values. Audio and lyrics keep the exact playhead.
     bows.update(Math.round(seconds * 1e8) / 1e8, stops.places());
     holder.heading = headingAt(seconds) + bows.heading(seconds, headingAt(seconds), stops.places());
-    aurora = auroraRideAt(seconds);
+    aurora = auroraRideAt(seconds, reduced);
     night?.aurora?.(aurora, seconds, auroraColoursAt(seconds, { reduced }));
     night?.shoot?.(shootingStarsAt(seconds, { reduced }));
     const far = starAt(seconds, laid);
@@ -595,11 +630,14 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
       }
     }
     if (core) {
-      const level = String(Math.round(ending.core * 1000) / 1000);
+      const clearBook = homecoming ? bookLightAt(seconds) : 0;
+      const level = String(Math.round(ending.core * (1 - .93 * clearBook) * 1000) / 1000);
       if (level !== coreShown) { coreShown = level; core.style.opacity = level; }
     }
     if (light) {
-      const level = String(Math.round(ending.light * 1000) / 1000);
+      // Leave the bedroom window time to shine before the final white-out.
+      const veil = homecoming ? ending.light * ending.light : ending.light;
+      const level = String(Math.round(veil * 1000) / 1000);
       if (level !== lightShown) { lightShown = level; light.style.opacity = level; }
     }
     if (card) {
@@ -636,6 +674,11 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
     if (!seen.tone && seconds >= TONES.at) { seen.tone = true; log('tone', { sample: 'seventhTwo' }); } // ride() plays it as this is heard
     if (!seen.moonTip && seconds >= MOON_RIDE.tip) { seen.moonTip = true; log('chime', { kind: 'moonTip' }); }
     if (!seen.starBloom && seconds >= ENDING.core.from) { seen.starBloom = true; log('chime', { kind: 'starBloom' }); }
+    for (const cue of cues) {
+      if (cue.played || seconds < cue.at) continue;
+      cue.played = true;
+      if (seconds - cue.at < .22) log('chime', { kind: cue.kind });
+    }
     for (const cue of greetings.notes) {
       if (!cue.played && seconds >= cue.at) {
         cue.played = true;
@@ -651,6 +694,7 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
     element: root,
     get photos() { return photos; },
     get second() { return second; },
+    drawHome: homecoming?.draw,
     bows,
     frame,
     state: () => ({
@@ -664,6 +708,7 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
       tickets.clear();
       touchMagic?.dispose();
       greetings.dispose();
+      homecoming?.dispose();
       traveller.dispose();
       particles.dispose();
       bows.dispose();
@@ -750,7 +795,8 @@ export function warmRide(c, { whole = false } = {}) {
   // the whole scene once the files it waits on are in (the moth's model), but not the song's (it has no shader)
   const waiting = whole ? [...(world.loading ?? [])].filter(p => p !== c.ridePrepared?.ticket) : [];
   const scene = whole ? Promise.allSettled(waiting).then(() => compile(world.scene)) : null;
-  warm.settled = Promise.all([compile(group), scene])
+  if (renderer.isWebGLRenderer) warm.homecoming = createHomecoming(world);
+  warm.settled = Promise.all([compile(group), scene, warm.homecoming?.warm(c.moth)])
     .then(() => { warm.done = true; free(); }, () => { warm.done = true; free(); });
   if (whole) {
     const loading = (world.loading ??= new Set());
@@ -840,6 +886,8 @@ export function* ride(s, c, hand) {
         if (!s.seeking) {
           if (extra?.kind === 'moonTip') chimes.moonTip();
           else if (extra?.kind === 'starBloom') chimes.starBloom();
+          else if (extra?.kind === 'heartbeat') chimes.heartbeat();
+          else if (extra?.kind === 'door') chimes.door();
           else if (extra?.kind === 'memory') chimes.memory(extra.freq);
         }
         return;

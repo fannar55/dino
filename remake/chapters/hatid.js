@@ -1672,6 +1672,7 @@ function setUp(s) {
     return () => {
       c.ended = true;
       c.partyWarm?.dispose();
+      c.rideWarm?.homecoming?.dispose();
       c.endGreetings?.();
       c.fx.dispose();
       for (const name of Object.keys(c.aims)) aim(s, c, name, null);

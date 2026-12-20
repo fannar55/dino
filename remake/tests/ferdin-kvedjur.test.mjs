@@ -26,9 +26,9 @@ function show(drawing, reduced = false) {
   const star = { point: vec(4, 9, 4) };
   const guide = createGreetings({ scene }, { egill, mosi, star, reduced, drawing });
   const { geometry } = scene.children[0];
-  const frame = t => {
+  const frame = (t, veins) => {
     const places = Object.fromEntries(ORDER.map(id => [id, skyPlaceOf(id, t)]));
-    const flash = guide.update(t, rig, places, textAt(t, 1.6, { reduced }), 64, 1.6);
+    const flash = guide.update(t, rig, places, textAt(t, 1.6, { reduced }), 64, 1.6, veins);
     const count = geometry.drawRange.count;
     const positions = geometry.attributes.position.array.slice(0, count * 3);
     const colours = geometry.attributes.aColour.array.slice(0, count * 4);
@@ -55,6 +55,22 @@ test('each friend gives one light on the wave and all six return on the sustaine
   assert.ok(show([], true).frame(peak).count < frame(peak).count);
   guide.dispose();
   assert.equal(scene.children.length, 0);
+});
+
+test('the lights land on the assigned vein and take off from it in the final chorus', () => {
+  const { frame, guide } = show([]);
+  for (const [i, gift] of GIFTS.entries()) {
+    const tips = GIFTS.map(() => vec(0,0,0));
+    const before = frame(gift.land,tips);
+    const reverse = frame(gift.back + .22,tips);
+    tips[i].x = -.1;
+    assert.notDeepEqual(frame(gift.land,tips).positions, before.positions);
+    assert.notDeepEqual(frame(gift.back + .22,tips).positions, reverse.positions);
+    tips[i].x = 0;
+    tips[(i+1)%6].x = -.1;
+    assert.deepEqual(frame(gift.land,tips).positions, before.positions);
+  }
+  guide.dispose();
 });
 
 test('the pulse uses the same beats as hjartað. The hand holds the butterfly into the second photograph', () => {

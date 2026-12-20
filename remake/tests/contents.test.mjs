@@ -107,6 +107,7 @@ test('the lift leaves the epilogue locked, the sixth chapter and a finished stor
   const { book, save, status, control, root, voices, answer, visits } = setup(6, 'kafli6', ['hatid']);
   assert.equal(status('hatid'), 'current');
   assert.equal(status('ferdin'), 'locked');
+  assert.equal(find(root, 'leaf-bookmark')[0].getAttribute('data-season'), 'frost');
   assert.equal(book.openVideo('formali'), false);
   tap(control('hatid'));
   assert.equal(voices.at(-1), 'book_mosi_hatid');
@@ -114,6 +115,8 @@ test('the lift leaves the epilogue locked, the sixth chapter and a finished stor
   answer(false);
   save.addSeen(STORY_COMPLETE);
   book.refresh();
+  assert.equal(find(root, 'leaf-bookmark').length, 1);
+  assert.equal(find(control('ferdin'), 'leaf-bookmark')[0].getAttribute('data-season'), 'home');
   const ids = ['formali', ...MAP_CHAPTERS.map(r => r.chapter), 'hatid', 'ferdin'];
   assert.deepEqual(find(root, 'chapter-name').map(el => el.textContent), ids.map(titleOf));
   assert.equal(find(root, 'chapter-hear').length, 9);

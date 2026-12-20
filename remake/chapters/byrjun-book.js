@@ -3,7 +3,7 @@
 import * as T from 'three';
 import { mergeGeometries } from '../../dist/vendor/BufferGeometryUtils.js';
 import { seededRandom } from '../engine/random.js';
-import { goldStar } from './formali-gate.js';
+import { goldStar } from './gold-star.js';
 import { foregroundFrond } from './ferdin-journey-props.js';
 
 const {sin,cos,PI}=Math;
@@ -68,7 +68,7 @@ function thresholdLight(){
   });
 }
 
-export function popUp(scene,lite){
+export function popUp(scene,lite,{miniature=false}={}){
   const rand=seededRandom('Dyrnar í skóginum');
   const fixed=group(scene),steps=[];
   const paper=new T.Group();
@@ -78,7 +78,7 @@ export function popUp(scene,lite){
   const island=group(paper,0,.098,0);
   const leaves=surface(0xffe7c1),yellow=surface(0xe6982b,{metalness:.35,roughness:.5}),cover=surface(0x93542b);
   const velvet=surface(0x138782);
-  const A=new T.BoxGeometry(1,1,1),sphere=new T.SphereGeometry(1,lite?13:19,lite?8:11);
+  const A=new T.BoxGeometry(1,1,1),sphere=new T.SphereGeometry(1,miniature?7:lite?13:19,miniature?5:lite?8:11);
   const cube=(p,x,y,z,w,h,d,m)=>{const a=shape(p,A,m,x,y,z);a.scale.set(w,h,d);return a};
   // The binding and the curved, gold-edged pages.
   const seam=shape(paper,new T.CylinderGeometry(.238,.238,3.8,28),cover,0,-.165,0);
@@ -97,9 +97,10 @@ export function popUp(scene,lite){
      cube(paper,sign*1.74,-.291,0,3.49,.045,3.89,yellow);
      cube(paper,sign*3.366,-.268,1.77,.25,.19,.33,yellow);
      cube(paper,sign*3.366,-.268,-1.77,.25,.19,.33,yellow);
-     for(let i=0;i<16;i++){
+     const segments=miniature?14:52;
+     for(let i=0;i<16;i+=miniature?3:1){
          const f=i/15,W=3.38-.18*f,d=1.86-.115*f;
-         const geo=new T.PlaneGeometry(W,2*d,52,1);
+         const geo=new T.PlaneGeometry(W,2*d,segments,1);
          const pos=geo.attributes.position;
          for(let j=0;j<pos.count;j++){
            const x=W/2+pos.getX(j), z=pos.getY(j);
@@ -110,11 +111,11 @@ export function popUp(scene,lite){
          shape(paper,geo,leafMaterials[i===15?4:i%4]);
          if(i>0){
            const sides=[];
-           for(let j=0;j<=52;j++){
-             const x=W*j/52;sides.push(v(x*sign,leafY(x,f)*f+.01*f-(1-f)*.222,d));
+           for(let j=0;j<=segments;j++){
+             const x=W*j/segments;sides.push(v(x*sign,leafY(x,f)*f+.01*f-(1-f)*.222,d));
            }
            const side=new T.CatmullRomCurve3(sides);
-           shape(paper,new T.TubeGeometry(side,52,.014,4,false),leafMaterials[i%4]);
+           shape(paper,new T.TubeGeometry(side,segments,.014,4,false),leafMaterials[i%4]);
          }
      }
   }
@@ -169,7 +170,7 @@ export function popUp(scene,lite){
     cube(yard,-1.05+i*.124,.28,.988,.088,h+.095,.034,cream);
   }
   cube(yard,-.634,.286,.996,.981,.041,.045,cream);
-  for(let i=0;i<17;i++){
+  for(let i=0;i<(miniature?10:17);i++){
     const f=i/17;tree(island,1.05+1.94*f,-.753+rand()*.7,.9+.87*rand(),true);
   }
   tree(island,2.92,-.54,1.84,true);tree(island,2.49,.114,1.33,true);
@@ -221,6 +222,10 @@ export function popUp(scene,lite){
     const x=-.57+1.995*t,zz=1.046+.264*sin(t*4.29),yy=.234+.166*t*t-.074*sin(t*4.15);
     steps.push([x,yy,zz]);
     oval(fixed,x,yy,zz,.101,.031,.146,twinkle);
+  }
+  if(miniature){
+    bake(fixed);
+    return {hinge,gem,steps,light:daylight.uniforms,windows:lightsOn};
   }
   // Out-of-focus foliage frames the binding, clear of the button and corners.
   const fern=foregroundFrond();

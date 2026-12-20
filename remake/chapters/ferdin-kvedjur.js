@@ -9,7 +9,7 @@ import { hornOf } from './hatid-seventh.js';
 import { barAt, secondsAtBar, FRAMHALD } from './ferdin-score.js';
 import { SONG } from './ferdin-song.js';
 import { ORDER, stopOf, PARTS } from './ferdin-stops.js';
-import { FRIEND_LIGHTS } from './ferdin-juice.js';
+import { FRIEND_LIGHTS } from '../engine/book/medallions.js';
 
 const smooth = x => T.MathUtils.smoothstep(x, 0, 1);
 const envelope = (t, a, b, c, d) => smooth((t - a) / (b - a)) * (1 - smooth((t - c) / (d - c)));
@@ -57,7 +57,7 @@ export function createGreetings(world, { egill, mosi, star, drawing, reduced }) 
   const points = starPoints(drawing);
   const notes = memoryNotes(points);
   const vec = () => new T.Vector3();
-  const heart = vec(), sky = vec(), axis = vec(), right = vec(), up = vec(), origin = vec();
+  const heart = vec(), leaf = vec(), sky = vec(), axis = vec(), right = vec(), up = vec(), origin = vec();
   const middle = vec(), tip = vec(), tmp = vec(), a = vec(), b = vec(), p = vec();
   const yAxis = new T.Vector3(0, 1, 0);
   let unit, depth;
@@ -86,9 +86,9 @@ export function createGreetings(world, { egill, mosi, star, drawing, reduced }) 
   function onArc(u, returning) {
     const k = returning ? u : 1 - u;
     // Leave the central column of the lyrics clear as the rays fan out.
-    p.lerpVectors(heart, sky, k);
+    p.lerpVectors(leaf, sky, k);
     const bend = Math.sin(k * Math.PI);
-    if (returning) p.addScaledVector(right, .2 * bend * tmp.subVectors(sky, heart).dot(right));
+    if (returning) p.addScaledVector(right, .2 * bend * tmp.subVectors(sky, leaf).dot(right));
     else p.addScaledVector(right, -.134 * bend * unit);
     return p.addScaledVector(up, (returning ? .035 : .057) * bend * unit);
   }
@@ -119,12 +119,12 @@ export function createGreetings(world, { egill, mosi, star, drawing, reduced }) 
       }
     }
     if (reduced) {
-      dot(heart, .084, tint, level * (returning ? 1 - u : u));
+      dot(leaf, .084, tint, level * (returning ? 1 - u : u));
       dot(sky, .078, tint, level * (returning ? u : 1 - u));
     } else {
       sparkle(onArc(u, returning), (.014 + .006 * Math.sin(u * Math.PI) + .009 * hit), tint, level, .42 * Math.sin(2 * Math.PI * u));
     }
-    dot(returning ? sky : heart, .135, tint, hit * .72, .07);
+    dot(returning ? sky : leaf, .135, tint, hit * .72, .07);
     return returning ? 0 : hit;
   }
   function personal(t) {
@@ -170,7 +170,38 @@ export function createGreetings(world, { egill, mosi, star, drawing, reduced }) 
       }
     }
   }
-  function update(t, rig, places, text, fov, aspect) {
+  // Two arcs of fireflies meet below Mosi. Anchor the heart on his horn,
+  // not a screen coordinate, as the camera moves to the portrait view.
+  const centre = vec(), spark = vec();
+  function goodbye(t, aspect, pulse) {
+    const level = envelope(t, 144.1, 145.65, 159.05, 160.65);
+    if (!horn || level <= 0) return;
+    project(horn(centre).sub(origin));
+    const r = (aspect < 1 ? .055 : .069) * (reduced ? 1 : 1 + .1 * pulse);
+    const grow = reduced ? 1 : smooth((t - 144.25) / 1.7);
+    const clock = reduced ? 0 : t;
+    for (let j = 0; j < 80; j++) {
+      const a = j * Math.PI / 40;
+      const x = Math.sin(a) ** 3;
+      const y = (13 * Math.cos(a) - 5 * Math.cos(2*a) - 2 * Math.cos(3*a) - Math.cos(4*a) + 2) / 16;
+      const far = (1 - grow) * .075;
+      offset(p, centre, x * r + far * Math.cos(j*2.36), (y + .24) * r + far * Math.sin(j*2.36));
+      const glint = .5 + .5 * Math.sin(j * 3.13 + clock * 3 + a * 5);
+      dot(p, .005 + glint * .008, gold, level * (.49 + .42 * glint));
+      if (j % 9 === 0) dot(p, .031, cream, level * (.22 + .26 * glint), .08);
+    }
+    // One point of light crosses the distance between them on the farewell.
+    const u = smooth((t - 156.5) / 2.45);
+    const light = level * envelope(t, 156.12, 156.65, 159.1, 159.63);
+    if (reduced || light < .01) return;
+    for (let j = 0; j <= 26; j++) {
+      const k = Math.max(0, u - j * .012);
+      spark.lerpVectors(centre, heart, k).addScaledVector(right, -.048 * unit * Math.sin(Math.PI * k));
+      if (j === 0) sparkle(spark, .018, gold, light, k * 1.7);
+      else if (k > 0) dot(spark, .008, cream, (.66 - j * .024) * light);
+    }
+  }
+  function update(t, rig, places, text, fov, aspect, veins = null) {
     dots.begin();
     if (chest) chest.localToWorld(heart.set(.05, -.015, -.024));
     else heart.copy(egill.root.position).y += .68;
@@ -179,12 +210,23 @@ export function createGreetings(world, { egill, mosi, star, drawing, reduced }) 
     right.crossVectors(axis, yAxis).normalize();
     up.crossVectors(right, axis);
     depth = Math.max(.5, tmp.subVectors(heart, origin).dot(axis));
-    unit = 2 * depth * Math.tan(fov * Math.PI / 360) * Math.min(1, aspect * 1.38);
+    const height = 2 * depth * Math.tan(fov * Math.PI / 360);
+    unit = height * Math.min(1, aspect * 1.38);
     let flash = 0;
     const returning = t >= SONG.held.from - .35 && t < SONG.held.to;
-    for (const g of GIFTS) flash = Math.max(flash, greeting(t, g, places[g.id], returning));
-    if (horn && t > 144 && t < 150) {
+    for (const [i,g] of GIFTS.entries()) {
+      const point = veins?.[i];
+      if (point) {
+        // Project the tips back to Egill's plane. A light comes to rest on
+        // its own vein, then leaves from the same vein in the last chorus.
+        leaf.copy(origin).addScaledVector(axis, depth)
+          .addScaledVector(right, point.x * height).addScaledVector(up, point.y * height);
+      } else leaf.copy(heart);
+      flash = Math.max(flash, greeting(t, g, places[g.id], returning));
+    }
+    if (horn && t > 144 && t < 161) {
       const pulse = text.find(line => line.id === 'bridge-3')?.words[4]?.glow ?? 0;
+      goodbye(t, aspect, pulse);
       const glow = envelope(t, 144.3, 145.4, 148, 149.4) * (reduced ? .52 : .26 + .74 * pulse);
       dot(heart, .067, gold, glow * .79, .15);
       const v = project(horn(tip).sub(origin));

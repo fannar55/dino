@@ -1,17 +1,11 @@
-// Ferðin til baka's layers on the page (the playtest of 2026-12-09, tester "lokin", findings 3 to 5): the song's words against the
-// photographs while those move. A photograph rises from below and sinks away below (spec §4), and the lines stand low beside Egill,
-// under the photographs' places (spec §5): so every photograph crosses a line's place on its way in and on its way out, on both
-// screens, and no place or path of the approved picture keeps them apart. What keeps the words whole to read is their layer: the
-// photographs are one layer of their own, first on the ride's page, and the names and the words lie over it. (Before the fix a
-// frame's own z-index, which orders a stop's three among themselves, lifted it over the words: "því leiðin kallar" and "risaeðlum"
-// stood under the sinking photographs at 56 s and 136 s.)
-// Lean: the layer, what crosses what and when (measured on the frames as the page draws them), and how long a word is past an edge.
+// Memory prints keep their own layer and short, local motion. Check the actual
+// interpolated rectangles against every lyric, including entrances and exits.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { SECONDS } from '../chapters/ferdin-score.js';
 import { LYRICS, placeOf, textAt, wordBoxAt } from '../chapters/ferdin-words.js';
-import { PHOTOS, PHOTO, photosAt, createPhotos } from '../chapters/ferdin-photos.js';
+import { PHOTOS, photosAt, createPhotos } from '../chapters/ferdin-photos.js';
 import { FakeDocument } from './fake-dom.mjs';
 
 const FRAME = 1 / 30;
@@ -78,12 +72,11 @@ test('the photographs are one layer of their own, first on the ride\'s page: a f
   photos.dispose();
 });
 
-test('wide and upright, every 1/30 s: a seen word meets a photograph only while that one is on its way in or out, never one in its place (its tilt counted); the playtest\'s two moments are such crossings', async () => {
+test('words stay clear of all photographs, even on their way in and out, every 1/30 s', async () => {
   const origin = [0.5, 0.6];
   for (const aspect of ASPECTS) {
     const photos = createPhotos(new FakeDocument(), { base: '', aspect, load: async () => ({}) });
-    const crossings = new Map(); // 'line "word" x photo, rising | sinking' -> [first second, last second]
-    let standing = 0;
+    const crossings = new Map();
     for (let t = 0; t < SECONDS; t += FRAME) {
       const shown = textAt(t, aspect);
       const up = photosAt(t);
@@ -102,33 +95,13 @@ test('wide and upright, every 1/30 s: a seen word meets a photograph only while 
           for (const frame of frames) {
             if (!frame.seen || !quadMeets(frame.corners, box, aspect)) continue;
             const what = `${state.id} "${place.words[i].text}" x ${frame.id}`;
-            if (frame.u === 1) {
-              // in its place: clear of the word's letters. A word's box is its em box's bound and the letters stand inside it, so a
-              // box may reach INSIDE (half a hundredth of the frame's height) under a turned frame's corner and no further (measured
-              // at 1280x800 and 800x1280: "gegnum" of chorus 2's last line 1 px under Kambeðla's second, a word in its effect 5 px)
-              const inner = [box[0] + INSIDE / aspect, box[1] + INSIDE, box[2] - INSIDE / aspect, box[3] - INSIDE];
-              if (quadMeets(frame.corners, inner, aspect)) { standing++; assert.fail(`${what}: the word is over a photograph in its place at ${t.toFixed(2)} s, ${aspect}: ${f3(box)}`); }
-              continue;
-            }
-            const way = `${what}, ${frame.u < 1 ? 'rising' : 'sinking'}`;
-            const run = crossings.get(way);
-            if (run) run[1] = t; else crossings.set(way, [t, t]);
+            const inner = [box[0] + INSIDE / aspect, box[1] + INSIDE, box[2] - INSIDE / aspect, box[3] - INSIDE];
+            if (quadMeets(frame.corners, inner, aspect) && !crossings.has(what)) crossings.set(what, t.toFixed(2));
           }
         });
       }
     }
-    assert.equal(standing, 0);
-    // a crossing is as short as the photograph's own way: it rises in PHOTO.rise s and sinks in PHOTO.away s
-    for (const [what, [from, to]] of crossings) assert.ok(to - from <= PHOTO.away, `${what}: ${from.toFixed(2)} to ${to.toFixed(2)} s at ${aspect}`);
-    // the photographs cross the lines' places all through the ride (this is why the layer, and not a place, keeps the words whole)
-    const lines = new Set([...crossings.keys()].map(what => what.split(' ')[0]));
-    assert.ok(lines.size >= 15, `${lines.size} lines are crossed by a photograph at ${aspect}: ${[...lines]}`);
-    if (aspect >= 1) {
-      // the tester's stills: "því leiðin kallar" under the tracks' photographs at about 56 s, "risaeðlum" under Kambeðla's at about 136 s
-      const tracks = crossings.get('pre1-4 "leiðin" x sporin-1, sinking'), kamb = crossings.get('chorus2-8 "risaeðlum" x kambedla-2, sinking');
-      assert.ok(tracks && tracks[0] < 56.5 && tracks[1] > 56.5, `"leiðin" and the tracks' photograph: ${tracks}`);
-      assert.ok(kamb && kamb[0] < 136.2 && kamb[1] > 136.2, `"risaeðlum" and Kambeðla's photograph: ${kamb}`);
-    }
+    assert.deepEqual([...crossings], [], 'text and picture at aspect ' + aspect);
     photos.dispose();
   }
   assert.equal(PHOTOS.length, 22);

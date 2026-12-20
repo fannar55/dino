@@ -10,6 +10,7 @@
 //   - createTouchMagic(doc, root, { reduced, colourAt, onChime }) harmless night-sky star-glitter bursts when a child taps anywhere during the ride
 import * as THREE from 'three';
 import { TITLE_NOTES } from '../engine/audio/title-notes.js';
+import { FRIEND_LIGHTS } from '../engine/book/medallions.js';
 import { BARS, barAt, secondsAtBar, pulseAt, FRAMHALD, TONES } from './ferdin-score.js';
 import { SONG } from './ferdin-song.js';
 import { ORDER, STOPS, VIEW, MOSI, stopOf, stopAt } from './ferdin-stops.js';
@@ -144,14 +145,12 @@ export function shootingStarsAt(seconds, { reduced = false } = {}) {
 // Aurora curtain palette cycling gently through all 6 friends' bright colours during "Allir saman".
 const AURORA_STAGES = [
   ['#5effa0', '#4fd8ff', '#b07cff'], // classic luminous green, sky, violet
-  ['#ff9b54', '#5ed8ff', '#e882b8'], // Grameðla, Slóeðla, Flugeðla
-  ['#ffd966', '#4fd8b8', '#b88aff'], // Þórseðla, Uggeðla, Kambeðla
+  FRIEND_LIGHTS.slice(0, 3),
+  FRIEND_LIGHTS.slice(3),
   ['#c8ff5e', '#ffe680', '#70e4ff'], // held "skóginn" radiant gold-emerald-sky!
 ];
 const _cA = new THREE.Color(), _cB = new THREE.Color();
 const lerpHex = (a, b, k) => `#${_cA.set(a).lerp(_cB.set(b), k).getHexString()}`;
-
-export const FRIEND_LIGHTS = [...AURORA_STAGES[1], ...AURORA_STAGES[2]];
 
 export function auroraColoursAt(seconds, { reduced = false } = {}) {
   if (reduced) return AURORA_STAGES[3];
@@ -213,7 +212,8 @@ export function cameraJuiceAt(seconds, { reduced = false } = {}) {
   if (reduced || !(seconds > 0)) return { roll: 0, rumble: [0, 0, 0] };
   const { stop } = stopAt(seconds);
   const introIn = smooth(seconds / 3.5);
-  const mosiMute = stop.id === 'mosi' ? 0 : 1;
+  const mosi = stopOf('mosi');
+  const mosiMute = smooth((mosi.from - seconds) / 2.3) + smooth((seconds - mosi.to) / 2.3);
   const endMute = stop.id === 'endir' ? 1 - smooth((seconds - stop.from) / 3) : 1;
   // Smooth dreamy ±1.15° roll rocking gently over 2 bars (zero at t=0, muted cleanly in Mosi & Outro)
   const rollDeg = 1.15 * Math.sin(TAU * (barAt(seconds) / 4)) * introIn * mosiMute * endMute;
@@ -230,21 +230,21 @@ export function cameraJuiceAt(seconds, { reduced = false } = {}) {
 
 // ---------------------------------------------------------------------------------------------
 // 3D Rising Stardust + Tractor-Beam Motes + Butterfly Fairy Trail (1 createLightPoints draw call!).
-const DUST_COUNT = 68;
+const DUST_COUNT = 84;
 const BEAM_COUNT = 12;
 const TRAIL_COUNT = 16;
-const TOTAL_POINTS = DUST_COUNT + BEAM_COUNT + TRAIL_COUNT;
+const TOTAL_POINTS = DUST_COUNT + BEAM_COUNT + TRAIL_COUNT * 3;
 
 export function createRideParticles(world, { reduced = false } = {}) {
   if (!world?.scene) return { update() {}, dispose() {} };
   const points = createLightPoints(world, { capacity: TOTAL_POINTS, name: 'Ferðin stardust' });
   const rand = seededRandom('ferdin-stardust-v1');
-  const dust = Array.from({ length: DUST_COUNT }, () => ({
+  const dust = Array.from({ length: DUST_COUNT }, (_, i) => ({
     angle: rand() * TAU,
-    radius: 1.6 + rand() * 8.2,
+    radius: (i % 3 === 0 ? 1.2 : i % 3 === 1 ? 4.1 : 8) + rand() * 2.7,
     y0: rand() * 26,
-    parallax: 0.48 + rand() * 0.72,
-    size: 0.08 + rand() * 0.16,
+    parallax: [1.32, .76, .35][i % 3] + rand() * .12,
+    size: .064 + rand() * .11,
     phase: rand() * TAU,
     tintMix: 0.25 + rand() * 0.55,
   }));
@@ -262,9 +262,9 @@ export function createRideParticles(world, { reduced = false } = {}) {
     const fadeOut = 1 - smooth(endingLight / 0.85);
     if (fadeOut <= 0.004 || !place) { points.end(); return; }
 
-    const { stop } = stopAt(seconds);
     // Dim foreground stardust softly during Mosi's look-down so the top below reads crystal clear
-    const mosiDim = stop.id === 'mosi' ? 0.25 : 1;
+    const mosi = stopOf('mosi');
+    const mosiDim = 1 - .75 * smooth((seconds - mosi.from + 1.8) / 1.8) * smooth((mosi.to + 1.8 - seconds) / 1.8);
     const { rgb } = stopColourAt(seconds);
     const beat = reduced ? 0 : pulseAt(seconds) * 0.25;
     const span = 26;
@@ -318,7 +318,13 @@ export function createRideParticles(world, { reduced = false } = {}) {
         const r = mix(GOLD_RGB[0], rgb[0], 0.25);
         const g = mix(GOLD_RGB[1], rgb[1], 0.25);
         const b = mix(GOLD_RGB[2], rgb[2], 0.25);
-        points.add(tx, ty, tz, 0.095 * (0.45 + 0.55 * fade), r, g, b, fadeOut * fade * 0.78 * (1 - perch) ** 3, 0);
+        const trail = fadeOut * fade * (1 - perch) ** 3 * (1 - smooth((seconds - 200.1) / .64));
+        points.add(tx, ty, tz, 0.095 * (0.45 + 0.55 * fade), r, g, b, trail * .78, 0);
+        const spread = .081 + .027 * Math.sin(pt * 23) + .008 * k;
+        for (const sign of [-1, 1]) {
+          points.add(tx + sign * spread * Math.cos(m.angle), ty + .039 * Math.sin(k * 3.9 + sign * seconds * 7),
+            tz + sign * spread * Math.sin(m.angle), .032 + .024 * fade, 1, .77, .23, trail * .76, .15);
+        }
       }
     }
 
@@ -374,6 +380,20 @@ export function createRideChimes({ context = null, output = null, reduced = fals
   }
 
   return {
+    heartbeat() {
+      if (reduced) return;
+      note(98, { dur: .31, level: .32 });
+      note(82.41, { delay: .16, dur: .24, level: .23 });
+      note(196, { dur: .21, level: .095 });
+    },
+    door() {
+      // The glass pitches of the two bells in the prologue. A single quiet
+      // latch here leaves the full recorded pair for the end of the credits.
+      const hz = SONG.seventh.notes[0];
+      note(146.83, { dur: .19, level: .14, type: 'triangle' });
+      note(hz, { delay: .04, dur: 1.27, level: .24 });
+      note(hz * 2.003, { delay: .05, dur: .54, level: .067 });
+    },
     memory(freq) {
       note(freq, { dur: .88, level: .16 });
       note(freq * 2, { dur: .44, level: .045 });

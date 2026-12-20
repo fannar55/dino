@@ -83,7 +83,7 @@ export function createContents(leaf, { save, audio, win, chapterId, onResume, on
     const seal = make('span', 'chapter-pin');
     seal.innerHTML = row.number && done ? star : ICONS.play;
     picture.append(seal);
-    const stage = current && leafStage(state);
+    const stage = finished && id === 'ferdin' ? leafStage(state, true) : current && leafStage(state);
     if (stage) picture.append(travelLeaf(doc, stage, 'leaf-bookmark'));
     const words = make('span', 'chapter-words');
     words.append(make('span', 'chapter-number', label + (current ? ' · Núna' : '')),

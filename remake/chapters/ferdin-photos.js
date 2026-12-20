@@ -20,16 +20,10 @@
 //                    missing: warned of once, never drawn, never asked for again. Moved only through opacity and transform.
 import { BARS, barBefore, sectionOf } from './ferdin-score.js';
 import { SONG } from './ferdin-song.js';
-import { ORDER, STOPS, MOSI, stopOf, stopAt } from './ferdin-stops.js';
-import { FRIENDS } from '../engine/scene/journal-data.js';
+import { ORDER, STOPS, stopOf, stopAt } from './ferdin-stops.js';
+import { medallion, RELIEFS } from '../engine/book/medallions.js';
+import { placeOf } from './ferdin-words.js';
 import { envelope } from '../engine/book/keepsakes.js';
-
-const TAPE_COLOURS = Object.freeze({
-  ...Object.fromEntries(FRIENDS.map(f => [f.key, f.colour])),
-  sporin: '#e8b84b',
-  mosi: MOSI.colour,
-  allir: '#f2b630',
-});
 
 export const SLOTS = { gramedla: [2, 4, 6], sloedla: [2, 4, 6], sporin: [0, 2], flugedla: [2, 6, 10], thorsedla: [2, 4, 6], uggedla: [0, 2, 4], kambedla: [2, 6, 10], mosi: [4], allir: [4] };
 export const PHOTO = { rise: 0.8, away: 1.2, tilt: [-4, 3, -2] };
@@ -73,7 +67,7 @@ export function photosAt(seconds) {
 // The wide centre is a fifth wider than a friend's photograph and no more: Egill floats whole between it and the line (ferdin-ride.js).
 const WIDE = {
   line: [0.08, 0.80, 0.84, 0.14], name: [0.25, 0.05, 0.50, 0.13],
-  photo: [[0.03, 0.22, 0.30, 0.36], [0.67, 0.22, 0.30, 0.36], [0.05, 0.30, 0.30, 0.36]],
+  photo: [[0.03, 0.22, 0.30, 0.36], [0.67, 0.22, 0.30, 0.36], [0.03, 0.22, 0.30, 0.36]],
   centre: [0.32, 0.19, 0.36, 0.432], egill: [0.38, 0.48, 0.24, 0.30],
   mosi: [0.25, 0.05, 0.50, 0.13], // (Task 7) Mosi's name: where a friend's is (the top band is free once the bridge's first line has gone)
 };
@@ -81,7 +75,7 @@ const WIDE = {
 // 0.453 and 0.661 of the frame's height, so 0.42 to 0.69 holds him with a margin, and the sky under it is free for the song's words.
 const UPRIGHT = {
   line: [0.04, 0.86, 0.92, 0.09], name: [0.10, 0.04, 0.80, 0.09],
-  photo: [[0.03, 0.15, 0.44, 0.206], [0.53, 0.15, 0.44, 0.206], [0.05, 0.19, 0.44, 0.206]],
+  photo: [[0.03, 0.15, 0.44, 0.206], [0.53, 0.15, 0.44, 0.206], [0.03, 0.15, 0.44, 0.206]],
   centre: [0.06, 0.15, 0.88, 0.4125], egill: [0.27, 0.42, 0.46, 0.27],
   mosi: [0.10, 0.585, 0.80, 0.065], // (Task 7) Mosi's name: under the big photograph, over him (the bridge's lines hold both bands)
 };
@@ -104,7 +98,7 @@ const decode = doc => url => {
 };
 const round = x => Math.round(x * 1000) / 1000;
 
-export function createPhotos(doc, { base = 'assets/ferdin/', aspect = 16 / 10, reduced = false, letter = false, load = decode(doc) } = {}) {
+export function createPhotos(doc, { base = 'assets/ferdin/', aspect = 16 / 10, reduced = false, gifts = [], letter = false, load = decode(doc) } = {}) {
   const element = doc.createElement('div');
   element.className = 'ferdin-myndir';
   element.setAttribute('aria-hidden', 'true');
@@ -112,16 +106,25 @@ export function createPhotos(doc, { base = 'assets/ferdin/', aspect = 16 / 10, r
   // that come after it on the ride's page. A frame's own z-index (frameOf) orders a stop's three among themselves; left to the
   // page it was weighed against the words, which have none, and a photograph on its way in or out lay over every line it passed
   // (the playtest of 2026-12-09: "því leiðin kallar" under the sinking tracks at 56 s, "risaeðlum" under Kambeðla's at 136 s).
-  // Rising from below and sinking away below, every photograph crosses a line's place: now it passes behind the words.
+  // The new short reveal stays in its own slot. Keep this layer below the text on every aspect.
   element.style.zIndex = '0';
   const map = layoutOf(aspect);
-  const frames = new Map(); // id -> { frame, photo, drop, shown } for each decoded, wanted photograph
+  // These outgoing lyrics occupy the incoming frame. Give the last word
+  // its full decay before revealing the new print, including in still mode.
+  const after = { 'allir-1': 'chorus3-2' };
+  if (aspect >= 1) Object.assign(after, { 'sloedla-2': 'verse1b-2', 'uggedla-2': 'pre2-2' });
+  const frames = new Map(); // id -> { frame, photo, shown } for each decoded, wanted photograph
   const asked = new Set(); // ids whose load is under way
   const failed = []; // ids whose load failed, in the order they failed
   let want = new Set();
   let gone = false;
 
-  const place = photo => (photo.big ? map.centre : map.photo[photo.n - 1]);
+  const place = photo => {
+    if (!photo.big) return map.photo[photo.n - 1];
+    // Wider group portrait, still clear of the six constellations on the sides.
+    if (photo.stop === 'allir' && aspect >= 1.4) return [.297, .2, .406, .39];
+    return map.centre;
+  };
   const timeOf = Object.fromEntries(TIMES.map(t => [t.id, t]));
   function frameOf(photo, image, goodbye) {
     const frame = doc.createElement('div');
@@ -129,9 +132,8 @@ export function createPhotos(doc, { base = 'assets/ferdin/', aspect = 16 / 10, r
     frame.setAttribute('data-photo', photo.id);
     const [x, y, w, h] = place(photo);
     Object.assign(frame.style, { left: `${x * 100}%`, top: `${y * 100}%`, width: `${w * 100}%`, height: `${h * 100}%`, zIndex: String(photo.n), opacity: '0' });
-    frame.style.setProperty?.('--litur', TAPE_COLOURS[photo.stop] ?? '#f2b630');
-    const tape = doc.createElement('span');
-    tape.className = 'ferdin-mynd-limband';
+    const pin = photo.n === 2 && RELIEFS[photo.stop] ? medallion(doc, photo.stop, 'ferdin-merki') : null;
+    const gift = pin && gifts.find(g => g.id === photo.stop);
     const wrap = doc.createElement('span');
     wrap.className = 'ferdin-mynd-rammi';
     const img = image && image.tagName === 'IMG' ? image : doc.createElement('img');
@@ -153,11 +155,11 @@ export function createPhotos(doc, { base = 'assets/ferdin/', aspect = 16 / 10, r
     const glint = doc.createElement('span');
     glint.className = 'ferdin-mynd-glampi';
     glint.style.opacity = '0';
-    frame.append(tape, wrap, glint);
-    // from wholly under the frame's bottom edge (in its own heights, and a little more for the tilt and the shadow) up into its place
-    const drop = ((1 - y) / h) * 100 + 12;
+    frame.append(wrap, glint);
+    if (pin) frame.append(pin);
     const tilt = PHOTO.tilt[(photo.n - 1) % PHOTO.tilt.length] * (photo.big ? 0.5 : 1);
-    return { frame, img, goodbye, glint, photo, drop, tilt, shown: '', imgShown: '', glintShown: '' };
+    const clear = after[photo.id] ? placeOf(after[photo.id], aspect).out[1] : null;
+    return { frame, img, goodbye, glint, photo, pin, gift, clear, tilt, shown: '', imgShown: '', glintShown: '' };
   }
   // off the page, and its pixels let go now rather than at the next collection
   const letGo = entry => {
@@ -194,37 +196,42 @@ export function createPhotos(doc, { base = 'assets/ferdin/', aspect = 16 / 10, r
   function draw(entry) {
     const state = shownNow.get(entry.photo.id);
     let opacity = 0;
-    let lift = entry.drop;
+    let lift = 0;
     let tilt = entry.tilt;
     let kbScale = 1;
     let glintOp = 0;
     let glintScale = 0.5;
+    let glintX = 0;
     if (state) {
       opacity = reduced ? state.level : Math.min(1, state.level * 2);
+      if (entry.clear) opacity *= ease(Math.min(1, Math.max(0, (clockSec - entry.clear) / .42)));
       const tInfo = timeOf[entry.photo.id];
       const age = tInfo ? Math.max(0, clockSec - tInfo.start) : 0;
       const life = tInfo ? Math.max(1, tInfo.end - tInfo.start) : 6;
-      if (reduced) {
-        lift = 0;
-      } else if (state.u < 1) {
-        // Gentle elastic settle as the memory card floats into place on the first beat
-        lift = entry.drop * (1 - backOut(state.u, 0.72));
-      } else if (state.u > 1) {
-        const out = 2 - state.u;
-        lift = entry.drop * (1 - ease(Math.max(0, Math.min(1, out))));
-      } else {
-        // Weightless floating drift while standing (kept ultra-subtle so word/photo bounds stay 100% clear)
-        const phase = entry.photo.n * 2.1;
-        lift = 0.45 * Math.sin(age * 1.45 + phase);
-        tilt = entry.tilt + 0.38 * Math.cos(age * 1.15 + phase);
+      // Crossfade in the same slot instead of piling prints on top of the words.
+      // Keep the first view if the replacement has not decoded.
+      const last = entry.photo.stop + (entry.photo.big ? '-2' : '-3');
+      if (entry.photo.n === 1 && frames.has(last) && shownNow.has(last)) {
+        const u = shownNow.get(last).u;
+        opacity *= 1 - ease(Math.min(1, u * 1.6));
       }
       if (!reduced) {
+        const phase = entry.photo.n * 2.1;
+        const enter = backOut(Math.min(state.u, 1), .45);
+        lift = -3.2 * (1 - enter) - 2.2 * Math.max(0, state.u - 1) + .28 * Math.sin(age * 1.4 + phase);
+        tilt += .31 * Math.cos(age * 1.15 + phase);
         const focus = ease(Math.min(1, age / life));
-        kbScale = 1 + (entry.photo.big ? 0.06 : 0.045) * focus;
+        kbScale = 1 + (entry.photo.big ? .058 : .078) * focus;
+        if (entry.pin) {
+          const ping = entry.gift ? Math.max(0, 1 - Math.abs(clockSec - entry.gift.start) / .77) : 0;
+          entry.pin.style.transform = `scale(${round(.65 + .35 * enter + .095 * ping)}) rotateY(${round(52 * (1 - enter) + 12 * ping)}deg) rotate(${round(-6 + 4 * ping)}deg)`;
+        }
         // Quick golden star sparkle in the frame's corner right as the photo lands!
-        const sparkAge = age - PHOTO.rise * 0.72;
+        const sparkAge = entry.gift && clockSec >= entry.gift.start - .62
+          ? clockSec - entry.gift.start + .62 : clockSec - Math.max(tInfo.start, entry.clear ?? 0) - .12;
         if (sparkAge >= 0 && sparkAge < 0.85) {
           const su = sparkAge / 0.85;
+          glintX = round(100 - ease(su) * (entry.pin ? 88 : 100));
           glintOp = Math.sin(Math.PI * su) * 0.95;
           glintScale = 0.45 + 0.75 * Math.sin(Math.PI * su);
         }
@@ -246,10 +253,11 @@ export function createPhotos(doc, { base = 'assets/ferdin/', aspect = 16 / 10, r
       entry.imgShown = imgLook;
       entry.img.style.transform = kbScale > 1.0005 ? `scale(${imgLook})` : 'none';
     }
-    const gLook = `${round(glintOp)}|${round(glintScale)}`;
+    const gLook = `${round(glintOp)}|${round(glintScale)}|${glintX}`;
     if (gLook !== entry.glintShown && entry.glint?.style) {
       entry.glintShown = gLook;
       entry.glint.style.opacity = String(round(glintOp));
+      entry.glint.style.left = glintX + '%';
       entry.glint.style.transform = `scale(${round(glintScale)}) rotate(${round(glintScale * 40)}deg)`;
     }
   }

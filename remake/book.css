@@ -1096,6 +1096,11 @@
 .map-marker.found { animation: map-breathe 4.6s ease-in-out infinite; }
 .map-marker.found:nth-of-type(3n) { animation-delay: -1.7s; }
 .map-marker.found:nth-of-type(3n + 1) { animation-delay: -3.1s; }
+.map-pin {
+  position: absolute; width: calc(var(--d) * .63); aspect-ratio: 1;
+  top: calc(50% - var(--d) * .03); left: calc(50% - var(--d) * .72);
+  transform: rotate(-12deg); pointer-events: none; filter: drop-shadow(0 1px 2px #532e1c77);
+}
 .map-star { /* a done place: a gold star pinned to the top right of its sticker */
   position: absolute; z-index: 1; top: calc(50% - var(--d) * .56); left: calc(50% + var(--d) * .14); width: calc(var(--d) * .42); aspect-ratio: 1; pointer-events: none;
   animation: star-shine 3.4s ease-in-out infinite;

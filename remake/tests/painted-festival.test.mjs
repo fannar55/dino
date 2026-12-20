@@ -199,7 +199,7 @@ test('both platters sparkle with the scratch. Reduced motion keeps the light and
   }
 });
 
-test('the painted star fades into the original light for the journey home', () => {
+test('the painted star clears the handover and the closing book but returns above Egill', () => {
   const c = party(), { world } = c;
   const seventh = createSeventh(c), gem = world.scene.getObjectByName('Sjöunda stjarnan');
   assert.equal(gem.visible, false);
@@ -208,11 +208,18 @@ test('the painted star fades into the original light for the journey home', () =
   assert.ok(gem.visible && gem.position.equals(seventh.point));
   seventh.light(1);
   assert.equal(gem.visible, false);
-  seventh.ride({ from: new T.Vector3(4, 9, 7), distance: 23, degrees: 8, time: 5 });
+  const at = time => seventh.ride({ from: new T.Vector3(4, 9, 7), distance: 23, degrees: 8, time });
+  at(2);
   seventh.light(0);
   for (const e of world.effects) e.update(.01);
   assert.equal(gem.visible, false);
   assert.ok(world.scene.getObjectByName('Hátíð seventh star').visible);
+  at(196);
+  for (const e of world.effects) e.update(.01);
+  assert.ok(gem.visible && gem.position.equals(seventh.point));
+  at(202);
+  for (const e of world.effects) e.update(.01);
+  assert.equal(gem.visible, false);
   seventh.dispose();
   assert.equal(world.scene.children.length, 0);
 });

@@ -1,5 +1,7 @@
 import { pressable, reducedMotion } from './fx.js';
 import { createLiveMap } from './map-life.js';
+import { storyComplete } from './map-chapters.js';
+import { medallion, RELIEFS } from './medallions.js';
 import { FRIENDS, STAR_SVG, friendOf, placeHue } from '../scene/journal-data.js';
 
 // The book's map, Kortið (spec section 7, the fifth ribbon): a painted watercolour map of the whole journey (assets/book/map.webp):
@@ -617,7 +619,9 @@ export function renderMap(leaf, { save, onTap = null, asks = null, audio = null,
   }
 
   function update() {
-    const { stars, places = [], seen = [] } = save.get();
+    const snapshot = save.get();
+    const { stars, places = [], seen = [] } = snapshot;
+    const home = storyComplete(snapshot);
     const friendsWon = new Set(stars.map(friendOf));
     found = new Set(places);
     const hasTicket = seen.includes('k2-ferry-ticket');
@@ -627,17 +631,22 @@ export function renderMap(leaf, { save, onTap = null, asks = null, audio = null,
     for (const place of MAP_PLACES) {
       const state = friendsWon.has(place.id) ? 'done' : found.has(place.id) ? 'found' : 'empty';
       const asked = asks?.(place.id) || null; // the chapter it asks about now ({ number }), if it asks
-      if (states.get(place.id) === state && asking.has(place.id) === Boolean(asked)) continue;
+      const marker = markers.get(place.id);
+      const pinned = home && !!RELIEFS[place.id] && state === 'done';
+      if (states.get(place.id) === state && asking.has(place.id) === Boolean(asked) && !!marker.pin === pinned) continue;
       states.set(place.id, state);
       if (asked) asking.add(place.id);
       else asking.delete(place.id);
-      const { el, sticker, star, glitter } = markers.get(place.id);
+      const { el, sticker, star, glitter } = marker;
+      if (pinned && !marker.pin) marker.pin = medallion(doc, place.id, 'map-pin');
+      if (!pinned) marker.pin = null;
       el.classList.toggle('empty', state === 'empty');
       el.classList.toggle('found', state !== 'empty');
       el.classList.toggle('done', state === 'done');
       el.classList.toggle('asks', Boolean(asked));
       // an empty slot shows no one: the sticker is on it once found, and the star once done; one that asks twinkles
-      el.replaceChildren(...(state === 'empty' ? [] : state === 'done' ? [sticker, star] : [sticker]), ...(asked ? glitter : []));
+      el.replaceChildren(...(state === 'empty' ? [] : state === 'done' ? [sticker, star] : [sticker]),
+        ...(marker.pin ? [marker.pin] : []), ...(asked ? glitter : []));
       const name = state === 'empty' ? 'Ófundinn staður' : nameOf(place.id);
       el.setAttribute('aria-label', asked?.number ? `${name}: fara í kafla ${asked.number}` : name);
     }

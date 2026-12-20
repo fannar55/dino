@@ -54,8 +54,8 @@ export function createSeventh(c) {
   sprite.renderOrder = -2;
   sprite.visible = false;
   world.scene.add(sprite);
-  // Keep the green halo behind the solid star. The original sprite takes
-  // over as he passes through the light and starts the ride back.
+  // Let the halo carry the handover. The painted star resolves again
+  // against the sky and melts into light as the book opens.
   const shape = painted(world, 'sjounda', world.q?.name === 'low' ? 1 : 0);
   let gem;
   if (shape && world.camera) {
@@ -105,16 +105,19 @@ export function createSeventh(c) {
     sprite.material.opacity = Math.min(1, level);
     sprite.material.rotation = 0.12 * Math.sin(clock * 0.9);
     if (gem) {
-      const strength = riding ? 0 : (1 - smooth(state.light)) * smooth(shown * 1.8);
+      const strength = riding
+        ? smooth((clock - 4.5) / 3) * (1 - smooth((clock - 199.6) / 1.6)) * shown
+        : (1 - smooth(state.light)) * smooth(shown * 1.8);
       gem.visible = strength > .002;
       if (gem.visible) {
         gem.position.copy(point);
-        gem.lookAt(world.camera.position);
+        if (riding && world.camera.quaternion) gem.quaternion.copy(world.camera.quaternion);
+        else gem.lookAt(world.camera.position);
         if (!c.reduced) {
-          gem.rotateY(.39 * Math.sin(clock * 1.66));
+          gem.rotateY(riding ? .27 * Math.sin(clock * .88) : .39 * Math.sin(clock * 1.66));
           gem.rotateZ(sprite.material.rotation);
         }
-        gem.scale.setScalar(size * (.86 + .15 * blink));
+        gem.scale.setScalar(size * (.86 + .15 * blink) * (riding ? .92 + .04 * pulse : 1));
         gem.material.color.setScalar(1.02 + .23 * blink);
         gem.material.opacity = strength;
         sprite.material.opacity *= 1 - .58 * strength;

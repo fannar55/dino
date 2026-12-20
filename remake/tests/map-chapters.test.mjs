@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createBook } from '../engine/book/book.js';
 import { ASK_DEAF_MS } from '../engine/book/map-ask.js';
-import { MAP_CHAPTERS, askLine, askText, chapterAsked, chapterDone, chapterSearch, onwardChapter, storyChapter } from '../engine/book/map-chapters.js';
+import { MAP_CHAPTERS, STORY_COMPLETE, askLine, askText, chapterAsked, chapterDone, chapterSearch, onwardChapter, storyChapter } from '../engine/book/map-chapters.js';
 import { createSave, defaultChapter } from '../engine/save.js';
+import { RELIEFS } from '../engine/book/medallions.js';
 import { DONE } from '../engine/handle.js';
 import { FakeDocument, pointerEvent } from './fake-dom.mjs';
 
@@ -64,6 +65,28 @@ function mapRig({ done = 3, playing = null, onChapter } = {}) {
   const ask = book.mapAsk;
   return { save, book, root, narrated, sounds, went, tap, marker, ask, stops: () => stops, clock: ms => { clock += ms; } };
 }
+
+test('all six stars and the story ending together pin the ride mementos on the map only once', () => {
+  const { root, save, book, marker } = mapRig({ done: 6 });
+  const badges = () => root.findAll(el => el.classList.contains('map-pin'));
+  save.addSeen('hatid');
+  book.refresh();
+  assert.equal(badges().length, 0);
+  save.addSeen(STORY_COMPLETE);
+  book.refresh();
+  book.refresh();
+  assert.equal(badges().length, 6);
+  for (const id of PLACES) {
+    const [badge] = marker(id).findAll(el => el.classList.contains('map-pin'));
+    assert.ok(badge.src.endsWith('merki-' + RELIEFS[id] + '.webp'));
+    assert.equal(badge.alt, '');
+    assert.equal(badge.draggable, false);
+  }
+  const partial = mapRig({ done: 5 });
+  partial.save.addSeen(STORY_COMPLETE);
+  partial.book.refresh();
+  assert.equal(partial.root.findAll(el => el.classList.contains('map-pin')).length, 0);
+});
 
 test('each friend\'s place stands for her chapter, in the story\'s order, and her star says it is finished', () => {
   assert.deepEqual(MAP_CHAPTERS.map(row => row.place), PLACES);
