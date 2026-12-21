@@ -13,14 +13,23 @@ const { smoothstep: ease, clamp } = T.MathUtils;
 const v = (x,y,z) => new T.Vector3(x,y,z);
 const pulse = (t,a,b,c,d) => ease(t,a,b) - ease(t,c,d);
 
-export async function openingArt(strict=false) {
+export const COVER_MODELS = ['stjornudyr','birkibogi','grenitre','ljosker','bokarhorn','bokarband'];
+const shared = ['raudathak','birki','sumarblom','butterfly'];
+
+// The book and the warm film can use one copy of the garden. On a return
+// visit skip the film-only downloads. A direct film never requests the cover.
+export function coverArt(prologue) {
+  return openingArt(false, [...(prologue ? MODELS : shared), ...COVER_MODELS]);
+}
+
+export async function openingArt(strict=false, models=MODELS) {
   const loader = new GLTFLoader();
   const controller = new AbortController();
   const limit = setTimeout(()=>controller.abort(), strict ? 45000 : 7200);
   const art = {};
   try {
-    await Promise.all(MODELS.map(async name=>{
-      const dir = name === 'butterfly' ? 'critters' : 'formali';
+    await Promise.all(models.map(async name=>{
+      const dir = name === 'butterfly' ? 'critters' : COVER_MODELS.includes(name) ? 'byrjun' : 'formali';
       const url = new URL('../assets/'+dir+'/'+name+'.glb',import.meta.url);
       try {
         const response = await fetch(url,{signal:controller.signal});

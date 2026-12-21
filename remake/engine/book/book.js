@@ -9,7 +9,7 @@ import { isUnlocked, bookState } from './cards.js';
 import { renderMap, MAP_PICTURES } from './map-page.js';
 import { createMapAsk } from './map-ask.js';
 import { createContents } from './contents-page.js';
-import { chapterAsked, hasAllChapterStars, STORY_COMPLETE } from './map-chapters.js';
+import { chapterAsked, hasAllChapterStars, storyComplete, STORY_COMPLETE } from './map-chapters.js';
 import { placeHue } from '../scene/journal-data.js';
 import { createMuseumPage } from './museum-page.js';
 import { BOOK_VIDEOS, BOOK_3D, BOOK_SHOWS, createVideosPage, isVideoUnlocked, videoSeenId } from './videos.js';
@@ -710,10 +710,13 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
       return showPlayer;
     }
     const spec = GAME_TILES.find(entry => entry.id === game);
-    if (!spec?.isOpen(bookState(save), save)) return null;
+    const state = bookState(save);
+    if (!spec?.isOpen(state, save)) return null;
     save.addSeen(spec.seen);
     render();
-    return onPlay?.(game, options) ?? null;
+    // A replay must also open frame games without the forced lesson URL.
+    // The game's own Kennsla button remains available.
+    return onPlay?.(game, options?.tutorial && storyComplete(state) ? undefined : options) ?? null;
   }
 
   /**

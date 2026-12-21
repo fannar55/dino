@@ -606,6 +606,7 @@ export function createScene({ world, director, ui, voice, lines = {}, cast = {},
       setValley: point => journal?.setValley?.(point),
       /** Stars already earned by the player, independent of the festival's animated stars. */
       get stars() { return journal?.stars ?? []; },
+      get storyComplete() { return journal?.storyComplete ?? false; },
       /** The book's close beckons (on) while a script waits for the child to shut it, or stops (off). */
       beckonClose: on => { needJournal('s.journal.beckonClose'); journal.beckonClose?.(on); return DONE; },
       /** One of the book's tabs beckons (name) while a script waits for the child to tap it, or stops (null). */

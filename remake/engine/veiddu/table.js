@@ -10,6 +10,7 @@ import { createSpeech, nameLine, askLine, answerLine, whyLine, endLine, isHers, 
 import { cardElement, layoutHand, layTheirs, catchElement, bubbleElement, pondCard, tableElement, winElement, make, POND_SHOWN } from './look.js';
 import { createVeidduMulti } from './multi.js';
 import { firstRound } from '../book/first-round.js';
+import { storyComplete } from '../book/map-chapters.js';
 
 // The table of "Veiddu" (spec sections 2 to 5): the round the child plays with Uggeðla and Mosi, rendered into veiddu.css's classes (the
 // class list is at the top of veiddu.css, which is the game's whole look; look.js draws the markup). The rules, the minds and Mosi's
@@ -1469,7 +1470,7 @@ export function createVeidduGame(doc, {
     speech.preload(); // the voices come from memory, so a line starts the moment it is asked for
     startView();
     // Mosi teaches first when asked to, and the first time: with a save that has not got tutorialDone (with no save there is nothing to remember it in)
-    if (teachFirst || (save?.getVeiddu && !save.getVeiddu()?.tutorialDone)) startTutorial(story);
+    if ((teachFirst || (save?.getVeiddu && !save.getVeiddu()?.tutorialDone)) && !storyComplete(save?.get?.())) startTutorial(story);
     else if (fjolspil) showSetup(); // after the tutorial, with the page's host session: this tablet, "Fjölspil" or the round kept
     else run(deal());
   }

@@ -1,5 +1,6 @@
 import { Handle } from '../handle.js';
 import { createMapMoment } from '../book/map-moment.js';
+import { storyComplete } from '../book/map-chapters.js';
 import { FRIENDS, SEVENTH_SLOT, STAR_SVG, placeHue, friendOf } from './journal-data.js';
 export { FRIENDS, SEVENTH_SLOT, STAR_SVG, placeHue, friendOf };
 
@@ -474,6 +475,7 @@ export function createJournal(doc, save, { book = null, audio = null, win = glob
     get isOpen() { return book?.isOpen ?? false; },
     get tab() { return book?.tab ?? 'animals'; },
     get stars() { return save.get().stars; },
+    get storyComplete() { return storyComplete(save.get()); },
     get findings() { return save.get().findings; },
     hasSeen: id => save.get().seen?.includes(id) ?? false,
     get valley() { return save.getValley?.(); },

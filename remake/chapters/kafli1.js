@@ -679,6 +679,12 @@ function* butterflyIntoTheBook(s, c) {
       glitter.cancel();
     }
     yield s.wait(INTO_THE_BOOK);
+    // Keep the discovery and optional dice invitation on replays. The book
+    // stays shut unless the child actually chooses to play.
+    if (s.journal.storyComplete) {
+      yield* inviteGame(s, c, 'yatzy-junior');
+      return;
+    }
     s.journal.open('animals');
     yield s.say('mosi', 'k1_mosi_book');
     yield* waitForStep({

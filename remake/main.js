@@ -1114,7 +1114,7 @@ if (shotName || !chapter.script) {
         try {
           const intro = await introduction;
           const resume = !prologue && (chapterId !== 'kafli1' || visited || openingSave.seen.includes('formali'));
-          if (intro) cover = intro.mount({ world, output, button, resume });
+          if (intro) cover = intro.mount({ world, output, button, resume, progress: openingSave });
         } catch (error) {
           console.warn('[forsíða]', error);
         }

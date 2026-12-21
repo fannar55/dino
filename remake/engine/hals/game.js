@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { pickQuality } from '../quality.js';
+import { storyComplete } from '../book/map-chapters.js';
 import { createClock } from '../clock.js';
 import { createRenderer } from '../renderer.js';
 import { pickLook } from '../looks.js';
@@ -1599,7 +1600,7 @@ export function createHalsGame(doc, {
 
     // Check intro status BEFORE saveProgress() writes anything!
     const keptMeta = readSavedPlay();
-    const shouldPlayIntro = forceIntro || (!skipIntro && !saved && !introDone && !keptMeta.intro);
+    const shouldPlayIntro = forceIntro || (!skipIntro && !saved && !introDone && !keptMeta.intro && !storyComplete(save?.get?.()));
 
     voices.stop();
     dalurAudio.cancelAction();
@@ -1987,7 +1988,7 @@ export function createHalsGame(doc, {
       return;
     }
 
-    if (tutorial) {
+    if (tutorial && !storyComplete(save?.get?.())) {
       await startGame({ players: 1 }, { skipIntro: false, forceIntro: true });
     } else if (autostart) {
       await startGame({ players: setupPlayers }, { skipIntro: true });

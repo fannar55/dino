@@ -447,11 +447,16 @@ body:has(#book.child-open) .caption { display: none; }
   position: fixed; z-index: 2; transform: translate(-50%, -50%); cursor: pointer;
   min-width: 48px; min-height: 48px; background: transparent; border: 0; padding: 0; border-radius: 50% 50% 6% 6%;
 }
-.byrjun :is(.start, #byrjun-dyr):focus-visible { outline: 3px solid #fff; outline-offset: 5px; }
+.byrjun-hlutur {
+  position: fixed; transform: translate(-50%, -50%); touch-action: manipulation;
+  min-width: 44px; min-height: 44px; background: transparent; padding: 0;
+  border: 0; border-radius: 30%; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.byrjun :is(.start, #byrjun-dyr, .byrjun-hlutur):focus-visible { outline: 3px solid #fff; outline-offset: 5px; }
 .byrjun-fer #journal-button { visibility: hidden; }
 .byrjun-fer .byrjun-bid { top: min(86.7%, calc(100% - 42px - env(safe-area-inset-bottom))); }
 body.byrjun #view { pointer-events: none; }
-body.byrjun:has(#book:not([hidden])) :is(#start, #byrjun-dyr, #forrit-uppsetning, #forrit-lina) {
+body.byrjun:has(#book:not([hidden])) :is(#start, #byrjun-dyr, .byrjun-hlutur, #forrit-uppsetning, #forrit-lina) {
   visibility: hidden;
 }
 @media (hover: hover) {

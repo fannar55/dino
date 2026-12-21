@@ -1,5 +1,6 @@
 import { createBookScene } from './byrjun.js';
-import { openingArt } from './formali-props.js';
+import { coverArt } from './formali-props.js';
+import { coverSounds } from './byrjun-sound.js';
 import { createFilm } from './formali-film.js';
 import { openingSound, startOpening } from './formali.js';
 import { LOOP_SECONDS } from './byrjun-score.js';
@@ -14,7 +15,7 @@ export async function prepareCover(context, prologue) {
   const door = openingSound(context, chimes);
   const film = prologue ? openingSound(context) : null;
   const melody = openingSound(context, tune);
-  const art = prologue ? await openingArt() : null;
+  const art = await coverArt(prologue);
   return {
     sound: Promise.all([door, film]),
     mount(options) {
@@ -24,8 +25,10 @@ export async function prepareCover(context, prologue) {
   };
 }
 
-function mount({ world, context, output, prologue, art, melody, button, resume, doc = document }) {
-  const stage = createBookScene(world, doc);
+function mount({ world, context, output, prologue, art, melody, button, resume, progress, doc = document }) {
+  const stage = createBookScene(world, doc, art, progress, prologue);
+  const responses = coverSounds(context, output, stage.chimes);
+  const touches = new Map();
   let film;
   const door = doc.getElementById('byrjun-dyr');
   let waiting = null, waitTimer = null;
@@ -35,6 +38,7 @@ function mount({ world, context, output, prologue, art, melody, button, resume, 
   let age = 0, lastSize = '', held = false, tapped = false, disposed = false;
   let sound = null, playing = null, position = 0;
   function hush(fade = .12) {
+    responses.hush();
     if (!playing) return;
     const { source, gain, start } = playing;
     position = (position + context.currentTime - start) % LOOP_SECONDS;
@@ -74,6 +78,12 @@ function mount({ world, context, output, prologue, art, melody, button, resume, 
     waiting?.remove();
     waiting = null;
   }
+  function placeTarget(el, target) {
+    el.style.left = target.x * 100 + '%';
+    el.style.top = target.y * 100 + '%';
+    el.style.width = target.width * 100 + '%';
+    el.style.height = target.height * 100 + '%';
+  }
   function draw(elapsed) {
     if (disposed) return;
     if (elapsed !== undefined && waitTimer !== null) clearWait();
@@ -82,14 +92,30 @@ function mount({ world, context, output, prologue, art, melody, button, resume, 
     const size = dom.width + '/' + dom.height;
     if (tapped || lastSize === size) return;
     lastSize = size;
-    door.style.left = target.x * 100 + '%';
-    door.style.top = target.y * 100 + '%';
-    door.style.width = target.width * 100 + '%';
-    door.style.height = target.height * 100 + '%';
+    placeTarget(door, target);
+    for (const zone of stage.targets()) {
+      if (!touches.has(zone.id)) {
+        const part = doc.createElement('button');
+        part.className = 'byrjun-hlutur';
+        part.type = 'button';
+        part.dataset.part = zone.id;
+        part.setAttribute('aria-label', zone.label);
+        part.addEventListener('click', () => {
+          if (tapped || held || doc.hidden || !stage.tap(zone.id, age)) return;
+          wake();
+          responses.tap(zone.id);
+        }, options);
+        touches.set(zone.id, part);
+        doc.body.append(part);
+      }
+      placeTarget(touches.get(zone.id), zone);
+    }
   }
   function hide() {
     tapped = true;
     events.abort();
+    for (const part of touches.values()) part.remove();
+    touches.clear();
     door.hidden = true;
     doc.body.classList.add('byrjun-fer');
     hush(.42);

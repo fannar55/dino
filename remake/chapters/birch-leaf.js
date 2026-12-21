@@ -65,16 +65,20 @@ export function birch(gifts = []) {
   }));
   mesh.name = 'Laufið sem rataði heim';
   mesh.renderOrder = 3;
-  let colour = -1, collected = -1;
-  function gild(k,t) {
+  let colour = -1, collected = -1, lit = -1;
+  // The cover can have gaps in an older save. In the film the gifts still
+  // arrive in order, from the stem to the tip.
+  function gild(k,t, mask = 63) {
     let count = 0;
     while (count < gifts.length && t >= gifts[count].land) count++;
-    if (k === colour && count === collected) return;
+    if (k === colour && count === collected && lit === mask) return;
+    lit = mask;
     colour = k;
     collected = count;
     const col = geo.attributes.color;
     for (let i = 0; i < green.length; i++) col.array[i] = mix(green[i],amber[i],k);
     for (let j = 0; j < count; j++) {
+      if (!(mask & (1 << j))) continue;
       const { first, stemEnd, dot, end, tint } = veins[j];
       for (let i = first; i < stemEnd; i++) col.array[i] = tint[i % 3];
       for (let i = dot; i < end; i++) col.array[i] = tint[i % 3];

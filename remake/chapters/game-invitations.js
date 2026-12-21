@@ -69,7 +69,7 @@ export function* inviteGame(s, c, id, { flourish, onChoice } = {}) {
     const waiting = () => card.choice === null && !s.seeking;
     const start = s.time;
     yield s.until(() => !waiting() || s.time - start >= 5);
-    if (waiting() && !card.touched) {
+    if (waiting() && !card.touched && !s.journal.storyComplete) {
       const help = s.say('mosi', { text: 'Hér spilum við. Hér höldum við áfram.', audio: 'book_mosi_leikval' },
         { listen: false, caption: false, hold: 0 });
       try {
@@ -91,7 +91,8 @@ export function* inviteGame(s, c, id, { flourish, onChoice } = {}) {
     if (choice && choice !== 'continue' && !s.seeking) {
       if (!inBook) s.journal.open('games');
       const sample = choice === 'eitt' || choice === 'veiddu';
-      yield s.journal.playGame(choice, sample ? { tutorial: true, story: true } : { tutorial: true });
+      const lesson = sample ? { tutorial: true, story: true } : { tutorial: true };
+      yield s.journal.playGame(choice, s.journal.storyComplete ? undefined : lesson);
       // The first and fourth chapters end on the games spread.
       if (!inBook && id !== 'eitt' && id !== 'minnisspil') {
         s.journal.close();

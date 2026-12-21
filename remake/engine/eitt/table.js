@@ -9,6 +9,7 @@ import { eittSounds, EITT_GAPS, createEittMusic } from './eitt-sounds.js';
 import { avatarOf } from '../fjolspil/seats.js';
 import { wayElement, setWay } from './way.js';
 import { firstRound } from '../book/first-round.js';
+import { storyComplete } from '../book/map-chapters.js';
 
 // The table of "Eitt!" (spec sections 5 to 9): the round the child plays with Kambeðla, rendered into eitt.css's classes (the class
 // list is at the top of eitt.css, which is the game's whole look). The rules, Kambeðla's choices, her skill and Mosi's advice are the
@@ -2191,7 +2192,7 @@ export function createEittGame(doc, {
     pause(true);
     music.start();
     startView();
-    if (teachFirst || !eittState().tutorialDone) startTutorial(story);
+    if ((teachFirst || !eittState().tutorialDone) && !storyComplete(save?.get?.())) startTutorial(story);
     else if (fjolspil) showSetup(); // after the tutorial, with the page's host session: this tablet, "Fjölspil" or the round kept
     else {
       tutorial = null;

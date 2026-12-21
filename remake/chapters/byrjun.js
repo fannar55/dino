@@ -9,6 +9,7 @@ import { dawn, filigree } from './formali-title.js';
 import { titleLine } from './formali-type.js';
 import { CUE, TITLE } from './formali-score.js';
 import { popUp, DOOR } from './byrjun-book.js';
+import { details, coverTargets } from './byrjun-details.js';
 import { DOOR_CUE as cue } from './byrjun-score.js';
 
 const {sin,cos,PI,max,min,atan}=Math;
@@ -183,18 +184,21 @@ function dustField(lite,reduced){
   };
 }
 
-function visitor(lights,age,t,reduced){
+function visitor(lights,age,t,reduced,hand,rest,flutter,wing,camera){
   // The hover at the instant of the tap is also the first point on the arc.
   const path=(p,clock)=>{
-    const w=reduced?0:ease(p,.02,cue.star);
-    return v(lerp(-.22+.068*sin(clock*1.72),DOOR.x,w)+.106*sin(2*PI*w),
-      lerp(1.392+.064*cos(clock*2.4),DOOR.y,w)+.46*sin(w*PI),
-      lerp(1.03,DOOR.z+.081,w)+.16*sin(w*PI));
+    const w=reduced?0:ease(p,.24,cue.star);
+    const x=lerp(-.22+.068*sin(clock*1.72),hand.x,rest);
+    const y=lerp(1.392+.064*cos(clock*2.4),hand.y+.071,rest);
+    return v(lerp(x,DOOR.x,w)+.106*sin(2*PI*w),
+      lerp(y,DOOR.y,w)+.46*sin(w*PI),
+      lerp(lerp(1.03,hand.z,rest),DOOR.z+.081,w)+.16*sin(w*PI));
   };
   const p=path(t,age);
   const alpha=1-ease(t,cue.star-.14,cue.star+.09);
-  lights.butterfly(p.x,p.y,p.z,.374*(.48+.52*alpha),-.25+.17*sin(age*2.2),alpha,1.13);
-  lights.glow(p.x,p.y,p.z,.53,.45*alpha,0xffda3d);
+  if(wing)wing(age+.132,p,camera,(.56-.154*rest)*alpha);
+  else lights.butterfly(p.x,p.y,p.z,.374*(.48+.52*alpha),-.25+.17*sin(age*2.2),alpha,1.13);
+  lights.glow(p.x,p.y,p.z,.53+flutter*.26,(.45+.23*flutter)*alpha,0xffda3d);
   if(reduced)return;
   for(let i=1;i<=53;i++){
     const q=path(t-i*.006,age-i*.01);
@@ -204,14 +208,15 @@ function visitor(lights,age,t,reduced){
   }
 }
 
-export function createBookScene(world,doc=document){
+export function createBookScene(world,doc=document,art={},progress={},prologue=false){
   const {renderer}=world;
   const reduced=world.params.get('motion')==='0'||doc.defaultView.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const lite=world.q.name!=='high';
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(42,1,.026,160);
   const lights=createLights(scene,doc,reduced,{twoSided:true});
   const sky=dawn(scene,true),label=masthead(scene,lite,reduced);
-  const paper=popUp(scene,lite);
+  const paper=popUp(scene,lite,{art});
+  const props=details(scene,paper,art,progress,reduced);
   const seam=gildedSeam(scene,reduced);
   const cast=createOpeningCast({actors:new Map([['egill',world.actors.get('egill')]])},scene);
   const veil=sunlight(scene),dust=dustField(lite,reduced);
@@ -239,15 +244,15 @@ export function createBookScene(world,doc=document){
     paper.gem.rotation.z=reduced?0:.04*sin(age*1.7)+.21*star;
     paper.light.open.value=aperture;
     paper.light.clock.value=age;
-    cast.pose('egill',{x:-.897,y:.336,z:.584,h:1.17,yaw:27,time:.52+age,
-      turn:-4+8*ease(t,.28,1.33),look:10+2*sin(age*2.4)+10*sin(PI*ease(t,0,.91)),
-      palm:.83+.09*sin(age*1.4),tilt:1.7*cos(age*1.6),waveSide:'right',rim:1.04});
     lights.begin(6.595+age);
+    const {wave,waveTime,rest,flutter}=props.draw(seconds,t,lights);
+    cast.pose('egill',{x:-.897,y:.336,z:.584,h:1.17,yaw:27+41*wave,time:.52+age,wave,waveTime,
+      turn:-4+8*ease(t,.28,1.33),look:10+2*sin(age*2.4)+10*sin(PI*ease(t,0,.91))-17*rest-8*wave,
+      palm:(.83+.09*sin(age*1.4))*(1-wave),tilt:1.7*cos(age*1.6),waveSide:'right',rim:1.04});
     seam(t,lights);
     label(view,t,age,lights);
     dust(lights,view,age,t);
-    visitor(lights,age,t,reduced);
-    lights.glow(-1.73,1.02,.52,1.15,.42+.064*sin(age*2),0xffbb48);
+    visitor(lights,age,t,reduced,cast.point('egill','hand'),rest,flutter,props.wing,camera);
     lights.shadow(-.9,.37,.75,.66,.18,.89);
     lights.glow(0,.13,1.34,2.92,.9,0xffcd6b);
     lights.glow(0,.86,0,4,.72,0xffea8a);
@@ -273,14 +278,25 @@ export function createBookScene(world,doc=document){
     return {x:.5+target.x*.5,y:.5-target.y*.5,width:.67/view.halfW,height:.764/view.halfH};
   }
   return {
-    draw,
+    draw, tap:props.tap, chimes:props.chimes, targets:()=>coverTargets(camera),
     dispose(){
       cast.dispose();
       lights.dispose();
       const resources=new Set();
+      // The film is already warm, keep the garden and butterfly GPU buffers
+      // alive until the film itself releases them. A resume owns them here.
+      const borrowed=new Set();
+      if(prologue)for(const model of [art.birki,art.sumarblom,art.raudathak,art.butterfly]){
+        model?.traverse(o=>{
+          if(o.geometry)borrowed.add(o.geometry);
+          if(o.material?.map)borrowed.add(o.material.map);
+        });
+      }
       scene.traverse(o=>{
-        if(o.geometry)resources.add(o.geometry);
+        if(o.isInstancedMesh)o.dispose();
+        if(o.geometry&&!borrowed.has(o.geometry))resources.add(o.geometry);
         if(o.material)resources.add(o.material);
+        if(o.material?.map&&!borrowed.has(o.material.map))resources.add(o.material.map);
       });
       for(const item of resources)item.dispose();
       scene.clear();
