@@ -4,6 +4,7 @@ import { isUnlocked, bookState, FIND_ME } from './cards.js';
 import { STORY_COMPLETE, storyComplete } from './map-chapters.js';
 import { FLIGHT } from '../save.js';
 import { titleOf, OPENING_MIX } from './story-titles.js';
+import { videoUrl } from './video-assets.js';
 
 // Myndbönd has nine story videos on the left. The right page holds four fossil videos, the game's four live shows
 // (BOOK_SHOWS), two recordings after the story ends and a column of shows for red/cyan glasses (BOOK_3D).
@@ -15,7 +16,6 @@ const WIGGLE_MS = 560;
 const NOD_MS = 620;
 const SAME_TAP_MS = 500;
 const LEFT_PLACES = 9; // the left page's tiles: three rows of three (book.css)
-const videoUrl = file => new URL(`../../assets/book/videos/${file}`, import.meta.url).href;
 
 export const BOOK_VIDEOS = [
   // ---- Left page (9): story progression in chapter order (start -> K1 -> K2 -> K3 -> K3 -> K4 -> K5 -> K6 -> Festival) ----

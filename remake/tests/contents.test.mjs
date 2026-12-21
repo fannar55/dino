@@ -4,6 +4,7 @@ import { createSave, FLIGHT, MOUNTAIN, POND, STORY_COMPLETE } from '../engine/sa
 import { createBook } from '../engine/book/book.js';
 import { MAP_CHAPTERS } from '../engine/book/map-chapters.js';
 import { titleOf, titleVoice } from '../engine/book/story-titles.js';
+import { BOOK_SHOWS } from '../engine/book/videos.js';
 import { FakeDocument, pointerEvent } from './fake-dom.mjs';
 
 const tap = el => {
@@ -117,6 +118,9 @@ test('the lift leaves the epilogue locked, the sixth chapter and a finished stor
   book.refresh();
   assert.equal(find(root, 'leaf-bookmark').length, 1);
   assert.equal(find(control('ferdin'), 'leaf-bookmark')[0].getAttribute('data-season'), 'home');
+  for (const [chapter, show] of [['hatid', 'veisla'], ['ferdin', 'ferdin']]) {
+    assert.equal(find(control(chapter), 'chapter-scene')[0].src, BOOK_SHOWS.find(video => video.id === show).poster);
+  }
   const ids = ['formali', ...MAP_CHAPTERS.map(r => r.chapter), 'hatid', 'ferdin'];
   assert.deepEqual(find(root, 'chapter-name').map(el => el.textContent), ids.map(titleOf));
   assert.equal(find(root, 'chapter-hear').length, 9);

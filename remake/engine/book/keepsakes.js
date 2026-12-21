@@ -2,6 +2,7 @@ import { storyComplete } from './map-chapters.js';
 import { ICONS } from './icons.js';
 import { travelLeaf } from './travel-leaf.js';
 import { formatVideoTime } from './video-player.js';
+import { videoUrl } from './video-assets.js';
 
 // The page can be reopened in any chapter. The save holds only the
 // discovery flags. Replaying a recording never advances the chapter.
@@ -50,7 +51,7 @@ const LEAF_CAPTIONS = [
   [18.25, 19.78, 'Egill – Vúúú!'],
   [20.67, 22.12, '[Egill hlær]'],
   [23.04, 24.33, 'Mosi – Úff!'],
-  [24.96, 27.1, '[Laufstjarnan glitrar]'],
+  [24.96, 27.1, '[Stjarna ljósfluganna glitrar]'],
 ];
 export const MESSAGE = 'Til Egils, besta landkönnuðar skógarins. Haltu áfram að vera forvitinn. Kveðja, Fannar';
 export const NARRATION = 'book_k1_letter';
@@ -180,7 +181,7 @@ export function createKeepsakes(doc, { root, spread, save, audio, claim, press }
       movie.setAttribute('aria-label', golden ? 'Egill á hálsi Þórseðlu' : 'Laumufarþeginn á horni Mosa');
       movie.playsInline = true;
       movie.muted = Boolean(audio?.muted);
-      movie.src = golden ? 'assets/book/videos/gulllauf.mp4' : 'assets/book/videos/ferjumidi.mp4';
+      movie.src = videoUrl(golden ? 'gulllauf.mp4' : 'ferjumidi.mp4');
       const Cue = doc.defaultView?.VTTCue;
       if (movie.addTextTrack && Cue) {
         const cc = movie.addTextTrack('captions', 'Íslenska', 'is');
@@ -226,7 +227,16 @@ export function createKeepsakes(doc, { root, spread, save, audio, claim, press }
       speak();
     } else if (id === STAMP) audio?.sfx?.('newAnimal');
     dialog.append(card);
-    dialog.addEventListener('click', e => { if (e.target === dialog) close(); });
+    // The token opens on pointerup. A touchscreen can send that tap's click to
+    // the new backdrop or a player control before either has been pressed.
+    let pressedInside = false;
+    dialog.addEventListener('pointerdown', () => { pressedInside = true; }, { capture: true, once: true });
+    dialog.addEventListener('click', e => {
+      if (!pressedInside && e.detail > 0) {
+        e.preventDefault();
+        e.stopPropagation();
+      } else if (e.target === dialog) close();
+    }, true);
     spread.inert = true;
     root.append(dialog);
     movie?.play()?.catch(() => {}); // The play button can retry after a blocked start.

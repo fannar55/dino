@@ -5,6 +5,7 @@ import { ICONS } from './icons.js';
 import { leafStage, travelLeaf } from './travel-leaf.js';
 import { pressable } from './fx.js';
 import { valleyThumbnail } from './valley-thumbnail.js';
+import { videoUrl } from './video-assets.js';
 
 const rows = [
   { chapter: 'formali', label: 'Formáli' },
@@ -76,8 +77,9 @@ export function createContents(leaf, { save, audio, win, chapterId, onResume, on
       image.alt = '';
       image.draggable = false;
       const scene = id === 'kafli6' ? 'sporin-1' : row.place + '-1';
-      image.src = new URL('../../assets/' + (row.place ? 'ferdin/' + (done ? memories[id] : scene) + '.webp'
-        : 'book/videos/' + posters[id] + '-thumb.webp'), import.meta.url).href;
+      image.src = row.place
+        ? new URL('../../assets/ferdin/' + (done ? memories[id] : scene) + '.webp', import.meta.url).href
+        : videoUrl(posters[id] + '-thumb.webp');
       picture.append(image);
     }
     const seal = make('span', 'chapter-pin');

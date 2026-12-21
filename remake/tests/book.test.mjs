@@ -104,6 +104,29 @@ test('the festival activities open after the gathering, independently of the loc
 });
 
 
+// A tap opens the movie on pointerup. Chrome on Android can deliver the
+// following click to the backdrop that just appeared under the finger.
+function checkOpeningTouch(book) {
+  const backdrop = book.all('egill-letter-backdrop')[0];
+  const click = Object.assign(new Event('click', { cancelable: true }), { detail: 1 });
+  assert.equal(backdrop.dispatchEvent(click), false);
+  assert.equal(book.all('egill-letter-backdrop')[0], backdrop, 'the opening touch cannot close the movie');
+}
+
+function checkVideoAsset(src, name) {
+  const asset = new URL('../assets/book/videos/' + name, import.meta.url);
+  const bytes = fs.readFileSync(asset);
+  asset.searchParams.set('v', createHash('sha256').update(bytes).digest('hex').slice(0, 8));
+  assert.equal(src, asset.href, 'the book requests the current copy of ' + name);
+  if (name.endsWith('.webp')) assert.deepEqual(imageSize(bytes), { width: 640, height: 360 });
+}
+
+test('the four live shows have fresh landscape posters', () => {
+  for (const id of ['vaengir', 'djamm', 'veisla', 'ferdin']) {
+    checkVideoAsset(BOOK_SHOWS.find(show => show.id === id).poster, id + '-thumb.webp');
+  }
+});
+
 test('three different discoveries earn the ferry ticket only after the frog, including across chapter replays', () => {
   const save = createSave(null), sounds = [];
   const journal = { hasSeen: id => save.get().seen.includes(id), seen: id => save.addSeen(id) };
@@ -145,6 +168,7 @@ test('three different discoveries earn the ferry ticket only after the frog, inc
   };
   book.tap(btn);
   assert.ok(movies[0].played && !movies[0].controls && movies[0].playsInline);
+  checkOpeningTouch(book);
   const control = book.all('egill-clip-play')[0];
   movies[0].paused = false;
   movies[0].dispatchEvent(new Event('play'));
@@ -164,7 +188,7 @@ test('three different discoveries earn the ferry ticket only after the frog, inc
   seek.dispatchEvent(new Event('input'));
   assert.equal(movies[0].currentTime, 3);
   movies[0].stopped = false;
-  assert.ok(fs.existsSync(new URL('../' + movies[0].src, import.meta.url)));
+  checkVideoAsset(movies[0].src, 'ferjumidi.mp4');
   book.all('egill-letter-close')[0].dispatchEvent(new Event('click'));
   assert.ok(movies[0].stopped);
   book.tap(btn);
@@ -214,10 +238,15 @@ test('the golden leaf plays only when earned and a replay never awards a star', 
   };
   b.tap(btn);
   assert.ok(clip.played && !clip.controls && clip.playsInline);
-  assert.equal(clip.src, 'assets/book/videos/gulllauf.mp4');
-  assert.ok(fs.existsSync(new URL('../' + clip.src, import.meta.url)));
-  b.book.close();
+  checkOpeningTouch(b);
+  checkVideoAsset(clip.src, 'gulllauf.mp4');
+  const backdrop = b.all('egill-letter-backdrop')[0];
+  backdrop.dispatchEvent(pointerEvent('pointerdown'));
+  backdrop.dispatchEvent(pointerEvent('pointerup'));
+  backdrop.dispatchEvent(Object.assign(new Event('click'), { detail: 1 }));
   assert.ok(clip.stopped);
+  assert.equal(b.all('egill-letter-backdrop').length, 0, 'a new tap outside the card closes it');
+  b.book.close();
   assert.equal(JSON.stringify(save.get()), before);
 });
 
@@ -2754,7 +2783,7 @@ test('"Djamm skógarins" stands under the right Myndbönd page\'s four videos: w
   book.refresh();
   assert.equal(show.findAll(e => e.classList.contains('tile-name'))[0].textContent, 'Djamm skógarins', 'named as Flugeðla names her set');
   assert.equal(show.getAttribute('aria-label'), 'Djamm skógarins, tónlistarmyndband úr leiknum');
-  assert.match(show.findAll(e => e.tagName === 'IMG')[0].src, /assets\/book\/videos\/djamm-thumb\.webp$/, 'its picture is a still of the show');
+  assert.equal(show.findAll(e => e.tagName === 'IMG')[0].src, BOOK_SHOWS.find(v => v.id === 'djamm').poster, 'its picture is a still of the show');
   assert.equal(show.findAll(e => e.classList.contains('video-play-badge'))[0].hidden, false, 'with the play mark of a video');
   assert.ok(show.classList.contains('new'), 'new once unlocked with k5_sloedla');
   assert.deepEqual(dots(), ['Nýtt!']);
@@ -2814,7 +2843,7 @@ test('the tile Stjörnuhátíðin is a "?" until hatid is seen, opens with Nýtt
   assert.equal(tile().findAll(e => e.classList.contains('badge-new'))[0]?.textContent, 'Nýtt!');
   assert.ok(dots() > 0, 'with Nýtt! on the Myndbönd ribbon, as a video earned');
   assert.equal(tile().getAttribute('aria-label'), 'Stjörnuhátíðin, veislan úr leiknum');
-  assert.match(tile().findAll(e => e.tagName === 'IMG')[0].src, /assets\/book\/videos\/veisla-thumb\.webp$/, 'its picture a still of the party');
+  assert.equal(tile().findAll(e => e.tagName === 'IMG')[0].src, BOOK_SHOWS.find(v => v.id === 'veisla').poster, 'its picture a still of the party');
   assert.ok(fs.existsSync(new URL('../assets/book/videos/veisla-thumb.webp', import.meta.url)), 'which is there');
 
   book.open('videos', 'child');
@@ -2864,7 +2893,7 @@ test('the tile Ferðin til baka is a "?" until hatid is seen, opens with Nýtt! 
   assert.equal(tile().findAll(e => e.classList.contains('badge-new'))[0]?.textContent, 'Nýtt!');
   assert.ok(dots() > 0, 'with Nýtt! on the Myndbönd ribbon, as a video earned');
   assert.equal(tile().getAttribute('aria-label'), 'Ferðin til baka, lokalagið úr leiknum');
-  assert.match(tile().findAll(e => e.tagName === 'IMG')[0].src, /assets\/book\/videos\/ferdin-thumb\.webp$/, 'its picture a still of the ride');
+  assert.equal(tile().findAll(e => e.tagName === 'IMG')[0].src, BOOK_SHOWS.find(v => v.id === 'ferdin').poster, 'its picture a still of the ride');
   assert.ok(fs.existsSync(new URL('../assets/book/videos/ferdin-thumb.webp', import.meta.url)), 'which is there');
 
   book.open('videos', 'child');

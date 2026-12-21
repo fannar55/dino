@@ -518,6 +518,11 @@
   box-shadow: 0 4px 0 #b88418, 0 4px 0 2.5px var(--book-ink), 0 8px 14px rgb(24 15 6 / .42);
 }
 .video-play-badge .book-icon { width: 54%; height: 54%; }
+/* The four live shows keep the action in the middle of the picture. The whole tile plays. */
+.video-tile-show .video-play-badge {
+  inset: auto 5% 9% auto; width: 19%; height: auto; aspect-ratio: 1;
+  border-width: 1.5px; box-shadow: 0 1px 0 #b88418, 0 2px 0 1px var(--book-ink);
+}
 /* "3D myndbönd" (videos.js BOOK_3D): the right page's last column, set apart by a dashed rule and a faint wash, headed in the
    book's hand with "3D" in the glasses' two colours (a red copy to the left, a cyan one to the right: plain letters, no drawing).
    The right page is then a grid: its four videos in two columns and two rows, the column on the third, with room for two tiles. */
@@ -786,6 +791,8 @@
   .video-tiles.with-3d.with-show.four-shows .video-tile:not(.video-bonus) .tile-picture {
     flex: 1 1 0; min-height: 0; aspect-ratio: auto;
   }
+  /* Leave room for the star above Egill on short screens. */
+  .video-tile-show[data-video="ferdin"] .tile-picture img { object-position: 50% 15%; }
   .video-tiles.with-3d.with-show.four-shows .video-tile:not(.video-bonus) .tile-name {
     min-height: 0; margin: 0 -2px; font-size: clamp(7.5px, 3.2cqmin, 10px); line-height: 1;
     letter-spacing: -.025em;
