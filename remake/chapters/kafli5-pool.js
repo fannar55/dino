@@ -193,6 +193,10 @@ export const SHOTS = {
   reed_close: { position: up(around(215, 14), LEVEL + 1.8), target: up(around(238, 30), LEVEL + 2.6), fov: 44 },
   // Scenes 2 and 7: Egill and Mosi at the water's edge, from in front of them over the shallows, the reed behind the camera.
   bank_talk: { position: up(around(46, 15.5), LEVEL + 1.6), target: up(around(43, 26.6), LEVEL + 1.9), fov: 46 },
+  // Keep the little volunteer beside Egill, clear of his cheek. The solo is
+  // a tighter reverse from Slóeðla's side of the water.
+  bank_offer: seen(SPOTS.egill, 33, 2.22, 1.02, .61, 31),
+  bank_hum: seen(SPOTS.egill, 57, 1.88, 1.02, .64, 29),
   // Scenes 3 to 6: the choir. From over the north-east shallows, looking south-west across the pool: the five groups in their bow and
   // the reed at once, at 16:10 and on a tablet held upright (the lens widens upright: the director keeps the 16:10 frame's width).
   choir_wide: { position: up(around(330, 22), LEVEL + 5.2), target: up(around(195, 20), LEVEL + 1), fov: 50 },
@@ -211,6 +215,8 @@ export const SHOWS = {
   pool_open: ['flugedla', 'egill', 'mosi'],
   reed_close: ['sloedla'],
   bank_talk: ['egill', 'mosi'],
+  bank_offer: ['egill'],
+  bank_hum: ['egill'],
   choir_wide: ['sloedla'],
   sloedla_out: ['sloedla'],
   west_listen: ['egill', 'mosi'],

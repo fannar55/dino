@@ -20,7 +20,7 @@ const SPEAKERS = ['egill', 'mosi', 'flugedla', 'kambedla', 'uggedla', 'thorsedla
 test('every festival line is a line of the hatid set with the same words, its id h_<speaker>_<name>, named for its speaker; Grameðla has none', () => {
   const source = new Map(SOURCE.map(line => [line.id, line]));
   assert.equal(source.size, SOURCE.length, 'no id twice');
-  assert.equal(SOURCE.length, 25, 'the festival has 25 lines');
+  assert.equal(SOURCE.length, 28, 'the festival has 28 lines');
   assert.deepEqual([...source.keys()].sort(), Object.keys(WORDS).sort(), 'the set is WORDS, no more and no less');
   for (const [id, text] of Object.entries(WORDS)) {
     const entry = source.get(id);

@@ -68,7 +68,7 @@ test('kafli1 uses only lines that exist', async () => {
       assert.equal(line.text, words(source.get(id).text), `${id} says what the script says`);
     }
   }
-  // Every line of the chapter is there, the two Egill may say included.
+  // Every line of the chapter is there, including the optional reactions.
   for (const id of source.keys()) assert.ok(chapter.lines[id], `${id} is missing from the chapter's lines`);
   // Whatever the script names as a line is one of them: the said lines and the hints, in the source.
   const named = new Set([...CHAPTER_TEXT.matchAll(/'(k1_(?:mosi|egill|kambedla)_[a-z0-9_]+|welcome)'/g)].map(match => match[1]));
@@ -79,10 +79,35 @@ test('kafli1 uses only lines that exist', async () => {
   const texts = new Set(Object.values(chapter.lines).map(line => line.text));
   assert.ok(captions.length >= 25, `${captions.length} lines were said`);
   for (const { text } of captions) assert.ok(texts.has(text), `the caption "${text}" is not one of the chapter's lines`);
-  // Every line is said in one of the runs: the capture, the child who waits (the hints) and the eager child (the nose,
-  // the critters, "Hvað er stjörnuhátíð?").
+  // A replay lets Mosi help count and invite. Touch the sun and a tree during the quiet opening.
+  const taps = [2, 2.4, 2.8, 11];
+  const replay = await playUnattended(kafli1, {
+    savedWith: save => save.addStar('k1_kambedla'), seeking: false, eager: true, limit: 900,
+    onFrame({ t, pointer, world }) {
+      if (!taps.length || t < taps[0]) return;
+      taps.shift();
+      if (taps.length) { pointer.tap('morning-sun'); return; }
+      const { forest, camera } = world;
+      const geometry = new THREE.PlaneGeometry(1, 1);
+      for (const key of ['aWind', 'aTree']) geometry.setAttribute(key, new THREE.Float32BufferAttribute([1,1,1,1], 1));
+      const tree = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+      tree.position.copy(camera.position).addScaledVector(camera.getWorldDirection(new THREE.Vector3()), .6);
+      tree.quaternion.copy(camera.quaternion);
+      tree.updateMatrixWorld();
+      forest.group.add(tree);
+      forest.touch = { tree: new THREE.Vector4(), side: new THREE.Vector2() };
+      pointer.tap(null, { x: 640, y: 400 });
+      tree.removeFromParent();
+      tree.material.dispose();
+      geometry.dispose();
+    },
+  });
+  assert.ok(replay.task.done && !replay.task.failed, String(replay.task.error?.stack));
+  for (const id of ['k1_mosi_one', 'k1_mosi_invite', 'k1_egill_awe', 'k1_egill_leaf']) {
+    assert.equal(replay.captions.filter(c => c.text === chapter.lines[id].text).length, 1, id);
+  }
   const runs = [await unattended(), await ignoredByAChild(), await playedByAnEagerChild()];
-  const said = new Set(runs.flatMap(run => [...run.seen.spoken]));
+  const said = new Set([...runs, replay].flatMap(run => [...run.seen.spoken]));
   for (const id of Object.keys(chapter.lines)) assert.ok(said.has(id), `${id} is never said`);
   // The ride's two opening lines of Mosi's are no taps' business: every run says them, not just one of the three.
   const who = ['the capture', 'the child who waits', 'the eager child'];
@@ -233,12 +258,11 @@ test('no fail states: a child who never touches the screen is helped through eve
   assert.equal(said('k1_mosi_waving'), 1, 'Egill waved by himself, and Mosi saw it');
   assert.equal(said('k1_egill_yes'), 1, 'Egill said yes by himself when nobody chose');
   assert.ok(seen.floatStart, 'Egill floated up by himself');
-  // Hints every 12 s, three to a flower, and then Egill picks it himself: nine hints, the three flowers in order.
-  for (const id of ['k1_mosi_hint_stone', 'k1_mosi_hint_ferns', 'k1_mosi_hint_tree']) assert.equal(said(id), 3, `${id} three times`);
-  for (const id of ['k1_mosi_one', 'k1_mosi_two', 'k1_mosi_three']) assert.equal(said(id), 1);
-  // Mosi says again what to do with each flower, and Egill gives her each one himself: it leaves the tray by itself and
-  // flies from his hands into her mouth.
-  assert.equal(said('k1_mosi_give'), 4, 'once to begin, and once for each flower left in the tray');
+  // The first hint is spoken, the next two are the flower's glint and chime.
+  for (const id of ['k1_mosi_hint_stone', 'k1_mosi_hint_ferns', 'k1_mosi_hint_tree']) assert.equal(said(id), 1, id);
+  for (const id of ['k1_egill_six', 'k1_egill_found', 'k1_mosi_two', 'k1_mosi_three', 'k1_egill_invite']) assert.equal(said(id), 1);
+  assert.equal(said('k1_mosi_one') + said('k1_mosi_invite'), 0, 'Egill counts the first flower and invites his friend himself');
+  assert.equal(said('k1_mosi_give'), 1, 'Mosi explains once, then the flowers and Kambeðla guide the child');
   assert.equal(seen.trayDrops.made, 0, 'nobody dragged one');
   assert.equal(seen.trayRemoved.length, 3, 'each one left the tray by itself');
   assert.deepEqual(seen.held, { atTray: 3, atMmm: [2, 1, 0] }, 'and each left his hands as she took it');

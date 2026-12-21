@@ -120,7 +120,7 @@ test('Grameðla opens her jaw with the voice, and her head moves a little', asyn
   actor.stopTalking(token);
 });
 
-test('Mosi opens his beak a little and nods; Egill talks with his head alone', async () => {
+test('both nod with speech, Mosi uses his beak and Egill needs no jaw bone', async () => {
   for (const [name, beak] of [['mosi', 7], ['egill', 0]]) {
     const quiet = (await actorOf(name)).actor;
     const loud = (await actorOf(name)).actor;
@@ -129,7 +129,7 @@ test('Mosi opens his beak a little and nods; Egill talks with his head alone', a
     const moved = turned(loud.model.getObjectByName('Head'), quiet.model.getObjectByName('Head').quaternion);
     assert.ok(moved > 0.5 && moved < 4, `${name}'s head moved ${moved.toFixed(2)} degrees`);
     const jaw = loud.model.getObjectByName('Jaw');
-    if (!beak) { assert.equal(jaw, undefined, `${name} has a jaw: the owner wants his mouth closed`); continue; }
+    if (!beak) { assert.equal(jaw, undefined, `${name} animates his painted smile without a jaw bone`); continue; }
     const opened = turned(jaw, quiet.model.getObjectByName('Jaw').quaternion);
     assert.ok(opened > 0.8 * beak && opened < beak + 0.5, `${name}'s beak opened ${opened.toFixed(1)} degrees`);
   }

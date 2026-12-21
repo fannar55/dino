@@ -108,7 +108,12 @@ const TRAIL_SHOTS = {
 
 const WORDS = {
   // 1. Leaving the glade
-  k2_mosi_next: 'Næst er það Þórseðla, stærsti vinur minn. Hún er svo há að hún bítur trjátoppana!',
+  k2_mosi_next: 'Næst er það Þórseðla, stærsti vinur minn. Hann er svo hár að hann bítur trjátoppana!',
+  k2_egill_print: 'Ég gæti sofið í þessu spori!',
+  k2_egill_fish: 'Þessi er næstum jafn stór og ég!',
+  k2_egill_spark: 'Þarna glitrar einn!',
+  k2_egill_splash: 'Ha ha! Æ, Mosi!',
+  k2_egill_byeboat: 'Bless, bátur!',
   k2_egill_bigger: 'Stærri en þú?',
   k2_mosi_muchbigger: 'Miklu stærri. Þú sérð!',
   k2_mosi_map_trail: 'Nú förum við út úr skóginum, niður Fenjaslóðina og alla leið að Feninu, til Þórseðlu.',
@@ -126,7 +131,7 @@ const WORDS = {
   k2_mosi_8: 'Átta!',
   k2_mosi_9: 'Níu!',
   k2_mosi_10: 'Tíu!',
-  k2_mosi_tenprints: 'Tíu fótspor! Hún hlýtur að vera rétt hjá.',
+  k2_mosi_tenprints: 'Tíu fótspor! Hann hlýtur að vera rétt hjá.',
   k2_mosi_hint_print: 'Hvað með næsta spor? Pikkaðu á það!',
   k2_mosi_nextprint: 'Næsta er þarna!',
   // 3. The island, the sail, and Uggeðla
@@ -161,13 +166,13 @@ const WORDS = {
   k2_mosi_wetter: 'Hei! Nú er ég ennþá blautari!',
   k2_egill_head: 'Sjáðu! Höfuðið á Þórseðlu, uppi yfir trjánum!',
   // 7. The hummocks, and the book
-  k2_uggedla_berries: 'Hér eru þúfurnar. Þórseðla heyrir ekki í litlum röddum. En hún elskar rauðu berin!',
+  k2_uggedla_berries: 'Hér eru þúfurnar. Þórseðla heyrir ekki í litlum röddum. En hann elskar rauðu berin!',
   k2_mosi_thanks_ugg: 'Takk, Uggeðla! Sjáumst í kvöld!',
   k2_mosi_two: 'Tvær komnar. Og nú vitum við hvert við förum næst!',
   // The book's map: a tap on the marker of a place found or done, and Mosi says its name and one sentence (an empty slot is silent)
   k2_mosi_map_fen: 'Fenið! Þar eru tjarnir, sef og froskar.',
   k2_mosi_map_kambedla: 'Kambeðla! Plöturnar hennar lýsa eins og ljósker.',
-  k2_mosi_map_thorsedla: 'Þórseðla! Hún er hæst af öllum vinum mínum.',
+  k2_mosi_map_thorsedla: 'Þórseðla! Hann er hæstur af öllum vinum mínum.',
   k2_mosi_map_sloedla: 'Slóeðla! Henni finnst gott að vaða í vatninu.',
   k2_mosi_map_flugedla: 'Flugeðla! Hún situr hátt uppi á gamla trénu.',
   k2_mosi_map_uggedla: 'Uggeðla! Hún felur sig í sefinu, en seglið sést alltaf.',
@@ -448,7 +453,7 @@ function* ferryChat(s, c) {
     yield s.wait(0.23);
     visitor.croak();
     yield s.wait(0.55);
-    yield* say(s, c, 'egill', { text: 'Hí hí hí!', audio: 'k4_egill_laugh2' }, { caption: false, hold: 0.1 });
+    yield* say(s, c, 'egill', 'k2_egill_splash', { hold: .1 });
     yield s.wait(0.84);
     yield splash;
   } finally { visitor.stop(); }
@@ -493,6 +498,10 @@ function* islandFarewell(s, c) {
   // As Mosi thanks her she sets off across the lake with her sail low.
   const off = s.after(0, () => swimAlong(s, c, OFF, { speed: OFF_SPEED, sink: SINK.low, then: 'idle' }));
   yield* say(s, c, 'mosi', 'k2_mosi_thanks_ugg');
+  c.egill.lookAt('uggedla.head', { weight: .7, maxAngle: 55 });
+  yield* say(s, c, 'egill', 'k2_egill_byeboat', { hold: .1, listen: false });
+  if (!c.reduced && c.uggedlaRig) c.uggedlaRig.waveAt = c.uggedlaRig.t;
+  c.egill.lookAt(null);
   yield s.until(() => off.done || outOfView(world, uggedla.raw));
   off.cancel();
   uggedla.raw.root.visible = false;
@@ -594,6 +603,8 @@ function* footprints(s, c) {
   yield egill.lookAt(c.prints.targets[2].point, { weight: 0.6, maxPitch: 40 });
   yield mosi.lookAt(c.prints.targets[0].point, { weight: 0.8, maxPitch: 40 });
   yield* say(s, c, 'mosi', 'k2_mosi_prints');
+  yield* say(s, c, 'egill', 'k2_egill_print', { hold: .24 });
+  mosi.raw.nod?.();
   yield s.camera.cut(printShot(c, 0));
   c.focus = 0; // the print the camera looks at, as it follows Mosi from print to print
   s.camera.follow('mosi', printFollow(c));

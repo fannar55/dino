@@ -230,7 +230,7 @@ test('nobody touching: the chapter plays to its end in 8 to 10 minutes, the star
   assert.ok(logOf(run, 'peek').length === 1 && !logOf(run, 'peek')[0].tapped, 'she peeks out by herself');
 });
 
-test('nobody touching: every phrase comes on the help, and Mosi names the group at each point', async () => {
+test('nobody touching: Mosi names each group once, and points through all four phrases', async () => {
   const run = await untouched();
   const counted = logOf(run, 'sing').filter(entry => entry.counted);
   assert.deepEqual(counted.map(entry => entry.group), MELODY.flat(), 'her song, note by note');
@@ -239,8 +239,11 @@ test('nobody touching: every phrase comes on the help, and Mosi names the group 
   const points = logOf(run, 'help').filter(entry => entry.level === 'point');
   assert.ok(points.length >= MELODY.length, `Mosi points at least once a phrase (${points.length})`);
   const said = run.seen.said;
-  for (const point of points) {
-    assert.ok(said.some(line => line.id === NAMES[point.group] && Math.abs(line.at - point.at) < 0.25), `Mosi names ${point.group} at ${point.at.toFixed(1)} s`);
+  for (const group of new Set(points.map(p => p.group))) {
+    const calls = said.filter(line => line.id === NAMES[group]);
+    assert.equal(calls.length, 1, `one spoken clue for ${group}`);
+    const point = points.find(p => p.group === group);
+    assert.ok(Math.abs(calls[0].at - point.at) < 0.25, `Mosi names ${group} on the first cue`);
   }
 });
 

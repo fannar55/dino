@@ -132,6 +132,10 @@ export function bringClearingToLife(c) {
   const treeVisits = new Map();
   let lastRustle = -Infinity;
   const sunVisits = [];
+  function reply(id) {
+    if (c.scene > 1 && c.scene !== 6 && c.scene !== 8) return;
+    if (!c.tutorial && !c.talking && !c.reading) s.react?.('egill', id);
+  }
   const canPlay = kind => {
     if (c.reading || s.seeking || s.journal.isOpen || world.clock?.paused || s.time - (last.get(kind) ?? -Infinity) < 0.15) return false;
     last.set(kind, s.time);
@@ -196,6 +200,7 @@ export function bringClearingToLife(c) {
     const dir = world.resolvePoint('sun').clone().sub(world.camera.position).normalize();
     const centre = world.camera.position.clone().addScaledVector(dir, 6);
     s.sfx('sunHello', { pan: centre.clone().project(world.camera).x * 0.55, index: sunCount++ % 3 });
+    if (reaction === 'heart') reply('k1_egill_awe');
     const set = glints(world, { count: 14, life: 0.52, seed: 'sun hello', size: reduced ? 0.1 : 0.23,
       colour: '#ffcb35', spread: 0.07, fall: 0, look: { blending: THREE.NormalBlending, core: '#fffbd4' } });
     const ring = new THREE.Vector3();
@@ -275,6 +280,7 @@ export function bringClearingToLife(c) {
       }
       if (visits > 1) c.friend?.followLeaf?.(nx, ny);
       if (!reduced && drops) {
+        reply('k1_egill_leaf');
         const p = point.clone().lerp(camera.position, scale * 2 / distance);
         const shower = shedLeaves(world, p, right, scale, side);
         animate({ ...shower, step(age, t) {
@@ -288,6 +294,7 @@ export function bringClearingToLife(c) {
         const perch = point.clone().lerp(camera.position, 0.07);
         animate(visitor(world, out => out.copy(perch), 13 * scale, side), 'bird');
         s.sfx('birds', { pan });
+        reply('k1_egill_giggle');
       }
       if (!reduced) animate({
         duration: 1.05,

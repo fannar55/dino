@@ -42,6 +42,10 @@ export function createScene({ world, director, ui, voice, lines = {}, cast = {},
 
   const SOUND_START_GRACE = 3; // seconds of scene time a line waits for its sound to be heard before it goes on without it
   const SOUND_END_GRACE = 1.5; // seconds a sound may run past its recorded length before the line ends anyway
+  let speaking = 0;
+  let aside = null;
+  let lastAside = -Infinity;
+  const heard = new Set();
 
   /** Seconds a line takes: its recording when there is one, else a calm reading pace for children. */
   function lineDuration(entry) {
@@ -55,7 +59,9 @@ export function createScene({ world, director, ui, voice, lines = {}, cast = {},
   // `caption: false`: the line is heard only, with no caption (a 3D show, whose rules keep text off the screen); `listen: false`: the
   // others do not turn their heads to the speaker (a show whose every move is timed); `pan` (-1 left to 1 right): heard from that side
   // (engine/scene/voice.js; chapter 4's flight film: her call in a call shot from her side as the camera sees her).
-  function* sayTask(speaker, line, { hold = 0.5, keep = false, caption: captioned = true, listen = true, pan = 0, gain = 1 } = {}) {
+  function* sayTask(speaker, line, { hold = 0.5, keep = false, caption: captioned = true, listen = true, pan = 0, gain = 1, humming = false, optional = false } = {}) {
+    if (!optional && aside && !aside.done) aside.cancel();
+    speaking++;
     const who = cast[speaker] ?? { name: speaker };
     const entry = resolveLine(line);
     const recording = entry.audio ? lines[entry.audio] : null;
@@ -87,7 +93,9 @@ export function createScene({ world, director, ui, voice, lines = {}, cast = {},
         const asked = scheduler.now;
         yield until(() => voice.started(sound) || voice.done(sound) || scheduler.now - asked >= SOUND_START_GRACE);
       }
-      talking = actor?.talk?.({ mouth: recording?.mouth, duration: lineDuration(entry), text: entry.text });
+      const position = speaker === 'egill' && sound && voice.position && voice.started(sound)
+        ? () => voice.position(sound) : null;
+      talking = actor?.talk?.({ mouth: recording?.mouth, duration: lineDuration(entry), text: entry.text, humming, position });
       const began = scheduler.now;
       // The line is over when its sound is: a sound that stalls is given SOUND_END_GRACE beyond the recording's length.
       // A sound that failed or was blocked before it ever played (done && !started) falls back to the recorded duration.
@@ -105,6 +113,7 @@ export function createScene({ world, director, ui, voice, lines = {}, cast = {},
       yield wait(hold);
     } finally {
       // Only this line's own sound, mouth and caption: a newer line may already be showing.
+      speaking--;
       if (sound) voice.stop(sound);
       if (talking) actor.stopTalking(talking);
       for (const other of listeners) {
@@ -508,6 +517,16 @@ export function createScene({ world, director, ui, voice, lines = {}, cast = {},
     },
     actor,
     say: (speaker, line, options) => start(sayTask(speaker, line, options)),
+    // A discovery is only interesting at the instant it happens. Never queue
+    // an aside, repeat it, or let it delay a count, hint or story line.
+    react(speaker, line, options = {}) {
+      if (!started || speaking || (aside && !aside.done) || heard.has(line) || scheduler.now - lastAside < 6 ||
+          journal?.isOpen || world.clock?.paused || !world.chapter?.lines?.[line]) return null;
+      heard.add(line);
+      lastAside = scheduler.now;
+      aside = s.say(speaker, line, { hold: .12, ...options, optional: true });
+      return aside;
+    },
     choose: (options, settings) => start(chooseTask(options, settings)),
     fade: (to, duration) => start(fadeTask(to, duration)),
     /**

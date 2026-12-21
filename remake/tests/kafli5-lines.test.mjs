@@ -19,7 +19,7 @@ const exists = relative => fs.existsSync(new URL(relative, import.meta.url));
 test('every chapter 5 line is a line of the kafli5 set with the same words, named for its speaker, who has a caption name', () => {
   const source = new Map(SOURCE.map(line => [line.id, line]));
   assert.equal(source.size, SOURCE.length, 'no id twice');
-  assert.equal(Object.keys(chapter.lines).length, 19);
+  assert.equal(Object.keys(chapter.lines).length, 26);
   for (const [id, line] of Object.entries(chapter.lines)) {
     const entry = source.get(id);
     assert.ok(entry, `${id} is not in kafli5/lines-source.json`);
@@ -38,7 +38,7 @@ test('every chapter 5 line is a line of the kafli5 set with the same words, name
 test('Mosi\'s, Egill\'s and Flugeðla\'s chapter lines each have their recording, in lines.json and in the record of takes', () => {
   const speakers = new Map(SOURCE.map(line => [line.id, line.speaker]));
   const spoken = Object.keys(chapter.lines).filter(id => speakers.get(id) !== 'sloedla');
-  assert.equal(spoken.length, 16);
+  assert.equal(spoken.length, 23);
   const unrecorded = [];
   for (const id of spoken) {
     assert.ok(VOICES[speakers.get(id)], `${speakers.get(id)} has a voice`);

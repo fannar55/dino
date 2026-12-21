@@ -14,6 +14,35 @@
 // panElement), which returns its letting go, called when the line is over. Lines at normal gain in the centre play straight out.
 const SILENT_WAV = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
 
+// A browser may still have yesterday's take. Use the first eight SHA-256 digits
+// of the replacement both on a cold play and when fetching a chapter ahead.
+const revisions = {
+  'k1_egill_leaf.mp3': 'dc4d4f02',
+  'book_thorsedla_1.mp3': 'ef6fc540',
+  'book_thorsedla_2.mp3': '9d1a21c7',
+  'book_thorsedla_4.mp3': '729a949b',
+  'book_thorsedla_5.mp3': '488507fa',
+  'book_thorsedla_6.mp3': '7a51c894',
+  'book_thorsedla_9.mp3': '6c6a22bf',
+  'halsd_kambedla_neck.mp3': '9d5f0cdb',
+  'k2_mosi_berries.mp3': 'afe2052a',
+  'k2_mosi_canthear.mp3': 'f51eaebf',
+  'k2_mosi_map_thorsedla.mp3': '5788ae04',
+  'k2_mosi_next.mp3': '1d2258b2',
+  'k2_mosi_tenprints.mp3': 'ba9f5bcd',
+  'k2_mosi_there.mp3': '802f8f17',
+  'k2_thorsedla_accept.mp3': '1532b428',
+  'k2_uggedla_berries.mp3': '280a38cd',
+  'k3_mosi_last.mp3': '4991b949',
+  'k6_mosi_thorsedla.mp3': '404b5b4e',
+};
+
+function takeUrl(src) {
+  if (typeof src !== 'string' || !src.endsWith('.mp3')) return src;
+  const version = revisions[src.slice(src.lastIndexOf('/') + 1)];
+  return version ? src + '?v=' + version : src;
+}
+
 export function createVoice({ onSpeaking, fetchFn = (...args) => fetch(...args), makeUrl = blob => URL.createObjectURL(blob), revokeUrl = url => URL.revokeObjectURL?.(url), pan = null } = {}) {
   let current = null; // active HTMLAudioElement
   let currentToken = null; // opaque token returned from play() (same as audio unless reusing sharedEl)
@@ -112,7 +141,7 @@ export function createVoice({ onSpeaking, fetchFn = (...args) => fetch(...args),
         speak(false);
         return null;
       }
-      const url = ready.get(src) ?? src;
+      const url = ready.get(src) ?? takeUrl(src);
       const usePan = Boolean(pan && Number.isFinite(side) && (side !== 0 || gain !== 1));
       const reuse = Boolean(sharedEl && !usePan);
       const audio = reuse ? sharedEl : new Audio(url);
@@ -159,6 +188,8 @@ export function createVoice({ onSpeaking, fetchFn = (...args) => fetch(...args),
     stop,
     /** Whether the sound `play` returned is heard yet (its first frames have played). */
     started: sound => states.get(sound)?.started ?? false,
+    /** The position of this take only. A replacement can reuse the same audio element. */
+    position: sound => currentToken === sound && current ? current.currentTime : null,
     /** Whether that sound is over: ended, stopped, replaced, or never playable. */
     done: sound => states.get(sound)?.done ?? true,
     /**
@@ -171,7 +202,7 @@ export function createVoice({ onSpeaking, fetchFn = (...args) => fetch(...args),
       const worker = async () => {
         for (let src = queue.shift(); src !== undefined; src = queue.shift()) {
           try {
-            const response = await fetchFn(src);
+            const response = await fetchFn(takeUrl(src));
             if (response.ok) ready.set(src, makeUrl(await response.blob()));
           } catch {
             // left for its cue

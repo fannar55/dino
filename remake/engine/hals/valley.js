@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from '../../../dist/vendor/GLTFLoader.js';
 import { clone as cloneSkinned } from '../../../dist/vendor/SkeletonUtils.js';
 import { createEyelids } from '../eyelids.js';
+import { egillSpeech } from '../pose/egill-speech.js';
 import { addPlateGlow } from '../plate-glow.js';
 import { createSaddle } from '../riding.js';
 import { createSpeciesLibrary } from '../../world/forest/species.js';
@@ -1305,12 +1306,14 @@ export async function createDalurValley(world, { roster = ['egill', 'kambedla'],
       } catch { /* graceful fallback */ }
 
       const eyelids = [createEyelids(mosiModel), createEyelids(egillModel)];
+      const lips = egillSpeech(egillModel);
 
       return {
         avatar: 'egill',
         group,
         model: mosiModel,
         egillModel,
+        lips,
         saddle,
         shield,
         mixers: [mosiMixer, egillMixer],
@@ -1334,6 +1337,7 @@ export async function createDalurValley(world, { roster = ['egill', 'kambedla'],
         dispose() {
           mosiMixer.stopAllAction();
           egillMixer.stopAllAction();
+          lips.dispose();
           for (const el of eyelids) el?.dispose?.();
           saddle?.dispose?.();
           disposeSkinnedSkeletons(group);
@@ -1630,6 +1634,7 @@ export async function createDalurValley(world, { roster = ['egill', 'kambedla'],
           }
         }
 
+        p.lips?.update(talkState.speaker === 'egill' ? talkState.open : 0);
         if (talkState.speaker && talkState.open > 0.01) {
           if (p.avatar === 'egill' && talkState.speaker === 'mosi' && p.headBone) {
             p.headBone.rotation.z += talkState.nod * 2.0;

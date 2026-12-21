@@ -115,13 +115,16 @@ export function playPlates(c) {
     },
   });
   let echo;
+  let demoEnd = Infinity;
   return {
+    resting: () => s.time > Math.max(last + .92, demoEnd),
     invite() {
       echo = s.after(0.35, function* echoNotes() {
         for (let i = 0; i < CRESTS.length && !child; i++) {
           ring(i, true);
           yield s.wait(0.53);
         }
+        demoEnd = s.time + .47;
       });
     },
     stop() {

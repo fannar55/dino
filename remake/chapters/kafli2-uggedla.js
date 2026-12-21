@@ -243,7 +243,10 @@ function makeRig(c) {
     // the sail sways a little with her breathing (a roll of her whole body), and shivers when it rises
     const sway = v.life * 1.1 * Math.sin(rad(360 * 0.19 * t)) + 0.5 * Math.sin(rad(360 * 0.43 * t + 1.3));
     const shiver = v.shiver * 1.3 * Math.sin(rad(360 * 7.3 * t));
-    turn(bones.Hips, 0, 0, sway + shiver); // the sail follows the back below it, so the whole body rolls and the sail never folds
+    // One roll of the visible sail in reply to "Bless, bátur!"
+    const wave = clamp((t - (rig.waveAt ?? -10)) / 1.65, 0, 1);
+    const farewell = 6 * Math.sin(2 * Math.PI * wave) * Math.sin(Math.PI * wave);
+    turn(bones.Hips, 0, 0, sway + shiver + farewell);
     // a slow look about, when she lies at ease
     turn(bones.Head, v.life * 2.2 * Math.sin(rad(360 * 0.071 * t + 0.4)) + v.swim * 7, v.life * 3.5 * Math.sin(rad(360 * 0.053 * t)));
     // Glide low with the legs behind her. The tail drives the stroke. Her forearms scull just below the surface.

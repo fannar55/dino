@@ -121,7 +121,21 @@ test('every line has a clear id, a speaker with a voice slot, text, and its own 
   const ids = new Set();
   const takes = new Map();
   for (const line of lines) {
-    assert.deepEqual(Object.keys(line).filter(key => !['id', 'speaker', 'text', 'seed', 'kept'].includes(key)), [], `${line.id}: unknown field`);
+    const fields = ['id', 'speaker', 'text', 'seed', 'kept'];
+    if (line.id === 'k1_egill_leaf') {
+      fields.push('say', 'fixes', 'note');
+      assert.equal(line.text, 'Lauf á hausinn!');
+      assert.equal(line.say, "\"/ˈlœyːv/\" á \"/ˈhœyːsɪn/\"!");
+      assert.equal(line.seed, 7);
+      assert.deepEqual(line.fixes, ['lauf', 'hausinn']);
+      assert.ok(line.note?.trim());
+    } else if (line.say) {
+      fields.push('say', 'fixes', 'note');
+      assert.equal(line.say.replace(/^\[[^\]]+\]\s*/, ''), line.text, 'directions stay out of the caption');
+      assert.equal(line.fixes, 'line');
+      assert.ok(line.note?.length);
+    }
+    assert.deepEqual(Object.keys(line).filter(key => !fields.includes(key)), [], `${line.id}: unknown field`);
     assert.match(line.id, /^k1_[a-z]+_[a-z0-9_]+$/, 'k1_<speaker>_<short>');
     assert.equal(line.id.split('_')[1], line.speaker, `${line.id} belongs to ${line.speaker}`);
     assert.ok(Object.hasOwn(voices, line.speaker), `${line.id}: no voice slot for ${line.speaker}`);

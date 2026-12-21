@@ -322,11 +322,11 @@ export function createMusic({ context = null, theme = null, clock, base, output,
       wake();
       if (element && allowed()) play();
     },
-    /** Lowers the theme by 8 dB over 0.3 s while a recorded line plays, and brings it back over the same time when it ends. */
+    /** Clear the first syllable quickly. A gentler release bridges short gaps between replies. */
     duck(on) {
       if (Boolean(on) === ducked) return;
       ducked = Boolean(on);
-      mix();
+      mix(ducked ? .17 : .56);
     },
     // Let the same loop run quietly while the child reads. The game picks up on the new beat on close.
     setReading(on) {

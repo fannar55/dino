@@ -69,6 +69,9 @@ import { concertView, closeView, greet, wave, overhead, goodbye, cloudChase, sky
 import { walkToMarks } from './hatid-procession.js';
 
 export const WORDS = {
+  h_egill_space: 'Nei! Ég geymdi pláss fyrir þig!',
+  h_egill_everyone: 'Þau komu öll!',
+  h_egill_mine: 'Minn líka.',
   h_egill_where: 'Hvar eru allir?', h_mosi_wait: 'Bíddu bara. Þau koma.',
   h_flugedla_forest: 'Allur skógurinn er á leiðinni!', h_kambedla_light: 'Ég kom með ljósið!', h_uggedla_river: 'Allir komnir yfir vatnið!',
   h_thorsedla_late: 'Er ég of seinn?', h_sloedla_song: 'Ég man lagið!',
@@ -277,6 +280,10 @@ function* arrival(s, c) {
   yield s.until(() => FRIENDS8.every(who => !c[who].raw.walking && !c[who].raw.turning));
   cut(s, c, 'lineup_sun');
   c.endGreetings?.();
+  c.egill.lookAt('mosi.head', { weight: .76, maxAngle: 48, maxPitch: 37 });
+  yield* say(s, c, 'egill', 'h_egill_everyone', { hold: .24 });
+  c.egill.lookAt(null);
+  c.mosi.raw.nod?.();
   yield* say(s, c, 'mosi', 'h_mosi_sleep');
   yield* oneTap(s, c, 'sun', TAP_HELP.sun, {
     aims: [['sun', 'sun', SUN_DISTANCE * Math.tan(SUN_TAP * deg)]],

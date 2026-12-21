@@ -6,10 +6,10 @@ import { loadGlb } from './glb.mjs';
 import { loadForestModels } from '../world/forest/painted.js';
 import { bankArt, instruments, islandShape, painted, westCliffs } from '../chapters/kafli5-art.js';
 import { FALLS } from '../chapters/kafli4-route.js';
-import { makeKeys } from '../chapters/kafli5-keys.js';
+import { keyAt, makeKeys } from '../chapters/kafli5-keys.js';
 import { foldPetals, songGarden } from '../chapters/kafli5-blossoms.js';
 import { stageLife } from '../chapters/kafli5-stage.js';
-import { POOL_LIFE } from '../chapters/kafli5-pool.js';
+import { HER_TURN_AT, POOL_LIFE, SHOTS, STEPS, WADE } from '../chapters/kafli5-pool.js';
 import { GROUPS } from '../chapters/kafli5-song.js';
 
 const loadModel = url => loadGlb(new URL(url));
@@ -80,6 +80,39 @@ test('petals fold on a copy, with no change to the shared model',()=>{
   assert.notDeepEqual(a.array,copy);
   assert.deepEqual(world.forestModels.get('songblom')[0].x,copy);
   g.dispose();
+});
+
+test('the five song lilies frame Slóeðla and clear her wade, tail, full turn and the playable keys',()=>{
+  const root=new T.Group();
+  const {buds}=songGarden({world,s:{time:0}},root,{});
+  const flowers=root.children.find(o=>o.isInstancedMesh && o.geometry.morphAttributes.position?.length);
+  const plane=([x,z])=>new T.Vector3(x,0,z);
+  const route=[...STEPS,WADE,HER_TURN_AT].map(p=>plane(p.at));
+  const {position,target,fov}=SHOTS.choir_wide;
+  const camera=new T.PerspectiveCamera(fov,1.6,.1,100);
+  camera.position.set(...position);
+  camera.lookAt(...target);
+  camera.updateMatrixWorld(true);
+  const screenX=p=>p.clone().project(camera).x;
+  const centre=screenX(plane(WADE.at).setY(buds[0].at.y));
+  const xs=buds.map(b=>screenX(b.at));
+  assert.equal(xs.filter(x=>x<centre).length,3);
+  assert.equal(xs.filter(x=>x>centre).length,2);
+  for(const [i,b] of buds.entries()){
+    const r=b.width*.70; // half span with both a beat and a tap
+    const p=b.at.clone().setY(0);
+    assert.ok(Math.abs(xs[i]-centre)>.12, 'leave a gap around her in the wide shot');
+    assert.ok(b.at.distanceTo(flowers.boundingSphere.center)+r<flowers.boundingSphere.radius);
+    for(let j=1;j<route.length;j++){
+      const path=new T.Line3(route[j-1],route[j]);
+      const nearest=path.closestPointToPoint(p,true,new T.Vector3());
+      assert.ok(nearest.distanceTo(p)>5.1+r, 'allow for the 4.6 m tail and her sway');
+    }
+    for(let j=0;j<i;j++)assert.ok(b.at.distanceTo(buds[j].at)>r+buds[j].width*.7+1);
+    for(const aspect of [.55,.625,1.6,2])for(let j=0;j<5;j++){
+      assert.ok(p.distanceTo(keyAt(j,aspect).setY(0))>r+1.95, 'keep island taps clear');
+    }
+  }
 });
 
 test('a resumed phrase restores earlier flowers quietly, and a replay opens all five',()=>{

@@ -155,6 +155,15 @@ export function* pickBerries(s, c) {
       explore: PICK_LOOK, queueTaps: true,
       targets: red.map(t => ({ name: t.name, point: t.point, radius: t.radius, hint: BERRY_BUSHES[bushOf(t.name)].hint })),
       quick: { hintAfter: 6, helpAfter: 1 },
+      onRepeatHint: ({ name, point }) => {
+        const bush = bushOf(name);
+        egill.lookAt(point, { weight: .76, maxPitch: 40 });
+        if (!c.reduced) {
+          c.berries.shake(bush);
+          sparkleBurst(world, point.clone(), { count: 8, size: .17, spread: .26, colour: '#fff5a8' });
+        }
+        s.sfx('treeRustle', { pan: .6 * Math.sign(point.clone().project(world.camera).x), drops: true });
+      },
       onFound: (name, index, how) => {
         const by = how === 'tapped' ? 'child' : 'egill';
         c.picks.push({ name, by, kind: 'red', at: s.time });

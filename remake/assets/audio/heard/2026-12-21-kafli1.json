@@ -1,0 +1,15 @@
+{
+  "set": "kafli1",
+  "date": "2026-12-21",
+  "source": "framburdur-egils-kafli1.json",
+  "verdicts": {
+    "kafli1/k1_egill_leaf": {
+      "verdict": "nei",
+      "key": "f98e90d729c5a5f6e53444c3356167b132bc1e6fe73fe7f572e97d320b44411d",
+      "mp3": "d5d09081c035fbab11e131d0bc01e8530e7b9d08905175e0ff662954394a8ca3",
+      "speaker": "egill",
+      "text": "Lauf á hausinn!",
+      "note": "Rangur framburður í „Lauf á hausinn!“. Yfirferð á 32 nýjum upptökum Egils."
+    }
+  }
+}

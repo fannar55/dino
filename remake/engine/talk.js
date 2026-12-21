@@ -96,16 +96,21 @@ export function createTalk(options = {}) {
     get speaking() { return Boolean(line); },
     /** How open the mouth is now (0 to 1). */
     get open() { return fast * weight; },
-    say({ mouth = null, duration = 0, text = '' } = {}) {
+    say({ mouth = null, duration = 0, text = '', position = null } = {}) {
       const track = mouth || (text ? mouthFromText(text, duration) : null);
-      line = { mouth: track, duration: duration || (track ? track.length / MOUTH_RATE : 0), t: 0, token: ++tokens };
+      line = { mouth: track, duration: duration || (track ? track.length / MOUTH_RATE : 0), position, t: 0, token: ++tokens };
       return line.token;
     },
     stop(token) { if (line && (token === undefined || token === line.token)) line = null; },
+    // A cut or a chapter change has no frames left to ease out the previous line.
+    reset() { line = null; weight = fast = slow = time = 0; },
     update(dt) {
       let target = 0;
       if (line) {
-        line.t += dt;
+        // Use the voice clock when available, even after a slow frame or a pause.
+        // Seeking and a silent replay stay on the scene clock.
+        const at = line.position?.();
+        line.t = Number.isFinite(at) ? at : line.t + dt;
         target = mouthAt(line.mouth, line.t);
         if (line.t >= line.duration) line = null;
       }

@@ -92,7 +92,7 @@ export const VOICE_CAPTIONS = Object.freeze({
   halsd_mosi_shard_2: 'Annað stjörnubrotið! Bara eitt eftir!',
   halsd_mosi_shard_3: 'Vá! Öll þrjú stjörnubrotin fundin! Gullstjarnan skín!',
   halsd_kambedla_hello: 'Halló! Sjáum hver kemst fyrst upp á topp í Fjalladalnum!',
-  halsd_kambedla_neck: 'Jibbí! Upp hálsinn hennar Þórseðlu!',
+  halsd_kambedla_neck: 'Jibbí! Upp hálsinn á Þórseðlu!',
   halsd_kambedla_tail: 'Úps! Þetta kitlar! Vúúú, niður rennibrautina!',
   // Expanded 3–4 line variety across all events & dinosaurs
   halsd_egill_roll6_b: 'Sex! Við hlaupum upp fjallið!',

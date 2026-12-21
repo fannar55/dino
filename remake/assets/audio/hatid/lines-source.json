@@ -135,5 +135,23 @@
     "id": "h_mosi_find",
     "speaker": "mosi",
     "text": "Ég finn þig, Egill!"
+  },
+  {
+    "id": "h_egill_space",
+    "speaker": "egill",
+    "text": "Nei! Ég geymdi pláss fyrir þig!"
+  },
+  {
+    "id": "h_egill_everyone",
+    "speaker": "egill",
+    "text": "Þau komu öll!"
+  },
+  {
+    "id": "h_egill_mine",
+    "speaker": "egill",
+    "text": "Minn líka.",
+    "say": "[softly] Minn líka.",
+    "fixes": "line",
+    "note": "Keep the whole line soft as Mosi says goodbye."
   }
 ]

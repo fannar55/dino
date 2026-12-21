@@ -179,7 +179,14 @@ export function* findFriends(s, c) {
     yield egill.lookAt(alongTheView(world), { weight: 0.8, maxAngle: 70, maxPitch: 30 });
     for (const target of first) far.glimmer(target.name, true);
     try {
-      yield s.search({ explore: { yaw: view.yaw, pitch: SEARCH_PITCH }, canLook: glass.canLook, targets: first.map(withHint), ...PACE, quick: QUICK, onFound });
+      yield s.search({
+        explore: { yaw: view.yaw, pitch: SEARCH_PITCH }, canLook: glass.canLook,
+        targets: first.map(withHint), ...PACE, quick: QUICK, onFound,
+        onRepeatHint: ({ point, name }) => {
+          const pan = THREE.MathUtils.clamp(point.clone().project(world.camera).x, -.72, .72);
+          s.sfx('starBell', { pan, frequency: name === 'sloedla' ? 659.25 : 880, level: .34 });
+        },
+      });
     } finally {
       for (const target of first) far.glimmer(target.name, false);
     }

@@ -50,5 +50,14 @@
  { "id": "k1_mosi_star", "speaker": "mosi", "text": "Sjáðu, Egill! Fyrsta stjarnan!", "seed": 1 },
  { "id": "k1_mosi_fannar", "speaker": "mosi", "text": "Ég hef ekki séð manneskju á þessum slóðum mjög lengi, ekki síðan Fannar var hér. Hann sendi mér skilaboð um að núna væri Egill að koma." },
  { "id": "k1_mosi_next", "speaker": "mosi", "text": "Ein komin. Hver ætli sé næst?" },
- { "id": "k1_mosi_letter", "speaker": "mosi", "text": "Bíddu nú við… Ég þekki þetta merki! Fannar skildi þetta eftir hérna síðast þegar hann kom." }
+ { "id": "k1_mosi_letter", "speaker": "mosi", "text": "Bíddu nú við… Ég þekki þetta merki! Fannar skildi þetta eftir hérna síðast þegar hann kom." },
+ { "id": "k1_egill_sun", "speaker": "egill", "text": "Sá hún mig?" },
+ { "id": "k1_egill_six", "speaker": "egill", "text": "Ég er sko orðinn sex ára!" },
+ { "id": "k1_egill_snail", "speaker": "egill", "text": "Hann er samt á undan okkur!" },
+ { "id": "k1_egill_found", "speaker": "egill", "text": "Ég fann eitt! Ég fann eitt!" },
+ { "id": "k1_egill_piano", "speaker": "egill", "text": "Þú ert með píanó á bakinu!" },
+ { "id": "k1_egill_invite", "speaker": "egill", "text": "Kambeðla, viltu koma í veisluna okkar?" },
+ { "id": "k1_egill_giggle", "speaker": "egill", "text": "Hí hí!", "say": "[giggles] Hí hí!", "fixes": "line", "note": "A brief giggle colours the whole line. Keep the acting cue out of the caption." },
+ { "id": "k1_egill_leaf", "speaker": "egill", "text": "Lauf á hausinn!", "say": "\"/ˈlœyːv/\" á \"/ˈhœyːsɪn/\"!", "seed": 7, "fixes": ["lauf", "hausinn"], "note": "Egill's take A, chosen by ear. Keep the two IPA diphthongs together on this line." },
+ { "id": "k1_egill_awe", "speaker": "egill", "text": "Vá…" }
 ]

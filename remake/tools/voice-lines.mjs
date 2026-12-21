@@ -484,7 +484,16 @@ function needAudioTools() {
 /** The raw take, mastered into `target`; its length in seconds. */
 function master(raw, target) {
   fs.mkdirSync(path.dirname(target), { recursive: true });
-  run('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-i', raw, '-map_metadata', '-1', '-af', MASTER, '-ar', '44100', '-ac', '1', '-codec:a', 'libmp3lame', '-b:a', '96k', target]);
+  // This take has five hummed notes. Keep the two sustained middle notes,
+  // tune them to the pond's sol–mi (E4, C#4) and leave a breath for the horn.
+  const duet = path.basename(raw) === 'c46e9a76e077e950724583d49e2845653684d9b5ee0d301c6cdf326bec4d3506.mp3';
+  const filters = duet ? ['-filter_complex', [
+    '[0:a]asplit=2[sol][mi]',
+    '[sol]atrim=start=0.66:end=1.5,asetpts=PTS-STARTPTS,asetrate=51700,aresample=44100,afade=in:d=0.06,afade=out:st=0.61:d=0.09,apad=pad_dur=0.22[a]',
+    '[mi]atrim=start=1.74:end=2.59,asetpts=PTS-STARTPTS,asetrate=53500,aresample=44100,afade=in:d=0.11,afade=out:st=0.56:d=0.13[b]',
+    '[a][b]concat=n=2:v=0:a=1,' + MASTER,
+  ].join(';')] : ['-af', MASTER];
+  run('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-i', raw, '-map_metadata', '-1', ...filters, '-ar', '44100', '-ac', '1', '-codec:a', 'libmp3lame', '-b:a', '96k', target]);
   const seconds = durationOf(target);
   if (!(seconds > 0.3 && seconds < 40)) throw new Error(`Unexpected length for ${path.basename(target)}: ${seconds} s`);
   return seconds;

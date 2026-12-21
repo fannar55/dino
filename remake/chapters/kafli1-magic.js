@@ -254,6 +254,7 @@ export function guideFlowers(c) {
     end: release,
   });
   return {
+    chime,
     found(f) {
       release();
       remaining.delete(f);

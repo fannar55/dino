@@ -182,6 +182,8 @@ export const SHOWS = {
 const WORDS = {
   // 1. Goodbye at Þórseðla's pool
   k4_mosi_next: 'Næst er það Flugeðla! Hún á heima uppi á hvíta trénu.',
+  k4_egill_little: 'Og þér líka!',
+  k4_egill_again: 'Má ég fara aftur?',
   k4_egill_fly: 'Getur hún flogið?',
   k4_mosi_higher: 'Hærra en skýin!',
   k4_mosi_map_tree: 'Yfir Fenið, að hvíta trénu.',
@@ -604,6 +606,10 @@ function* atTheFarPool(s, c) {
     yield egill.lookAt(new world.THREE.Vector3(perch.x,perch.y+.7,perch.z),{ weight:.86,maxPitch:33,maxAngle:77 });
     world.forest.life.hop(visitor,{height:.32,seconds:.51});
     s.sfx('littleFlier', { pan: -.12, home: true });
+    if (!c.screening) {
+      yield s.wait(.46);
+      yield* say(s, c, 'egill', 'k4_egill_little', { hold: .18 });
+    }
   }
   if (c.screening) {
     yield s.wait(2.2);
@@ -623,7 +629,10 @@ function* atTheFarPool(s, c) {
   // she sees those that came, standing on the bank beyond them (the juice review)
   yield flugedla.lookAt(MOSI_HEAD, { weight: 0.6, maxAngle: 70, maxPitch: 35 });
   yield* say(s, c, 'flugedla', 'k4_flugedla_came');
-  yield s.wait(BREATH);
+  egill.lookAt(FLUGEDLA_HEAD, { weight: .8, maxPitch: 45 });
+  yield s.all(s.wait(BREATH), s.after(.34, () => say(s, c, 'egill', 'k4_egill_again', { hold: .18 })));
+  mosi.blink();
+  flugedla.raw.nod?.();
   // the horn, from the reed across the pool, in the quiet: the flight's song has all but ended (what is left of it goes), the picture
   // goes to the reed, and they all turn to look
   c.song?.stop(1.2);

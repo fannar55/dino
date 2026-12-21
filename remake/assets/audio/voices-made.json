@@ -4304,9 +4304,15 @@
    "model": "eleven_v4"
   },
   "book/book_myndband_thorsedla_1": {
-   "key": "0fa5aaf556afee8ccea3e6deea024b805a28d869e5947cf660fb89794898d25a",
-   "mp3": "34f729fbf4c202d76fba154af8b94891a1ebcb07bbea57399c4890d82bc429ab",
-   "duration": 3.45,
+   "key": "59d7c90a542f7a0241c1921a4ce0a8592a655b464facd72ae02c49d17bc8420d",
+   "mp3": "37d4edf0e22142e79cabc7e4819d763793099e98ca905b9e1c8519be49b8cc10",
+   "duration": 3.53,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_thorsedla_2": {
+   "key": "d6d41fc7c1aec1805c7062e2ab0b57df8762d7a64a634920d421c6aa5c7df765",
+   "mp3": "e4505eb76eacd0dcfff522f8552280bb14444606f7313004dfe3b896b3611030",
+   "duration": 4.41,
    "model": "eleven_v4"
   },
   "book/book_salamander_1": {
@@ -4466,9 +4472,9 @@
    "model": "eleven_v4"
   },
   "book/book_thorsedla_1": {
-   "key": "3d8b3dc8a6da7bf73d2e82bb782a52a7d570ec969970e49f6a473689b629d759",
-   "mp3": "2dd8e537a12bc3fd57a6bf4d278e2391854ab3022aea8ff375d92d186ccba9ab",
-   "duration": 7.61,
+   "key": "964c342ccecd735dc484b1b27454e1f8ef042c9bb34e1c8f77753472ea7ccda7",
+   "mp3": "ef6fc5407e3c8f61531d1be7e94e49b92d2deeac30602dcca3d97e58784fd7b4",
+   "duration": 7.53,
    "model": "eleven_v4"
   },
   "book/book_thorsedla_10": {
@@ -4478,9 +4484,9 @@
    "model": "eleven_v4"
   },
   "book/book_thorsedla_2": {
-   "key": "bcdeda4a20cb840607a5e0c2c8d0b2b8801c9bd44a79e6bec91228de26bd8cc2",
-   "mp3": "c0a8642c9a7d501468ae996f23ba675f24f09525cc02210779c7c5cf77c4e96d",
-   "duration": 5.931,
+   "key": "efa031b98357628ec691c7c92401c395f291b5ab04bca2edfdfc16f776fb1050",
+   "mp3": "9d1a21c7db7e3ed1b51d1d0cff1f9e44e88fd5f6297e4830c9dfe13a25f55dd3",
+   "duration": 5.85,
    "model": "eleven_v4"
   },
   "book/book_thorsedla_3": {
@@ -4490,20 +4496,20 @@
    "model": "eleven_v4"
   },
   "book/book_thorsedla_4": {
-   "key": "f07f98f0c2b0dadc24ba0fcc07f05830d98271a0d23353c8a5414e6ed539cb1c",
-   "mp3": "de9782d74891a82111f628ce5a48e2b7dbb731a1f688dc4ffb0985b31f5dc4b1",
+   "key": "be928c54c3a2e21e91fe31122137b584c95a6f0b57dca35c97246ff5432c062c",
+   "mp3": "729a949b8407b6ae8f1abc04cadc97f01a19feba5f3d3ddb3302354173649dac",
    "duration": 8.01,
    "model": "eleven_v4"
   },
   "book/book_thorsedla_5": {
-   "key": "e33330e2bc08aaf71847d47e5a0f607231e27ff0ccabb10acc6ca1164c2db382",
-   "mp3": "d45c96f8844f174817feb360319a7d4dd75c133668559a18d634f7832d5dc97c",
+   "key": "e7b759e8d9e94211fc5c9f932e848930087315a592f01cbe9a12dcedfd513f70",
+   "mp3": "488507fa8bf181568f93c1f3fc41a12cc663bd2328c626e5458a7b268d9b314e",
    "duration": 6.01,
    "model": "eleven_v4"
   },
   "book/book_thorsedla_6": {
-   "key": "73be5babca6142909b63f000c3946812c401a59f48869374a70ef77fe1784a0a",
-   "mp3": "180c1e2db7fe6f42c79d5f979a040a1e28697cee5d1d60ed2833de974eb94e8e",
+   "key": "041cb5c6ddec3a05970224204ce08a2cbb29b94d007e0936baa471e36bdbef23",
+   "mp3": "7a51c8948ed580b4f4c4ae591908dd7d28cb97149476c247849315f4ac59e2b9",
    "duration": 4.33,
    "model": "eleven_v4"
   },
@@ -4520,8 +4526,8 @@
    "model": "eleven_v4"
   },
   "book/book_thorsedla_9": {
-   "key": "2fb88c6de7987af41be7711ceb0bbe8b0f9abed544acbdd589c3ed33dd3db2fc",
-   "mp3": "ec3a686d1725d60184732e52120e777faff9e4a74a4ba24e2a8d574b6c86e5fa",
+   "key": "04ffd3285615a37641f304da827f97cda0552b6789e3cdfe06391d118db17bb9",
+   "mp3": "6c6a22bfdf1e0cbecee1ca5af0aaa56e90c9df705f90ff93d4e6d4bff2f97c5d",
    "duration": 7.29,
    "model": "eleven_v4"
   },
@@ -5684,9 +5690,9 @@
    "model": "eleven_v4"
   },
   "hals/halsd_kambedla_neck": {
-   "key": "f5a0ee2590a13483e2e587b0b2908210bf5d7da710cc3795af31982a42941372",
-   "mp3": "c139dc7511198a51c32b3abee677ad9d9eb5d57af8a81dd7aa87b12c16e1c089",
-   "duration": 3.69,
+   "key": "dd352b045418ef8f42bc5f4a8301a926d18c61ea78cbef84cd7cc2882a5cd438",
+   "mp3": "9d5f0cdb464cdf836870ec76f655d0ae923d99cdde743d7c916ceec42bd126b4",
+   "duration": 3.21,
    "model": "eleven_v4"
   },
   "hals/halsd_kambedla_neck_b": {
@@ -6061,10 +6067,28 @@
    "duration": 2.73,
    "model": "eleven_v4"
   },
+  "hatid/h_egill_everyone": {
+   "key": "dc834b06cf85d0e6b04765b4421f057fa55c8ef0929ca31569baa3e0157b6ae5",
+   "mp3": "433e3bb5feab3ab029e52d1d580205b86577d5daf5948109969a29d2ccc29422",
+   "duration": 1.93,
+   "model": "eleven_v4"
+  },
   "hatid/h_egill_fly": {
    "key": "3c448025dbcda5cfe0e3dced6d3a0e623522276ab2fdff5b3c98451e548a69a9",
    "mp3": "ef96d2de084a0d0765928b7c891e042be54e6cea21bc9276168134dc0f0d0e4f",
    "duration": 2.97,
+   "model": "eleven_v4"
+  },
+  "hatid/h_egill_mine": {
+   "key": "981c3113088932f2fc66c71d1e9389d7d85b5e74cff6d98aedb26e71667685e6",
+   "mp3": "13ab64d1acac7f298aeb8c9d9438322e0759d6507761f7b380af9d17bb6e12c3",
+   "duration": 1.61,
+   "model": "eleven_v4"
+  },
+  "hatid/h_egill_space": {
+   "key": "32d9f75b9cb6c22518e53e0227a7cb3b9876cfd19aeb4f5bb60372998cefc1c4",
+   "mp3": "37900525ac1c0395f4629ba984e1fdfb12685022c16fe7c192df35d68206057d",
+   "duration": 3.29,
    "model": "eleven_v4"
   },
   "hatid/h_egill_where": {
@@ -6203,6 +6227,60 @@
    "key": "642c4e3174557501b416251f690333557e67ee5f422cc35690fc5b3b9c0e5c1d",
    "mp3": "e8cd86eceb31460c3f641cfab37ddd0940b452e1007f2eab279972432456ece2",
    "duration": 2.17,
+   "model": "eleven_v4"
+  },
+  "kafli1/k1_egill_awe": {
+   "key": "65e4c88e34600d8aa8b352cd3b0e361914e9c1af19c9eb065769a73b705a10ea",
+   "mp3": "108c582e813e02d9bb6ff277849f8147fd1ac74db8dc76ceea696cbac917b0c7",
+   "duration": 1.45,
+   "model": "eleven_v4"
+  },
+  "kafli1/k1_egill_found": {
+   "key": "51c9842fdfc97888babc63ccbc396f7c335d5b031dd90e4a350763529c447e54",
+   "mp3": "c335a668749dec946327c7d96d2b883664fbaa9fadb44d47e08a5ff6cc55c238",
+   "duration": 3.21,
+   "model": "eleven_v4"
+  },
+  "kafli1/k1_egill_giggle": {
+   "key": "c34ef7d4dac060fa737e2a059c3e68f0c8cbbebd4fc7f5a58ca2733f6e74399a",
+   "mp3": "279aadc6f1b1a2af79a231472fb31bfa2943beaccd880cbe56b8f7f0fa693df6",
+   "duration": 1.85,
+   "model": "eleven_v4"
+  },
+  "kafli1/k1_egill_invite": {
+   "key": "eeee85f70ce6b5ad93a6acd959364e6873333c9be682e6d0e49c90c00bf42eee",
+   "mp3": "5654051a1e530edd029ea2df7d4f48ab85f5f344d7ee52136ccfb5f56bd44f0b",
+   "duration": 3.29,
+   "model": "eleven_v4"
+  },
+  "kafli1/k1_egill_leaf": {
+   "key": "bb89ea5b61fb18a51a40b789a074be358c9d751faa2ecf450c3df79fbd6ba7ed",
+   "mp3": "dc4d4f02c15a9507da7c5a28e1c2ef1498ce5092972654241d1ebc01de61d10a",
+   "duration": 2.17,
+   "model": "eleven_v4"
+  },
+  "kafli1/k1_egill_piano": {
+   "key": "9689d7322fbfb0236438a7d1fa05bbed0530439b059eb3784ec61dbdb3fd70e6",
+   "mp3": "026a1c11573a225a363c63dc59a7f995bfc3e548547af1bb97e22eda1fc6d0e0",
+   "duration": 2.49,
+   "model": "eleven_v4"
+  },
+  "kafli1/k1_egill_six": {
+   "key": "69215470e5c0dc96743c6c43b292fa6ed5ddf7db879716f59e72ae3010fb4fec",
+   "mp3": "f0f82c4a285d0be0f71271d1c6d4fd26ad332e3cc3a238c43086f3495191da96",
+   "duration": 2.49,
+   "model": "eleven_v4"
+  },
+  "kafli1/k1_egill_snail": {
+   "key": "73639506d6df64f9f39338a1f21a87208c5a5c8a38131b41f4ae8839b5ad431b",
+   "mp3": "ff2602cb71384fe76ae8fb77849cfe5afff0e5ad76b22dd491d20b08371a5c51",
+   "duration": 2.41,
+   "model": "eleven_v4"
+  },
+  "kafli1/k1_egill_sun": {
+   "key": "752200450239166ee2c1e54670ea2a1a238d2afa969e6c2927d635c3423417c3",
+   "mp3": "9571bdb31a452e57bbcf9ce8a45838d65f76bc1cd755284db66154fe408aeda3",
+   "duration": 1.37,
    "model": "eleven_v4"
   },
   "kafli1/k1_egill_what": {
@@ -6517,6 +6595,18 @@
    "duration": 1.93,
    "model": "eleven_v4"
   },
+  "kafli2/k2_egill_byeboat": {
+   "key": "5b1f5b2931b9c8cc5a2d676ed6112b33b1d40ff1fabfc5f9f99ccf25301f4dbb",
+   "mp3": "2716b0ca7a4628f22cf011ce6cdeb44022cbe0ce7fd9338617e850c5f843e200",
+   "duration": 2.091,
+   "model": "eleven_v4"
+  },
+  "kafli2/k2_egill_fish": {
+   "key": "ef7e3c82b90ee034258049f379612a00e1be3154b582c177cdb781e31a7a0d60",
+   "mp3": "10ec4aa20e2d048628718663ec03803d3d59b866a60aebc1fae397a3b12d69ac",
+   "duration": 3.21,
+   "model": "eleven_v4"
+  },
   "kafli2/k2_egill_head": {
    "key": "31c39a278b1fb97540998c3d5c7a88116b4701a9afbaa8bc7046c263a08024dc",
    "mp3": "8b2414be66f32b9323e7f0badf1b05042201a0dfb761513032ce0e3551fe6cf9",
@@ -6547,10 +6637,28 @@
    "duration": 1.93,
    "model": "eleven_v4"
   },
+  "kafli2/k2_egill_print": {
+   "key": "de32d0a33a4947652a8f629fc59cdf08365b8edc8fa2c2c7e32af0a6e5480026",
+   "mp3": "287a17ea9c8ee2841fc2ba0635bb3a945e9cbc81c3d0924bb54a812ea1642278",
+   "duration": 3.05,
+   "model": "eleven_v4"
+  },
   "kafli2/k2_egill_sail": {
    "key": "7f587eb1a2d70c6aa8d949ef04ecab423f7f8790505ac1d9e007efd1f9137304",
    "mp3": "ce2cbc117b5e3c7ffb4a031b0debdb864a7a0768c7c76245604694ffca31ba2e",
    "duration": 2.89,
+   "model": "eleven_v4"
+  },
+  "kafli2/k2_egill_spark": {
+   "key": "c69483d30f7f7e7ef9b1ec3d09ee20db3b384b019264c85c38c885174e2401b3",
+   "mp3": "598cac2640acd3df89cc2b80a902b2ad4c43ef9bdf92d29db4927354e1e64e28",
+   "duration": 1.85,
+   "model": "eleven_v4"
+  },
+  "kafli2/k2_egill_splash": {
+   "key": "23ad4afbc4bfbcfb4adb90c7060e2ffc151646d78e10a448715767022c6ef21b",
+   "mp3": "86c9e2b47d7dce7b97ca7ae5ae166256e6d89db982701e21ae3be7ba391e35be",
+   "duration": 2.65,
    "model": "eleven_v4"
   },
   "kafli2/k2_egill_tiny": {
@@ -6632,9 +6740,9 @@
    "model": "eleven_v4"
   },
   "kafli2/k2_mosi_berries": {
-   "key": "0a69b9cea1f89b356d7d46116bfbbc432ddf26ec8054b283bd805f4a89e045b0",
-   "mp3": "d6d8e67db6f9bc30f7b9a8c0a89b61ef41673355e10f69c32234182426ce4670",
-   "duration": 3.21,
+   "key": "b01d2a56ba88de244cbaf74f29826459bae1776803d34227cecd5d9f58b9bc08",
+   "mp3": "afe2052a4d49149714b6945c1fb71517035080a450762cf9ff65a10cf23b6ebc",
+   "duration": 3.45,
    "model": "eleven_v4"
   },
   "kafli2/k2_mosi_blue": {
@@ -6656,9 +6764,9 @@
    "model": "eleven_v4"
   },
   "kafli2/k2_mosi_canthear": {
-   "key": "4219e05a486b43980dd02499962bc843fb9b6c80979b3a074c48ea927d28b32c",
-   "mp3": "be3d4b16b002d5596b8df671b4bff34a24cc6c3641ba271149c6f4dbcd3e36de",
-   "duration": 7.13,
+   "key": "834d64633f28b424e79d335a6414c3a2ffe06b4afb956b0c75df16696b88a4b8",
+   "mp3": "f51eaebf4f9b2fb81fc237a0692811b08d630c7641c4a7342ff54c6cb72d5fb0",
+   "duration": 6.89,
    "model": "eleven_v4"
   },
   "kafli2/k2_mosi_count": {
@@ -6800,9 +6908,9 @@
    "model": "eleven_v4"
   },
   "kafli2/k2_mosi_map_thorsedla": {
-   "key": "8c261f827d8b0fb4cd839cdf5b87749c9c698d66aecfe24049018ab85f2d6c7c",
-   "mp3": "907e40c94cc1578cff59cd8ad4adeab105d5d1956d553e9ee531f58db4d10cab",
-   "duration": 3.93,
+   "key": "6ef9091ebab2badb29719b825dc3bbb31f6f599e7eb25c874a4cc550493c9856",
+   "mp3": "5788ae04b627afead41a2ef016cf4c4b7fc0661419baf290ed368c58f5b56d9d",
+   "duration": 4.09,
    "model": "eleven_v4"
   },
   "kafli2/k2_mosi_map_trail": {
@@ -6824,9 +6932,9 @@
    "model": "eleven_v4"
   },
   "kafli2/k2_mosi_next": {
-   "key": "4bf8f8503a1f78b04c76ac76c5cfb186b9d799227470ebdc3bacb5faa8000fa3",
-   "mp3": "52ec4705823045a34fb2bd7d93142c2d3fc0e078452475d778e303a4cf8b3b1f",
-   "duration": 7.05,
+   "key": "bf7a1a3438a7743d2bc45e9fb20e19f929e366408d5c5a219b72f9f47299c960",
+   "mp3": "1d2258b223db4cdaba6bdc04322622d88eb8d8d5aedd84430dce0541bdefd6a9",
+   "duration": 6.57,
    "model": "eleven_v4"
   },
   "kafli2/k2_mosi_nextprint": {
@@ -6878,8 +6986,8 @@
    "model": "eleven_v4"
   },
   "kafli2/k2_mosi_tenprints": {
-   "key": "7e1be145a6b1a48089197c0fd3950843364514b9b9413fe7120063a33eab631b",
-   "mp3": "1b168a8655427aeefe184b409d8f68b5c75783b787138285376e9a8fd7b816e0",
+   "key": "e6dc1166b88042e530f2ab3037457073f2b8d2660ad700953c6f1511dc4171df",
+   "mp3": "ba9f5bcdbf5a46a834d99532fd0c11c8205429d9a9733d9330f5da2f6884a6e5",
    "duration": 3.77,
    "model": "eleven_v4"
   },
@@ -6890,8 +6998,8 @@
    "model": "eleven_v4"
   },
   "kafli2/k2_mosi_there": {
-   "key": "bf38f240516ef70c2b20fa5366609f3696e6de48eceb8eceb05881db0d1c4d53",
-   "mp3": "a8fcd6daf9a69588f26ff70b4cffbdc2d5724dfb52257ca7f2217cc6961b1042",
+   "key": "867db1ec481639442f34a3c402a370b66062c047fc111546c3e4c1d289379ab7",
+   "mp3": "802f8f17f7fcda53e50fdfbcd3829521266d587773c6fb7b69f034ff850a1902",
    "duration": 3.29,
    "model": "eleven_v4"
   },
@@ -6920,9 +7028,9 @@
    "model": "eleven_v4"
   },
   "kafli2/k2_thorsedla_accept": {
-   "key": "e44eba9a70586ffeac826dae0074c7d50d1cb335645af03e2c920fa9c7d559a8",
-   "mp3": "e5b56ab54d54a2b48c4b1bf6fd5daffc579cc49b24d9a38caf72e900e17cfe9d",
-   "duration": 9.05,
+   "key": "eb046dda9cee15ae1877b381d6964acdc505cb21647ea31e7e024bf56fb2b47b",
+   "mp3": "1532b4282027d7600da707567db007b35267eb658d2f308fec119e4b8d21c7bc",
+   "duration": 9.13,
    "model": "eleven_v4"
   },
   "kafli2/k2_thorsedla_comeback": {
@@ -6986,9 +7094,9 @@
    "model": "eleven_v4"
   },
   "kafli2/k2_uggedla_berries": {
-   "key": "deb753156fe127c772d04c2b7ffcb4b1475167a41fc7dfe633ab17e7b5e56b6f",
-   "mp3": "26e8a95ad1dcb6422e5c2c20bfb097a67f1d7bde7d8357de61dcda3991c65f1e",
-   "duration": 7.53,
+   "key": "943bcfc179de9a03b44adcaabfe9a12e52e0b295ea6eab22ee60d1b66a74d312",
+   "mp3": "280a38cd5f72e9bce4446fc7fac9eb6092b143147beccbc032d91e423cd6a237",
+   "duration": 7.77,
    "model": "eleven_v4"
   },
   "kafli2/k2_uggedla_hello": {
@@ -7117,6 +7225,12 @@
    "duration": 2.97,
    "model": "eleven_v4"
   },
+  "kafli2/k3_egill_tall": {
+   "key": "b2793146b204097f1c709b34fbf3da0f3dabcb14a532dbbbec1a8d3b2aedb27d",
+   "mp3": "348d956382221ab670acf1029fc3336370e95a2464b314d35ffc9d0af05ccd72",
+   "duration": 2.01,
+   "model": "eleven_v4"
+  },
   "kafli2/k3_egill_who": {
    "key": "85dc262c6688f326096013815f4089a3d6b5f9b0645bcdb13a9126afbe1f0b52",
    "mp3": "d0ce5672a1210c04eeab4f76eb1ea7cc3d67176830a0ffa660b7273dfa76c7a9",
@@ -7154,9 +7268,9 @@
    "model": "eleven_v4"
   },
   "kafli2/k3_mosi_last": {
-   "key": "a00be7a24209dee3a0c9d16949fcc55de5eae74775831255fb62224e29ff9ab6",
-   "mp3": "c58015d9dc3f61efacbe80d32ac636bd6a15ddb4fac04f46d1b87e6255941338",
-   "duration": 5.77,
+   "key": "806a9a482b90c76bcd4a44ec25d500eef5fdfb0e0124e8cb361010bfd7b3bbaf",
+   "mp3": "4991b949fafd7a55829bd3efcec32547af046b3bdd07ccb042b5cc9845e7c219",
+   "duration": 5.61,
    "model": "eleven_v4"
   },
   "kafli2/k3_mosi_one": {
@@ -7369,6 +7483,12 @@
    "duration": 5.13,
    "model": "eleven_v4"
   },
+  "kafli4/k4_egill_again": {
+   "key": "bcfcabbb3362992995dbdc28be5883081e722259b298f5c3171c7f9f0a8c02a7",
+   "mp3": "dd62fbbbb1ef1403ad181e8cfb490dc51e7196a3ab5fc5e2522769f9aa924171",
+   "duration": 1.61,
+   "model": "eleven_v4"
+  },
   "kafli4/k4_egill_all": {
    "key": "9cb978d4b031ae0c2b5d6ecd7aef84809ced91f19301062d17968b860b49fd04",
    "mp3": "cc8954215d0f5651a51e466bd434a89e204e095e93b2335bbca75dfcb12885cd",
@@ -7457,6 +7577,12 @@
    "key": "b86b2d1135a38b0fdd8b342830931020bf52e5e23ec3e89285bcfd31ac548003",
    "mp3": "bf5a094d3953ce2ef4dfa2643db98a6be5cf82dc58561ca7b422245f312c68ef",
    "duration": 1.45,
+   "model": "eleven_v4"
+  },
+  "kafli4/k4_egill_little": {
+   "key": "c964f343dec0255da7480998591d332d9cba77ff687edbab40a826c0f5d19258",
+   "mp3": "7a0ed51870e8c22d89ecf99b772892a7071469d3335b6828aefe30ea5d4c5554",
+   "duration": 1.53,
    "model": "eleven_v4"
   },
   "kafli4/k4_egill_lizards": {
@@ -8215,10 +8341,52 @@
    "duration": 2.57,
    "model": "eleven_v4"
   },
+  "kafli5/k5_egill_brave": {
+   "key": "7ac67a982db9d1697cbc8809a3e2d2cec628d98646a5a61fe68c44f914136d98",
+   "mp3": "cedba7ba8b4ff978d1f1c2b0435ea4c282fe423c12b3cedfcd7fc53b96493db1",
+   "duration": 1.69,
+   "model": "eleven_v4"
+  },
+  "kafli5/k5_egill_closer": {
+   "key": "0ec6f815aaa531156db78a5a8ed46e620e7606f4ad0289a52ab237554079ac65",
+   "mp3": "db0abf081b129d16daa13b55053b4f6aea3ef0598c2545cdb18978ca5989ee85",
+   "duration": 1.69,
+   "model": "eleven_v4"
+  },
+  "kafli5/k5_egill_frogs": {
+   "key": "9d54ba1558b68567cd21457caa33593dd78e887bb96c4d392e32153b1f0938d2",
+   "mp3": "7145e5754a68ac1b089bbaf8aed0f99ffb710976fa2e16dde69dfc954e788fe4",
+   "duration": 2.89,
+   "model": "eleven_v4"
+  },
+  "kafli5/k5_egill_hum": {
+   "key": "c46e9a76e077e950724583d49e2845653684d9b5ee0d301c6cdf326bec4d3506",
+   "mp3": "cfbc316e8bc405196f27dd61fd2b036f92e311577fdaee80a1ba11f16648999e",
+   "duration": 1.887,
+   "model": "eleven_v4"
+  },
+  "kafli5/k5_egill_memory": {
+   "key": "635ca62b49c49bb08d4ed962ef781b6b7271e663e8a3daed3e145473d567636b",
+   "mp3": "091ac80fb8061c7121f43099e886240539b6283f7fac89a53470f1207d2b00f5",
+   "duration": 1.77,
+   "model": "eleven_v4"
+  },
   "kafli5/k5_egill_next": {
    "key": "c39b76bedea2f32900a8e183b8a91d34f589152c81b0ba70a3041ced479f8d1a",
    "mp3": "d9d3f5f388007725c648f1103e8fe9984aa0b77f032f0ac6f261f545f5b7a4bd",
    "duration": 1.77,
+   "model": "eleven_v4"
+  },
+  "kafli5/k5_egill_quiet": {
+   "key": "9b7b1dd616de7ae4d041d69262bad037a60dbb37982536802dcbd9f97966bd17",
+   "mp3": "24935a42a018e3c7fe8ef634ea5469061ce7e42fac43100ad475a7deb540e89e",
+   "duration": 2.57,
+   "model": "eleven_v4"
+  },
+  "kafli5/k5_egill_together": {
+   "key": "63f8e6488211b395285d2045967b5cc0ac7474c9b4021e53a587bc173154a340",
+   "mp3": "13dfacde46459e37ececf922a8589ad894529e8cbdcd6d87d690296ac106fc08",
+   "duration": 1.93,
    "model": "eleven_v4"
   },
   "kafli5/k5_flugedla_reed": {
@@ -8347,6 +8515,12 @@
    "duration": 3.29,
    "model": "eleven_v4"
   },
+  "kafli6/k6_egill_frog": {
+   "key": "50c6129a2c50a83049eedad6d4826b0557fe33ea30afac8c65f3bceea6c40add",
+   "mp3": "91ac3186058aec22df8f468a4a20c5f8aa6edf417956f750ea6bcefb18059511",
+   "duration": 2.57,
+   "model": "eleven_v4"
+  },
   "kafli6/k6_egill_glade": {
    "key": "d5baa60b57d75181ecfc12e3f571d55d60608ed4fc11f0a7ca08ff3b24cfe08f",
    "mp3": "1df1a90f957cd3a8f54afd3e2d1e000842dbf866e4a80c50ad5c8569e2398ee8",
@@ -8375,6 +8549,30 @@
    "key": "af32d9d307c51574146e5df5e606243a2a7d37375abe19c9a2cdd377317fef57",
    "mp3": "d896e37a1bc7223b8dc05f03d5247b64c6049693625f436268918ea25403f60a",
    "duration": 2.57,
+   "model": "eleven_v4"
+  },
+  "kafli6/k6_egill_mist": {
+   "key": "1179319e0659e7aa5934e9552c27b33ee31edab664d5f45e1173c903fbcdf5d7",
+   "mp3": "2391ad2dc1388acb9f3184ce3218d49f543104c49ee8413f505f319fa999c19b",
+   "duration": 2.89,
+   "model": "eleven_v4"
+  },
+  "kafli6/k6_egill_stone": {
+   "key": "a596706e84456f775fac89fbb2be7f04efbcd973d29b7c6ce9e81b34bae95e41",
+   "mp3": "6011aab08dc5c5f1d8ec4745a4248584979fc86d395f6835ca1eaf8bc9dc42fb",
+   "duration": 1.53,
+   "model": "eleven_v4"
+  },
+  "kafli6/k6_egill_wait": {
+   "key": "faa676e6f777c639a40f2a578fe476a726115742d97622cb9bc97a2146039d02",
+   "mp3": "5065956685f8249fe98ffb4728a668aee571a8734ec18e395ad1720e03403873",
+   "duration": 2.33,
+   "model": "eleven_v4"
+  },
+  "kafli6/k6_egill_waterfall": {
+   "key": "3b1e6c9d74881ba0ea0d076cfbd040b095ae9a05021bc2c7b0f6021366bb87af",
+   "mp3": "e73698a1cd14239f955a4faa41d8a06a91430d7009d7aa2c4daa855150a89b51",
+   "duration": 2.89,
    "model": "eleven_v4"
   },
   "kafli6/k6_flugedla_call": {
@@ -8468,9 +8666,9 @@
    "model": "eleven_v4"
   },
   "kafli6/k6_mosi_thorsedla": {
-   "key": "789130fae1601ea77a83ace28f84ff43dd027be93876cd7f1cc1045b61ed5c9e",
-   "mp3": "043722bfb4f5441adb3baad34193760e1ad053a2efb17fdcf9348a6e12c1c581",
-   "duration": 3.77,
+   "key": "5ec7133400f0c3c3c1554324d249ecb71cf072eb0d13ab5248e6df219d290787",
+   "mp3": "404b5b4e6f91346f3d26c2555455e533e03e1ac3ac77f1349777c76a91b064a6",
+   "duration": 3.93,
    "model": "eleven_v4"
   },
   "kafli6/k6_mosi_wait": {

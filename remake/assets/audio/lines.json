@@ -406,13 +406,13 @@
  },
  "book_thorsedla_1": {
   "src": "assets/audio/book/book_thorsedla_1.mp3",
-  "duration": 7.61,
-  "mouth": "0afb200dd9e000efe5404a9766300000000000000ffff905efb0000c80487233000000000004adffc00ad9eedbdeb57b9878bdeb00dc43aba940000000aceccba607a83799644200000000000"
+  "duration": 7.53,
+  "mouth": "05fa000dbab000ff750497555000000000000009eff700deb0007a30763400000000000068cfe700bcbcbabb83698678acdb60aa608977000000048889bbb90088306763000000000000000"
  },
  "book_thorsedla_2": {
   "src": "assets/audio/book/book_thorsedla_2.mp3",
-  "duration": 5.931,
-  "mouth": "0000adeffdace000ad8005b33965500870059896000000000000000effecb55efe0000000bffca9000e5000acafcdb3000beae85320000000000000"
+  "duration": 5.85,
+  "mouth": "0000befffdded004bb000900876600790037786000000000000000ad8c7849fb000000dfff0007c80096000bcaedc80000bcbc600000000000000"
  },
  "book_thorsedla_3": {
   "src": "assets/audio/book/book_thorsedla_3.mp3",
@@ -422,17 +422,17 @@
  "book_thorsedla_4": {
   "src": "assets/audio/book/book_thorsedla_4.mp3",
   "duration": 8.01,
-  "mouth": "0dfd000d80cdc9a9400000acc8d60000dcffffcb588743400000000000000000fe00ad5ec8beb0ca8ec000cec7300886344000000000a00ac000bffd83000000dec9ca90b400bdffda764000000000000"
+  "mouth": "0dfc000d70bcb8aa400000bc9b900008bdfffecb6887433000000000000000000ce400e3cdbaea0aaca000cd8000687430000000008700c0000ffda500000bdc7cedd6b000ccfec965430000000000000"
  },
  "book_thorsedla_5": {
   "src": "assets/audio/book/book_thorsedla_5.mp3",
   "duration": 6.01,
-  "mouth": "00fffdffded000d9000bbd9000efdbcedb058a66abcba64000000000005885008dee09000009dcb80000abcbc007b9a749dd8acddb500000000000000"
+  "mouth": "00effcffffc000d8000cbcb0008eec9beed707a7a998853000000000005986000cc7db0b00000abbb30000abba500a9945be68cdcb400000000000000"
  },
  "book_thorsedla_6": {
   "src": "assets/audio/book/book_thorsedla_6.mp3",
   "duration": 4.33,
-  "mouth": "00ff73ffe7fcd500cd00000aa600006b00add2000cccddca08ba900bedd806807600b005500000000000000"
+  "mouth": "06ff08fee8fbd6009d60000bb70007b00ddc0000cccecc75bba406eeda03a07800b30074000000000000000"
  },
  "book_thorsedla_7": {
   "src": "assets/audio/book/book_thorsedla_7.mp3",
@@ -447,7 +447,7 @@
  "book_thorsedla_9": {
   "src": "assets/audio/book/book_thorsedla_9.mp3",
   "duration": 7.29,
-  "mouth": "00bffede90bd0da0bfd000c45bb7a508a9709cbc508dbcdb3b9308b5006503000000000000000fe007ebf80ceff403aa96639009928ffdbf606a00bc805cb005b98740000000000000"
+  "mouth": "09ffeee00fb7d80df900a709a89307a980aab9008ccde77b5009800064030000000000000008f80acfe00cefe400ba8673900b703dfe8db009706b806bb00087540000000000000000"
  },
  "book_gramedla_1": {
   "src": "assets/audio/book/book_gramedla_1.mp3",
@@ -1586,8 +1586,8 @@
  },
  "k2_mosi_next": {
   "src": "assets/audio/kafli2/k2_mosi_next.mp3",
-  "duration": 7.05,
-  "mouth": "dffe7000ad44e9000eb46639eca86500000000009c73000ddcfffecdec950000000000000eedd8556bdd566cffa9900aeeed4006aa9800dc6044dd9049d5a9640000000000000"
+  "duration": 6.57,
+  "mouth": "dffe5000ab0ae000edc660bec97640000000000c940009ebdffecaaa750000000000005ccc94bc7677ffdb9704ddfe0009ba806e6044aeebb06ed0bb760000000000"
  },
  "k2_egill_bigger": {
   "src": "assets/audio/kafli2/k2_egill_bigger.mp3",
@@ -1667,7 +1667,7 @@
  "k2_mosi_tenprints": {
   "src": "assets/audio/kafli2/k2_mosi_tenprints.mp3",
   "duration": 3.77,
-  "mouth": "076fe9cefa00edb00603b956000000000cfe70009cbb00fdeddfdeafea206a85000000000000"
+  "mouth": "35ffdeef900fd90620ac77300000000000efd3008bcb03ededcfdfdbdfb3007ca62000000000"
  },
  "k2_mosi_hint_print": {
   "src": "assets/audio/kafli2/k2_mosi_hint_print.mp3",
@@ -1682,7 +1682,7 @@
  "k2_mosi_there": {
   "src": "assets/audio/kafli2/k2_mosi_there.mp3",
   "duration": 3.29,
-  "mouth": "05e900abccd8bca700000000000eaa206dca994000000008dcfffffb5000000000"
+  "mouth": "00ce000bdccebddb900000000000eb9530edc998000000000fbfeffd0000000000"
  },
  "k2_egill_hello": {
   "src": "assets/audio/kafli2/k2_egill_hello.mp3",
@@ -1691,13 +1691,13 @@
  },
  "k2_mosi_canthear": {
   "src": "assets/audio/kafli2/k2_mosi_canthear.mp3",
-  "duration": 7.13,
-  "mouth": "00ffe93afeef4fdefa04e97cdeff8077340000000000003cdfefc960039ccd9efc940000000000030fea00bddae5bd000dfeccdeb0aedfddb0ab304b56d408dc700000000000000"
+  "duration": 6.89,
+  "mouth": "04fed76feedbfbff03daadeffb60886500000000000007dffecc938aeddbfc86000000000000deb308dc9d2cc005eedbcdc80afdfffd00b7008b5aa07bc600000000000000"
  },
  "k2_mosi_berries": {
   "src": "assets/audio/kafli2/k2_mosi_berries.mp3",
-  "duration": 3.21,
-  "mouth": "6bbdfded8fe6decaa620000000004dfe0bd0008deedb8deb8dcdb760000000000"
+  "duration": 3.45,
+  "mouth": "7bffeffa9fe5efeca74000000000004cfe0ae0006fcefebffcbecfdcb560000000000"
  },
  "k2_mosi_blue": {
   "src": "assets/audio/kafli2/k2_mosi_blue.mp3",
@@ -1751,8 +1751,8 @@
  },
  "k2_thorsedla_accept": {
   "src": "assets/audio/kafli2/k2_thorsedla_accept.mp3",
-  "duration": 9.05,
-  "mouth": "4700cffd00ffcdd50053000000000008ffdb4000005ffb04eb540000000000007deeb569d54009e56e800054400000000babe80a9008dbb00d509fd909ddcccadea0ca7000a70000007797bdcba97007008c97530000000000000"
+  "duration": 9.13,
+  "mouth": "0600dffd20ffdbc70040000000000003ffdc4000008ff703e9430000000000008ddeb64ad9500bdf64ea0005300000000aa9ced300d600bdc600d700fe904cccba97ce55ddb507d00000069908ccbaa6008008b8653000000000000"
  },
  "k2_thorsedla_see": {
   "src": "assets/audio/kafli2/k2_thorsedla_see.mp3",
@@ -1866,8 +1866,8 @@
  },
  "k2_mosi_map_thorsedla": {
   "src": "assets/audio/kafli2/k2_mosi_map_thorsedla.mp3",
-  "duration": 3.93,
-  "mouth": "00dfddcc60dfeda880000000000fefea988e900000da000bb0006effeaefeedcb97730000000000"
+  "duration": 4.09,
+  "mouth": "00dfdeea70deddb99700000000005eed9989ca24400bddc4006d0003effecfffedca87530000000000"
  },
  "k2_mosi_map_sloedla": {
   "src": "assets/audio/kafli2/k2_mosi_map_sloedla.mp3",
@@ -1956,8 +1956,8 @@
  },
  "k2_uggedla_berries": {
   "src": "assets/audio/kafli2/k2_uggedla_berries.mp3",
-  "duration": 7.53,
-  "mouth": "00defb4edc60ffd5900400000000000000000000008ec6007ea65883029cbc8c5c80004677690000975c60004000000000000000b97ca0003ff9cc00006fa77ffe8a70b9465300000000000"
+  "duration": 7.77,
+  "mouth": "00ddfc5ecc40efb580050000000000000000000000bfca200fd979b5306bce9b8d70005889793000986a600064000000000000009aa2ac6000afcbc90000cc66bffd7909b5555000000000000000"
  },
  "k2_mosi_einn": {
   "src": "assets/audio/kafli2/k2_mosi_einn.mp3",
@@ -2541,8 +2541,8 @@
  },
  "book_myndband_thorsedla_1": {
   "src": "assets/audio/book/book_myndband_thorsedla_1.mp3",
-  "duration": 3.45,
-  "mouth": "007d600cbccddfd3009a007a500074000000000000009cfeffddb7788740000000000"
+  "duration": 3.53,
+  "mouth": "00bf400eeeedfd00aea9d003db320686343000000000000acffffefc586600000000000"
  },
  "book_myndband_raf_1": {
   "src": "assets/audio/book/book_myndband_raf_1.mp3",
@@ -5926,8 +5926,8 @@
  },
  "k6_mosi_thorsedla": {
   "src": "assets/audio/kafli6/k6_mosi_thorsedla.mp3",
-  "duration": 3.77,
-  "mouth": "bd500fd300cffcaf700aeb674aedb99600000000009deedbeeecacad7800efd8300000000000"
+  "duration": 3.93,
+  "mouth": "ce700fe200dffdafa00aed7768fdb97700000000003edeebbccdcbdadcdd5403efd600000000000"
  },
  "k6_mosi_clouds": {
   "src": "assets/audio/kafli6/k6_mosi_clouds.mp3",
@@ -6871,8 +6871,8 @@
  },
  "halsd_kambedla_neck": {
   "src": "assets/audio/hals/halsd_kambedla_neck.mp3",
-  "duration": 3.69,
-  "mouth": "06ed0000ac95300000000de6005555afff000cfdacdd7006ffd400aa744300000000000000"
+  "duration": 3.21,
+  "mouth": "08f0000cad86300000000ce804459fcc000ebda00ff8406b87763000000000000"
  },
  "halsd_kambedla_tail": {
   "src": "assets/audio/hals/halsd_kambedla_tail.mp3",
@@ -7486,8 +7486,8 @@
  },
  "k3_mosi_last": {
   "src": "assets/audio/kafli2/k3_mosi_last.mp3",
-  "duration": 5.77,
-  "mouth": "00ecfb0dfefffffc9a50ed0efe0ba38750000000000000ed0007cbc040ddddac70ee7ab000ba43003bcd6aaa000decffb05da866400000000000"
+  "duration": 5.61,
+  "mouth": "00fcfd0dfffffffb8a50ee3ffd2eb38700000000000000ec047ddb04aedeccb0dfc7d5208c96009bcbbfc30ddffdfe04cec97630000000000"
  },
  "k3_thorsedla_short": {
   "src": "assets/audio/kafli2/k3_thorsedla_short.mp3",
@@ -7698,5 +7698,170 @@
   "src": "assets/audio/kafli5/k5_sloedla_aftur.mp3",
   "duration": 2.01,
   "mouth": "003ffefbcddddec00e70048000430000000000000"
+ },
+ "k1_egill_sun": {
+  "src": "assets/audio/kafli1/k1_egill_sun.mp3",
+  "duration": 1.37,
+  "mouth": "0000aeff00dfb644500000000000"
+ },
+ "k1_egill_six": {
+  "src": "assets/audio/kafli1/k1_egill_six.mp3",
+  "duration": 2.49,
+  "mouth": "06ecec80006ddcafb6a950000ff500306d9506300000000000"
+ },
+ "k1_egill_snail": {
+  "src": "assets/audio/kafli1/k1_egill_snail.mp3",
+  "duration": 2.41,
+  "mouth": "008dec009e400fc400af880008ffaa2000360000000000000"
+ },
+ "k1_egill_found": {
+  "src": "assets/audio/kafli1/k1_egill_found.mp3",
+  "duration": 3.21,
+  "mouth": "008400df700000affb000000000000008e00afd200009bbba0000000000000000"
+ },
+ "k1_egill_piano": {
+  "src": "assets/audio/kafli1/k1_egill_piano.mp3",
+  "duration": 2.49,
+  "mouth": "009afa06b6003057009fdbaabd40cfda003800000000000000"
+ },
+ "k1_egill_invite": {
+  "src": "assets/audio/kafli1/k1_egill_invite.mp3",
+  "duration": 3.29,
+  "mouth": "0ef704da555000000005b0aa00cfe3fee84ea0009a786000420000000000000000"
+ },
+ "k1_egill_giggle": {
+  "src": "assets/audio/kafli1/k1_egill_giggle.mp3",
+  "duration": 1.85,
+  "mouth": "0000d09000005482000ff0fd6000000000000"
+ },
+ "k1_egill_leaf": {
+  "src": "assets/audio/kafli1/k1_egill_leaf.mp3",
+  "duration": 2.17,
+  "mouth": "00559befff5000cfc90009fc40000600000000000000"
+ },
+ "k1_egill_awe": {
+  "src": "assets/audio/kafli1/k1_egill_awe.mp3",
+  "duration": 1.45,
+  "mouth": "07889defffedd9753000000000000"
+ },
+ "k2_egill_print": {
+  "src": "assets/audio/kafli2/k2_egill_print.mp3",
+  "duration": 3.05,
+  "mouth": "0870cdb0b70000009bdfff3308500049398063000049ce800300000000000"
+ },
+ "k2_egill_fish": {
+  "src": "assets/audio/kafli2/k2_egill_fish.mp3",
+  "duration": 3.21,
+  "mouth": "006f900008950a5877ad30000caaad60000003beecbc634cffb20000000000000"
+ },
+ "k2_egill_spark": {
+  "src": "assets/audio/kafli2/k2_egill_spark.mp3",
+  "duration": 1.85,
+  "mouth": "00af04b503afff708a9370000000000000000"
+ },
+ "k2_egill_splash": {
+  "src": "assets/audio/kafli2/k2_egill_splash.mp3",
+  "duration": 2.65,
+  "mouth": "000ff000d90000000028cfddc74320cfb20004402000000000000"
+ },
+ "k2_egill_byeboat": {
+  "src": "assets/audio/kafli2/k2_egill_byeboat.mp3",
+  "duration": 2.091,
+  "mouth": "002bdfb4000000000000ffd9000073000000000000"
+ },
+ "k3_egill_tall": {
+  "src": "assets/audio/kafli2/k3_egill_tall.mp3",
+  "duration": 2.01,
+  "mouth": "008ffb00cff50000ff99555554345400000000000"
+ },
+ "k4_egill_little": {
+  "src": "assets/audio/kafli4/k4_egill_little.mp3",
+  "duration": 1.53,
+  "mouth": "260009fdf67bbfa0007300000000000"
+ },
+ "k4_egill_again": {
+  "src": "assets/audio/kafli4/k4_egill_again.mp3",
+  "duration": 1.61,
+  "mouth": "04abcb00efedf80000450000000000000"
+ },
+ "k5_egill_quiet": {
+  "src": "assets/audio/kafli5/k5_egill_quiet.mp3",
+  "duration": 2.57,
+  "mouth": "000ab640000000000003ffcfffaea9a78dbacc60875000000000"
+ },
+ "k5_egill_together": {
+  "src": "assets/audio/kafli5/k5_egill_together.mp3",
+  "duration": 1.93,
+  "mouth": "09f84de000afec00fc998403300000000000000"
+ },
+ "k5_egill_frogs": {
+  "src": "assets/audio/kafli5/k5_egill_frogs.mp3",
+  "duration": 2.89,
+  "mouth": "000fd00dffc8000000000ab0005099000ad556ec700042000000000000"
+ },
+ "k5_egill_memory": {
+  "src": "assets/audio/kafli5/k5_egill_memory.mp3",
+  "duration": 1.77,
+  "mouth": "05bffc8efb00ffdac8400079400000000000"
+ },
+ "k5_egill_closer": {
+  "src": "assets/audio/kafli5/k5_egill_closer.mp3",
+  "duration": 1.69,
+  "mouth": "00a99bac0040beff345b80000000000000"
+ },
+ "k5_egill_hum": {
+  "src": "assets/audio/kafli5/k5_egill_hum.mp3",
+  "duration": 1.887,
+  "mouth": "0beecccbccaba00000008ceeffffffc0000000"
+ },
+ "k5_egill_brave": {
+  "src": "assets/audio/kafli5/k5_egill_brave.mp3",
+  "duration": 1.69,
+  "mouth": "00ba60000008ffb7500000000000000000"
+ },
+ "k6_egill_stone": {
+  "src": "assets/audio/kafli6/k6_egill_stone.mp3",
+  "duration": 1.53,
+  "mouth": "03bb600006cfff645dc000000000000"
+ },
+ "k6_egill_frog": {
+  "src": "assets/audio/kafli6/k6_egill_frog.mp3",
+  "duration": 2.57,
+  "mouth": "07ff20000000000009fe80ad00009cd400400ba6000000000000"
+ },
+ "k6_egill_waterfall": {
+  "src": "assets/audio/kafli6/k6_egill_waterfall.mp3",
+  "duration": 2.89,
+  "mouth": "00ef0008dc7000dd500009500088ca006fffebb979cd60000000000000"
+ },
+ "k6_egill_mist": {
+  "src": "assets/audio/kafli6/k6_egill_mist.mp3",
+  "duration": 2.89,
+  "mouth": "0004acf73b50000000000000bde809dcadfa0ff4cc708a600000000000"
+ },
+ "k6_egill_wait": {
+  "src": "assets/audio/kafli6/k6_egill_wait.mp3",
+  "duration": 2.33,
+  "mouth": "07a000987b00ff0000e77cd99bb700bfd60000000000000"
+ },
+ "h_egill_space": {
+  "src": "assets/audio/hatid/h_egill_space.mp3",
+  "duration": 3.29,
+  "mouth": "05acddffb700000000000ac009c7200c00000af9000009a4400400000000000000"
+ },
+ "h_egill_everyone": {
+  "src": "assets/audio/hatid/h_egill_everyone.mp3",
+  "duration": 1.93,
+  "mouth": "009e0040bff74bc000cfeb00000000000000000"
+ },
+ "h_egill_mine": {
+  "src": "assets/audio/hatid/h_egill_mine.mp3",
+  "duration": 1.61,
+  "mouth": "000003ffe9caee30cdec7400000000000"
+ },
+ "book_myndband_thorsedla_2": {
+  "src": "assets/audio/book/book_myndband_thorsedla_2.mp3",
+  "duration": 4.41,
+  "mouth": "00bffcea7edb8500000000000000000000bcdbd70dacffbbca9a6400bb00ab08ffebba8885865400000000000"
  }
 }

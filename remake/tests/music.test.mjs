@@ -307,7 +307,7 @@ test('the theme keeps looping while the story waits in the book and keeps its ne
   frames(world, 1);
   assert.ok(level() < quiet, 'the interrupted line resumes over the music');
   music.duck(false);
-  frames(world, 0.5);
+  frames(world, 0.6);
   assert.ok(near(level(), full) && near(element.currentTime, music.position));
   assert.equal(element.seeks.length, 0);
 });
@@ -334,7 +334,7 @@ test('the book yields to videos, games and hidden tabs, resuming only after the 
   assert.ok(!element.paused && !clock.paused);
 });
 
-test('duck lowers the gain by 8 dB over 0.3 s and restores it', async () => {
+test('a voice clears 8 dB in 170 ms and the theme eases back over 560 ms between replies', async () => {
   const { context, music } = await setup();
   music.start();
   const volume = volumeOf(context).gain;
@@ -346,16 +346,17 @@ test('duck lowers the gain by 8 dB over 0.3 s and restores it', async () => {
   const t0 = context.currentTime;
   const ducked = normal * 10 ** (-8 / 20);
   assert.ok(near(volume.valueAt(t0), normal), 'it starts from where it was');
-  assert.ok(near(volume.valueAt(t0 + 0.15), (normal + ducked) / 2, 1e-9), 'and glides');
-  assert.ok(near(volume.valueAt(t0 + 0.3), ducked, 1e-9), 'to 8 dB below in 0.3 s');
-  assert.ok(near(20 * Math.log10(volume.valueAt(t0 + 0.3) / normal), -8, 1e-9));
+  assert.ok(near(volume.valueAt(t0 + 0.085), (normal + ducked) / 2, 1e-9), 'and glides');
+  assert.ok(near(volume.valueAt(t0 + 0.17), ducked, 1e-9), 'to 8 dB below in 0.17 s');
+  assert.ok(near(20 * Math.log10(volume.valueAt(t0 + 0.17) / normal), -8, 1e-9));
   assert.ok(near(volume.valueAt(t0 + 60), ducked, 1e-9), 'and stays there');
 
   context.advance(5);
   music.duck(false);
   const t1 = context.currentTime;
   assert.ok(near(volume.valueAt(t1), ducked, 1e-9));
-  assert.ok(near(volume.valueAt(t1 + 0.3), normal, 1e-9), 'restored over the same 0.3 s');
+  assert.ok(near(volume.valueAt(t1 + 0.28), (normal + ducked) / 2, 1e-9), 'still quiet for the next reply');
+  assert.ok(near(volume.valueAt(t1 + 0.56), normal, 1e-9), 'restored smoothly');
   assert.ok(near(volume.valueAt(t1 + 60), normal, 1e-9));
 });
 
@@ -391,12 +392,12 @@ test('a line that ends mid-duck lets the music up from where it had got to, with
   const ducked = normal * 10 ** (-8 / 20);
   context.advance(1);
   music.duck(true);
-  context.advance(0.1);
+  context.advance(0.17 / 3);
   const midway = volume.valueAt(context.currentTime);
   assert.ok(near(midway, normal - (normal - ducked) / 3, 1e-9), 'a third of the way down');
   music.duck(false);
   assert.ok(near(volume.valueAt(context.currentTime), midway, 1e-9), 'the way back starts there');
-  assert.ok(near(volume.valueAt(context.currentTime + 0.3), normal, 1e-9));
+  assert.ok(near(volume.valueAt(context.currentTime + 0.56), normal, 1e-9));
 });
 
 test('the music ducks before it starts too: a first line under a start button ducks the first notes', async () => {

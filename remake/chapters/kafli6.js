@@ -70,11 +70,16 @@ export const WORDS = {
   k6_sloedla_follow: 'Við komum á eftir ykkur. Sjáumst uppi á fjalli!', k6_flugedla_call: 'Ég kalla á allan skóginn. Flýtið ykkur, sólin er að lækka!',
   k6_mosi_come: 'Komdu, Egill. Lengsta ferðin bíður.',
   k6_mosi_map: 'Þarna uppi á fjallinu, í skýjunum, býr Grameðla. Og þar er Stjörnuhátíðin haldin, næst stjörnunum.',
+  k6_egill_stone: 'Ég sé hann!',
+  k6_egill_frog: 'Hopp! Eins og froskurinn!',
+  k6_egill_waterfall: 'Þarna er fossinn sem við flugum yfir!',
+  k6_egill_mist: 'Mosi… sérð þú líka þetta?',
+  k6_egill_wait: 'Ég bíð eftir þér, Mosi!',
   k6_egill_hers: 'Á fjallinu hennar?', k6_mosi_why: 'Já. Þess vegna verðum við að bjóða henni!',
   k6_mosi_river: 'Áin er breið hérna. En sjáðu steinana! Hvaða steinn er næstur, Egill?',
   k6_mosi_wobble: 'Úps, sá vaggar!', k6_mosi_flat: 'Þessi stóri, flati!',
   k6_egill_flew: 'Þarna flugum við upp með Flugeðlu!', k6_mosi_across: 'Við komumst yfir! Vel valið, Egill.',
-  k6_egill_glade: 'Sjáðu, Mosi! Þarna er rjóðrið þar sem við hittumst!', k6_mosi_thorsedla: 'Og þarna er Þórseðla. Hún er lögð af stað.', k6_mosi_clouds: 'Og þarna uppi… eru skýin.',
+  k6_egill_glade: 'Sjáðu, Mosi! Þarna er rjóðrið þar sem við hittumst!', k6_mosi_thorsedla: 'Og þarna er Þórseðla. Hann er lagður af stað.', k6_mosi_clouds: 'Og þarna uppi… eru skýin.',
   k6_mosi_print: 'Egill… þetta er spor. Ég kemst ofan í það!', k6_egill_huge: 'Hún er RISASTÓR!',
   k6_mosi_six: 'Sex spor. Og hún er sjötti vinurinn!', k6_mosi_end: 'Sporin enda hér. Ég sé ekkert. Ég kalla á hana. Hjálpaðu mér, Egill!',
   k6_mosi_listen: 'Hlustum aftur!', k6_egill_gramedla: 'Grameðla!', k6_egill_hi: 'Hæ, Grameðla!',
@@ -634,7 +639,7 @@ function onStone(s, c, event) {
           yield s.wait(Math.max(0.4, (c.lastCut ?? -Infinity) + MIN_SHOT - s.time));
           cut(s, c, 'falls_look');
           for (const who of [mosi, egill]) yield who.lookAt(FALLS_LIP, { weight: 0.8, maxAngle: 90, maxPitch: 30 });
-          yield* say(s, c, 'egill', 'k6_egill_flew');
+          yield* say(s, c, 'egill', c.stoneHints ? 'k6_egill_waterfall' : 'k6_egill_flew');
           yield s.wait(1.34);
           cut(s,c,edgeFrame(c));
           s.sfx('mountainSurge',{level:.73});
@@ -651,7 +656,8 @@ function onStone(s, c, event) {
       c.fx.trickle(c.stones.topOf(event.stone));
       sound(s, c, 'stoneRock', { level: 0.5 });
       frogHops(s, c, event.stone);
-      c.lines.say('mosi', 'k6_mosi_wobble', { ifQuiet: true });
+      if (!c.wobbleHeard) c.wobbleHeard = Boolean(c.lines.say('mosi', 'k6_mosi_wobble', { ifQuiet: true }));
+      else if (!c.lines.speaking) s.react?.('egill', 'k6_egill_frog');
       break;
     }
     case 'help': {
@@ -659,7 +665,11 @@ function onStone(s, c, event) {
       if (event.level === 'hint') stones.glitter(event.stone);
       else if (event.level === 'name') {
         stones.glitter(event.stone);
-        c.lines.say('mosi', 'k6_mosi_flat');
+        const help = c.stoneHints = (c.stoneHints ?? 0) + 1;
+        if (help === 1) c.lines.say('mosi', 'k6_mosi_flat');
+        else if (help === 3) c.lines.say('egill', 'k6_egill_stone', { ifQuiet: true });
+        else s.sfx('starBell', { frequency: 660, level: .21, pan: point.x < mosi.raw.root.position.x ? -.24 : .24 });
+        egill.lookAt(point, { weight: .6, maxAngle: 45, maxPitch: 39 });
         pointWithHead(c, point);
       }
       break;
@@ -1110,7 +1120,7 @@ function* sheComes(s, c) {
   }
   else yield s.camera.move(reveal, { duration: 5.45 });
   if (!c.reduced) cut(s,c,shot('she_comes'));
-  yield s.wait(3.65);
+  yield s.all(s.wait(3.65), s.after(.22, () => say(s, c, 'egill', 'k6_egill_mist', { hold: .16 })));
   cut(s,c,shot('eye'));
   c.gramedla.blink();
   yield s.wait(3.1);
@@ -1238,9 +1248,14 @@ function* upToTheTop(s, c) {
   footfalls(s, c, march, -6);
   yield s.wait(1.4);
   yield* say(s, c, 'mosi', 'k6_mosi_wait');
-  yield s.all(march, beside);
+  egill.lookAt('mosi.head', { weight: .85, maxAngle: 66, maxPitch: 38 });
+  const answer = s.after(.25, () => say(s, c, 'egill', 'k6_egill_wait', { hold: .16 }));
+  yield s.all(march, beside, answer);
   if (!c.reduced) cut(s, c, shot('climb_side'));
+  c.score.promise();
+  mosi.blink();
   yield s.wait(2.85);
+  egill.lookAt(null);
   cut(s,c,headShot(c));
   s.sfx('blow');
   yield* veilPass(c);

@@ -469,6 +469,8 @@ function* hello(s, c) {
         egill.blink();
       });
       yield sneeze;
+      const laugh = s.react('egill', 'k1_egill_giggle', { caption: false });
+      if (laugh) yield laugh;
     }
     // The leaf from the balloon reaches Mosi even if nobody tickled his nose.
     s.target('nose', null);
@@ -523,7 +525,9 @@ function* festival(s, c) {
   s.after(WINK_SECONDS, () => s.sun.mouth('oh', 0.9));
   yield great;
   yield s.wait(0.6);
-  yield s.camera.move('sunLow', { duration: 3 });
+  c.egill.lookAt('sun', { weight: .65, maxPitch: 36 });
+  yield s.all(s.camera.move('sunLow', { duration: 3 }), s.say('egill', 'k1_egill_sun'));
+  c.egill.lookAt('mosi.head', { weight: .8, maxPitch: 42 });
 }
 
 // 5. Up on his back: the saddle pops on and Egill floats up into it.
@@ -819,7 +823,14 @@ function* onThePath(s, c) {
   const chatter = s.after(0, function* chat() {
     for (let said = 0; ; said++) {
       yield s.until(() => found.length > said);
-      yield speak(s, c, remarks[found[said]]);
+      const animal = found[said];
+      c.egill.lookAt(spotOf(animal), { weight: .68, maxPitch: 38 });
+      yield speak(s, c, remarks[animal]);
+      if (animal === 'snail' && found.length === said + 1) {
+        yield speak(s, c, 'k1_egill_snail');
+        mosi.raw.nod?.();
+      }
+      c.egill.lookAt(null);
     }
   });
   let walk = null;
@@ -862,6 +873,7 @@ function* onThePath(s, c) {
     yield s.until(() => !c.talking);
   } finally {
     chatter.cancel();
+    c.egill.lookAt(null);
     for (const stop of stops) stop();
     for (const spot of PATH_CRITTERS) s.target(spot.name, null);
   }
@@ -901,6 +913,11 @@ function* kambedlaInTheFerns(s, c) {
   yield s.camera.cut('mosiGlade');
   yield mosi.lookAt('egill.head', { weight: 0.8 });
   yield s.say('mosi', 'k1_mosi_worry');
+  egill.lookAt('mosi.head', { weight: .85, maxPitch: 43 });
+  yield s.camera.cut('overEgill');
+  yield s.say('egill', 'k1_egill_six', { hold: .24 });
+  mosi.raw.nod?.();
+  egill.lookAt(null);
 }
 
 // The flowers in Egill's hands, from the search until he gives each to Kambeðla: a little posy, the first upright and
@@ -938,6 +955,11 @@ function* flowerSearch(s, c) {
     queueTaps: true,
     explore: { yaw: [-80, 80], pitch: [-14, 26] },
     targets: c.flowers.map(f => ({ name: f.name, point: f.flower.point, hint: f.hint, radius: 0.55 })),
+    onRepeatHint: ({ name, point }) => {
+      egill.lookAt(point, { weight: .74, maxPitch: 40 });
+      guide.chime(c.flowers.find(f => f.name === name));
+      glint(c, point, .32, 'hint ' + name);
+    },
     onFound: (name, index) => {
       s.sfx('flower', { index });
       blooms.collect(index);
@@ -945,6 +967,7 @@ function* flowerSearch(s, c) {
       const match = c.flowers.find(f => f.name === name);
       guide.found(match);
       const { flower } = match;
+      egill.lookAt(flower.point, { weight: .64, maxPitch: 34 });
       flowerFlight(c, flower, index);
       const picked = flower.hold(POINTS.egillHands, { size: HELD.size, lean: HELD.leans[index], turn });
       if (index === 0) {
@@ -956,7 +979,8 @@ function* flowerSearch(s, c) {
       const before = [picked, counting, explaining].filter(Boolean);
       counting = s.after(0, function* count() {
         yield s.all(before);
-        yield s.say('mosi', counts[index]);
+        if (index === 0 && !c.replay) yield s.say('egill', 'k1_egill_found', { hold: .15 });
+        else yield s.say('mosi', counts[index]);
       });
       return picked;
     },
@@ -1002,18 +1026,21 @@ function* platesLight(s, c) {
   const giving = s.after(0, function* give() {
     let left = items.map(item => item.id);
     while (left.length) {
-      let nudge = null;
-      const reminder = s.after(12, () => (nudge = s.say('mosi', 'k1_mosi_give')));
+      const reminder = s.after(12, () => {
+        glint(c, mouth, .35, 'feed ' + left[0]);
+        s.sfx('petal', { index: given.length });
+        if (!c.reduced) kambedla.raw.nod?.();
+      });
       // The camera fits the same 16:10 frame in both orientations. Match the reach to it on phones.
       const { width, height } = world.renderer.domElement.getBoundingClientRect();
       const radius = THREE.MathUtils.clamp(Math.min(width / 1.6, height) * 0.21, 58, 165);
       const { id, how } = yield s.drag(left, kambedlaTarget, { radius, idle: 20, allowTap: true });
-      if (!nudge) reminder.cancel();
+      reminder.cancel();
       if (how !== 'idle') {
         s.sfx('petal', { index: given.length });
         glint(c, mouth, 0.32, 'treat ' + id);
       }
-      given.push({ id, nudge });
+      given.push(id);
       left = left.filter(other => other !== id);
       if (!left.length) s.tray.hide();
     }
@@ -1025,8 +1052,7 @@ function* platesLight(s, c) {
     if (row === 0) yield s.say('mosi', 'k1_mosi_give');
     // Bent down to his hands, she takes the flower given: it flies from his hands into her mouth, however it was given.
     yield s.all(s.until(() => given.length > row), s.wait(0.6));
-    const { id, nudge } = given[row];
-    if (nudge) yield nudge;
+    const id = given[row];
     if (row === items.length - 1) c.hands?.release(0.5); // the last flower leaves his hands, and they go back
     yield items.find(item => item.id === id).flower.pick(mouth);
     sparkleBurst(world, mouth, { count: 18, duration: 0.9, colour: '#d9b8f2', seed: `fed ${row}` });
@@ -1048,6 +1074,11 @@ function* platesLight(s, c) {
     yield s.say('kambedla', 'k1_kambedla_glow');
     yield kambedla.play('idle', { fade: 0.6 });
     instrument.invite();
+    yield s.race(s.until(() => instrument.resting()), s.wait(5.85));
+    if (instrument.resting()) {
+      egill.lookAt(POINTS.kambedlaPlates, { weight: .75, maxPitch: 44 });
+      yield s.say('egill', 'k1_egill_piano', { hold: .12 });
+    }
     yield circling;
   } finally {
     instrument.stop();
@@ -1060,8 +1091,12 @@ function* invitation(s, c) {
   const { mosi, egill, kambedla } = c;
   yield s.camera.cut('invite');
   s.camera.handheld(0.4, { duration: 1.5 });
+  yield egill.lookAt('kambedla.head', { weight: .85, maxPitch: 43 });
+  yield mosi.lookAt('egill.head', { weight: .72 });
+  yield kambedla.lookAt('egill.head', { weight: .8, maxPitch: 40 });
+  yield c.replay ? s.say('mosi', 'k1_mosi_invite') : s.say('egill', 'k1_egill_invite');
+  mosi.raw.nod?.();
   yield mosi.lookAt('kambedla.head', { weight: 0.8 });
-  yield s.say('mosi', 'k1_mosi_invite');
   yield kambedla.play('kink', { fade: 0.3 });
   yield s.say('kambedla', 'k1_kambedla_accept');
   yield kambedla.play('idle', { fade: 0.5 });
@@ -1179,7 +1214,7 @@ function* speak(s, c, ...lines) {
   yield s.until(() => !c.talking);
   c.talking = true;
   try {
-    for (const line of lines) yield typeof line === 'number' ? s.wait(line) : s.say('mosi', line);
+    for (const line of lines) yield typeof line === 'number' ? s.wait(line) : s.say(line.startsWith('k1_egill_') ? 'egill' : 'mosi', line);
   } finally {
     c.talking = false;
   }
@@ -1418,6 +1453,15 @@ export const chapter = {
   // tag it was recorded with.
   lines: {
     k1_mosi_hum: { text: 'Mm, mm-mm-mm, mm-mm-mmm… mm-mm-mm, mmm.', audio: 'k1_mosi_hum' },
+    k1_egill_sun: { text: 'Sá hún mig?', audio: 'k1_egill_sun' },
+    k1_egill_six: { text: 'Ég er sko orðinn sex ára!', audio: 'k1_egill_six' },
+    k1_egill_snail: { text: 'Hann er samt á undan okkur!', audio: 'k1_egill_snail' },
+    k1_egill_found: { text: 'Ég fann eitt! Ég fann eitt!', audio: 'k1_egill_found' },
+    k1_egill_piano: { text: 'Þú ert með píanó á bakinu!', audio: 'k1_egill_piano' },
+    k1_egill_invite: { text: 'Kambeðla, viltu koma í veisluna okkar?', audio: 'k1_egill_invite' },
+    k1_egill_giggle: { text: 'Hí hí!', audio: 'k1_egill_giggle' },
+    k1_egill_leaf: { text: 'Lauf á hausinn!', audio: 'k1_egill_leaf' },
+    k1_egill_awe: { text: 'Vá…', audio: 'k1_egill_awe' },
     k1_egill_hey: { text: 'Hey þú! Ég er hérna niðri!', audio: 'k1_egill_hey' },
     k1_mosi_waving: { text: 'Ó! Ég sé einhvern veifa!', audio: 'k1_mosi_waving' },
     k1_mosi_letter: { text: 'Bíddu nú við… Ég þekki þetta merki! Fannar skildi þetta eftir hérna síðast þegar hann kom.', audio: 'k1_mosi_letter' },

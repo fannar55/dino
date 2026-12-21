@@ -5,6 +5,7 @@ import { Handle } from './handle.js';
 import { createFooting, stopCost, QUADRUPED, BIPED } from './footing.js';
 import { createEyelids } from './eyelids.js';
 import { createTalk } from './talk.js';
+import { egillSpeech } from './pose/egill-speech.js';
 import { prepareCharacter, releaseCharacter } from './character-lod.js';
 import { emitFootstepDust } from './footstep-dust.js';
 
@@ -417,8 +418,12 @@ export async function createActor(world, { name, url, gltf: given, position = [0
   root.name = `Actor ${name}`;
   model.scale.multiplyScalar(scale);
   root.add(model);
+  // Two instances of the same boy should have the same resting pose even
+  // when the scene gives a second instance a different actor name.
+  let boy = name === 'egill';
   model.traverse(o => {
     if (!o.isMesh) return;
+    if (o.isSkinnedMesh && o.material?.name === 'Egill skin') boy = true;
     o.castShadow = true;
     o.receiveShadow = true;
     o.frustumCulled = false;
@@ -447,6 +452,7 @@ export async function createActor(world, { name, url, gltf: given, position = [0
   const neck = findBone(model, 'Neck');
   const head = findBone(model, 'Head');
   const jaw = findBone(model, 'Jaw');
+  const lips = world.renderer && boy && !jaw ? egillSpeech(model) : null;
   const headForward = head ? FORWARD.clone().applyQuaternion(head.getWorldQuaternion(new THREE.Quaternion()).invert()) : null;
 
   // The feet and their bind-pose spots. A quadruped's legs swing from the height of the body's
@@ -802,7 +808,28 @@ export async function createActor(world, { name, url, gltf: given, position = [0
   // The look and the talking are laid over the animated pose each frame. The pose the mixer produced
   // is saved and restored first, because the mixer leaves a bone alone when its value has not changed
   // (a paused or frozen frame), and the layers would otherwise pile up on themselves.
-  const layerBones = [neck, head, jaw].filter(Boolean);
+  // Only free idle poses get a little chest movement and a change of weight.
+  // Never compete with a ride, hand grip, flight, animation or planted feet.
+  const chest = boy ? findBone(model, 'Chest') : null;
+  const shoulders = boy ? ['LeftShoulder','RightShoulder'].map(id => findBone(model, id)).filter(Boolean) : [];
+  const layerBones = [neck, head, jaw, chest, ...shoulders].filter(Boolean);
+  const calmMotion = world.reduced ?? (world.params?.get('reduced') === '1' || world.params?.get('motion') === '0' ||
+    Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches));
+  let breath = 0, easeIdle = 0, nodTime = 0;
+  function breathe(dt) {
+    if (!chest || calmMotion || controlled || overlay || current?.getClip().name !== 'idle' || walk || turn) {
+      easeIdle = 0;
+      return false;
+    }
+    const elapsed = dt * mixer.timeScale;
+    easeIdle = Math.min(1, easeIdle + Math.abs(elapsed) * 1.8);
+    breath += elapsed;
+    const lift = Math.sin(breath * 1.94) * easeIdle;
+    chest.rotateZ(.0075 * lift);
+    chest.rotateX(.011 * Math.sin(breath * 1.13) * easeIdle);
+    for (const [i, shoulder] of shoulders.entries()) shoulder.rotateX((i ? 1 : -1) * lift * .009);
+    return true;
+  }
   const animatedPose = layerBones.map(b => b.quaternion.clone());
   let layered = false;
   const look = { spec: null, goal: 0, weight: 0, maxYaw: 55, maxPitch: 30, point: new THREE.Vector3(), smooth: new THREE.Vector3(), primed: false, head: new THREE.Vector3(), headKnown: false, side: 0, limits: null };
@@ -915,7 +942,7 @@ export async function createActor(world, { name, url, gltf: given, position = [0
       local = v2.copy(listen.smooth).sub(headPos).applyQuaternion(qa.copy(root.quaternion).invert());
       if (Math.abs(Math.atan2(local.z, local.x)) > rad(125)) active = false;
     }
-    const goal = active ? 0.38 : 0;
+    const goal = active ? (boy && !calmMotion ? .58 : .38) : 0;
     listen.weight += (goal - listen.weight) * (1 - Math.exp(-dt / 0.45));
     if (!head || suppressed || listen.weight < 0.002) {
       if (listen.weight < 0.002) listen.primed = false;
@@ -947,8 +974,10 @@ export async function createActor(world, { name, url, gltf: given, position = [0
   model.traverse(o => { if (!faceData && o.isSkinnedMesh && o.userData.face) faceData = o.userData.face; });
   // A jaw the mouth pass cut (Mosi's beak) says how far it opens when the character talks.
   const talk = createTalk(faceData?.mouth?.talk ? { jaw: faceData.mouth.talk } : {});
+  let humming = false;
   function applyTalk(dt) {
     const pose = talk.update(dt);
+    lips?.update(humming ? talk.open * .09 : talk.open);
     if (!pose) return false;
     const right = v1.set(0, 0, 1).applyQuaternion(root.quaternion);
     const forward = v2.set(1, 0, 0).applyQuaternion(root.quaternion);
@@ -1018,6 +1047,9 @@ export async function createActor(world, { name, url, gltf: given, position = [0
       return action;
     },
     place, walkTo, turnTo, lookAt, listenAt,
+    nod() {
+      if (!calmMotion && head && !overlay && !walk && !turn) nodTime = .72;
+    },
     /**
      * Stand on the ground the eye sees, (x, z) -> its height (a stage's mesh between its samples), or null (the default) to stand as
      * every chapter but 6 does: a four-legged body then pitches and rolls with the slope under its feet, and each foot stands on it.
@@ -1042,7 +1074,10 @@ export async function createActor(world, { name, url, gltf: given, position = [0
      * Speak a line: the mouth follows `mouth` (its track in lines.json) or, without one, the text over
      * `duration` seconds. Returns a token for stopTalking, which ends only that line.
      */
-    talk(line) { return talk.say(line); },
+    talk(line) {
+      humming = Boolean(line?.humming);
+      return talk.say(line);
+    },
     stopTalking(token) { talk.stop(token); },
     get talking() { return talk.speaking; },
     /** How open the mouth is now (0 to 1). */
@@ -1106,10 +1141,18 @@ export async function createActor(world, { name, url, gltf: given, position = [0
         });
         model.updateMatrixWorld(true);
       }
+      const breathing = breathe(dt);
       const looked = applyLook(dt);
       const listened = applyListen(dt, looked);
       const talked = applyTalk(dt);
-      layered = Boolean(overlay) || looked || listened || talked;
+      const nod = nodTime > 0;
+      if (nod) {
+        nodTime = Math.max(0, nodTime - dt);
+        const dip = Math.sin(Math.PI * nodTime / .72) ** 2;
+        const right = v1.set(0, 0, 1).applyQuaternion(root.quaternion);
+        rotateBoneWorld(head, qa.setFromAxisAngle(right, -.073 * dip));
+      }
+      layered = Boolean(overlay) || breathing || looked || listened || talked || nod;
       lids?.update(dt);
     },
     /** Stop walking, turning, looking and talking, open the eyes; settle into idle. */
@@ -1120,7 +1163,9 @@ export async function createActor(world, { name, url, gltf: given, position = [0
       listenAt(null);
       listen.weight = 0;
       listen.primed = false;
-      talk.stop();
+      talk.reset();
+      nodTime = easeIdle = 0;
+      lips?.update(0);
       lids?.blink.rest(0);
     },
     dispose() {
@@ -1133,6 +1178,7 @@ export async function createActor(world, { name, url, gltf: given, position = [0
       mixer.stopAllAction();
       mixer.uncacheRoot(model);
       lids?.dispose();
+      lips?.dispose();
       world.scene.remove(root);
       releaseCharacter(model);
       const skeletons = new Set();

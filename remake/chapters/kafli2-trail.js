@@ -195,7 +195,7 @@ function* waitingForPrint(s, c, k, quick, names, next) {
       const wrong = names.indexOf(tapped);
       splashPrint(s, c, wrong, 'child');
       nod(s, c, k);
-      if (!telling || telling.done) telling = s.after(0, () => c.say('mosi', 'k2_mosi_nextprint'));
+      if (!telling) telling = s.after(0, () => c.say('mosi', 'k2_mosi_nextprint'));
       since = s.time;
       hinted = false;
       continue;
@@ -203,7 +203,13 @@ function* waitingForPrint(s, c, k, quick, names, next) {
     if (!hinted) {
       hinted = true;
       nod(s, c, k);
-      if (!c.saying) s.after(0, () => c.say('mosi', 'k2_mosi_hint_print'));
+      if (!c.saying && !c.printHintHeard) {
+        c.printHintHeard = true;
+        s.after(0, () => c.say('mosi', 'k2_mosi_hint_print'));
+      } else {
+        c.egill.lookAt(c.prints.targets[k].point, { weight: .77, maxPitch: 48 });
+        s.sfx('pearl', { index: k % 5, pan: k % 2 ? .2 : -.2, level: .4 });
+      }
       continue;
     }
     yield* egillTaps(s, c, k);

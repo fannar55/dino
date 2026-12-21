@@ -116,6 +116,8 @@ const WHERE = {
   pool_open: { egill: FAR_POOL.bank, mosi: FAR_POOL.mosi, flugedla: FAR_POOL.landing },
   reed_close: { sloedla: STEPS[0].at },
   bank_talk: { egill: SPOTS.egill, mosi: SPOTS.mosi },
+  bank_offer: { egill: SPOTS.egill },
+  bank_hum: { egill: SPOTS.egill },
   choir_wide: { sloedla: STEPS[0].at },
   sloedla_out: { sloedla: WADE.at },
   west_listen: { egill: SPOTS.egill, mosi: SPOTS.mosi },

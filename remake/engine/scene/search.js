@@ -18,6 +18,7 @@ const SEEK_EVERY = 3; // seconds between finds while seeking (captures), when th
  *                one again: a child who did not find one in all that time is helped sooner with the next (chapter 2's
  *                berries). Left out, every target waits as long.
  *   speaker      who says the hints
+ *   onRepeatHint(target, given) replace an already spoken clue with a sound or gesture, keeping the camera pan
  *   onFound      onFound(name, index, how) after each find, index counting from 0, how 'tapped', 'helped' (found for
  *                the child) or 'seeking'. When it returns a task, handle or generator object, the search waits for it
  *                before continuing.
@@ -26,7 +27,7 @@ const SEEK_EVERY = 3; // seconds between finds while seeking (captures), when th
  * and says the line, and taps still count while it runs: a find stops it. While seeking, no one taps
  * and no one hints: the next target in the list is found every 3 s.
  */
-export function* searchFlow({ s, director }, { targets, hintAfter = 12, firstHintAfter = hintAfter, helpAfter = 3, quick = null, speaker = 'mosi', onFound, queueTaps = false }) {
+export function* searchFlow({ s, director }, { targets, hintAfter = 12, firstHintAfter = hintAfter, helpAfter = 3, quick = null, speaker = 'mosi', onFound, onRepeatHint, queueTaps = false }) {
   const names = targets.map(t => t.name);
   const twice = names.find((name, i) => names.indexOf(name) !== i);
   if (twice !== undefined) throw new TypeError(`Search targets need different names: "${twice}" comes twice`);
@@ -36,13 +37,14 @@ export function* searchFlow({ s, director }, { targets, hintAfter = 12, firstHin
 
   const left = [...targets]; // not found yet, in list order
   const hints = new Map(); // name -> hints given
+  const spoken = new Set();
   let found = 0;
   let hint = null; // the hint under way: { pan, line }
   let helped = false; // the last find was made for the child: the next waits are `quick` ones
 
   function stopHint() {
     hint?.pan.cancel();
-    hint?.line.cancel();
+    hint?.line?.cancel();
     hint = null;
   }
 
@@ -94,7 +96,13 @@ export function* searchFlow({ s, director }, { targets, hintAfter = 12, firstHin
       }
       hints.set(next.name, given + 1);
       stopHint();
-      hint = { pan: director.hint(next.point), line: s.say(speaker, lineOf(next, given)) };
+      hint = { pan: director.hint(next.point) };
+      const line = lineOf(next, given);
+      if (onRepeatHint && spoken.has(line)) onRepeatHint(next, given);
+      else {
+        hint.line = s.say(speaker, line);
+        spoken.add(line);
+      }
     }
   } finally {
     stopHint();

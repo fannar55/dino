@@ -417,8 +417,16 @@ test('upright (aspect 0.625): every aimed target is on the screen whenever its t
   assert.deepEqual(run.watched.out.slice(0, 12), []);
 });
 
-test('every line of WORDS is said at least once by the untouched and the wrong-tapping child together', async () => {
-  const said = new Set([...(await untouched()).seen.spoken, ...(await wrong()).seen.spoken]);
+test('slow, quick and wrong taps cover the whole script, with just one memory of flying per crossing', async () => {
+  const runs = [await untouched(), await quick(), await wrong()];
+  const said = new Set(runs.flatMap(run => [...run.seen.spoken]));
+  for (const run of runs) {
+    const memories = run.seen.said.filter(({ id }) => id === 'k6_egill_flew' || id === 'k6_egill_waterfall');
+    assert.equal(memories.length, 1);
+  }
+  assert.ok(runs[0].seen.spoken.has('k6_egill_waterfall'));
+  assert.ok(runs[1].seen.spoken.has('k6_egill_flew'));
+  assert.equal(runs[2].captions.filter(c => c.text === WORDS.k6_egill_frog).length, 1);
   const missing = Object.keys(WORDS).filter(id => !said.has(id));
   assert.deepEqual(missing, []);
   for (let n = 1; n <= 6; n++) assert.ok(said.has(`k2_mosi_${n}`), `Mosi counts ${n}`);

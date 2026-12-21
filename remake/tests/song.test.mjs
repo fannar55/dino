@@ -68,7 +68,9 @@ test('the song dips 8 dB under every line, and its level is the scene\'s to set'
   frames(world, 0.5);
   assert.ok(near(20 * Math.log10(volume.gain.valueAt(context.currentTime) / normal), -8, 1e-6), 'under a line');
   world.talk(false);
-  frames(world, 0.5);
+  frames(world, 0.3);
+  assert.ok(volume.gain.valueAt(context.currentTime) < normal, 'the song eases back after a short reply');
+  frames(world, 0.3);
   assert.ok(near(volume.gain.valueAt(context.currentTime), normal, 1e-9), 'and back after it');
   song.setLevel(1.5, 1);
   assert.ok(near(volume.gain.valueAt(context.currentTime + 1), normal * 1.5, 1e-9), 'louder through the flight');

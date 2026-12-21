@@ -35,7 +35,7 @@ const VIDEOS_OUT = path.resolve(ROOT, '../myndband-gramedla/out');
 const VIDEO_FILES = {
   'heimur.mp4': 'heimur-2.mp4',
   'grannar.mp4': 'grannar-sfx.mp4',
-  'thorsedla.mp4': 'thorsedla-sfx.mp4',
+  'thorsedla.mp4': 'thorsedla-tal.mp4',
   'gramedla.mp4': 'gramedla-hljod.mp4',
   'landrek.mp4': 'landrek.mp4',
   'fuglar.mp4': 'fuglar-sfx.mp4',

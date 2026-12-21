@@ -121,6 +121,16 @@ function checkVideoAsset(src, name) {
   if (name.endsWith('.webp')) assert.deepEqual(imageSize(bytes), { width: 640, height: 360 });
 }
 
+test('the two revised films and the new Þórseðla poster bypass the previous day’s copies', () => {
+  const film = id => BOOK_VIDEOS.find(video => video.id === id);
+  checkVideoAsset(film('thorsedla').poster, 'thorsedla-thumb.webp');
+  for (const id of ['thorsedla', 'tennur']) {
+    const url = new URL(film(id).src, 'https://example.test');
+    assert.equal(url.pathname, '/myndbond/' + id + '.mp4');
+    assert.match(url.searchParams.get('v'), /^[0-9a-f]{8}$/);
+  }
+});
+
 test('the four live shows have fresh landscape posters', () => {
   for (const id of ['vaengir', 'djamm', 'veisla', 'ferdin']) {
     checkVideoAsset(BOOK_SHOWS.find(show => show.id === id).poster, id + '-thumb.webp');

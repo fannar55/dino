@@ -205,13 +205,19 @@ export function* fishing(s, c) {
   return { caught: state.caught, smallTaps: state.smallTaps };
 }
 
-/** Mosi's hint: 8 s after the last big catch, once, when nobody is speaking. */
+/** Explain it once. Later the next big jump carries the cue itself. */
 function* hinting(s, c, state) {
+  let first = true;
   for (;;) {
     yield s.until(() => !state.hinted && s.time - state.since >= HINT_AFTER);
     state.hinted = true;
-    yield s.until(() => !c.saying);
-    yield* c.say('mosi', 'k2_mosi_hint_fish');
+    const count = state.caught.length;
+    if (first) {
+      yield s.until(() => !c.saying);
+      if (state.caught.length !== count) continue;
+      first = false;
+      yield* c.say('mosi', 'k2_mosi_hint_fish');
+    } else state.guide = true;
   }
 }
 
@@ -235,6 +241,15 @@ function* jump(s, c, state, view, ring, { kind, spot, way, seed }) {
   const heading = new V3();
   path.at(0, fish.point);
   state.fish = c.fish = fish;
+  if (kind === 'big') {
+    c.egill?.lookAt?.(fish.point, { weight: .68, maxPitch: 36, maxAngle: 54 });
+    if (state.guide) {
+      state.guide = false;
+      s.sfx('pearl', { index: 3, level: .52, pan: way * .24 });
+      c.mosi?.lookAt?.(fish.point, { weight: .62, maxPitch: 29 });
+      s.react?.('egill', 'k2_egill_spark');
+    }
+  }
   if (kind === 'big') {
     sparkleTrail(world, () => fish.point, { duration: seconds + 0.19, count: c.reduced ? 7 : 31, life: 0.61, colour: last ? '#ffe07a' : '#c7efff', size: last ? 0.38 : 0.26, seed: `fishing glitter ${seed}` });
   }
@@ -302,12 +317,16 @@ function* take(s, c, state, view, ring, fish, shine, heading) {
     state.caught.push(entry);
     state.since = s.time; // the child's waiting begins again from the catch
     state.hinted = false;
+    state.guide = false;
     const n = state.caught.length;
     c.guest?.hop(n === FISH_COUNT);
     c.sail?.light(n - 1, fish.point);
     ring(hold.x, hold.z, 0.6);
     s.sfx('countTone', { index: n });
-    state.count = s.after(0, () => c.say('mosi', COUNT_LINES[n - 1]));
+    state.count = s.after(0, function* count() {
+      yield* c.say('mosi', COUNT_LINES[n - 1]);
+      if (n === 1 && state.caught.length === 1) s.react?.('egill', 'k2_egill_fish');
+    });
   };
   const catching = s.after(0, () => catchFish(s, c, fish));
   const heldAt = s.time;

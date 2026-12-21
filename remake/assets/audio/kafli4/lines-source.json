@@ -56,5 +56,7 @@
  { "id": "k4_egill_thanks", "speaker": "egill", "text": "Takk fyrir flugið, Flugeðla!" },
  { "id": "k4_flugedla_came", "speaker": "flugedla", "text": "Sjáðu! Dýrin komu öll með okkur!" },
  { "id": "k4_mosi_four", "speaker": "mosi", "text": "Fjórar komnar. Og nú vitum við hvert við förum næst!" },
- { "id": "k4_flugedla_play", "speaker": "flugedla", "text": "Viltu spila við mig, Egill?" }
+ { "id": "k4_flugedla_play", "speaker": "flugedla", "text": "Viltu spila við mig, Egill?" },
+ { "id": "k4_egill_little", "speaker": "egill", "text": "Og þér líka!" },
+ { "id": "k4_egill_again", "speaker": "egill", "text": "Má ég fara aftur?" }
 ]

@@ -65,7 +65,7 @@
   {
     "id": "k6_mosi_thorsedla",
     "speaker": "mosi",
-    "text": "Og þarna er Þórseðla. Hún er lögð af stað."
+    "text": "Og þarna er Þórseðla. Hann er lagður af stað."
   },
   {
     "id": "k6_mosi_clouds",
@@ -141,5 +141,33 @@
     "id": "k6_mosi_room",
     "speaker": "mosi",
     "text": "Hér… er nóg pláss… fyrir alla!"
+  },
+  {
+    "id": "k6_egill_stone",
+    "speaker": "egill",
+    "text": "Ég sé hann!"
+  },
+  {
+    "id": "k6_egill_frog",
+    "speaker": "egill",
+    "text": "Hopp! Eins og froskurinn!"
+  },
+  {
+    "id": "k6_egill_waterfall",
+    "speaker": "egill",
+    "text": "Þarna er fossinn sem við flugum yfir!"
+  },
+  {
+    "id": "k6_egill_mist",
+    "speaker": "egill",
+    "text": "Mosi… sérð þú líka þetta?",
+    "say": "[hushed] Mosi… sérð þú líka þetta?",
+    "fixes": "line",
+    "note": "Hush the whole line while Egill peers through the mist."
+  },
+  {
+    "id": "k6_egill_wait",
+    "speaker": "egill",
+    "text": "Ég bíð eftir þér, Mosi!"
   }
 ]

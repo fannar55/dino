@@ -75,6 +75,12 @@ export function mountainScore(c) {
       );
       phrase([7, 4, 2, 0, -3, 2, 4, 7], 1.2, (n) => note(n, 'mountainVoice', 0.48, 1.56));
     },
+    promise() {
+      // The first three pitches of the refrain of Ég bíð eftir þér, 84 bpm.
+      phrase([246.94, 293.66, 329.63], 60 / 84, (frequency, i) => {
+        s.sfx('mountainVoice', { frequency, level: .39, duration: i === 2 ? 1.72 : .85, pan: -.1 + i * .1 });
+      });
+    },
     friends() {
       phrase([0, 2, 4, 7, 9, 12], 0.62, (n, i) => {
         note(n, 'mountainVoice', 0.62, 1.65, (i - 2.5) * 0.24);

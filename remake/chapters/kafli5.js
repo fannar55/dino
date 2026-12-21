@@ -69,6 +69,13 @@ const WORDS = {
   k5_sloedla_thanks: 'Takk, Egill. Ég skal leiða sönginn á hátíðinni!',
   k5_mosi_star: 'Fimmta stjarnan!',
   k5_mosi_gramedla: 'Grameðla… hún heyrði lagið.',
+  k5_egill_quiet: 'Uss… ég heyri í henni.',
+  k5_egill_together: 'Ég skal syngja með þér.',
+  k5_egill_frogs: 'Ha ha! Þeir kunna lagið!',
+  k5_egill_memory: 'Ég man það líka!',
+  k5_egill_closer: 'Hún er að koma!',
+  k5_egill_hum: 'Mmm, mmm…',
+  k5_egill_brave: 'Þú þorðir!',
   k5_egill_next: 'Förum við þangað næst?',
   k5_mosi_longest: 'Lengsta ferðin. Yfir ána við fossinn.',
   k5_mosi_grazers: 'Grasbítarnir!', k5_mosi_turtles: 'Skjaldbökurnar!', k5_mosi_frogs: 'Froskarnir!',
@@ -241,7 +248,7 @@ function* shyInTheReed(s, c) {
   yield s.camera.cut('bank_talk');
   let walking = true;
   soundWhile(s, c, 'step', STEPS_DOWN.every, () => walking, { level: STEPS_DOWN.level });
-  yield down;
+  yield s.all(down, s.after(.8, () => say(s, c, 'egill', 'k5_egill_quiet', { hold: .18 })));
   walking = false;
   mosi.turnTo(headingTo(SPOTS.mosi, SPOTS.reed), { rate: 40 });
   egill.turnTo(headingTo(SPOTS.egill, SPOTS.reed), { rate: 60 });
@@ -300,6 +307,9 @@ function* shyInTheReed(s, c) {
     yield s.camera.cut({position:eye,target:[v.x-.48,v.y+.46,v.z-.75],fov:33},{check:false});
     s.sfx('littleFlier',{pan:-.28,unsure:true});
     c.log({type:'littleWing',id:visitor.id});
+    // Let him turn back while we see the flier, before the first syllable.
+    if (!c.reduced) egill.turnTo(headingTo(SPOTS.egill, SPOTS.reed), { rate: 126 });
+    egill.lookAt(REED_POINT, { weight: .84, maxAngle: 70, maxPitch: 36 });
     while(s.time-start<1.4) {
       const u=(s.time-start)/1.4;
       const lift=c.reduced ? .45 : Math.sin(Math.PI*u)**2;
@@ -308,10 +318,15 @@ function* shyInTheReed(s, c) {
       yield;
     }
     visitor.dance=null;
-    if(!c.reduced)egill.turnTo(headingTo(SPOTS.egill,SPOTS.reed),{rate:126});
-    egill.lookAt(REED_POINT,{weight:.8,maxAngle:70,maxPitch:30});
   }else yield s.wait(1.4);
+  yield s.camera.cut('bank_offer', { check: !visitor });
+  mosi.lookAt(EGILL_HEAD, { weight: .72, maxPitch: 35 });
+  egill.lookAt(REED_POINT, { weight: .84, maxPitch: 36 });
+  yield s.wait(.4);
+  yield* say(s, c, 'egill', 'k5_egill_together', { hold: .28 });
   yield s.camera.cut('bank_talk');
+  mosi.raw.nod?.();
+  mosi.lookAt(REED_POINT, { weight: .7, maxPitch: 30 });
   sendTheChoir(c); // "they remember": the animals set off for their places
   calm(c, true); // and the music is back
   GROUPS.forEach((group, k) => s.after(CALL.first + k * CALL.apart, () => { call(s, c, group); return null; })); // and each answers
@@ -401,6 +416,7 @@ function onChoir(s, c, event) {
     case 'sing':
       sing(s, c, event.group, { counted: event.counted });
       if (event.counted) {
+        c.egill.lookAt(tapPoint(c, event.group), { weight: .63, maxAngle: 52, maxPitch: 30 });
         leanTo(s, c, event.group);
         glow.light(event.group, 0);
         glow.fly(c, tapPoint(c, event.group), crestPoint(c), ECHO * 0.95);
@@ -418,7 +434,8 @@ function onChoir(s, c, event) {
         glow.light(event.group, 1);
         hop(c, event.group);
       } else if (event.level === 'point') {
-        c.lines.say('mosi', NAMES[event.group], { ifQuiet: true });
+        const named = c.namedChoir ??= new Set();
+        if (!named.has(event.group) && c.lines.say('mosi', NAMES[event.group], { ifQuiet: true })) named.add(event.group);
         c.mosi.lookAt(tapPoint(c, event.group), { weight: 0.7, maxAngle: 80, maxPitch: 30 });
       }
       break;
@@ -457,8 +474,16 @@ function* phraseDone(s, c, phrase) {
     c.log({ type: 'step', step: phrase + 1 });
     if (phrase === 0) sound(s, c, 'sailRise'); // out of the reed
     soundWhile(s, c, 'swim', SWIM_STROKE, () => c.her.moving); // her feet in the water
-    if (phrase === 1) yield* say(s, c, 'mosi', 'k5_mosi_remember');
-    else yield s.wait(2.6);
+    // The choir clock is stopped during interludes. Never talk over an answer.
+    c.egill.lookAt(phrase ? HER_HEAD : tapPoint(c, 'frogs'), { weight: .8, maxAngle: 54, maxPitch: 33 });
+    if (phrase === 1) {
+      yield* say(s, c, 'mosi', 'k5_mosi_remember');
+      yield* say(s, c, 'egill', 'k5_egill_memory', { hold: .16 });
+    } else {
+      const line = phrase === 0 ? 'k5_egill_frogs' : 'k5_egill_closer';
+      yield s.all(s.wait(2.6), s.after(.17, () => say(s, c, 'egill', line, { hold: .18 })));
+    }
+    c.egill.lookAt(HER_HEAD, { weight: .8, maxPitch: 34 });
     yield s.camera.cut(phrase + 1 === STEPS.length - 1 ? 'sloedla_out' : 'reed_close'); // the last step comes out of the reed's shot, into the pool's
     if (!c.reduced) s.camera.push({ distance: 1.65, duration: 3.2 });
     yield out;
@@ -522,14 +547,15 @@ function* theWholeSong(s, c) {
   for (const part of Object.keys(BAND_WHOLE)) c.band.layer(part, 0, 1.5);
   c.sloedla.closeEyes(.85, { duration: 1 });
   yield s.wait(2.6);
-  yield s.camera.cut('set_egill_close');
+  yield s.camera.cut('bank_hum');
+  const duet = s.after(.4, () => say(s, c, 'egill', 'k5_egill_hum', { hold: .17, humming: true, listen: false }));
   egill.blink();
   yield s.wait(.45);
   yield egill.lookAt([SPOTS.egill[0] - 1, LEVEL - 2, SPOTS.egill[1] - 1], { maxPitch: 26 });
   yield s.wait(.54);
   yield egill.lookAt(HER_HEAD, { maxPitch: 30 });
   c.sloedla.openEyes({ duration: .55 });
-  yield s.wait(1.64);
+  yield s.all(s.wait(1.64), duet);
   yield s.camera.cut('set_her_close');
   c.her.blow({ seconds: 2.15 });
   c.pond.solo();
@@ -558,6 +584,9 @@ function* thanks(s,c) {
   yield s.camera.cut('set_her_close', { check: false });
   c.sloedla.blink();
   yield* say(s, c, 'sloedla', 'k5_sloedla_thanks');
+  c.sloedla.lookAt(EGILL_HEAD, { weight: .72, maxAngle: 50, maxPitch: 32 });
+  yield* say(s, c, 'egill', 'k5_egill_brave', { hold: .22 });
+  c.sloedla.raw.nod?.();
   if (!s.seeking && c.world.gameInvite) c.save(POND.invitation);
   const star = s.star('k5_sloedla', STAR_FROM, songStar(c));
   yield s.wait(1.4);

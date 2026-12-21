@@ -70,6 +70,21 @@ test('preload fetches the recordings ahead and plays them from memory; one it ca
   assert.equal(fetched.length, 3, 'what is in memory is not fetched again');
 }));
 
+test('playing and preloading use the same revised takes and preserve explicit mixes', () => withFakeAudio(async () => {
+  const requested = [];
+  const voice = createVoice({ fetchFn: async url => { requested.push(url); return { ok: false }; } });
+  const leaf = 'assets/audio/kafli1/k1_egill_leaf.mp3';
+  const book = 'https://example.test/remake/assets/audio/book/book_thorsedla_1.mp3';
+  const mixes = [leaf, book, leaf + '?v=other', 'same.mp3'];
+  const urls = [leaf + '?v=dc4d4f02', book + '?v=ef6fc540', mixes[2], mixes[3]];
+  await voice.preload(mixes);
+  assert.deepEqual(requested, urls);
+  for (const [i, src] of mixes.entries()) {
+    voice.play(src);
+    assert.equal(voice.current.src, urls[i]);
+  }
+}));
+
 /** A scene with one speaker and one recorded line, whose sound the test controls; returns what happened and when. */
 function sceneWithLine({ sound }) {
   const talked = [];

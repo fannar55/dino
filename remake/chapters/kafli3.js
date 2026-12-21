@@ -175,6 +175,7 @@ const FEN_WARM = ['fen_reveal_end', 'fen_thorsedla_low', 'fen_two_shot'];
 const WORDS = {
   k3_mosi_tree: 'Egill, sérðu þessa fjóra trjástofna? Bíddu… einn þeirra hreyfðist!',
   k3_thorsedla_wait: 'En bíddu aðeins. Ég er að leita að lítilli vinkonu minni.',
+  k3_egill_tall: 'Hvar endar hann eiginlega?',
   k3_egill_who: 'Hver er hún?',
   k3_thorsedla_missing: 'Ljósfluga. Hinar flugu inn í Þokudal í morgun. En ein varð eftir.',
   k3_thorsedla_toes: 'Ég sé svo langt. En ég sé illa það sem er alveg við tærnar á mér. Viltu hjálpa mér?',
@@ -208,21 +209,21 @@ const WORDS = {
   k3_thorsedla_fly: 'Nú geturðu flogið, litla mín. Fljúgðu til þeirra.',
   k3_egill_lights: 'Þær eru að búa til stjörnu!',
   k3_thorsedla_home: 'Förum heim að tjörninni minni. Mig langar að sýna þér svolítið.',
-  k3_mosi_last: 'Þú ert með lengstu fæturna. Af hverju kemurðu þá alltaf síðust á hátíðina?',
+  k3_mosi_last: 'Þú ert með lengstu fæturna. Af hverju kemurðu þá alltaf síðastur á hátíðina?',
   k3_thorsedla_short: 'Af því að ég geng með þeim sem eru með stystu fæturna.',
   k3_egill_last: 'En ef ég verð síðastur?',
   k3_thorsedla_promise: 'Þá bíð ég eftir þér, Egill.',
   // 3. The Fen
-  k2_mosi_there: 'Þarna er hún! Þórseðla! Halló!',
+  k2_mosi_there: 'Þarna er hann! Þórseðla! Halló!',
   k2_egill_hello: 'Halló! Hérna niðri!',
-  k2_mosi_canthear: 'Hún heyrir ekki í okkur. Æ, já! Hvað sagði Uggeðla að henni þætti svo gott?',
+  k2_mosi_canthear: 'Hann heyrir ekki í okkur. Æ, já! Hvað sagði Uggeðla að honum þætti svo gott?',
   // 4. The lure (the berries are counted one to five: Mosi's counts of the chapter before)
   k2_mosi_1: 'Eitt!',
   k2_mosi_2: 'Tvö!',
   k2_mosi_3: 'Þrjú!',
   k2_mosi_4: 'Fjögur!',
   k2_mosi_5: 'Fimm!',
-  k2_mosi_berries: 'Rauðu berin! Tíndu fimm handa henni.',
+  k2_mosi_berries: 'Rauðu berin! Tíndu fimm handa honum.',
   k2_mosi_blue: 'Bláu berin eru fyrir fuglana! Þórseðla vill rauð ber.',
   k3_egill_eyes: 'Vá… þú ert með stærri augu en hausinn á mér!',
   k3_thorsedla_eyes: 'Og samt sá ég þig ekki fyrr en núna!',
@@ -240,7 +241,7 @@ const WORDS = {
   k2_thorsedla_thanks: 'Egill. Takk fyrir berin.',
   // 5. The invitation, and the choice
   k2_mosi_invite: 'Þórseðla, viltu koma á Stjörnuhátíðina í kvöld?',
-  k2_thorsedla_accept: 'Stjörnuhátíð! Já, ég kem. Ég er hæst af öllum, svo ég sé fyrstu stjörnuna á undan ykkur og segi ykkur frá henni.',
+  k2_thorsedla_accept: 'Stjörnuhátíð! Já, ég kem. Ég er hæstur af öllum, svo ég sé fyrstu stjörnuna á undan ykkur og segi ykkur frá henni.',
   k2_thorsedla_see: 'Egill… viltu sjá hvað ég sé héðan að ofan?',
   k2_egill_yes: 'Já!',
   k2_mosi_wetter: 'Hei! Nú er ég ennþá blautari!',
@@ -270,7 +271,7 @@ const WORDS = {
   // The book's map: a tap on the marker of a place found or done, and Mosi says its name and one sentence (an empty slot is silent)
   k2_mosi_map_fen: 'Fenið! Þar eru tjarnir, sef og froskar.',
   k2_mosi_map_kambedla: 'Kambeðla! Plöturnar hennar lýsa eins og ljósker.',
-  k2_mosi_map_thorsedla: 'Þórseðla! Hún er hæst af öllum vinum mínum.',
+  k2_mosi_map_thorsedla: 'Þórseðla! Hann er hæstur af öllum vinum mínum.',
   k2_mosi_map_sloedla: 'Slóeðla! Henni finnst gott að vaða í vatninu.',
   k2_mosi_map_flugedla: 'Flugeðla! Hún situr hátt uppi á gamla trénu.',
   k2_mosi_map_uggedla: 'Uggeðla! Hún felur sig í sefinu, en seglið sést alltaf.',
@@ -318,7 +319,11 @@ function* theFen(s, c) {
     const arriving = mosi.walkTo(FEN_ARRIVAL, { speed: 1.45 });
     const reveal = s.camera.move('fen_reveal_end', { duration: REVEAL_SECONDS });
     s.after(3.2, () => { s.sfx('earlyBird'); return c.fenCritters.critters.react('fen-bird'); }); // it calls as it flies up
-    yield s.all(reveal, arriving);
+    const wonder = s.after(4.5, function* wonder() {
+      egill.lookAt(HER_HEAD, { weight: .82, maxAngle: 65, maxPitch: 44 });
+      yield* say(s, c, 'egill', 'k3_egill_tall', { hold: .18 });
+    });
+    yield s.all(reveal, arriving, wonder);
     yield mosi.turnTo(MOSI_FEN.heading, { rate: 30 });
     yield mosi.lookAt(HER_HEAD, { weight: 0.8, maxPitch: 45 });
     yield* say(s, c, 'mosi', 'k2_mosi_there');
@@ -436,10 +441,13 @@ function* theSlide(s, c) {
   yield* say(s, c, 'mosi', 'k3_mosi_last');
   yield* say(s, c, 'thorsedla', 'k3_thorsedla_short');
   yield s.camera.cut('fen_slide_end');
+  c.egill.lookAt(HER_HEAD, { weight: .84, maxAngle: 74, maxPitch: 44 });
   yield* say(s, c, 'egill', 'k3_egill_last');
   yield s.wait(.85);
   yield s.camera.cut('fen_star_rise');
   yield* say(s, c, 'thorsedla', 'k3_thorsedla_promise');
+  c.egill.raw.nod?.();
+  c.mosi.blink();
   yield s.wait(1.12);
   yield* inviteGame(s, c, 'hals');
 }

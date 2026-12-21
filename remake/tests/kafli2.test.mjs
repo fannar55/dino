@@ -429,7 +429,7 @@ function playIdle() {
   return idled;
 }
 
-const SIX = ['k2_uggedla_aboard', 'k2_mosi_brrr', 'k2_uggedla_wet', 'k2_egill_sail', 'k2_uggedla_sail', 'k2_mosi_onlyabit', 'k2_uggedla_tail', 'k2_mosi_wetter', 'k2_egill_head'];
+const SIX = ['k2_uggedla_aboard', 'k2_mosi_brrr', 'k2_uggedla_wet', 'k2_egill_sail', 'k2_uggedla_sail', 'k2_mosi_onlyabit', 'k2_uggedla_tail', 'k2_mosi_wetter', 'k2_egill_splash', 'k2_egill_head'];
 const THREE_LINES = ['k2_mosi_flooded', 'k2_egill_across', 'k2_mosi_deep', 'k2_mosi_boat', 'k2_egill_helloboat', 'k2_mosi_notboat', 'k2_uggedla_hello'];
 const textOf = id => chapter.lines[id].text;
 /** When a line was captioned, in scene time. */
@@ -591,7 +591,8 @@ test('the prints are counted one to ten in order, each with its digit', async ()
 });
 
 test('an idle child still gets every print counted, by Egill', async () => {
-  const { world } = await playIdle();
+  const { world, captions } = await playIdle();
+  assert.equal(captions.filter(x => x.text === chapter.lines.k2_mosi_hint_print.text).length, 1);
   const c = world.chapterState;
   assert.equal(c.printLog.filter(e => e.what === 'count').length, 10, 'every print counted');
   assert.ok(c.printLog.filter(e => e.what === 'count').every(e => e.by === 'egill'), 'by Egill, for a child who taps nothing');
@@ -1424,21 +1425,27 @@ function fished(child, { limit = 400 } = {}) {
 }
 const said = (run, texts) => run.captions.filter(caption => texts.includes(caption.text));
 
-/** The waits of a child who does not tap the big fish: from the start and from each catch, the hint comes at 8 s and her own catch from 16 s. */
+/** Mosi explains once. Later waits cue the next big jump, with the same fallback catch at 13 s. */
 function holdsWaits(run, { hintTolerance, helpLate }) {
   const { seen } = run;
   let since = seen.began;
   const hints = said(run, [HINT_TEXT]).map(caption => caption.at);
+  assert.equal(hints.length, 1, 'Mosi only explains the rules once');
+  assert.ok(Math.abs(hints[0] - since - HINT_AFTER) < hintTolerance, 'Mosi helps at the first wait');
+  const bells = run.soundLog.filter(e => e.name === 'pearl' && e.detail.index === 3);
   seen.result.caught.forEach((item, i) => {
-    const hint = hints.find(at => at >= since);
-    assert.ok(hint !== undefined && Math.abs(hint - since - HINT_AFTER) < hintTolerance, `catch ${i + 1}: the hint comes ${hint === undefined ? 'never' : (hint - since).toFixed(1)} s after the last catch (${HINT_AFTER} s)`);
+    if (i) {
+      const cues = bells.filter(e => e.at >= since + HINT_AFTER - .001 && e.at < item.at);
+      assert.equal(cues.length, 1, `one audible cue for jump ${i + 1}`);
+      assert.ok(seen.jumps.some(j => j.kind === 'big' && Math.abs(j.at - cues[0].at) < .1));
+    }
     assert.ok(item.at - since >= HELP_AFTER && item.at - since < HELP_AFTER + helpLate, `catch ${i + 1}: she catches it ${(item.at - since).toFixed(1)} s after the last (${HELP_AFTER} s and a jump)`);
     since = item.at;
   });
-  assert.equal(hints.length, FISH_COUNT, 'one hint for each wait');
+  assert.equal(bells.length, FISH_COUNT - 1);
 }
 
-test('an idle child: the hint 8 s after the start and after each catch, her own catch from 16 s, the five big fish counted one to five, and then it is over', async () => {
+test('an idle child gets one spoken hint and four chimes, the five big fish are caught automatically and counted one to five', async () => {
   const run = await fished(() => {});
   const { seen } = run;
   assert.equal(run.task.failed, false, String(run.task.error?.stack ?? run.task.error));
@@ -1446,6 +1453,7 @@ test('an idle child: the hint 8 s after the start and after each catch, her own 
   assert.ok(seen.result.caught.every(item => item.how === 'helped'), 'every one of them hers: nobody tapped');
   assert.equal(seen.result.smallTaps, 0);
   holdsWaits(run, { hintTolerance: 0.6, helpLate: 6 });
+  for (const id of ['k2_egill_fish', 'k2_egill_spark']) assert.equal(said(run, [chapter.lines[id].text]).length, 1);
   // counted one to five, in the masculine, in that order, once each, as each is caught
   const counts = said(run, COUNT_TEXTS);
   assert.deepEqual(counts.map(caption => caption.text), COUNT_TEXTS);
@@ -1896,7 +1904,7 @@ test('scene 7: Egill floats back into Mosi\'s saddle, she tells of the berries a
   const { captions, world, book } = run;
   const start = sceneStart(world, 7);
   const texts = captions.filter(caption => caption.at >= start).map(caption => caption.text);
-  assert.deepEqual(texts, ['k2_uggedla_berries', 'k2_mosi_thanks_ugg', 'k2_mosi_two'].map(textOf), 'the berries, the thanks and "two are in"');
+  assert.deepEqual(texts, ['k2_uggedla_berries', 'k2_mosi_thanks_ugg', 'k2_egill_byeboat', 'k2_mosi_two'].map(textOf), 'the berries, the thanks, Egill waving and "two are in"');
   const berries = saidAt(run, 'k2_uggedla_berries'), thanks = saidAt(run, 'k2_mosi_thanks_ugg'), two = saidAt(run, 'k2_mosi_two');
   // he is in the saddle, root within 5 cm of its seat, from her berries to the book
   const sitting = framesIn(run, berries, thanks + 3);

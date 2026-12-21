@@ -2058,7 +2058,8 @@
       "word": "eins",
       "stem": "[Ee]ins$",
       "forms": [
-        "eins"
+        "eins",
+        "Eins"
       ],
       "recipes": {
         "hratt": {
@@ -3869,6 +3870,55 @@
       "recipes": {
         "hratt": {
           "note": "Sent eins og það er skrifað (Stjörnuhátíðin; eigandinn heyrði línuna og sagði já 2026-11-27)."
+        }
+      },
+      "chosen": "hratt"
+    },
+    "lauf": {
+      "word": "lauf",
+      "stem": "[Ll]auf$",
+      "forms": [
+        "lauf",
+        "Lauf"
+      ],
+      "recipes": {
+        "hratt": {
+          "note": "Óbreytt í öðrum línum. Í minnisleiknum var „Ýttu á lauf“ samþykkt með fræi 251026."
+        },
+        "samhengi-egill": {
+          "context": "Ó, þarna er laufblað að detta úr trénu! Hvar lendir það? Beint á hausinn á mér!",
+          "seed": 42,
+          "note": "Taka B fyrir „Lauf á hausinn!“ í fyrsta kafla. Aðdragandinn er aðeins sendur sem samhengi."
+        },
+        "ipa-frae7": {
+          "say": {
+            "lauf": "\"/ˈlœyːv/\"",
+            "Lauf": "\"/ˈlœyːv/\""
+          },
+          "seed": 7,
+          "note": "Taka A valin fyrir „Lauf á hausinn!“ með Agli. Tvíhljóðið au og raddað f á undan sérhljóði. Halda fyrri framburði í öðrum línum."
+        }
+      },
+      "chosen": "hratt"
+    },
+    "hausinn": {
+      "word": "hausinn",
+      "stem": "[Hh]ausinn$",
+      "forms": [
+        "hausinn",
+        "Hausinn"
+      ],
+      "recipes": {
+        "hratt": {
+          "note": "Óbreytt í öðrum línum í bókinni og sögunni."
+        },
+        "ipa-frae7": {
+          "say": {
+            "hausinn": "\"/ˈhœyːsɪn/\"",
+            "Hausinn": "\"/ˈhœyːsɪn/\""
+          },
+          "seed": 7,
+          "note": "Taka A valin fyrir „Lauf á hausinn!“ með Agli ásamt framburði orðsins lauf."
         }
       },
       "chosen": "hratt"

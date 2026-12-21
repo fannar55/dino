@@ -1,0 +1,15 @@
+{
+  "set": "kafli1",
+  "date": "2026-12-21",
+  "source": "framburdur-egils-A.json",
+  "verdicts": {
+    "kafli1/k1_egill_leaf": {
+      "verdict": "ja",
+      "key": "bb89ea5b61fb18a51a40b789a074be358c9d751faa2ecf450c3df79fbd6ba7ed",
+      "mp3": "dc4d4f02c15a9507da7c5a28e1c2ef1498ce5092972654241d1ebc01de61d10a",
+      "speaker": "egill",
+      "text": "Lauf á hausinn!",
+      "note": "„Lauf á hausinn!“ – taka A valin í samanburði á fjórum nýjum tökum."
+    }
+  }
+}

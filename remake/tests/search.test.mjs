@@ -133,6 +133,21 @@ test('search completes when all targets are tapped in any order', () => {
   assert.equal(said.length, 0);
 });
 
+test('a shared clue is spoken once while repeat gestures and camera pans still guide every find', () => {
+  const { director, said, found, search, run } = rig();
+  const gestures = [];
+  const task = search({
+    targets: FLOWERS.slice(0, 2).map(t => ({ ...t, hint: 'hint.stone' })),
+    onRepeatHint: t => gestures.push(t.name), hintAfter: 6, helpAfter: 2,
+  });
+  run(36.2);
+  assert.ok(task.done);
+  assert.deepEqual(said.map(l => l.line), ['hint.stone']);
+  assert.deepEqual(gestures, ['stone', 'ferns', 'ferns']);
+  assert.equal(director.calls.hint.length, 4);
+  assert.equal(found.length, 2);
+});
+
 test('a hint pans to the next unfound target after 12 s idle and repeats every 12 s', () => {
   const { director, said, pointer, found, search, run } = rig();
   search();

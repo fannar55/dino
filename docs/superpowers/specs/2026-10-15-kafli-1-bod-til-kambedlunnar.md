@@ -33,7 +33,7 @@ T-rexinn er ekki í þessum kafla; hann kemur síðar.
 
 - **Markmið:** barnið sér að skógurinn er lifandi og glaður.
 - **Skot:** vítt yfir trjátoppana í sólarupprás og brosandi sólin á himninum. Hæg ferð niður og inn í rjóðrið í gegnum sólargeisla. Tré og strá sveiflast í takt við stefið. Þegar myndin birtist veifar sólin barninu halló með annarri af tveimur litlum teiknimyndahöndum sínum og brosir breitt; þess á milli brosir hún rólega og deplar augunum annað slagið. (bætt við eftir prufuspilun 17. október)
-- **Línur:** engar. Tónlist, fuglasöngur og skrjáf.
+- Í rjóðrinu heyrast tónlist, fuglasöngur og skrjáf. Ef sólin sýnir hjarta getur Egill sagt „Vá…“ Þegar lauf falla getur hann kallað „Lauf á hausinn!“ Ef fugl flýgur upp flissar hann stundum.
 - **Barnið:** getur dregið fingur til að líta aðeins í kringum sig og pikkað á glitrandi fiðrildi sem flögrar upp.
 - Pikki barnið á gullna hjartað á trénu fær það bréf frá Fannari í landkönnuðabókina. Í þriðju senu segir Mosi frá bréfinu og sögukonan les það upp. Annars heldur sagan áfram eins og venjulega.
 
@@ -52,7 +52,7 @@ T-rexinn er ekki í þessum kafla; hann kemur síðar.
     - Mosi: „Ég hef ekki séð manneskju á þessum slóðum mjög lengi, ekki síðan Fannar var hér. Hann sendi mér skilaboð um að núna væri Egill að koma.“ (bætt við eftir prufuspilun 25. október)
     - Mosi ef barnið fann hjartað: „Bíddu nú við… Ég þekki þetta merki! Fannar skildi þetta eftir hérna síðast þegar hann kom.“ Þá opnast gullna umslagið. Barnið getur hlustað á bréfið aftur í bókinni.
     - Mosi: „Halló, Egill! Velkominn heim til mín! Ég heiti Mosi. Eigum við að skoða okkur aðeins um saman?“ (til í upptöku)
-- **Barnið:** getur pikkað á nefið á Mosa. Mosi: „Hí, hí, það kitlar!“ Í annað skiptið hnerrar hann, „A… a… atsjú!“, og frjókornin þyrlast upp.
+- **Barnið:** getur pikkað á nefið á Mosa. Mosi: „Hí, hí, það kitlar!“ Í annað skiptið hnerrar hann, „A… a… atsjú!“, og frjókornin þyrlast upp. Egill getur flissað „Hí hí!“ ef hann hefur ekki þegar hlegið að fuglinum.
 
 ### 4. Stjörnuhátíðin (um 30 s)
 
@@ -65,6 +65,7 @@ T-rexinn er ekki í þessum kafla; hann kemur síðar.
     - Val: „Já, gerum það!“ eða „Hvað er stjörnuhátíð?“
     - Ef seinna svarið: Mosi: „Það er stærsta veisla skógarins! Við syngjum og dönsum og horfum saman á stjörnurnar kvikna. Viltu hjálpa mér að bjóða vinunum?“ Sama val aftur.
     - Eftir jáið: Mosi: „Frábært! Sólin bíður ekki eftir okkur.“ Sólin blikkar, setur munninn í lítinn hring eins og hún segi ó og brosir svo aftur, meðan myndavélin horfir enn upp til hennar. (bætt við eftir prufuspilun 17. október)
+    - Egill lítur á sólina og spyr „Sá hún mig?“
 - **Barnið:** velur svar.
 
 ### 5. Upp á bak (um 25 s)
@@ -97,6 +98,7 @@ T-rexinn er ekki í þessum kafla; hann kemur síðar.
     - Mosi: „Fyrst heimsækjum við Kambeðlu vinkonu mína. Plöturnar á bakinu hennar lýsa eins og ljósker!“
     - Mosi, strax á eftir: „Horfðu vel í kringum þig á leiðinni, Egill! Ef þú pikkar á smádýrin sem þú sérð, skrifum við um þau í Landkönnuðabókina þína.“ (bætt við eftir prufuspilun 17. október)
     - Finni barnið smádýr: Mosi: „Sjáðu, bjalla! Halló, litla vinkona!“, „Froskur! Hann hoppar hærra en ég!“ eða „Snigill. Hann er ekkert að flýta sér.“
+    - Ef barnið staldrar við hjá sniglinum svarar Egill „Hann er samt á undan okkur!“
 - **Barnið:** lítur í kringum sig og pikkar á felufélaga á leiðinni. Hver þeirra fer í landkönnuðabókina. Ekkert af því er nauðsynlegt.
 
 ### 7. Kambeðlan (um 30 s)
@@ -108,6 +110,7 @@ T-rexinn er ekki í þessum kafla; hann kemur síðar.
     - Kambeðla, lágt: „Ó, halló, Mosi… og halló, litli vinur.“
     - Kambeðla: „Ég finn ekki glóblómin mín. Án þeirra lýsa plöturnar mínar ekki.“
     - Mosi: „Engar áhyggjur. Egill er besti leitarmaður skógarins!“
+    - Egill réttir úr sér og segir „Ég er sko orðinn sex ára!“
 - **Barnið:** hlustar.
 
 ### 8. Leitin (60–90 s, á hraða barnsins)
@@ -117,7 +120,7 @@ T-rexinn er ekki í þessum kafla; hann kemur síðar.
 - **Línur:**
     - Mosi: „Glóblómin glitra. Dragðu fingrinum til að líta í kringum þig!“
     - Vísbendingar eftir hlé: „Ég sé eitthvað glitra við stóra steininn!“, „Hvað með undir burknunum?“ og „Kíktu upp í litla tréð!“
-    - Þegar blóm finnst: Mosi: „Eitt!“, „Tvö!“ og „Og þrjú! Þú fannst þau öll!“
+    - Egill finnur fyrsta blómið og hrópar „Ég fann eitt! Ég fann eitt!“ Við endurspilun telur Mosi „Eitt!“ Hann heldur áfram með „Tvö!“ og „Og þrjú! Þú fannst þau öll!“ Hver vísbending heyrist einu sinni. Síðan glitrar blómið og gefur frá sér hljóð.
 - **Barnið:** pikkar á glitrandi blóm og Egill tínir það. Smádýr í lautinni bregðast við en teljast ekki með.
 
 ### 9. Plöturnar kvikna (um 30 s)
@@ -128,6 +131,7 @@ T-rexinn er ekki í þessum kafla; hann kemur síðar.
     - Mosi: „Gefðu henni blómin!“
     - Kambeðla eftir hvert blóm: „Mmm!“
     - Kambeðla eftir þriðja: „Sjáið! Ég lýsi aftur!“
+    - Þegar tónarnir á bakinu þagna segir Egill „Þú ert með píanó á bakinu!“
     - Hljóð kviknar með hverri plöturöð. (Bjölluhljómar í stefinu voru felldir niður 16. október; eitthvað annað kemur í staðinn.)
 - **Barnið:** dregur hvert blóm að munni kambeðlunnar.
 
@@ -136,7 +140,7 @@ T-rexinn er ekki í þessum kafla; hann kemur síðar.
 - **Markmið:** boðið er þegið og fyrsta stjarnan fæst.
 - **Skot:** tvískot af Mosa og kambeðlunni með Egil á milli. Stjarna rís upp frá plötunum hennar og sólin faðmar sjálfa sig með báðum höndum, skælbrosandi, og blikkar (faðminum bætt við eftir prufuspilun 17. október). Mjúk dofnun yfir í landkönnuðabókina.
 - **Línur:**
-    - Mosi: „Kambeðla, viltu koma á Stjörnuhátíðina í kvöld?“
+    - Egill spyr „Kambeðla, viltu koma í veisluna okkar?“ Við endurspilun tekur Mosi við og spyr „Kambeðla, viltu koma á Stjörnuhátíðina í kvöld?“
     - Kambeðla: „Já! Ég skal lýsa upp alla hátíðina!“
     - Mosi: „Sjáðu, Egill! Fyrsta stjarnan!“
     - Þegar stjarnan lendir í bókinni: Mosi: „Ein komin. Hver ætli sé næst?“

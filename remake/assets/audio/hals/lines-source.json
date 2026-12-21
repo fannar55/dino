@@ -87,7 +87,7 @@
  { "id": "halsd_mosi_shard_2", "speaker": "mosi", "text": "Annað stjörnubrotið! Bara eitt eftir!" },
  { "id": "halsd_mosi_shard_3", "speaker": "mosi", "text": "Vá! Öll þrjú stjörnubrotin fundin! Gullstjarnan skín!", "say": "\"/ˈvauː/\"! Öll þrjú stjörnubrotin fundin! Gullstjarnan skín!", "context": "Við teljum á íslensku: eitt, tvö, þrjú, fjögur, fimm. Vááá, sjáðu! Þetta er svo flott!", "seed": 42, "fixes": ["va","thrju"], "note": "Applies winning Vá IPA and þrjú counting context from yatzy-junior/great and book/book_mosi_kafli_3." },
  { "id": "halsd_kambedla_hello", "speaker": "kambedla", "text": "Halló! Sjáum hver kemst fyrst upp á topp í Fjalladalnum!", "context": "Kambeðla brosir hlýlega og býður vinum sínum í skemmtilegt kapphlaup.", "seed": 42, "fixes": "line", "note": "Own context fixes the whole line (Halló replaces Hæ which sounded like a scoff)." },
- { "id": "halsd_kambedla_neck", "speaker": "kambedla", "text": "Jibbí! Upp hálsinn hennar Þórseðlu!" },
+ { "id": "halsd_kambedla_neck", "speaker": "kambedla", "text": "Jibbí! Upp hálsinn á Þórseðlu!" },
  { "id": "halsd_kambedla_tail", "speaker": "kambedla", "text": "Úps! Þetta kitlar! Vúúú, niður rennibrautina!", "context": "Kambeðla rennur létt og kát niður mjúka rennibraut og hlær:", "seed": 42, "fixes": "ups", "note": "Own context fixes Úps and joyful slide tone while kitlar keeps the book's chosen ipa-langt." },
  { "id": "halsd_egill_roll6_b", "speaker": "egill", "text": "Sex! Við hlaupum upp fjallið!" },
  { "id": "halsd_egill_roll1", "speaker": "egill", "text": "Hopp, bara lítið skref áfram!" },

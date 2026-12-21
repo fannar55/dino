@@ -43,7 +43,7 @@ export const SIGN = {
   horn: { seconds: 2.6, after: 0.6, lift: 0 }, // the note, the wait after it before she walks, her model lifted (m) at the rim
 };
 // Her line this far into her 15 s (once she is on the top), and her walk's pace (m/s) from the cloud to her stand.
-export const ARRIVAL_LINE = { flugedla: 12.5, kambedla: 9.6, uggedla: 9.8, thorsedla: 11.4, sloedla: 7.4 };
+export const ARRIVAL_LINE = { flugedla: 12.5, kambedla: 9.6, uggedla: 9.8, thorsedla: 8.6, sloedla: 7.4 };
 const PACE = { kambedla: 4, uggedla: 4.2, thorsedla: 3.9, sloedla: 3.8 };
 const UNDER = 4; // m: how far a hidden model is sunk under its ground while her sign shows
 const CUT_LATE = { thorsedla: 2 }; // s into her coming before her shot (her head over the cloud some 1 s after it, not 3)
@@ -178,7 +178,14 @@ export function* arrive(s, c, { friend, line }) {
     }
     c.cut(`home_${friend}`);
   });
-  s.after(ARRIVAL_LINE[friend], function* herLine() { yield* c.say(friend, line); });
+  s.after(ARRIVAL_LINE[friend], function* greeting() {
+    yield* c.say(friend, line, friend === 'thorsedla' ? { hold: .27 } : undefined);
+    if (friend === 'thorsedla') {
+      c.egill.lookAt('thorsedla.head', { weight: .7, maxAngle: 56, maxPitch: 45 });
+      yield* c.say('egill', 'h_egill_space', { hold: .13 });
+      c.egill.lookAt(null);
+    }
+  });
   yield* COMING[friend](s, c, start);
 }
 

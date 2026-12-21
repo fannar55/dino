@@ -411,7 +411,8 @@ export function* goodbye(c) {
     yield s.wait(0.65);
     c.log({ type: 'touch' });
     yield* c.say('mosi', 'h_mosi_thanks');
-    c.sound('gladeHum', { rate: 1, level: 0.56, fadeAfter: 3.78 });
+    const reply = s.after(.06, () => c.say('egill', 'h_egill_mine', { hold: .12, listen: false }));
+    c.sound('gladeHum', { rate: 1, level: 0.34, fadeAfter: 3.78 });
     fly = s.time;
     const horn = hornOf(mosi),
       hand = fingerOf(egill);
@@ -427,7 +428,7 @@ export function* goodbye(c) {
     yield s.wait(1.52);
     const near = foot.clone().add(offset(direction, 0.28, 0.87));
     view(c, 'onHand', near.clone().add(offset(27, 2.55, -0.15)), near, portrait ? 30 : 35);
-    yield s.wait(0.85);
+    yield s.all(s.wait(0.85), reply);
     c.sound('littleLight');
     yield s.wait(1.85);
     finish = s.time;

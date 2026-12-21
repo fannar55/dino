@@ -1,4 +1,4 @@
-// A musical trail from the keys to Slóeðla. Each bud belongs to a
+// Water lilies on either side of Slóeðla. Each bud belongs to a
 // completed phrase. The large fifth one belongs to her first solo.
 import * as T from 'three';
 import { painted, curtains } from './kafli5-art.js';
@@ -86,15 +86,18 @@ export function songGarden(c,root,{lights,rings,burst,wave}) {
   }
   const geo=painted(world,'songblom',world.q?.name==='low'?1:0,[1.47,1.31,1.45]);
   const flowers=geo && new T.InstancedMesh(foldPetals(geo),paint(),5);
-  const drift=[[-950.8,65.3],[-952.6,64.8],[-954.3,64.1],[-956.55,63.45],[WADE.at[0]+2.09,WADE.at[1]+1.08]];
-  const buds=drift.map(([x,z],i)=>({at:new V(x,level+.17,z),width:i===4?2.36:1.55,open:Infinity,touch:-1000}));
+  // Two loose groups flank the open water. Leave her walk, her long tail
+  // and the full turn in the last chorus clear, even at the crest of a beat.
+  const drift=[[7.95,12.9],[-1.85,10.8],[5.3,9.8],[2.5,-12.1],[4.05,-6.62]];
+  const buds=drift.map(([dx,dz],i)=>({at:new V(WADE.at[0]+dx,level+.17,WADE.at[1]+dz),width:i===4?2.36:1.55,open:Infinity,touch:-1000}));
   const morph={morphTargetInfluences:[0]};
   if(flowers) {
     flowers.name='Lagið hennar • fimm söngblóm';
     flowers.instanceMatrix.setUsage(T.DynamicDrawUsage);
     // Centres do not move, so a single fixed bound covers even the
     // surprise bounce and the full height of the closed petals.
-    flowers.boundingSphere=new T.Sphere(buds[2].at.clone(),8);
+    flowers.boundingSphere=new T.Sphere().setFromPoints(buds.map(b=>b.at));
+    flowers.boundingSphere.radius+=2.2; // full petal spread, bobbing and the lit solo flower
     root.add(flowers);
     for(let i=0;i<5;i++)flowers.setColorAt(i,new T.Color([0xffcc98,0xff9dc6,0xd2aaff,0xffad86,0xfff0bc][i]));
   }

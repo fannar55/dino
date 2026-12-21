@@ -19,7 +19,7 @@ const WRANGLER_MAX_BYTES = 295 * 1024 * 1024; // stay safely under wrangler r2 o
 export const VIDEOS = [
   { id: 'heimur', key: 'heimur.mp4', file: 'heimur-2.mp4' },
   { id: 'grannar', key: 'grannar.mp4', file: 'grannar-sfx.mp4' },
-  { id: 'thorsedla', key: 'thorsedla.mp4', file: 'thorsedla-sfx.mp4' },
+  { id: 'thorsedla', key: 'thorsedla.mp4', file: 'thorsedla-tal.mp4' },
   { id: 'gramedla', key: 'gramedla.mp4', file: 'gramedla-hljod.mp4' },
   { id: 'landrek', key: 'landrek.mp4', file: 'landrek.mp4' },
   { id: 'loftsteinn', key: 'loftsteinn.mp4', file: 'loftsteinn.mp4' },
