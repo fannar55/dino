@@ -1,8 +1,8 @@
-import { TITLE_MIX } from '../engine/book/story-titles.js';
+import { OPENING_MIX } from '../engine/book/story-titles.js';
 import { TITLE_NOTES } from '../engine/audio/title-notes.js';
 import { SECOND_CHIME } from './formali-score.js';
 
-const track = new URL('../assets/audio/formali/formali.mp3' + TITLE_MIX, import.meta.url);
+const track = new URL('../assets/audio/formali/formali.mp3' + OPENING_MIX, import.meta.url);
 
 export async function openingSound(context, url = track) {
   if (!context) return null;
@@ -11,9 +11,7 @@ export async function openingSound(context, url = track) {
   try {
     const response = await fetch(url, { signal: abort.signal });
     if (!response.ok) throw new Error('HTTP ' + response.status);
-    const sound = await context.decodeAudioData(await response.arrayBuffer());
-    if (url === track) answerBell(sound);
-    return sound;
+    return await context.decodeAudioData(await response.arrayBuffer());
   } catch (error) {
     console.warn('[hljóð] Ekki tókst að spila ' + url.pathname.split('/').pop(), error);
     return null;
@@ -22,8 +20,7 @@ export async function openingSound(context, url = track) {
   }
 }
 
-// Work directly on the freshly decoded opening. Like the door itself this
-// stops on a skip, pauses with the tab, and repeats in the book's film.
+// Render the three answering notes into the shared film mix exactly once.
 export function answerBell(buffer) {
   const rate = buffer.sampleRate;
   for (let ch = 0; ch < buffer.numberOfChannels; ch++) {

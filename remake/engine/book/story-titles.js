@@ -17,4 +17,5 @@ export const titleLines = id => lines[id];
 export const titleVoice = id => 'book_titill_' + id;
 // These tracks and the R2 film replace files cached for a day under the same names.
 export const TITLE_MIX = '?v=lestur1';
+export const OPENING_MIX = '?v=lauf1';
 export const chapterLabel = number => ['I', 'II', 'III', 'IV', 'V', 'VI'][number - 1] + '. KAFLI';

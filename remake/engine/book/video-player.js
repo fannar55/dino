@@ -83,6 +83,7 @@ export function createVideoPlayer(doc, root, { audio = null, win = globalThis.wi
   let origin = null;
   let motion = null;
   let scrubbing = null; // pointerId while dragging the progress bar
+  let screenPress = null;
 
   const canAnimate = () => typeof frame.animate === 'function';
 
@@ -322,6 +323,7 @@ export function createVideoPlayer(doc, root, { audio = null, win = globalThis.wi
   function close(instant = false) {
     if (!isOpen) return false;
     const shut = current;
+    screenPress = null;
     isOpen = false;
     scrubbing = null;
     doc.removeEventListener?.('visibilitychange', onVisibility);
@@ -335,7 +337,19 @@ export function createVideoPlayer(doc, root, { audio = null, win = globalThis.wi
   pressable(closeButton, { audio, win, onTap: () => close() });
   pressable(toggleButton, { audio, sound: null, win, onTap: () => toggle() });
   pressable(centerPlay, { audio, sound: null, win, onTap: () => toggle() });
-  screen.addEventListener('click', () => { if (isOpen && playing) toggle(); });
+  // A tile opens on pointerup. Chrome on touch screens can send that tap's
+  // subsequent click to the newly visible video. Only pause on a fresh tap
+  // that started on the film, including after the centre play button hides.
+  screen.addEventListener('pointerdown', event => {
+    if (isOpen && playing && event.button === 0) screenPress = event.pointerId;
+  });
+  screen.addEventListener('pointerup', event => {
+    if (screenPress !== event.pointerId) return;
+    screenPress = null;
+    if (isOpen && playing) toggle();
+  });
+  screen.addEventListener('pointercancel', () => { screenPress = null; });
+  screen.addEventListener('pointerleave', () => { screenPress = null; });
 
   return {
     open,

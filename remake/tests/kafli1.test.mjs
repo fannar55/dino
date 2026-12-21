@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as THREE from 'three';
 import * as kafli1 from '../chapters/kafli1.js';
+import { BOOKMARK } from '../engine/book/travel-leaf.js';
 import { LETTER, STAMP, MESSAGE, NARRATION as LETTER_AUDIO } from '../engine/book/keepsakes.js';
 import { captionPages } from '../engine/scene/caption-pages.js';
 import { updateActors } from '../engine/actor.js';
@@ -383,6 +384,13 @@ test('the chapter draws once, behind the black, everything that would build its 
   assert.deepEqual(world.scene.children.filter(o => !inScene.has(o)), [], 'the throwaways leave the scene');
   world.effects.update(1 / 30);
   assert.equal(world.effects.size, effects, 'and nothing of theirs runs on');
+});
+
+test('the leaf from the prologue lands once and reaches the book with or without a sneeze', async () => {
+  for (const run of [await ignoredByAChild(), await playedByAnEagerChild()]) {
+    assert.equal(run.added.filter(o => o.name === 'LeafOnNose').length, 1);
+    assert.ok(run.journal.hasSeen(BOOKMARK));
+  }
 });
 
 test('a child who finds Mosi\'s nose late still has time to make him sneeze: the window grows after the tickle', async () => {

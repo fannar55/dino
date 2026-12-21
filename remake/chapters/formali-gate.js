@@ -2,7 +2,7 @@
 // see the same opening, and the same threshold between Egill's two feet.
 import * as T from 'three';
 import { seededRandom } from '../engine/random.js';
-import { BELLS, LEAD_IN, CHIME_GAP, FIRST_CHIME, SECOND_CHIME } from './formali-score.js';
+import { STEP, BELLS, LEAD_IN, CHIME_GAP, FIRST_CHIME, SECOND_CHIME } from './formali-score.js';
 import { trail } from './formali-garden.js';
 import { noise } from './formali-sky.js';
 import { goldStar } from './gold-star.js';
@@ -13,7 +13,7 @@ const { sin, cos, PI }=Math;
 export const GATE_Z=-8.13;
 const Z=GATE_Z, X=trail(Z);
 const W=1.025, H=1.18, Y=.91;
-export const STEP=45.01;
+export { STEP };
 export const REVERSE=45.12;
 const FADE=47.45;
 

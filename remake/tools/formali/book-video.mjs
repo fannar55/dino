@@ -21,13 +21,14 @@ const thumb = path.join(ROOT, 'remake/assets/book/videos/formali-thumb.webp');
 // after each draw, then apply the book captions in the game's own font.
 async function installRecorder() {
   const { createFilm } = await import('./chapters/formali-film.js');
+  const { openingArt } = await import('./chapters/formali-props.js');
   const { captionAt } = await import('./chapters/formali-score.js');
   const world = window.__world, r = world.renderer;
   r.setAnimationLoop(null);
   r.setPixelRatio(1);
   r.setSize(innerWidth, innerHeight, false);
   await document.fonts.load('800 40px Nunito');
-  const film = createFilm(world);
+  const film = createFilm(world,document,false,await openingArt(true));
   const c = document.createElement('canvas');
   c.width = innerWidth;
   c.height = innerHeight;

@@ -7,6 +7,7 @@ import { playStart } from '../engine/book/show-cards.js';
 import { leaveShow } from '../engine/book/show-player.js';
 import { pickQuality } from '../engine/quality.js';
 import { createRenderer } from '../engine/renderer.js';
+import { openingArt } from './formali-props.js';
 import { openingSound, startOpening } from './formali.js';
 
 async function replay() {
@@ -18,13 +19,14 @@ async function replay() {
   const context = createAudioContext();
   const output = context && createOutput(context);
   const cast = { mosi: 'mosi', egill: 'egill', kambedla: 'stegosaurus' };
-  const [buffer] = await Promise.all([
-    openingSound(context),
+  const [buffer, art] = await Promise.all([
+    openingSound(context), openingArt(),
     ...Object.entries(cast).map(async ([name, model]) => {
       const url = new URL('../assets/characters/' + model + '.glb', import.meta.url).href;
       world.actors.set(name, await createActor(world, { name, url }));
     }),
   ]);
+  world.openingArt = art;
   const loading = document.getElementById('loading');
   if (buffer && !await soundAwake(context)) {
     const { element, button } = playStart(document);

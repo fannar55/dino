@@ -3841,6 +3841,25 @@
       },
       "chosen": "hratt"
     },
+    "haetta": {
+      "word": "hætta",
+      "stem": "hætta$",
+      "forms": [
+        "hætta"
+      ],
+      "recipes": {
+        "hratt": {
+          "note": "Sent eins og það er skrifað."
+        },
+        "ipa": {
+          "say": "\"/ˈhaihta/\"",
+          "context": "Eigum við að halda áfram að spila eða hætta?",
+          "seed": 17,
+          "note": "Framburður Mosa í spurningunni „Viltu hætta?“ í leikboðinu."
+        }
+      },
+      "chosen": null
+    },
     "vidbot": {
       "word": "viðbót",
       "stem": "viðbót$",

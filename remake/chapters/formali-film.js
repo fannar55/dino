@@ -7,8 +7,9 @@ import { createCast } from './ferdin-cast.js';
 import { createLights } from './ferdin-lights.js';
 import { planet, daylight, lens } from './formali-sky.js';
 import { garden, harbour, trail } from './formali-garden.js';
-import { starGate, guide, passageAt, REVERSE } from './formali-gate.js';
+import { starGate, GATE_Z, passageAt, REVERSE } from './formali-gate.js';
 import { CUE } from './formali-score.js';
+import { butterflyPosition, flight, miniature, traveller, wingGuide } from './formali-props.js';
 import { titleShot } from './formali-title.js';
 
 const { sin, cos, atan2, PI, max }=Math;
@@ -150,7 +151,7 @@ export function egillPoseAt(t) {
   };
 }
 
-function performanceAt(cast,shadow,lights,t,reduced) {
+function performanceAt(cast,shadow,toy,t) {
   const pose=egillPoseAt(t);
   const {x,z,yaw}=pose;
   const p=cast.pose('egill',pose).position;
@@ -163,7 +164,8 @@ function performanceAt(cast,shadow,lights,t,reduced) {
       const delay=.056*Math.abs(i-2);
       return mix(level,1,pulse(t-delay,48.14,48.34,48.54,49.38));
     });
-    cast.pose('kambedla',{x:hand.x-.03,y:hand.y+.009,z:hand.z,h:scale,yaw:yaw-99-6*sin(t*2),
+    if(toy)toy.pose(hand,yaw,t,plates);
+    else cast.pose('kambedla',{x:hand.x-.03,y:hand.y+.009,z:hand.z,h:scale,yaw:yaw-99-6*sin(t*2),
       time:0,rim:.51,plates});
   }
   // Only a passing silhouette, deep in the light. The clearing keeps the
@@ -176,24 +178,36 @@ function performanceAt(cast,shadow,lights,t,reduced) {
       rim:.35,opacity:pulse(t,51.75,52.95,55.25,56.36)*.96,
     });
   }
-  if(t>=31.5) {
-    // A little flash of yellow takes the same route as the boy, just out of reach.
-    const lead=ease(t,33,38.5), high=ease(t,54,62);
-    const base=z-1.08-2.36*lead+sin(t*1.72)*.32;
-    const {x:mx,y:my,z:mz}=guide(t,{
-      x:trail(base)+.98*cos(t*1.35)+.14*sin(t*5),
-      y:1.43+.23*sin(t*2.77)+high*2.58-.22*pulse(t,32,33,34.2,35.8),
-      z:base,
-    });
-    const size=.38*ease(t,31.55,33);
-    lights.butterfly(mx,my,mz,size,sin(t*1.44)*.35);
-    lights.glow(mx,my,mz,.68,.39);
-    if(!reduced)for(let i=1;i<10;i++){
-      const u=i/10;
-      lights.speck(mx+u*.124,my-u*.21+.032*sin(i+t*7),mz+.54*u,.027*(1-u),.81,0xffe992);
-    }
-  }
   return p;
+}
+
+export function guideInFrame(t,p,camera){
+  const pos=butterflyPosition(t,p.z,trail);
+  if(t<35.84 || (t>52.32 && t<55.66)){
+    // Along the same view ray, constrain only the screen margins. Leave
+    // both the gate crossing and the tilt through the canopy untouched.
+    const screen=pos.clone().project(camera);
+    screen.x=clamp(screen.x,-.82,.82);
+    screen.y=clamp(screen.y,-.7,.74);
+    pos.copy(screen.unproject(camera));
+  }
+  return pos;
+}
+
+function guideAt(t,p,camera,wing,lights,reduced) {
+  if(t<31.55 || t>=CUE.cut){
+    wing?.(t,null);
+    return;
+  }
+  const pos=guideInFrame(t,p,camera);
+  const {x,y,z}=pos, size=(.38+.10*pulse(t,36.3,38.5,41.35,42.9))*ease(t,31.55,33);
+  if(wing)wing(t,pos,camera,size);
+  else lights.butterfly(x,y,z,size,sin(t*1.44)*.35);
+  lights.glow(x,y,z,.68,.39);
+  if(!reduced)for(let i=1;i<10;i++){
+    const u=i/10;
+    lights.speck(x+u*.124,y-u*.21+.032*sin(i+t*7),z+.54*u,.027*(1-u),.81,0xffe992);
+  }
 }
 
 // The crossing flock gives the flight over the harbour a foreground and a
@@ -262,7 +276,7 @@ function frameShot(camera,t,p,cast,reduced,gate){
   }
   if(t<15){
     const u=span(t,10.15,15.2);
-    shot(v(mix(31,8,u),mix(33,14,u),mix(68,31,u)),v(-2,8,0),43);
+    shot(v(mix(31,8,u),mix(33,14,u),mix(68,31,u)),v(-2,12.3,0),45);
   }else if(t<19.7){
     const u=ease(t,14.4,20.7);
     shot(v(mix(10,4.2,u),mix(13.6,2.4,u),mix(32,12.6,u)),v(mix(-1,1.44,u),mix(2.61,1.89,u),1.68),41);
@@ -350,7 +364,7 @@ function locationCard(scene,doc) {
   };
 }
 
-export function createFilm(world,doc=document,fromBook=false) {
+export function createFilm(world,doc=document,fromBook=false,art=world.openingArt??{}) {
   const {renderer}=world;
   const scene=new T.Scene(), camera=new T.PerspectiveCamera(42,1,.028,560);
   const reduced=world.params?.get('motion')==='0'||Boolean(doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
@@ -362,9 +376,13 @@ export function createFilm(world,doc=document,fromBook=false) {
   const glow=createLights(scene,doc,reduced,{twoSided:true});
   const gate=starGate(scene,glow,reduced,lite);
   const daylightAt=daylight(scene,gate.horizon);
-  const birds=gulls(scene), city=harbour(scene), yard=garden(scene,lite,gate.lightSurface);
+  const birds=art.mavur ? flight(scene,art.mavur,reduced) : gulls(scene);
+  const city=harbour(scene,reduced), yard=garden(scene,lite,gate.lightSurface,art,reduced);
+  const leaf=traveller(scene,glow,reduced,trail(GATE_Z));
+  const wing=wingGuide(scene,art.butterfly,reduced);
   const light=sunlight(scene,renderer,world.q?.shadowSize??1024);
   const cast=createOpeningCast(world,scene);
+  const toy=miniature(scene,cast,art.leikfang);
   const title=titleShot(scene,glow,cast,reduced,lite);
   const shadow=footShade(scene,doc);
   const rng=seededRandom('ljós á stígnum');
@@ -376,15 +394,18 @@ export function createFilm(world,doc=document,fromBook=false) {
     const closing=t>=CUE.cut;
     scene.fog=t>=10.5&&!closing?fog:null;
     fog.color.setHex(t<15?0xf9dfbf:t<38?0xffefcf:0xffe7a9);
-    fog.density=t<15 ? .0086 : t<19.7 ? .018 : .044+.023*ease(t,40,56);
+    fog.density=t<15 ? .0064 : t<19.7 ? .018 : .044+.023*ease(t,40,56);
     sky.frame(t,camera);
     city.visible=t>=10.5&&t<15;
+    if(city.visible)city.tick(t);
     const passage=passageAt(t);
-    yard(closing?0:t,passage);
     shadow.visible=false;
     cast.begin();
     glow.begin(t);
-    const p=(t<15||closing)?v(0,0,0):performanceAt(cast,shadow,glow,t,reduced);
+    toy?.hide();
+    const pin=yard(closing?0:t,passage,glow);
+    leaf(closing?0:t,pin);
+    const p=(t<15||closing)?v(0,0,0):performanceAt(cast,shadow,toy,t);
     light(t,p,passage);
     if(t>=10.5&&!closing)frameShot(camera,t,p,cast,reduced,passage);
     gate.frame(closing?0:t,passage,cast,camera);
@@ -400,17 +421,19 @@ export function createFilm(world,doc=document,fromBook=false) {
       glow.glow(5.5,3.4,-27.9,12,sun*.88,0xffe594);
       glow.glow(4.2,1.21,-26.5,8,sun*.8,0xffca69);
     }
-    glow.finish();
     daylightAt(closing?0:t,camera);veil(t);location.frame(t,camera.aspect);
     // Keep the subject inside the safe area of a portrait screen.
     if(!closing)camera.fov=2*Math.atan(Math.tan(camera.fov*PI/360)*max(1,1.24/camera.aspect))*180/PI;
     camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+    guideAt(t,p,camera,wing,glow,reduced);
+    glow.finish();
     renderer.render(scene,camera);
   }
   return {
     draw,
     dispose(){
-      cast.dispose();glow.dispose();sky.dispose();location.dispose();
+      toy?.dispose();cast.dispose();glow.dispose();sky.dispose();location.dispose();
       const resources=new Set();
       scene.traverse(o=>{
         if(o.isInstancedMesh) o.dispose();

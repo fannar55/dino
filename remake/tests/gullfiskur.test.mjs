@@ -43,8 +43,9 @@ for (const name of SPECIES) test(`${name} keeps its face still through the whole
 });
 
 test('book replays load the same species as their parent scenes', async () => {
+  const pond = [...SPECIES, 'drekafluga'];
   for (const [chapter, names] of Object.entries({
-    vaengir: ['bleikja'], tjornin: SPECIES, djamm: SPECIES, tjorn3d: SPECIES,
+    vaengir: ['bleikja'], kafli5: pond, tjornin: pond, djamm: pond, tjorn3d: SPECIES,
     veisla: ['gullfiskur'], stjornusmidja: ['gullfiskur'],
   })) {
     const world = { loadModel: loadGlb };

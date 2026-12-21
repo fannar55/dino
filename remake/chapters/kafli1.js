@@ -451,24 +451,28 @@ function* hello(s, c) {
       glint(c, pollen, 0.22, 'pollen again');
       yield s.race(s.until(() => taps > 0), s.wait(1.5));
     }
-    if (!taps) return;
-    yield s.say('mosi', 'k1_mosi_tickle');
-    if (taps < 2) {
-      glint(c, pollen, 0.24, 'one more');
-      yield s.race(s.until(() => taps === 2), s.wait(NOSE_AGAIN));
+    if (taps) {
+      yield s.say('mosi', 'k1_mosi_tickle');
+      if (taps < 2) {
+        glint(c, pollen, 0.24, 'one more');
+        yield s.race(s.until(() => taps === 2), s.wait(NOSE_AGAIN));
+      }
     }
-    if (taps < 2) return;
-    const sneeze = s.say('mosi', 'k1_mosi_sneeze');
-    const breath = atsjuOf(s.lineMouth('k1_mosi_sneeze'));
-    c.friend.breathe(breath);
-    s.after(breath, () => {
-      c.friend.sneeze();
-      pollenBurst(world, puff);
-      mosi.blink();
-      egill.blink();
-    });
-    yield sneeze;
-    yield* c.friend.leaf();
+    if (taps >= 2) {
+      const sneeze = s.say('mosi', 'k1_mosi_sneeze');
+      const breath = atsjuOf(s.lineMouth('k1_mosi_sneeze'));
+      c.friend.breathe(breath);
+      s.after(breath, () => {
+        c.friend.sneeze();
+        pollenBurst(world, puff);
+        mosi.blink();
+        egill.blink();
+      });
+      yield sneeze;
+    }
+    // The leaf from the balloon reaches Mosi even if nobody tickled his nose.
+    s.target('nose', null);
+    if (!s.seeking) yield* c.friend.leaf();
   } finally {
     c.tickling = false;
     stop();
@@ -479,7 +483,7 @@ function* hello(s, c) {
 // 4. The Star Festival: Mosi tells of it and asks for help; the camera looks up to the sun, which winks.
 function* festival(s, c) {
   mark(c, 4);
-  // The leaf also finds the book for children who skip the tickle.
+  // A resumed scene can reach the festival without the welcome.
   const pause = c.friend.bookmark();
   if (pause) yield s.wait(pause);
   const { world, mosi } = c;

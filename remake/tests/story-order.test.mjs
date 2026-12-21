@@ -96,7 +96,7 @@ test('a fresh game has one opening, six invitations and one finale before its tw
   assert.equal(BOOK_VIDEOS.find(v => v.id === 'ferdin-til-baka').src, '/myndbond/ferdin-til-baka.mp4');
 });
 
-test('WebGL warms the live constellations for both the festival and replay, without loading film artwork', async t => {
+test('WebGL warms the live constellations and the homecoming for both festival and replay without film artwork', async t => {
   assert.equal(replay, lifted);
   const requests = [];
   t.mock.method(THREE.ImageLoader.prototype, 'loadAsync', async url => { requests.push(url); return {}; });
@@ -106,8 +106,7 @@ test('WebGL warms the live constellations for both the festival and replay, with
     world.renderer = {
       isWebGLRenderer: true,
       async compileAsync(scene, camera) {
-        compiled.push(scene.name);
-        assert.equal(camera, world.camera);
+        compiled.push({ scene, camera });
       },
     };
     const c = { world };
@@ -115,8 +114,17 @@ test('WebGL warms the live constellations for both the festival and replay, with
     prepareRide({time: 0}, c);
     await warm.settled;
     assert.ok(warm.done);
-    assert.ok(compiled.includes('Ferðin: the ride warmed'));
-    assert.equal(compiled.length, whole ? 2 : 1);
+    // warmRide deliberately recovers from shader errors. Check cameras here
+    // so an assertion inside compileAsync cannot become a swallowed rejection.
+    const home = compiled.filter(item => item.scene === warm.homecoming.scene);
+    assert.equal(home.length, 1);
+    assert.ok(home[0].camera.isOrthographicCamera);
+    const ride = compiled.filter(item => item.scene !== warm.homecoming.scene);
+    assert.ok(ride.every(item => item.camera === world.camera));
+    assert.deepEqual(ride.map(item => item.scene.name),
+      whole ? ['Ferðin: the ride warmed', world.scene.name] : ['Ferðin: the ride warmed']);
+    assert.equal(ride.some(item => item.scene === world.scene), whole);
+    warm.homecoming.dispose();
     assert.equal(c.cinemaArt, undefined);
     assert.deepEqual(requests, []);
   }

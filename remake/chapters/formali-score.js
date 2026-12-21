@@ -19,6 +19,7 @@ export const TITLE_VOICE = [
 // seventh-two.mp3 has 50 ms of lead-in and a 550 ms gap between strikes.
 export const BELLS = { globe: 1.4, path: 43.1, sky: 60.35 };
 export const LEAD_IN = .05, CHIME_GAP = .55;
+export const STEP = 45.01;
 export const FIRST_CHIME = BELLS.path + LEAD_IN;
 export const SECOND_CHIME = FIRST_CHIME + CHIME_GAP;
 export const LINES = [

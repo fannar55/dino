@@ -1,4 +1,5 @@
 import { createBookScene } from './byrjun.js';
+import { openingArt } from './formali-props.js';
 import { createFilm } from './formali-film.js';
 import { openingSound, startOpening } from './formali.js';
 import { LOOP_SECONDS } from './byrjun-score.js';
@@ -9,20 +10,21 @@ const chimes = new URL('../assets/audio/formali/dyr.mp3', import.meta.url);
 
 // Begin the downloads alongside the chapter warm-up. Only the interactive
 // start screen owns this music. A browser may require a deliberate tap.
-export function prepareCover(context, prologue) {
+export async function prepareCover(context, prologue) {
   const door = openingSound(context, chimes);
   const film = prologue ? openingSound(context) : null;
   const melody = openingSound(context, tune);
+  const art = prologue ? await openingArt() : null;
   return {
     sound: Promise.all([door, film]),
     mount(options) {
-      return mount({ ...options, context, prologue, melody });
+      return mount({ ...options, context, prologue, art, melody });
     },
     start: startOpening,
   };
 }
 
-function mount({ world, context, output, prologue, melody, button, resume, doc = document }) {
+function mount({ world, context, output, prologue, art, melody, button, resume, doc = document }) {
   const stage = createBookScene(world, doc);
   let film;
   const door = doc.getElementById('byrjun-dyr');
@@ -115,7 +117,7 @@ function mount({ world, context, output, prologue, melody, button, resume, doc =
     // Warm the globe under the loading star, before the child can press
     // the door. Shader compilation must not interrupt the first harp note.
     if (prologue) {
-      film = createFilm(world, doc, true);
+      film = createFilm(world, doc, true, art);
       film.draw(0);
     }
     draw();

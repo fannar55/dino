@@ -3022,6 +3022,13 @@ test('the recorded prologue and sing-along unlock together, with independent wat
   assert.ok(player.isOpen && !player.paused);
   assert.match(player.screen.src, /^\/myndbond\/formali\.mp4\?v=[a-z0-9-]+$/);
   assert.equal(player.video.title, 'Formáli · Leynileiðin');
+  player.screen.dispatchEvent(new Event('click'));
+  assert.equal(player.paused, false, 'a click delivered after opening the tile cannot pause the film');
+  tap(player.screen);
+  assert.equal(player.paused, true, 'a new press on the video can pause');
+  tap(root.findAll(el => el.classList.contains('video-center-play'))[0]);
+  player.screen.dispatchEvent(new Event('click'));
+  assert.equal(player.paused, false, 'the tap on the centre play button can resume the film');
   assert.deepEqual(save.get().seen, [...before, 'video:formali']);
   assert.ok(opening.classList.contains('found') && ending.classList.contains('new'));
   player.close(true);

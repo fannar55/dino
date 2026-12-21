@@ -150,7 +150,11 @@ export function daylight(scene,horizon) {
         float veil=clouds(p*1.6+time*.012);
         colour=mix(colour,mix(vec3(.89,.895,.97),vec3(1.,.998,.93),smoothstep(.5,.71,veil)),
           smoothstep(.5,.65,veil)*smoothstep(.01,.2,d.y));
-        float s=length(d-normalize(vec3(-.12,.64,-1.)));
+        if(time<15.){
+          float low=noise(vec2(7.*d.x+time*.068,d.y*25.+noise(d.xz*4.)));
+          colour=mix(colour,vec3(1.,.957,.878),.49*smoothstep(.48,.88,low)*(1.-smoothstep(.18,.42,d.y)));
+        }
+        float s=length(d-normalize(vec3(-.12,time<15. ? .21:.64,-1.)));
         colour+=vec3(1.,.7,.32)*(.35*exp(-s*4.)+.7*exp(-s*12.)+1.-smoothstep(.048,.051,s));
         gl_FragColor=vec4(horizonLight(colour,d),1.);
       }

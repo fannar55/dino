@@ -3,6 +3,7 @@ import { shedLeaves } from './kafli1-touch.js';
 import { visitor } from './kafli1-visitors.js';
 import { glint } from './kafli1-fx.js';
 import { eyesOf } from '../engine/eyelids.js';
+import { birch } from './birch-leaf.js';
 import { keepLeaf } from '../engine/book/travel-leaf.js';
 
 const arc = t => t > 0 && t < 1 ? Math.sin(t * Math.PI) : 0;
@@ -198,15 +199,7 @@ export function befriend(c, { horn, other, brow, nose, tail }) {
       c.animate({ duration: 0.82, step() {}, end() { egill.setOverlay(null); } });
     },
     *leaf() {
-      if (reduced) return;
-      const shape = new THREE.Shape();
-      shape.moveTo(0, -0.81);
-      shape.bezierCurveTo(-0.78, -0.51, -0.5, 0.4, 0, 1.04);
-      shape.bezierCurveTo(0.59, 0.26, 0.66, -0.57, 0, -0.81);
-      const leaf = new THREE.Mesh(new THREE.ShapeGeometry(shape, 9), new THREE.MeshBasicMaterial({ color: '#8ec744', side: THREE.DoubleSide }));
-      const vein = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.048, 1.75, 5), new THREE.MeshBasicMaterial({ color: '#ffec89' }));
-      vein.position.set(0, -0.23, 0.028);
-      leaf.add(vein);
+      const leaf = birch().mesh;
       leaf.name = 'LeafOnNose';
       const at = out => {
         nose(out).lerp(camera.position, 0.071);
@@ -220,22 +213,20 @@ export function befriend(c, { horn, other, brow, nose, tail }) {
         duration: 3.3,
         step(age) {
           at(leaf.position);
-          leaf.position.y += 0.68 * Math.max(0, 1 - age / 0.56) ** 2;
+          if (!reduced) leaf.position.y += 0.68 * Math.max(0, 1 - age / 0.56) ** 2;
           leaf.quaternion.copy(camera.quaternion);
-          leaf.rotateZ(0.9 + 0.2 * Math.sin(age * 11));
-          leaf.scale.setScalar(0.18);
+          leaf.rotateZ(reduced ? 0.9 : 0.9 + 0.2 * Math.sin(age * 11));
+          leaf.scale.setScalar(.36 / 84);
         },
         end() {
           leaf.removeFromParent();
           leaf.geometry.dispose();
           leaf.material.dispose();
-          vein.geometry.dispose();
-          vein.material.dispose();
         },
       });
       let pause;
       try {
-        yield s.race(s.tap('leaf'), s.wait(2.23));
+        yield s.race(s.tap('leaf'), s.wait(reduced ? 1.15 : 2.23));
         glint(c, at, 0.27, 'nose leaf');
         mosi.blink();
         pause = keepLeaf(c, leaf.position);

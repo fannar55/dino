@@ -3,7 +3,7 @@ import { ICONS } from './icons.js';
 import { isUnlocked, bookState, FIND_ME } from './cards.js';
 import { STORY_COMPLETE, storyComplete } from './map-chapters.js';
 import { FLIGHT } from '../save.js';
-import { titleOf, TITLE_MIX } from './story-titles.js';
+import { titleOf, OPENING_MIX } from './story-titles.js';
 
 // Myndbönd has nine story videos on the left. The right page holds four fossil videos, the game's four live shows
 // (BOOK_SHOWS), two recordings after the story ends and a column of shows for red/cyan glasses (BOOK_3D).
@@ -178,7 +178,7 @@ export const BOOK_VIDEOS = [
     id: 'formali',
     name: titleOf('formali'),
     title: 'Formáli · ' + titleOf('formali'),
-    src: '/myndbond/formali.mp4' + TITLE_MIX,
+    src: '/myndbond/formali.mp4' + OPENING_MIX,
     poster: videoUrl('formali-thumb.webp'),
     hue: '#206173',
     unlock: { seen: STORY_COMPLETE },

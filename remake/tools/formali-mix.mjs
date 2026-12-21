@@ -5,6 +5,7 @@ import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { LENGTH, LINES, BELLS, CUE, OPENING_NAME, TITLE_VOICE } from '../chapters/formali-score.js';
 import { titleVoice } from '../engine/book/story-titles.js';
+import { gardenSound } from './formali/garden-sound.mjs';
 import { START, titleSound } from './formali/title-sound.mjs';
 
 const root = fileURLToPath(new URL('../assets/audio/', import.meta.url));
@@ -49,9 +50,9 @@ for (const at of Object.values(BELLS)) {
 // The G-A-B pickup resolves to C at 54.68 in the original performance.
 const reprise = CUE.land - 3.18;
 channel(score,reprise,'atrim=start=51.5:duration=9.38,asetpts=PTS-STARTPTS,afade=in:d=1.48,afade=out:st=6.38:d=3,volume=0.48,' + titleBed(reprise, .54));
-channel(null,START,'volume=0.94,' + titleBed(START, .24));
+channel(null,0,'volume=0.94,' + titleBed(0, .24));
 graph.push(channels.join('') + 'amix=inputs=' + channels.length + ':normalize=0,alimiter=limit=0.89:level=0:latency=1,atrim=duration=' + LENGTH);
 mkdirSync(root + 'formali', { recursive: true });
 execFileSync('ffmpeg', ['-loglevel','error','-y',...sources,'-filter_complex',graph.join(';'),'-ar','44100',
   '-b:a','192k','-metadata','title=Leynileiðin · Formáli', root + 'formali/formali.mp3'],
-  {input:titleSound(),stdio:['pipe','ignore','inherit']});
+  {input:Buffer.concat([gardenSound(START), titleSound()]),stdio:['pipe','ignore','inherit']});
