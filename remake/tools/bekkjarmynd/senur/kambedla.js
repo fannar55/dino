@@ -69,7 +69,7 @@ export function kambedla(film, say, us = company(film, say)) {
   const ROOM = { x: 0.66, z: 0.2, yaw: 0 }, X0 = -3.62, KIDS = 2.35, SIX = [4, 9, EGILL, 1, 14, 7], DOWN = [149.95, 151.1, 152.25, 153.4, 154.55, 155.7], COUNT = DOWN.map(at => at + 0.66);
   const across = (t, k = 0) => { lens(film, t, { from: [0.3, 2.3, 21], to: [0.3, mix(1.62, 1.55, k), 0.8], fov: mix(17.8, 16.8, k), shake: 0.42, far: 0.62 }); light(0, 1, 0, 9); props.goal.visible = false; };
   const BESIDE = [[2, -4.55, 0.75, 20], [10, -4.95, -0.1, 10], [12, -4.2, -0.75, 25], [16, -5.35, 0.55, 14], [0, 3.95, 1.05, 170], [6, 4.5, 0.6, 165]];
-  const folded = (t, o = {}) => she.stand(0, { x: 5.0, z: -2.5, yaw: 122, idle: t, ...o });
+  const folded = (t, o = {}) => she.stand(0, { x: 5.5, z: -2.6, yaw: 122, idle: t, ...o });
   function sexkrakkar(t) {
     const well = w('sex', 2) - 0.1; across(t, ramp(t, 148.5, 157));
     const now = COUNT.reduce((n, at, i) => (t >= at - 0.2 ? i + 1 : n), 0), eyes = keys(t, [[148.6, 0], ...COUNT.map((at, i) => [at, -1 + i * 0.4]), [158.6, 0]]);
@@ -133,8 +133,8 @@ export function kambedla(film, say, us = company(film, say)) {
     onPlate(t, { yaw: 90 - 0.2 * a });
     const tips = tail.tips(), eye = [0, 1.4, 6.7], hit = OVER - 0.11, taken = ramp(t, hit, hit + 0.13);
     for (const [n, [i, x, z, yaw]] of ARC.entries()) {
-      const down = 168.52 + 0.05 * (6 - n) + 0.05 * chance(i + 3), up = 169.78 + 0.05 * (6 - n) + 0.15 * chance(i), k = hump(t, down, down + 0.2, up, up + 0.55, E.io), scare = ramp(t, 168.3, 168.45);
-      my.duck(i, t, k, { x, z, yaw, at: [[eye, 1 - 0.5 * scare], [at3(tips[0]), 0.8 * scare * (1 - k)]], ...(i === 1 ? { cap: false } : {}), ...my.strike(n, 1 - ramp(t, 168.36, 168.56)), ...(k > 0 ? { touch: null, hands: null } : {}) });
+      const down = 168.52 + 0.05 * (6 - n) + 0.05 * chance(i + 3), up = 169.78 + 0.05 * (6 - n) + 0.15 * chance(i), k = hump(t, down, down + 0.27, up, up + 0.6, E.io), scare = ramp(t, 168.3, 168.45);
+      my.duck(i, t, k, { x, z, yaw, at: [[eye, 1 - 0.5 * scare], [at3(tips[0]), 0.8 * scare * (1 - k)]], ...(i === 1 ? { cap: false } : {}), ...my.strike(n, 1 - ramp(t, 168.3, 168.56)), ...(k > 0 ? { touch: null, hands: null } : {}) });
     }
     // number 1's cap goes along on a spike
     const head = pupils.headgear(1).clone(), spiked = onSpike(0);
@@ -152,8 +152,8 @@ export function kambedla(film, say, us = company(film, say)) {
   function gaddar(t, s, long) {
     const four = w('gaddar', 3), arms = w('gaddar', 10), k = ramp(t, 171.0, 174.2), round = ramp(t, 174.35, 175.2, E.io5);
     // from behind her, where they stand out like a fan; then round to the side
-    const a = rad(mix(80, 3, round)), r = mix(mix(4.7, 3.9, k), 4.6, round), mid = [mix(0.28, 0.2, round), mix(mix(1.12, 1.18, k), 1.3, round), mix(2.35, 2.58, round)];
-    lens(film, t, { from: [mid[0] + r * cos(a), mix(1.62, 1.5, round), mid[2] + r * sin(a)], to: mid, fov: mix(33, 31, round), shake: 0.9 });
+    const a = rad(mix(80, 3, round)), r = mix(mix(4.7, 3.9, k), 4.6, round), mid = [mix(0.28, 0.2, round), mix(mix(1.12, 1.18, k), 1.24, round), mix(2.35, 2.5, round)];
+    lens(film, t, { from: [mid[0] + r * cos(a), mix(1.62, 1.5, round), mid[2] + r * sin(a)], to: mid, fov: mix(33, 21.5, round), shake: 0.9 - 0.3 * round });
     light(0.3, 1.1, 2.2, 4.4);
     tail.learn();
     const calm = ramp(t, 170.4, 172.0, E.out), root = kamb({ x: 0.2, z: -1.6, yaw: -90, time: t, look: 4, turn: 20 });
@@ -171,42 +171,43 @@ export function kambedla(film, say, us = company(film, say)) {
     }
     // a grown-up's arm beside one of them
     const comes = ramp(t, arms - 0.2, arms + 0.4, E.back), goes = ramp(t, 177.0, 177.4, E.in);
-    if (t > arms - 0.3) { props.dad.place(tips[0].x + 0.34, 0.12 + 0.06 * (1 - comes), tips[0].z + 0.16 + 2.4 * (1 - comes) + goes, { yaw: 2 }); props.dad.arms(17, -8); props.dad.head(26, -14, 4); props.dad.settle(); }
+    if (t > arms - 0.3) { props.dad.place(tips[0].x - 0.5, 0.06 * (1 - comes), tips[0].z + 0.2 + 2.4 * (1 - comes) + goes, { yaw: 2 }); props.dad.arms(17, -8); props.dad.head(26, -14, 4); props.dad.settle(); }
     const numbers = round < 0.02 ? SPIKES.flatMap((q, n) => { if (t < four + 0.21 * n) return []; const [px, py] = project(at3(tips[q].clone().lerp(feet[q], -0.12))); return [[n + 1, px, py]]; }) : [], show = hump(t, arms + 0.45, arms + 0.8, 176.9, 177.2);
-    const bars = show ? [[...project(at3(tips[0])), ...project(at3(feet[0])), show, 0.035]] : [];
+    const shoulder = [tips[0].x - 0.46, 1.4, tips[0].z - 0.02], bars = show ? [[...project(at3(tips[0])), ...project(at3(feet[0])), show, 0.03], [...project(shoulder), ...project([shoulder[0], shoulder[1] - 0.72 * cos(rad(52)), shoulder[2] - 0.72 * sin(rad(52))]), show, -0.055]] : [];
     return { sharp: r, aperture: 0.007, track: { meters: away(mid), numbers, bars, focus: project(at3(tips[0].clone().lerp(feet[1], 0.5))) } };
   }
 
   // ---- a hungry one in the old world ----------------------------------------------------------------------------------------------------------------------------------------------
-  const shadow = new T.Matrix4();
+  /** It is there and casts its shadow, but the camera does not see it. */
+  const unseen = root => root.traverse(o => { if (o.isMesh) for (const m of [o.material].flat()) if (m.colorWrite) { m.colorWrite = m.depthWrite = false; film.later(() => { m.colorWrite = m.depthWrite = true; }); } });
   function kjotaeta(t, s, long) {
-    film.world('old'); stage.fillTo(0.62);
+    film.world('old'); stage.fillTo(0.45); const sunny = stage.sun.intensity; stage.sun.intensity = sunny * 1.25; film.later(() => { stage.sun.intensity = sunny; });
     // the tall trees behind the camera would shade the meadow
-    film.old.group.traverse(o => { if (o.isInstancedMesh && o.count <= 9 && o.castShadow) { o.castShadow = false; film.later(() => { o.castShadow = true; }); } });
-    const k = s / long, hears = 179.3, hit = 180.97, WAY = [[180.15, 0], [180.66, -38, E.io], [181.04, 64, E.io5], [181.7, 30, E.io], [182.7, 5, E.io], [183.5, 0, E.io]];
-    lens(film, t, { from: [mix(-0.4, -0.7, k), mix(4.6, 4.2, k), mix(10.6, 9.9, k)], to: [mix(-2.0, -1.8, k), mix(0.75, 0.85, k), 0.5], fov: 36, shake: 0.8 + 1.6 * hump(t, hit - 0.1, hit, hit + 0.1, hit + 0.6) });
-    light(-3.2, 1.0, 1.4, 9.5);
-    const swing = keys(t, WAY), fast = (keys(t + 0.03, WAY) - keys(t - 0.03, WAY)) / 0.06, up = ramp(t, hears, hears + 0.35), again = ramp(t, 182.4, 183.2);
-    const spot = { x: 0.5, z: -0.9, y: topAt(0.5, -0.9) - 0.02, yaw: -36 - 0.13 * swing };
-    const root = cross(clamp(up - again), () => kamb({ ...spot, clip: 'eat', time: 0.45 + 0.75 * (0.5 + 0.5 * sin(t * 2.0)), look: -14 }), () => kamb({ ...spot, time: t, look: 8, turn: 34 * hump(t, hears + 0.1, hears + 0.6, 182.3, 183), blink: hump(t, 179.75, 179.82, 179.88, 180) + hump(t, 182.0, 182.07, 182.13, 182.25) }));
+    film.old.group.traverse(o => { if (o.isInstancedMesh && (o.count === 9 || o.count === 6) && o.castShadow) { o.castShadow = false; film.later(() => { o.castShadow = true; }); } });
+    const k = s / long, hears = 179.45, hit = 180.97, WAY = [[180.15, 0], [180.66, -38, E.io], [181.04, 64, E.io5], [181.7, 30, E.io], [182.7, 5, E.io], [183.5, 0, E.io]];
+    lens(film, t, { from: [mix(-5.9, -5.3, k), mix(3.05, 2.8, k), mix(8.2, 8.0, k)], to: [mix(-0.95, -0.7, k), mix(1.42, 1.5, k), 0], fov: mix(32, 30, k), shake: 0.8 + 1.8 * hump(t, hit - 0.1, hit, hit + 0.1, hit + 0.6) });
+    light(-1.6, 1.4, 1.2, 8);
+    const swing = keys(t, WAY), fast = (keys(t + 0.03, WAY) - keys(t - 0.03, WAY)) / 0.06, up = ramp(t, hears, hears + 0.35), again = ramp(t, 182.5, 183.3), home = { x: 0.9, z: -0.5 }, spot = { ...home, y: topAt(home.x, home.z) - 0.02, yaw: 40 - 0.1 * swing };
+    const root = cross(clamp(up - again), () => kamb({ ...spot, clip: 'eat', time: 0.45 + 0.75 * (0.5 + 0.5 * sin(t * 2.0)), look: -14 }), () => kamb({ ...spot, time: t, look: 8, turn: 40 * hump(t, hears + 0.1, hears + 0.55, 182.3, 183), blink: hump(t, 179.85, 179.92, 179.98, 180.1) + hump(t, 182.0, 182.07, 182.13, 182.25) }));
     tail.learn(); tail.low(root, 0.5 * hump(t, 180.2, 180.7, 181.3, 182.4)); tail.swing(root, swing, -0.04 * fast);
-    // It is never seen, only its shadow. The one that casts it floats out of the picture towards the sun, laid out flat and slanted so
-    // that its shadow stands on the meadow as we would see it from the side.
-    const near = keys(t, [[177.2, 0.12], [179.7, 0.66, E.io], [180.7, 0.93, E.io], [181.02, 1.0, E.line], [181.32, 0.8, E.out], [183.3, -0.5, E.in]]), turned = ramp(t, 181.25, 181.75), size = 0.8, x = mix(-13.5, -6.35, near), z = 4.1, jump = 0.5 * hump(t, hit, hit + 0.12, hit + 0.18, hit + 0.42);
-    const beast = friends.pose('gramedla', { clip: 'walk', time: (near + 1) * 7.1 / 2.75 * 2.5, jaw: clamp(0.35 + 0.65 * sin(t * 3.4)) * (1 - turned) + 0.25, look: -14 * (1 - ramp(t, hit, hit + 0.2)) + 20 * hump(t, hit, hit + 0.15, hit + 0.5, hit + 0.9) }), sun = stage.direction, high = 17;
-    shadow.set(mix(size, -size, turned) || 0.01, 0.16 * size, 0, x + sun.x * high, 0, 0, 0.2 * size, topAt(x, z) + sun.y * high, 0, -1.5 * size, 0, z - jump + sun.z * high, 0, 0, 0, 1);
-    beast.matrixAutoUpdate = false; beast.matrix.copy(shadow); beast.updateMatrixWorld(true); film.later(() => { beast.matrixAutoUpdate = true; });
-    my.dust(t, hit + 0.02, { x: -2.6, z: 2.4, far: 2.4, long: 1.1, n: 18, size: 1.0, alpha: 0.32, tone: '#d8bd8c' });
-    my.leaves(t, 0.8 * hump(t, 180.78, 180.98, 181.2, 182), { x: -2.6, z: 2.0, wide: 1.6, lift: 0.9, spin: 1.5, blow: [-0.6, 0.9], since: 180.8, n: 26, size: 0.08 });
-    onPlate(t, { yaw: 70 });
-    return { sharp: 10.4, aperture: 0.004, track: { old: 1 } };
+    // The hungry one: its shadow comes along her tail, opens its mouth on her side, is hit and runs. Light falls the same way everywhere, so
+    // where it stands on the ray does not matter to the shadow, only to how sharp it is.
+    const WALK = [[177.3, -6.6], [178.3, -4.6, E.line], [179.4, -2.7, E.io], [180.35, -0.9, E.io], [hit, -0.75, E.line], [hit + 0.22, -1.7, E.out], [181.75, -2.1, E.io], [182.9, -9.5, E.in]], along = keys(t, WALK), jump = 0.55 * hump(t, hit, hit + 0.13, hit + 0.18, hit + 0.42), turned = ramp(t, 181.3, 181.8), sun = stage.direction, a = rad(40), size = 0.5;
+    const aim = V(home.x + along * cos(a) - 1.05 * sin(a), 2.0 + jump + 0.05 * sin(t * 7) * ramp(t, 181.8, 182), home.z + along * sin(a) + 1.05 * cos(a)), way = 52 - 180 * turned, steps = t < 181.75 ? along + 8 : 5.9 + 0.4 * (-2.1 - along);
+    const how = { yaw: way, scale: size, jaw: max(0.12 + 0.1 * sin(t * 5), hump(t, 179.7, 180.3, hit, hit + 0.1)) * (1 - turned) + 0.6 * hump(t, hit + 0.1, hit + 0.2, 181.5, 181.8), look: 7 + 18 * hump(t, hit, hit + 0.12, hit + 0.4, hit + 0.9), clip: 'walk', time: steps / (2.75 * size) * 2.5 };
+    friends.pose('gramedla', { x: 0, y: 0, z: 0, ...how }); const h = point('gramedla', 'head');
+    unseen(friends.pose('gramedla', { ...how, x: aim.x + sun.x * 1.9 - h.x, y: aim.y + sun.y * 1.9 - h.y, z: aim.z + sun.z * 1.9 - h.z }));
+    my.dust(t, hit + 0.02, { x: -2.7, z: 0.1, far: 2.2, long: 1.1, n: 16, size: 0.9, alpha: 0.3, tone: '#d8bd8c' });
+    my.leaves(t, 0.8 * hump(t, 180.78, 180.98, 181.2, 182), { x: -2.7, z: 0.2, wide: 1.6, lift: 0.9, spin: 1.5, blow: [-0.6, 0.9], since: 180.8, n: 26, size: 0.08 });
+    onPlate(t, { yaw: 150 });
+    return { sharp: 10, aperture: 0.004, track: { old: 1 } };
   }
 
   // ---- 28 to 30: a brain like a plum ---------------------------------------------------------------------------------------------------------------------------------------------------
-  const mind = my.pin('kambedla', 'Head', [2.0, 2.05, -0.03]), BOX = 189.3, OUT = 189.72, SHOWN = 190.25, BACK = 194.35, SHUT = 195.3;
+  const mind = my.pin('kambedla', 'Head', [1.9, 2.1, -0.03]), BOX = 189.3, OUT = 189.72, SHOWN = 190.25, BACK = 194.35, SHUT = 195.3;
   function ploma(t) {
     const brain = w('heilinn', 3), near = ramp(t, 185.0, 186.9, E.io5), wide = ramp(t, 193.1, 194.9, E.io5), see = hump(t, brain - 0.5, brain + 0.1, 193.2, 194.0), pop = ramp(t, brain - 0.1, brain + 0.3, E.back);
-    lens(film, t, { from: mix(mix([-1.5, 1.8, 9.4], [0.3, 1.6, 4.4], near), [0.05, 1.45, 5.0], wide), to: mix(mix([1.5, 1.75, 0], [0.32, 1.5, 0], near), [0.05, 1.28, 0], wide), fov: mix(mix(36, 17, near), 23, wide), shake: 0.8 - 0.35 * near });
+    lens(film, t, { from: mix(mix([-1.5, 1.8, 9.4], [0.3, 1.6, 4.4], near), [0.05, 1.45, 5.0], wide), to: mix(mix([1.5, 1.75, 0], [0.32, 1.5, 0], near), [0.05, 1.28, 0], wide), fov: mix(mix(36, 15.5, near), 23, wide), shake: 0.8 - 0.35 * near });
     light(mix(1.2, 0.4, near), 1.35, 0.1, mix(7, 2.6, near));
     props.bench.visible = true; props.bench.position.set(-2.95, 0, 0.32);
     mind.learn();
@@ -214,7 +215,7 @@ export function kambedla(film, say, us = company(film, say)) {
     bend(root, 'Neck', 0, 0, -9); bend(root, 'Neck2', 0, 0, -9);
     onPlate(t, { yaw: 100 });
     const m = mind.now(), eyeAt = point('kambedla', 'leftEye');
-    if (see > 0) { xrays.kambedla.look(V(m.x + 0.12, m.y - 0.02, m.z), 0.37, see); props.brain.place(m.x, m.y, m.z, { yaw: 180, pitch: -14, size: max(0.001, pop * see) }); props.brain.light(0.55 + 0.3 * sin(t * 4)); }
+    if (see > 0) { xrays.kambedla.look(V(m.x + 0.05, m.y - 0.02, m.z), 0.36, see); props.brain.place(m.x, m.y, m.z, { yaw: 180, pitch: -14, size: max(0.001, pop * see) }); props.brain.light(0.55 + 0.3 * sin(t * 4)); }
     // Egill on the bench with his lunch box; the plum comes out of it, up beside her head, and back into it
     const face = [0.3, 1.5, 4], him = { x: -0.27, y: 0.297, z: 0.32, yaw: 66 }, c = cos(rad(him.yaw)), sn = sin(rad(him.yaw)), own = (a, h, b) => V(him.x + a * c - b * sn, him.y + h, him.z + a * sn + b * c);
     const up = hump(t, OUT, SHOWN, BACK - 0.45, BACK), open = hump(t, BOX - 0.25, BOX, SHUT - 0.3, SHUT), takes = hump(t, BOX - 0.02, OUT - 0.02, BACK + 0.05, BACK + 0.35), shuts = hump(t, BACK + 0.45, SHUT - 0.3, SHUT + 0.05, SHUT + 0.35), down = hump(t, BOX - 0.4, BOX - 0.1, OUT, SHOWN) + hump(t, BACK - 0.5, BACK - 0.2, SHUT, SHUT + 0.4);

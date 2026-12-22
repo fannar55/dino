@@ -160,24 +160,24 @@ export async function sister(scene) {
  * another share of its points in each of them is clear glass in the average, and what is behind it needs no sorting.
  */
 export function xray(root) {
-  const see = { ball: { value: new T.Vector4(0, 0, 0, 0) }, k: { value: 0 }, seed: { value: 0 }, tone: { value: new T.Color('#b9d2ff') } }; let count = 0;
+  const see = { ball: { value: new T.Vector4(0, 0, 0, 0) }, k: { value: 0 }, seed: { value: 0 }, tone: { value: new T.Color('#b9d2ff') }, inside: { value: new T.Color('#4a3aa0') } }, skins = []; let count = 0;
   root.traverse(o => {
     if (!o.isSkinnedMesh) return;
-    const m = o.material, before = m.onBeforeCompile, key = m.customProgramCacheKey();
+    const m = o.material, before = m.onBeforeCompile, key = m.customProgramCacheKey(); skins.push([m, m.side]);
     m.customProgramCacheKey = () => `${key} gegnsæ`;
     m.onBeforeCompile = (shader, renderer) => {
       before.call(m, shader, renderer);
-      Object.assign(shader.uniforms, { uBall: see.ball, uSee: see.k, uSeed: see.seed, uGlass: see.tone });
+      Object.assign(shader.uniforms, { uBall: see.ball, uSee: see.k, uSeed: see.seed, uGlass: see.tone, uInside: see.inside });
       shader.vertexShader = 'varying vec3 vSeen;\n' + shader.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vSeen = (modelMatrix * vec4(transformed, 1.)).xyz;');
-      shader.fragmentShader = `varying vec3 vSeen; uniform vec4 uBall; uniform float uSee, uSeed; uniform vec3 uGlass;
+      shader.fragmentShader = `varying vec3 vSeen; uniform vec4 uBall; uniform float uSee, uSeed; uniform vec3 uGlass, uInside;
         float seeHash(vec3 p) { p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }\n` + shader.fragmentShader
         .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
           float inBall = uBall.w > 0. ? uSee * (1. - smoothstep(.8, 1., distance(vSeen, uBall.xyz) / uBall.w)) : 0.;
           float glassEdge = pow(1. - abs(dot(normalize(vNormal), normalize(vViewPosition))), 1.7);
-          if (fract(seeHash(vec3(gl_FragCoord.xy, 3.)) + uSeed) > 1. - inBall * (.68 - .64 * glassEdge)) discard;`)
-        .replace('#include <opaque_fragment>', `outgoingLight = mix(outgoingLight, uGlass * (.62 + .8 * glassEdge) + .16 * outgoingLight, inBall * .94);\n#include <opaque_fragment>`);
+          if (gl_FrontFacing && fract(seeHash(vec3(gl_FragCoord.xy, 3.)) + uSeed) > 1. - inBall * (1.02 - .8 * glassEdge)) discard;`)
+        .replace('#include <opaque_fragment>', `outgoingLight = gl_FrontFacing ? mix(outgoingLight, uGlass * (.62 + .8 * glassEdge) + .16 * outgoingLight, inBall * .94) : uInside * (.55 + .75 * smoothstep(1., .1, distance(vSeen, uBall.xyz) / uBall.w));\n#include <opaque_fragment>`);
     };
     m.needsUpdate = true;
   });
-  return { /** The ball's middle, its radius (metres) and how clear the skin is in it (0 to 1). */ look(at, r, k) { see.ball.value.set(at.x, at.y, at.z, r); see.k.value = k; see.seed.value = (count = (count + 1) % 997) * 0.61803399 % 1; }, off() { see.k.value = 0; } };
+  return { /** The ball's middle, its radius (metres) and how clear the skin is in it (0 to 1). */ look(at, r, k) { see.ball.value.set(at.x, at.y, at.z, r); see.k.value = k; for (const [m] of skins) if (m.side !== T.DoubleSide) { m.side = T.DoubleSide; m.needsUpdate = true; } see.seed.value = (count = (count + 1) % 997) * 0.61803399 % 1; }, off() { see.k.value = 0; see.ball.value.w = 0; for (const [m, side] of skins) if (m.side !== side) { m.side = side; m.needsUpdate = true; } } };
 }
