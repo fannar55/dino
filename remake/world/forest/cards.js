@@ -233,7 +233,7 @@ export function createCardMaterial(atlas, { coverage = false, fade = createCardF
   material.name = 'far-tree-cards';
   material.userData.cardFade = fade;
   const key = `far-tree-cards-lit${coverage ? '-a2c' : ''}${haze ? `-${haze.key}` : ''}${wind ? '-wind' : ''}`;
-  const windUniforms = wind ? { uWindTime: wind.uWindTime, uWindStrength: wind.uWindStrength, uWindDirection: wind.uWindDirection, uBeats: wind.uBeats, uTreeTap: wind.uTreeTap, uTreeSide: wind.uTreeSide } : {};
+  const windUniforms = wind ? { ...(wind.uCloud ? { uCloud: wind.uCloud } : {}), uWindTime: wind.uWindTime, uWindStrength: wind.uWindStrength, uWindDirection: wind.uWindDirection, uBeats: wind.uBeats, uTreeTap: wind.uTreeTap, uTreeSide: wind.uTreeSide } : {};
   return patchLambert(material, key, { uTranslucency: { value: 0.55 }, uCardFade: fade, uCardData: { value: atlas.data }, ...haze?.uniforms, ...windUniforms }, {
     vertexHead: `${haze ? `${haze.head}\n` : ''}${wind ? `attribute vec4 aWind;\nattribute float aTree;\n${WIND_GLSL}\n` : ''}attribute vec2 aCorner;\nattribute vec2 aSize;\nattribute vec3 aCard;\nvarying vec3 vCardSide;\nvarying vec3 vCardUp;\nvarying vec3 vCardFace;\nvarying float vCardSky;\nvarying float vCardFade;\n${CARD_FADE_GLSL}`,
     vertexAfter: [

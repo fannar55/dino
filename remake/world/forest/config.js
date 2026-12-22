@@ -230,11 +230,16 @@ export const FOREST = {
   //                        crowns are chosen again with the camera standing still; `pull` more for the moment a focus pull lasts (engine/soft-focus.js)
   //   palette              the ground's and the grass's own colours there (over PALETTE): fresher, darker at the root and lighter at the tip
   //   dapple               the patches of sun on the shaded ground, over shade.dapple
+  //   clouds               cloud shadows that drift over all but the ground where the action is (materials.js CLOUD_GLSL): `strength`, the share
+  //                        of the sun they take, `speed` in m/s along `way`, `clear`: the metres from the light's own place where they begin and are full
+  //   bark                 streaks up the trunks (materials.js): `lay`, how often the noise repeats a metre across and along, and `depth`
   //   far                  the far forest (far-trees.js): pictures of the finest trees in rows round the clearing, each row of its own kinds,
   //                        size and sky share, no nearer the path than `clear` m, `cell` pixels a picture; behind them one ring of silhouettes
   lush: {
     chroma: { leaf: 1.32, bark: 1.06 }, shade: [0.74, 1], lift: 1.2, crownSize: [0.16, 0.06], triangles: 240000, others: 130000, settle: 5000, pull: 30000,
     palette: { grassSun: '#a3c247', grassTip: '#dfe07a', grassBase: '#456b31', clover: '#77a843' }, dapple: 0.62,
+    clouds: { strength: 0.55, speed: 1.1, way: [0.8, 0.6], scale: [0.071, 0.043, 0.059, 0.037], edge: [0.02, 0.42], clear: [13, 30] },
+    bark: { lay: [0.75, 0.075], depth: 0.62 },
     far: {
       kinds: {
         trees: [['broadleaf', 0], ['broadleaf', 1], ['broadleaf', 2], ['araucaria', 0], ['broadleaf', 4], ['broadleaf', 3], ['araucaria', 1], ['broadleaf', 5]],

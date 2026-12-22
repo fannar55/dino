@@ -48,6 +48,7 @@ uniform vec2 uGladeNear;
 uniform float uStrength;
 uniform float uWindTime;
 uniform float uGladeStrength;
+uniform vec2 uCut;
 varying vec4 vShaftInfo; // xy: uv, z: hoisted per-shaft strength * near * pulse, w: fade top
 varying vec3 vWorld;
 #include <common>
@@ -67,6 +68,11 @@ void main() {
   p += side * uBreeze * 0.24 * sin( uWindTime * 0.35 + aShaft.w * 19.0 ) * aShaft.y;
   vec4 mvPosition = viewMatrix * vec4( p, 1.0 );
   gl_Position = projectionMatrix * mvPosition;
+  if ( uCut.y > uCut.x ) { // one half of a close shot (engine/soft-focus.js): the shafts whose middle is in it, whole
+    float middle = -( viewMatrix * vec4( mix( aStart, aEnd, 0.6 ), 1.0 ) ).z;
+    if ( middle < uCut.x || middle >= uCut.y ) gl_Position = vec4( 0.0, 0.0, 2.0, 1.0 );
+    else if ( gl_Position.w > 0.0 ) gl_Position.z = clamp( gl_Position.z, -gl_Position.w, gl_Position.w );
+  }
   float nearDist = length( cameraPosition - p );
   float nearFade = mix( smoothstep( 3.0, 9.0, nearDist ), smoothstep( uGladeNear.x, uGladeNear.y, nearDist ), aGlade );
   float pulse = 0.7 + 0.3 * sin( uWindTime * 0.31 + aShaft.w * 23.0 );
@@ -225,12 +231,18 @@ export function createAtmosphere(world, { layout, seed, terrain, shared, sun, q 
         uSunDir: { value: sunDir },
         uGladeStrength: { value: FOREST.glade.shaft.strength },
         uGladeNear: { value: new THREE.Vector2(...FOREST.glade.shaft.near) },
+        uCut: { value: new THREE.Vector2() },
       },
       fog: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
     });
     material.name = 'forest-shafts';
     const mesh = new THREE.Mesh(g, material);
     mesh.name = 'Light shafts';
+    mesh.onBeforeRender = (renderer, scene, camera) => {
+      const { from, to } = camera.userData.cut ?? { from: 0, to: 0 };
+      material.uniforms.uCut.value.set(Math.max(from, -1e6), Math.min(to, 1e6));
+      material.uniformsNeedUpdate = true;
+    };
     mesh.frustumCulled = false;
     mesh.renderOrder = 10;
     group.add(mesh);

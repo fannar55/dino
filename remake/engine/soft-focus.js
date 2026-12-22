@@ -8,7 +8,9 @@ import { depthsOf } from './character-lod.js';
 // (a quarter of the pixels, and no antialiasing: nobody sees an edge in it), blurred there in two small passes and laid on the screen as
 // one picture; then what stands nearer is drawn over it as always. The camera's own near and far planes cut the scene in two where the
 // softness begins, so a thing that reaches across is whole in the picture. The forest hands each part only the triangles it needs and
-// its coarsest crowns past the cut (world/forest/batch.js `split`), and nothing is drawn twice but what crosses it.
+// its coarsest crowns past the cut (world/forest/batch.js `split`), and nothing is drawn twice but what crosses it. Something you see
+// through would show a hard edge there (its far half is blurred, its near half is not), so a light shaft is drawn whole in one part or
+// the other: each draw's camera says which metres are its own, `camera.userData.cut` { from, to } (world/forest/atmosphere.js).
 //
 // A cut between shots switches at once. In a move the focus is pulled over PULL seconds: the far picture is then as large as the canvas,
 // with the forest's crowns as fine as ever, and its softness grows or goes; at the end of the pull nothing is seen to change.
@@ -169,6 +171,7 @@ export function createSoftFocus({ renderer, scene, camera, director, world }) {
       // the far part, and the sun's shadows for both
       sort();
       only(1);
+      camera.userData.cut = { from: depth, to: Infinity };
       camera.near = depth;
       camera.updateProjectionMatrix();
       renderer.autoClear = true;
@@ -197,12 +200,14 @@ export function createSoftFocus({ renderer, scene, camera, director, world }) {
       scene.matrixWorldAutoUpdate = false; // they are this frame's already
       renderer.autoClear = false;
       only(-1);
+      camera.userData.cut = { from: -Infinity, to: depth };
       camera.near = nearPlane;
       camera.far = depth * OVERLAP;
       camera.updateProjectionMatrix();
       renderer.render(scene, camera);
     } finally {
       only(0);
+      camera.userData.cut = null;
       camera.near = nearPlane;
       camera.far = farPlane;
       camera.updateProjectionMatrix();

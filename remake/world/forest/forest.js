@@ -321,6 +321,8 @@ function* forestSteps(world, layout) {
   if (layout.lush && world.params?.get?.('lush') === '0') layout = { ...layout, lush: false };
   const lush = layout.lush ? { size: FOREST.lush.crownSize, room: 0, drawn: 0 } : null;
   if (lush) shared.uDapple.value = FOREST.lush.dapple;
+  const without = new Set((world.params?.get?.('an') || '').split(',')); // ?an=sky,borkur shows the place without its cloud shadows or its bark's grain
+  if (lush && !without.has('sky')) shared.uCloud = { value: new THREE.Vector4(0, 0, FOREST.lush.clouds.strength, 0) };
   const library = createSpeciesLibrary(seed, world.forestModels, { lush: Boolean(lush) });
   const plan = yield* planForestSteps({ world, layout, seed, terrain, library, q });
   // a chapter's own few plants left out of the place as planned (layout.leaveOut), before anything is built from the plan
@@ -355,7 +357,7 @@ function* forestSteps(world, layout) {
   const low = q.name === 'low';
   // the ferns lean away from the same footprint capsules the grass lies down under and the ground shades round
   const actors = { glsl: ACTOR_GLSL, uniforms: actorUniforms };
-  const solid = createVegetationMaterial(shared, { side: THREE.FrontSide, key: 'forest-solid', low, actors });
+  const solid = createVegetationMaterial(shared, { side: THREE.FrontSide, key: 'forest-solid', low, actors, bark: Boolean(lush) && !low && !without.has('borkur') });
   const thin = createVegetationMaterial(shared, { side: THREE.DoubleSide, key: 'forest-thin', low, actors });
   const solidDepth = createWindDepthMaterial(shared, 'forest-solid');
   const thinDepth = createWindDepthMaterial(shared, 'forest-thin', { side: THREE.DoubleSide });
@@ -585,6 +587,10 @@ function* forestSteps(world, layout) {
       n++;
     }
     actorUniforms.uActorCount.value = n;
+    if (shared.uCloud) {
+      const { x, z } = world.lighting.sun.target.position, c = shared.uCloud.value;
+      c.x = x; c.y = z; c.w = shared.uWindTime.value * FOREST.lush.clouds.speed;
+    }
     hideCasters();
     world.camera.updateMatrixWorld();
     cullIfMoved();
