@@ -7,6 +7,9 @@ import { createRenderer } from './engine/renderer.js';
 import { pickLook } from './engine/looks.js';
 import { createLighting } from './engine/lighting.js';
 import { installDepthShadows } from './engine/shadows.js';
+import { installDarkLights } from './engine/dark-lights.js';
+import { pickSavings, createShadowRate, createFrameCap } from './engine/savings.js';
+import { createVignette } from './engine/vignette.js';
 import { updateCharacterLods, whenReady as characterLodsReady } from './engine/character-lod.js';
 import { installFog } from './engine/fog.js';
 import { createSky } from './engine/sky.js';
@@ -192,7 +195,10 @@ const look = pickLook(params.get('look') || chapter.look);
 renderer.toneMappingExposure = look.exposure;
 
 const lighting = createLighting(scene, look, q);
-installDepthShadows(renderer, lighting.sun); // before any material compiles
+const savings = pickSavings(params); // engine/savings.js: each has a switch in the address
+installDepthShadows(renderer, lighting.sun, { spare: savings.litur }); // before any material compiles
+if (savings.ljos) installDarkLights(); // before any material compiles
+if (savings.villur && !/^(localhost|127\.|\[::1\])/.test(location.hostname)) renderer.debug.checkShaderErrors = false; // a developer sees them, a child never
 installFog(scene, look, lighting.direction); // before any material compiles
 const sky = createSky({ renderer, scene, look, sunDir: lighting.direction });
 const sunFace = createSunFace({ scene, lighting }); // the smiling sun, over the sky's own disc
@@ -200,7 +206,7 @@ const mosiCloud = addMosiCloud({ scene, lighting, look }); // and one cloud shap
 const wind = createWind();
 
 const world = {
-  THREE, renderer, scene, camera, clock, q, params, look, lighting, sky, mosiCloud, wind, chapter,
+  THREE, renderer, scene, camera, clock, q, params, look, lighting, sky, mosiCloud, wind, chapter, savings,
   heightAt: () => 0,
   actors: new Map(),
   effects: createEffects(), // sparkles and the like, on the game clock (engine/effects.js)
@@ -279,6 +285,8 @@ const softFocus = chapter.softFocus && !gler && params.get('soft') !== '0'
   ? (await import('./engine/soft-focus.js')).createSoftFocus({ renderer, scene, camera, director, world })
   : null;
 world.softFocus = softFocus;
+const vignette = savings.rammi && !gler ? createVignette(scene, document.querySelector('.vignette')) : null;
+const shadowsDue = savings.skuggar ? createShadowRate({ actors: world.actors, now: () => clock.time }) : null;
 
 let lines = {};
 try {
@@ -1243,10 +1251,16 @@ function drawNow() {
   else if (cover) cover.draw();
   else if (card) card.draw();
   else if (gler?.on) gler.draw();
-  else if (!softFocus?.draw()) {
-    renderer.render(scene, camera);
+  else {
+    if (shadowsDue) {
+      renderer.shadowMap.autoUpdate = false;
+      if (shadowsDue(shadowFocus.centre)) renderer.shadowMap.needsUpdate = true;
+    }
+    if (!softFocus?.draw()) renderer.render(scene, camera);
+    renderer.shadowMap.autoUpdate = true;
     world.chapterState?.ride?.drawHome?.();
   }
+  vignette?.drawn(!opening && !cover && !card);
 }
 // While the child's book covers the screen the game stands still behind it (the clock is held), and the canvas keeps the last frame it
 // was given: nothing is drawn again, not the same frozen scene every frame for nothing. A resize clears the canvas, so that draws once.
@@ -1258,6 +1272,7 @@ const sceneCovered = () => clock.paused && (villaOpen || book.isOpen || eitt.isO
 function render() {
   if (hals.isOpen) { // the game draws its board on this canvas: the chapter waits
     drew = false;
+    vignette?.drawn(false);
     return;
   }
   drew = !sceneCovered();
@@ -1301,7 +1316,9 @@ function starInTheBlack(now) {
 let last = performance.now();
 let frames = 0;
 let failures = 0;
+const frameDue = createFrameCap(Number(params.get('fps')) || 0);
 renderer.setAnimationLoop(now => {
+  if (!frameDue(now)) return;
   const real = (now - last) / 1000;
   last = now;
   if (opening) {

@@ -497,7 +497,7 @@ export function createVegetationMaterial(shared, { side = THREE.FrontSide, key, 
 
 /** Shadow-pass material that sways with the same wind and the same beat, so shadows match the moving crowns. */
 export function createWindDepthMaterial(shared, key, { side = THREE.FrontSide } = {}) {
-  const material = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side });
+  const material = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side, colorWrite: false }); // only the depth is read (engine/shadows.js)
   material.name = `${key}-depth`;
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, shared);

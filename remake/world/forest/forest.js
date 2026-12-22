@@ -52,6 +52,7 @@ import { createSpeciesLibrary } from './species.js';
 import { planForestSteps } from './plan.js';
 import { createBatcher, cullBatches, cullCasters } from './batch.js';
 import { cullInstances } from './instances.js';
+import { joinSteps, rebuildJoined } from './join.js';
 import { createGrassSteps } from './grass.js';
 import { createFarForestSteps } from './far.js';
 import { createFarTreesSteps } from './far-trees.js';
@@ -387,8 +388,12 @@ function* forestSteps(world, layout) {
     casterSetup: bucket => ({ material: bucket.kind === 'thin' ? thin : solid, depthMaterial: bucket.kind === 'thin' ? thinDepth : solidDepth, renderOrder: 9 }),
     cards: cards ? { material: cards.material, renderOrder: BAND_SETUP.deep.order, wind: true } : undefined,
   });
-  for (const m of meshes) group.add(m);
-  for (const m of casterMeshes) group.add(m);
+  // a lush place's plants in a few draw calls (join.js); `meshes` still choose what is seen
+  const joins = lush && world.savings?.skogur !== false;
+  const plants = joins ? yield* joinSteps(meshes) : { drawn: meshes, joined: [] };
+  const shade = joins ? yield* joinSteps(casterMeshes) : { drawn: casterMeshes, joined: [] };
+  for (const m of plants.drawn) group.add(m);
+  for (const m of shade.drawn) group.add(m);
 
   yield 'plants';
   // grass
@@ -483,9 +488,9 @@ function* forestSteps(world, layout) {
   let disposed = false;
   function showCasters() {
     if (disposed || !castersOn || !group.visible) return;
-    for (const m of casterMeshes) m.visible = m.userData.cull.submitted > 0;
+    for (const m of shade.drawn) m.visible = m.userData.cull.submitted > 0;
   }
-  function hideCasters() { for (const m of casterMeshes) m.visible = false; }
+  function hideCasters() { for (const m of shade.drawn) m.visible = false; }
   let shadowHooks = null;
   let onShadowPass = null;
   if (shadow && casterMeshes.length) {
@@ -501,7 +506,7 @@ function* forestSteps(world, layout) {
     }
     onShadowPass = light => { if (light === sun) showCasters(); };
     shadowHooks.add(onShadowPass);
-    for (const m of casterMeshes) {
+    for (const m of shade.drawn) {
       m.frustumCulled = false;
       m.onAfterShadow = (renderer, object) => { object.visible = false; };
     }
@@ -545,6 +550,7 @@ function* forestSteps(world, layout) {
         split.forward.set(0, 0, -1).applyQuaternion(turnNow);
       }
       submitted = cullBatches(meshes, cam, undefined, null, undefined, RECULL.turn, lush, split);
+      for (const j of plants.joined) rebuildJoined(j, camNow, split);
       // the moss a tree at a time, the ground in pieces (while each is the geometry it cut: a place may swap its ground's for its own)
       activePieces.length = 0;
       for (const m of pieces) if (m.geometry === m.userData.cull.geometry) activePieces.push(m);
@@ -560,6 +566,7 @@ function* forestSteps(world, layout) {
       const radius = world.lighting.focusRadius ?? 10;
       if (focusNow.distanceTo(lastFocus) > 0.3 || radius !== lastRadius) {
         casterTris = cullCasters(casterMeshes, focusNow, radius, world.lighting.direction);
+        for (const j of shade.joined) rebuildJoined(j, focusNow);
         lastFocus.copy(focusNow); lastRadius = radius;
       }
     }
@@ -635,8 +642,7 @@ function* forestSteps(world, layout) {
       cards?.material.dispose();
       cards?.atlas.dispose();
       for (const mist of mists) mist.dispose();
-      for (const m of meshes) m.geometry.dispose();
-      for (const m of casterMeshes) m.geometry.dispose();
+      for (const m of [...plants.drawn, ...shade.drawn]) m.geometry.dispose();
       solid.dispose(); thin.dispose(); solidDepth.dispose(); thinDepth.dispose();
       perch?.dispose();
       grass.dispose();

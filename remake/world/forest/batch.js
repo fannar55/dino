@@ -488,6 +488,14 @@ function topSwayOf(p) {
 
 function rebuildIndex(mesh, keep, signature, split = null) {
   const data = mesh.userData.cull;
+  if (data.join) { // drawn from the mesh it stands in (join.js), which copies what is kept
+    let kept = 0;
+    for (const r of keep) kept += r.count;
+    if (signature !== data.signature) data.join.dirty = true;
+    data.signature = signature;
+    data.submitted = kept / 3;
+    return data.submitted;
+  }
   if (split) {
     for (const r of keep) r.side = sideOf(r.sphere, split);
     keep.sort((a, b) => a.side - b.side);
@@ -668,7 +676,7 @@ export function lushLevels(crowns, { size, room }) {
 }
 
 /** Which side of a split view (cullBatches `split`) a sphere is on: -1 wholly nearer, 1 wholly farther, 0 across it. */
-function sideOf({ center, radius }, { position, forward, depth, slack }) {
+export function sideOf({ center, radius }, { position, forward, depth, slack }) {
   const z = (center.x - position.x) * forward.x + (center.y - position.y) * forward.y + (center.z - position.z) * forward.z;
   return z + radius < depth - slack ? -1 : z - radius > depth + slack ? 1 : 0;
 }
@@ -844,7 +852,8 @@ export function cullCasters(meshes, centre, radius, sunDir) {
   for (const mesh of meshes) {
     const data = mesh.userData.cull;
     let signature = 11;
-    _casterKeep.length = 0;
+    const keep = data.join ? data.kept : _casterKeep;
+    keep.length = 0;
     const ranges = data.ranges;
     for (let i = 0; i < ranges.length; i++) {
       const r = ranges[i];
@@ -854,10 +863,10 @@ export function cullCasters(meshes, centre, radius, sunDir) {
       if (t < -reach || t > radius * 4 + r.sphere.radius) continue;
       const lateral2 = _rel.lengthSq() - t * t;
       if (lateral2 > reach * reach) continue;
-      _casterKeep.push(r);
+      keep.push(r);
       signature = (Math.imul(signature, 31) + i + 1) | 0;
     }
-    total += rebuildIndex(mesh, _casterKeep, signature);
+    total += rebuildIndex(mesh, keep, signature);
   }
   return total;
 }
