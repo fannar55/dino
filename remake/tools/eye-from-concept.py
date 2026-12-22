@@ -15,8 +15,9 @@ gaze is straight. The texels are then solved so that the graphics card's own ble
 most out of the 11 to 30 texels an eye is high.
 
 The relief under the eyes was noise, which the game's wet gloss (actor.js, STORYBOOK_*) turned into smears, and into a pale crust on
-the lids. Now the skin there shines as if it leaned a little down: the sun's broad glare passes above it and the game's round highlight
-stands alone, with the picture's own highlight as its core.
+the lids. Now eyeball and lids shine as if they leaned a little down: the sun's broad glare passes above them and the game's round
+highlight stands alone, with the picture's own highlight as its core. The relief is worked out at half the size, as skin-ktx2.py
+halves it for the game; the picture written here is the one that gives just that when it is halved.
 """
 import io, json, os, struct, sys
 import numpy as np
@@ -40,14 +41,14 @@ EYES = {
                     (303.3, 231), (304.8, 228.5), (304.3, 222), (302, 217), (299, 213.5), (295, 210.7), (290, 208.7), (285, 208),
                     (280, 208.7), (275, 210.7), (270, 215), (266.5, 221), (264.6, 227)],
         'iris': (286.5, 227.3, 14.7, 16), 'pupil': (286.6, 226.9, 9.2, 10.1), 'light': (291.6, 221, 3), 'glow': (291.6, 221, 5.6, 5.6),
-        'put': (.15, .06, .74, .98), 'turn': True, 'lash': (20, 32, 1.1), 'lids': ((.25, .5), (.5, .8)), 'lean': (22, 14),
+        'put': (.15, .06, .74, .98), 'turn': True, 'lash': (20, 32, 1.1), 'lids': ((.25, .5), (.5, .8)), 'lean': (22, 18),
         'spot': (263.6, 241.2, 3.4)},
 }
 GLINT = (-.24, -.26)    # the game's highlight in the eye's frame (actor.js), and
 CORE = .13              # how large the painted one under it is, in the same shares
 SOFTEN = .45            # the wanted eye is blurred this many texels first: sharper than the texels can show turns into teeth
 SMOOTH = .2             # the relief: what a break in the light along an edge costs, against being off the wanted lean, and
-AGAIN = 25              # how much more it costs, the second time, where a lid still looked up after the first
+AGAIN = 25              # how much more that costs, the second time, where wet skin still looked up after the first
 FINE = 5                # points tried per texel, each way
 
 linear = lambda c: np.where(c <= .04045, c / 12.92, ((np.maximum(c, 0) + .055) / 1.055) ** 2.4)
@@ -360,8 +361,8 @@ def double(half, picture, new):
     """`picture`, twice the size of `half`, redone where `new` says so that halve() gives `half` there."""
     twice = lambda a: a.repeat(2, 0).repeat(2, 1)
     smooth = np.stack([np.asarray(Image.fromarray(half[..., k].astype(np.float32)).resize(picture.shape[:2], Image.BILINEAR)) for k in range(3)], 2)
-    out = np.where(twice(new)[..., None], smooth, picture)
-    for _ in range(8): out = unit(out + twice((half - halve(out)) * new[..., None]))
+    out = np.where(new[..., None], smooth, picture)
+    for _ in range(8): out = unit(out + twice(half - halve(out)) * new[..., None])
     return out
 
 
@@ -394,7 +395,7 @@ def reliefs(model, eye, near, cells, t, p, normal, ball, old, size):
     ways = model.tangents(t, normal)
     aim, share, wet = eye.lean(p, normal, unit(np.einsum('cij,cj->ci', ways, old)), ball)
     on = (np.abs(np.linalg.det(ways)) > 1e-3 * model.depth ** 2) & (share > 0)
-    cells, ways, old, aim, share, wet = (v[on] for v in (cells, ways, old, aim, share, wet * ~ball))
+    cells, ways, old, aim, share, wet = (v[on] for v in (cells, ways, old, aim, share, wet))
     want = np.linalg.solve(ways, aim[..., None])[..., 0]
     want[:, 2] = np.maximum(want[:, 2], .05)
     want, cost = mix(unit(old), unit(want), share), square(ways)
@@ -404,8 +405,7 @@ def reliefs(model, eye, near, cells, t, p, normal, ball, old, size):
     normal = unit(normal)
     weight = SMOOTH * fine * long * eye.lean(p, normal, normal, np.isin(s0, eye.ball) & np.isin(s1, eye.ball))[1]
     jump = model.tangents(s0, normal) - model.tangents(s1, normal)
-    # a texel serves more triangles than it can please, so it is done twice: a lid that still looks up, and would shine, counts for more
-    # the second time
+    # a texel serves more triangles than it can please, so it is done twice: what still looks up, and would shine, counts for more then
     up = np.einsum('cji,cj->ci', ways, unit([0, 1, 0] - aim * aim[:, 1:2]))
     for more in (AGAIN, None):
         ids, texels, shown, got = solve(np.concatenate([cells, spots]), fine, size, np.concatenate([want, np.zeros((len(spots), 3))]),
@@ -429,9 +429,11 @@ def main(master, concept, folder, name=None):
         cells, t, _ = model.points(range(len(model.f)), len(v))
         whose[k] = -np.ones(v.shape[:2], int)
         whose[k][cells[:, 1], cells[:, 0]] = t
+    beside = np.zeros(len(model.f), bool)  # the triangles near an eye
     for k, frame in enumerate(model.eyes):
         eye, off = Eye(model, frame, picture), {}
         near = np.where(np.linalg.norm(model.x[model.f].mean(1) - eye.frame['centre'], axis=1) < 2.6 * eye.frame['halfWidth'])[0]
+        beside[near] = True
         cells, t, place = model.points(near, size * FINE)
         p, normal = ((v[model.f[t]] * place[..., None]).sum(1) for v in (model.x, model.n))
         normal, ball = unit(normal), np.isin(t, eye.ball)
@@ -449,7 +451,9 @@ def main(master, concept, folder, name=None):
     for role, texels in now.items():
         done = pad(texels, new[role], whose[role] < 0)
         if role == 'colour': texels, picture = srgb(texels), model.colour.copy()
-        else: texels, picture, done = double(unit(texels), relief, done) * .5 + .5, model.relief.copy(), done.repeat(2, 0).repeat(2, 1)
+        else:  # one of the half's texels may hold a bit of other skin as well, which stays as it is
+            done = done.repeat(2, 0).repeat(2, 1) & ((whose['colour'] < 0) | beside[whose['colour']])
+            texels, picture = double(unit(texels), relief, done) * .5 + .5, model.relief.copy()
         picture[done] = np.uint8(np.clip(texels[done], 0, 1) * 255 + .5)
         Image.fromarray(picture).save(os.path.join(folder, f'{name}-{role}.png'))
         print(f'{name}-{role}.png: {done.sum()} of {done.size} texels are new')
