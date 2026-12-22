@@ -4,7 +4,7 @@ import * as T from 'three';
 import { V, E, bend, chance, clamp, cross, drift, hump, keys, lens, mix, ramp } from './leikur.js';
 import { EGILL, company } from './hluti1.js';
 import { flyer } from './flugedla.js';
-import { crew } from './vinir.js';
+import { LONG_LENS, crew } from './vinir.js';
 import { topAt } from '../gamli.js';
 
 const { sin, cos, PI, max } = Math, rad = d => d * PI / 180;
@@ -66,21 +66,21 @@ export function kambedla(film, say, us = company(film, say)) {
   }
 
   // ---- 23 and 24: six children, and the viewer counts them -------------------------------------------------------------------------------------------------------
-  const ROOM = { x: 0.66, z: 0.2, yaw: 0 }, X0 = -3.62, KIDS = 2.35, SIX = [4, 9, EGILL, 1, 14, 7], DOWN = [149.95, 151.1, 152.25, 153.4, 154.55, 155.7], COUNT = DOWN.map(at => at + 0.66);
-  const across = (t, k = 0) => { lens(film, t, { from: [0.3, 2.3, 21], to: [0.3, mix(1.62, 1.55, k), 0.8], fov: mix(17.8, 16.8, k), shake: 0.42, far: 0.62 }); light(0, 1, 0, 9); props.goal.visible = false; };
+  const ROOM = { x: 0.66, z: 0.2, yaw: 0 }, X0 = -3.6, KIDS = LONG_LENS.KIDS, SIX = [4, 9, EGILL, 1, 14, 7], DOWN = [149.95, 151.1, 152.25, 153.4, 154.55, 155.7], COUNT = DOWN.map(at => at + 0.66);
+  const across = (t, k = 0) => { lens(film, t, { ...LONG_LENS, to: [0.15, mix(1.68, 1.6, k), 0.8], fov: mix(9.3, 8.8, k), shake: 0.5 }); light(0, 1, 0, 9); props.goal.visible = false; };
   const BESIDE = [[2, -4.55, 0.75, 20], [10, -4.95, -0.1, 10], [12, -4.2, -0.75, 25], [16, -5.35, 0.55, 14], [0, 3.95, 1.05, 170], [6, 4.5, 0.6, 165]];
   const folded = (t, o = {}) => she.stand(0, { x: 5.5, z: -2.6, yaw: 122, idle: t, ...o });
   function sexkrakkar(t) {
     const well = w('sex', 2) - 0.1; across(t, ramp(t, 148.5, 157));
     const now = COUNT.reduce((n, at, i) => (t >= at - 0.2 ? i + 1 : n), 0), eyes = keys(t, [[148.6, 0], ...COUNT.map((at, i) => [at, -1 + i * 0.4]), [158.6, 0]]);
-    kamb({ ...ROOM, time: t, look: -3 - 9 * hump(t, 149, 149.6, 156.8, 157.4) + 3 * drift(t, 3), turn: 34 * hump(t, 149, 149.8, 157.2, 158) + 26 * hump(t, 158.6, 159, 160.3, 160.6) + 5 * eyes, tilt: 5 * hump(t, 158.7, 159, 159.6, 160), jaw: 0.4 * hump(t, 158.9, 159.05, 159.6, 159.9), blink: hump(t, 152.9, 152.97, 153.03, 153.15) + hump(t, 156.6, 156.67, 156.73, 156.85) });
+    kamb({ ...LONG_LENS.behind, x: 0.83, scale: 1.057, time: t, look: -3 - 9 * hump(t, 149, 149.6, 156.8, 157.4) + 3 * drift(t, 3), turn: 34 * hump(t, 149, 149.8, 157.2, 158) + 26 * hump(t, 158.6, 159, 160.3, 160.6) + 5 * eyes, tilt: 5 * hump(t, 158.7, 159, 159.6, 160), jaw: 0.4 * hump(t, 158.9, 159.05, 159.6, 159.9), blink: hump(t, 152.9, 152.97, 153.03, 153.15) + hump(t, 156.6, 156.67, 156.73, 156.85) });
     onPlate(t);
     const queue = n => [3.75 + 0.42 * n, 3.15 + 0.12 * (n % 2), 185];
     my.row(t, { who: SIX, x0: X0, z: KIDS, downs: DOWN, from: queue, lead: (n, far) => 0.32 + far / 3.3, at: [0.6, 1.5, 1.5], path: (n, off, down) => [[down - 0.62, X0 + (n + 1) * H + 0.6, KIDS + 0.55]], more: (i, n) => ({ look: -4 + 8 * hump(t, COUNT[n], COUNT[n] + 0.15, COUNT[n] + 0.6, COUNT[n] + 0.9), touch: { right: { at: [0.42, 0.72 + 0.05 * sin(t * 13 + n), 0.14], k: hump(t, COUNT[n], COUNT[n] + 0.2, COUNT[n] + 0.7, COUNT[n] + 1.05) + hump(t, well, well + 0.25, 160.4, 160.8) } } }) });
     for (const [i, x, z, yaw] of BESIDE) { const nod = COUNT.reduce((s, at) => s + hump(t, at - 0.08, at + 0.05, at + 0.12, at + 0.3), 0); kid(i, t, { x, z, yaw, at: [X0 + (now - 0.5) * H, 0.2, KIDS], look: -7 * nod, ...my.cheer(i, t, well, 160.3) }); }
     folded(t, { look: -10, turn: 26 - 5 * eyes, tilt: 4 * drift(t, 6) });
     friends.face(0, 0.3, 1);
-    return { sharp: 19.6, track: { meters: away([0, 1.4, 0.75]), numbers: SIX.flatMap((_, n) => (t >= COUNT[n] ? [my.under(n, X0, KIDS)] : [])), ends: [project([X0, 0, KIDS + 0.3]), project([X0 + 6 * H, 0, KIDS + 0.3])] } };
+    return { sharp: 38.4, track: { meters: away([0, 1.4, 0.8]), numbers: SIX.flatMap((_, n) => (t >= COUNT[n] ? [my.under(n, X0, KIDS)] : [])), ends: [project([X0, 0, KIDS]), project([X0 + 6 * H, 0, KIDS])] } };
   }
 
   /** Flugeðla in the air facing us, her feet drawn forward under her, holding something at `at`. */
