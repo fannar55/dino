@@ -1,8 +1,8 @@
 // Drives the film's page in a headless browser: runs a small script in it and saves the pictures it asks for.
 //   node remake/tools/bekkjarmynd/shoot.mjs <script.js> <outDir> [--size 1280x720] [--browser edge|chrome] [--page modul.html]
 // The script is the body of an async function with `film` (window.__film), `save(name, notes)` and `log(...)`: save() keeps the canvas as
-// <name>.jpg, and notes (where things are in the picture, for what is drawn over it) as <name>.json. --only name,name skips the others
-// where the script asks `want(name)`.
+// <name>.jpg, and notes (where things are in the picture, for what is drawn over it) as <name>.json; keep(file, text) writes a text file.
+// --only name,name skips the others where the script asks `want(name)`.
 import { createServer } from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -43,11 +43,11 @@ try {
   }
   console.log(`ready after ${((Date.now() - began) / 1000).toFixed(1)} s`);
   const body = await fs.readFile(script, 'utf8');
-  await evaluate(`window.__out = []; window.__log = []; window.__job = (async film => { const only = ${JSON.stringify(only ? only.split(',') : [])}, want = name => !only.length || only.includes(name); const save = (name, notes) => window.__out.push([name, window.__shot(), notes ?? null]); const log = (...a) => window.__log.push(a.map(x => typeof x === 'string' ? x : JSON.stringify(x)).join(' ')); ${body}\n})(window.__film).then(() => { window.__done = true; }, e => { window.__failed = String(e.stack ?? e); }); 1`);
+  await evaluate(`window.__out = []; window.__log = []; window.__job = (async film => { const only = ${JSON.stringify(only ? only.split(',') : [])}, want = name => !only.length || only.includes(name); const save = (name, notes) => window.__out.push([name, window.__shot(), notes ?? null]); const keep = (file, text) => window.__out.push([file, null, text]); const log = (...a) => window.__log.push(a.map(x => typeof x === 'string' ? x : JSON.stringify(x)).join(' ')); ${body}\n})(window.__film).then(() => { window.__done = true; }, e => { window.__failed = String(e.stack ?? e); }); 1`);
   for (;;) {
     const { pictures, log, done, failed } = JSON.parse(await evaluate('JSON.stringify({ pictures: window.__out.splice(0), log: window.__log.splice(0), done: !!window.__done, failed: window.__failed || "" })'));
     for (const line of log) console.log(line);
-    for (const [name, data, notes] of pictures) { await fs.writeFile(path.join(out, `${name}.jpg`), Buffer.from(data, 'base64')); if (notes) await fs.writeFile(path.join(out, `${name}.json`), JSON.stringify(notes, null, 1)); console.log(`saved ${name}.jpg`); }
+    for (const [name, data, notes] of pictures) { if (data === null) { await fs.writeFile(path.join(out, name), notes); console.log(`kept ${name} (${Math.round(notes.length / 1024)} KB)`); continue; } await fs.writeFile(path.join(out, `${name}.jpg`), Buffer.from(data, 'base64')); if (notes) await fs.writeFile(path.join(out, `${name}.json`), JSON.stringify(notes, null, 1)); console.log(`saved ${name}.jpg`); }
     if (failed) throw new Error(failed);
     if (done && !pictures.length) {
       const errors = JSON.parse(await evaluate('JSON.stringify([...new Set(window.__errors)])'));

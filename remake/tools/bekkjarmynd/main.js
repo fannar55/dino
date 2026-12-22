@@ -31,7 +31,7 @@ try {
     params.has('empty') ? null : createFriends({ renderer: stage.renderer, scene, sun: stage.sun }),
     plants(scene, [[SCHOOL.x0 - 0.4, SCHOOL.x1 + 0.4, SCHOOL.z0 - 0.4, SCHOOL.z1 + 0.4], [11, 22.2, -16.4, -12.2]]),
   ]);
-  const pupils = friends && createClass({ world: friends.world, scene, height: friends.heights.egill });
+  const pupils = friends && params.get('class') !== '0' && await createClass({ world: friends.world, scene, height: friends.heights.egill });
   const props = { bus: bus(scene), goal: goal(scene), bird: goldcrest(scene), bench: bench(scene), bough: bough(scene) };
   props.bus.visible = false;
   props.goal.position.set(-3, 0, 17.4);
