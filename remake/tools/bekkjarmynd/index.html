@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="is">
+<head>
+<meta charset="utf-8">
+<title>Stærsta bekkjarmynd í heimi: þrívíddin</title>
+<style>html, body { margin: 0; background: #22262b; } canvas { display: block; }</style>
+<script type="importmap">{"imports":{"three":"../../../dist/vendor/three.module.js","three/addons/":"../../vendor/addons/"}}</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+<script>window.__errors = []; for (const kind of ['error', 'warn']) { const say = console[kind]; console[kind] = (...a) => { window.__errors.push(a.map(String).join(' ').slice(0, 1800)); say.apply(console, a); }; }</script>
+<script type="module" src="./main.js"></script>
+</body>
+</html>
