@@ -35,7 +35,7 @@ import { createFriendTalk } from './engine/friends/ui.js';
 import { parseCards } from './engine/book/cards.js';
 import { parseManifest, parseModels } from './engine/book/media.js';
 import { createJuniorFrame } from './engine/yatzy-junior/frame.js';
-import { createAudioContext, createOutput, panElement, soundAwake } from './engine/audio/output.js';
+import { createAudioContext, createOutput, panElement, soundAwake, wakeOnTouch } from './engine/audio/output.js';
 import { createMusic } from './engine/audio/music.js';
 import { createSfx } from './engine/audio/sfx.js';
 import { loadTheme } from './engine/audio/theme.js';
@@ -290,7 +290,7 @@ const { theme, url: themeUrl } = await loadTheme(chapter, new URL('./assets/audi
 // danceGrid: Dino Trail's 134 a minute are danced at 67). The effects and the music keep the theme's own tempo.
 const dance = theme && danceGrid(theme);
 // Sound. A capture (?t=) and a review shot (?shot=) are silent and make no audio context at all; a scene somebody plays
-// gets one, which the browser keeps asleep until the first touch (the start button), so nothing sounds before it.
+// gets one, which a browser may keep asleep until the first touch (wakeOnTouch below); the installed app's is awake at once.
 const playing = (params.get('t') === null || params.get('play') === '1') && params.get('shot') === null && Boolean(chapter.script);
 const audio = playing ? createAudioContext() : null;
 const wakeLock = playing ? keepScreenAwake() : null;
@@ -602,8 +602,10 @@ document.addEventListener('visibilitychange', () => {
 });
 hold('hidden', document.hidden);
 holdClock('hidden', document.hidden);
-// The start button is the first touch. After it any touch wakes sound the system has put to sleep (a tablet that was locked), and
-// starts a chapter's own song a browser would start only from a touch (engine/audio/song.js: chapter 4's flight song).
+// Before the start button any touch wakes the sound, on the loading star too, so the start screen has its music (not under a show:
+// onShow puts this page's sound to sleep). After it any touch wakes sound the system has put to sleep (a tablet that was locked),
+// and starts a chapter's own song a browser would start only from a touch (engine/audio/song.js: chapter 4's flight song).
+wakeOnTouch(audio, window, () => !stage.started && !showOpen && !document.hidden);
 window.addEventListener('pointerdown', () => {
   if (!stage.started || showOpen || document.hidden) return;
   music.start();

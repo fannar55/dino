@@ -25,6 +25,20 @@ export function createAudioContext() {
 }
 
 /**
+ * A browser tab, and every iPad, keeps a page's sound asleep until the page is touched. This wakes it at the first touch, click or
+ * key anywhere, from the moment the page runs: a child who taps the loading star gets the start screen with its music. Asked for
+ * at both ends of a touch, as browsers differ in which of them counts. `may` says when the sound must stay asleep.
+ */
+export function wakeOnTouch(context, page = globalThis.window, may = () => true) {
+  if (!context) return;
+  const wake = () => {
+    if (context.state === 'running' || context.state === 'closed' || !may()) return;
+    context.resume()?.catch?.(() => { /* refused: the next touch asks again */ });
+  };
+  for (const type of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) page.addEventListener(type, wake, { capture: true, passive: true });
+}
+
+/**
  * What the music and the effects are both heard through: a little headroom, then a limiter, so the two together never clip
  * (the old game's settings, dist/audio.js). Returns the node to connect them to.
  */

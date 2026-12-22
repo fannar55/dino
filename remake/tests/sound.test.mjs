@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createHold, holdLater } from '../engine/audio/hold.js';
-import { createAudioContext, createOutput } from '../engine/audio/output.js';
+import { createAudioContext, createOutput, wakeOnTouch } from '../engine/audio/output.js';
 import { createVoice } from '../engine/scene/voice.js';
 import { createFakeContext, FakeContext } from './fake-audio.mjs';
 
@@ -229,6 +229,50 @@ test('the page gets an audio context when the browser has one, and none when it 
   }
 });
 
+test('the first touch anywhere on the page wakes the sound: a finger lifted, a click or a key', () => {
+  for (const type of ['pointerup', 'touchend', 'click', 'keydown']) {
+    const context = createFakeContext(); // asleep, as a browser keeps it until a touch
+    const page = new EventTarget();
+    wakeOnTouch(context, page);
+    assert.equal(context.state, 'suspended');
+    page.dispatchEvent(new Event(type));
+    assert.equal(context.state, 'running', type);
+  }
+});
+
+test('a touch leaves the sound asleep where it may not wake (a show over the book, a hidden tab)', () => {
+  const context = createFakeContext();
+  const page = new EventTarget();
+  let may = false;
+  wakeOnTouch(context, page, () => may);
+  page.dispatchEvent(new Event('click'));
+  assert.equal(context.state, 'suspended');
+  may = true;
+  page.dispatchEvent(new Event('click'));
+  assert.equal(context.state, 'running');
+});
+
+test('a touch wakes the sound an iPad has interrupted, and asks nothing of one that runs or is closed', () => {
+  const page = new EventTarget();
+  const context = createFakeContext({ state: 'interrupted' });
+  wakeOnTouch(context, page);
+  page.dispatchEvent(new Event('touchend'));
+  assert.equal(context.state, 'running');
+  page.dispatchEvent(new Event('click'));
+  assert.equal(context.resumes, 1, 'awake: not asked again');
+  context.setState('closed');
+  page.dispatchEvent(new Event('click'));
+  assert.equal(context.resumes, 1);
+});
+
+test('a page with no sound, or a browser that refuses, takes the touch without an error', async () => {
+  const page = new EventTarget();
+  wakeOnTouch(null, page);
+  wakeOnTouch(createFakeContext({ blocked: true }), page);
+  page.dispatchEvent(new Event('click'));
+  await new Promise(resolve => setTimeout(resolve, 0)); // a refusal nobody caught would fail the run here
+});
+
 test('everything is heard through one output that leaves headroom and limits peaks', () => {
   const context = createFakeContext();
   const output = createOutput(context);
@@ -256,6 +300,7 @@ test('main.js lets the beat read the music\'s playhead, and ducks the music unde
 test('main.js starts sound on touch and keeps the theme in the book until another player takes over', () => {
   assert.match(MAIN, /button\.addEventListener\('click', \(\) => \{[^}]*music\.start\(\)/, 'the start button is the first touch');
   assert.match(MAIN, /window\.addEventListener\('pointerup', \(\) => \{\s*if \(!stage\.started \|\| showOpen\) return;[^\n]*\s*music\.start\(\);\s*chapterSound\.touch\(\);/, 'any later touch wakes sound the system put to sleep, and a chapter\'s own song; not under a 3D show, whose opening touch would wake the sound just put to sleep');
+  assert.match(MAIN, /\nwakeOnTouch\(audio, window, \(\) => !stage\.started && !showOpen && !document\.hidden\);/, 'and so does any touch before it, on the loading star too: the start screen comes up with its music');
   assert.match(MAIN, /onShow: open => \{\s*showOpen = open;\s*if \(open\) audio\?\.suspend\?\.\(\)/, 'a show over the book puts this page\'s sound to sleep');
   assert.match(MAIN, /document\.addEventListener\('visibilitychange', \(\) => \{\s*hold\('hidden', document\.hidden\);[^}]*holdClock\('hidden', document\.hidden\);/, 'a hidden tab holds the sound, questions and the song clock through the ascent');
   assert.match(MAIN, /\nhold\('hidden', document\.hidden\);/, 'also one that opens hidden');

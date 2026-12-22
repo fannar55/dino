@@ -24,6 +24,11 @@ test('the cover never gives the game away, even on the page or the install sheet
   }
 });
 
+test('a swipe over the cover is a touch, which wakes its music, and not a scroll the browser takes',()=>{
+  const css=readFileSync(new URL('../style.css',import.meta.url),'utf8');
+  assert.match(css,/\nbody\.byrjun \{ touch-action: none; \}/);
+});
+
 test('the star sits on the door, then swings clear of the camera path',()=>{
   const scene=new Scene();
   const book=popUp(scene,true);

@@ -456,6 +456,9 @@ body:has(#book.child-open) .caption { display: none; }
 .byrjun-fer #journal-button { visibility: hidden; }
 .byrjun-fer .byrjun-bid { top: min(86.7%, calc(100% - 42px - env(safe-area-inset-bottom))); }
 body.byrjun #view { pointer-events: none; }
+/* The page lies under the finger then, not the canvas: a swipe over the book must stay a touch (it wakes the music, main.js
+   wakeOnTouch) and not become a scroll, which the browser takes for itself and counts as no touch. */
+body.byrjun { touch-action: none; }
 body.byrjun:has(#book:not([hidden])) :is(#start, #byrjun-dyr, .byrjun-hlutur, #forrit-uppsetning, #forrit-lina) {
   visibility: hidden;
 }

@@ -69,9 +69,6 @@ function mount({ world, context, output, prologue, art, melody, button, resume, 
       playing = { source, gain, start };
     }
   }
-  function wake() {
-    if (context?.state === 'suspended' && !held && !doc.hidden) context.resume().catch(() => {});
-  }
   function clearWait() {
     clearTimeout(waitTimer);
     waitTimer = null;
@@ -102,7 +99,6 @@ function mount({ world, context, output, prologue, art, melody, button, resume, 
         part.setAttribute('aria-label', zone.label);
         part.addEventListener('click', () => {
           if (tapped || held || doc.hidden || !stage.tap(zone.id, age)) return;
-          wake();
           responses.tap(zone.id);
         }, options);
         touches.set(zone.id, part);
@@ -152,8 +148,7 @@ function mount({ world, context, output, prologue, art, melody, button, resume, 
     door.addEventListener('click', () => button.click(), options);
     if (resume) button.textContent = 'Halda áfram';
     button.setAttribute('aria-label', button.textContent + ' · ' + TITLE[0]);
-    // Browsers that block autoplay can wake the theme on a tap anywhere on the cover.
-    doc.addEventListener('click', wake, options);
+    // Where the browser wants a touch first, main.js wakes the context (wakeOnTouch) and the theme begins here.
     context?.addEventListener('statechange', sync, options);
     doc.addEventListener('visibilitychange', sync, options);
     melody.then(buffer => {
