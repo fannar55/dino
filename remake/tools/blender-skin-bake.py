@@ -553,8 +553,9 @@ def mouth_edge(game, s, colour, *reliefs):
             lip, back = (i[np.argmin(np.abs(uv[i][:, 1] - r - .5))] for i in half)
             texel = max(np.linalg.norm(x[back] - x[lip]) / (columns[1] - columns[0]), .002 * high)
             for q in range(int(columns[0]) - 4, int(columns[0]) + 10):
-                k = 1 - smooth(.004 * high, .0115 * high, (q + .5 - columns[0]) * texel)
-                colour[r, q] = c * k + was[r, q] * (1 - k)
+                deep = (q + .5 - columns[0]) * texel / high
+                k = 1 - smooth(.004, .0115, deep)
+                colour[r, q] = c * k + was[r, q] * (1 - k) * (.35 + .65 * smooth(.004, .03, deep))
                 for m in reliefs if end is not None else ():
                     step = SIZE // len(m)
                     m[r // step, q // step] = -.8 * k, 0, np.sqrt(1 - .64 * k * k)
@@ -615,9 +616,8 @@ def main():
     square = (SAMPLES, SAMPLES)
     new, has = fit_colour(grid(colour).reshape(*square, 3), grid(weight).reshape(square))
     say('colour fitted')
-    keep = spread(spread(spread(paint, np.logical_or), np.logical_or), np.logical_or)
-    new[keep] = linear(old_colour)[keep]
-    new = fill(new, has | keep)
+    new[paint] = linear(old_colour)[paint]
+    new = fill(new, has | paint)
     say('off the original, 0 to 255:', *(f'{word} {np.abs(srgb(read(p, 2).reshape(-1, 3)[s["cell"]]) - srgb(colour))[s["past"] == 0].mean() * 255:.2f}'
                                         for word, p in (('the master', linear(old_colour)), ('new', new))))
     axes, shown, texel, by_size = grid(axes).reshape(*square, 3, 3), grid(shown).reshape(*square, 3), grid(texel).reshape(*square, 3), grid(by_size).reshape(square)
