@@ -55,7 +55,7 @@ import { createAtmosphere } from './atmosphere.js';
 import { createForestLife } from './life.js';
 import { createHangingMoss } from './moss.js';
 import { smoothstep, clamp } from './random.js';
-import { createNoiseTextureSteps, createLeafTextureSteps, createSharedUniforms, createVegetationMaterial, createWindDepthMaterial, leafMeanOf } from './materials.js';
+import { createNoiseTextureSteps, createLeafTexture, createSharedUniforms, createVegetationMaterial, createWindDepthMaterial, leafMeanOf } from './materials.js';
 import { CARDED, createCardAtlas, createCardMaterial } from './cards.js';
 import { runSync, runSliced, FRESH } from './slices.js';
 import { waterShape, createWaterSteps } from '../props/water.js';
@@ -294,7 +294,7 @@ function* forestSteps(world, layout) {
   const noiseTexture = yield* createNoiseTextureSteps(seed);
   if (aniso > 1) noiseTexture.anisotropy = aniso;
   yield 'noise';
-  const leafTexture = yield* createLeafTextureSteps(seed);
+  const leafTexture = createLeafTexture();
   if (aniso > 1) leafTexture.anisotropy = aniso;
   yield 'leaf';
   const shared = createSharedUniforms(world, noiseTexture, leafTexture, leafShadowsOf(layout) ? FOREST.leafShadow.strength : 0);
