@@ -26,26 +26,27 @@ from PIL import Image
 # radius) and how far its glow reaches (centre, radii). On the model, in shares of the opening's radii: put, the iris (forward, down,
 # width, height). turn: the eyeball is mirrored front to back, so that she looks ahead. lash: the thick end of the lash line (angle
 # from her front over the top, width, how much it is thinned). lids: the skin takes the picture's lid colour fully this far beyond the
-# opening, and none from there on (above, below). spot: something in the picture to leave out of it.
+# opening, and none from there on (above, below). lean: no wet skin looks higher than this many degrees below level (eyeball, lids).
+# spot: something in the picture to leave out of it.
 EYES = {
     'stegosaurus': {
         'opening': [(157.3, 450), (157.6, 455), (160, 460), (165, 462.8), (170, 464.6), (175, 465.3), (180, 465), (185, 464.3), (190, 463),
                     (195, 460.3), (200, 455.3), (202, 451), (203.2, 449), (201, 443), (198.5, 438), (195, 434), (190, 430.3), (185, 428),
                     (180, 426.9), (175, 427.2), (170, 429), (165, 433), (160.5, 439.5), (158.2, 445)],
         'iris': (175.8, 447.5, 15.1, 17.5), 'pupil': (175, 447, 9.1, 11), 'light': (182.9, 441, 3.2), 'glow': (182.6, 442.2, 8.4, 6.2),
-        'put': (.15, .03, .76, .9), 'turn': False, 'lash': (165, 25, .35), 'lids': ((.22, .5), (.3, .62)), 'spot': None},
+        'put': (.15, .03, .76, .9), 'turn': False, 'lash': (165, 25, .35), 'lids': ((.22, .5), (.3, .62)), 'lean': (22, 15), 'spot': None},
     'spinosaurus': {
         'opening': [(263.8, 233), (264.8, 238), (267.2, 241.8), (271.5, 243.7), (280, 244), (285, 243.7), (290, 243), (295, 241), (300, 237),
                     (303.3, 231), (304.8, 228.5), (304.3, 222), (302, 217), (299, 213.5), (295, 210.7), (290, 208.7), (285, 208),
                     (280, 208.7), (275, 210.7), (270, 215), (266.5, 221), (264.6, 227)],
         'iris': (286.5, 227.3, 14.7, 16), 'pupil': (286.6, 226.9, 9.2, 10.1), 'light': (291.6, 221, 3), 'glow': (291.6, 221, 5.6, 5.6),
-        'put': (.15, .06, .74, .98), 'turn': True, 'lash': (20, 32, 1.1), 'lids': ((.25, .5), (.5, .8)), 'spot': (263.6, 241.2, 3.4)},
+        'put': (.15, .06, .74, .98), 'turn': True, 'lash': (20, 32, 1.1), 'lids': ((.25, .5), (.5, .8)), 'lean': (22, 14),
+        'spot': (263.6, 241.2, 3.4)},
 }
 GLINT = (-.24, -.26)    # the game's highlight in the eye's frame (actor.js), and
 CORE = .13              # how large the painted one under it is, in the same shares
 SOFTEN = .45            # the wanted eye is blurred this many texels first: sharper than the texels can show turns into teeth
-LEAN, DOME = 22, (12, 8)  # the relief: degrees down, and how much it still curves (across, up and down) to the lids' edge
-WHITE = 0.              # how much of the eyeball's own roundness the white keeps
+SMOOTH = .2             # the relief: what a break in the light along an edge costs, against being off the wanted lean
 FINE = 5                # points tried per texel, each way
 
 linear = lambda c: np.where(c <= .04045, c / 12.92, ((np.maximum(c, 0) + .055) / 1.055) ** 2.4)
@@ -115,6 +116,21 @@ class Model:
             inside = (b >= 0) & (c >= 0) & (b + c <= 1)
             cells.append(g[inside]); owner.append(np.full(inside.sum(), t)); place.append(np.stack([1 - b - c, b, c], 1)[inside])
         return np.concatenate(cells), np.concatenate(owner), np.concatenate(place)
+
+    def joints(self, triangles, size):
+        """Points along the edges where two of the triangles meet in the picture too: grid place, the two, place between the edge's ends
+        (vertices a, b), and the length of edge each stands for."""
+        edges = {}
+        for t in triangles:
+            for i in range(3): edges.setdefault(tuple(sorted((self.f[t, i], self.f[t, (i + 1) % 3]))), []).append(t)
+        out = []
+        for (a, b), pair in edges.items():
+            if len(pair) != 2: continue
+            long = np.linalg.norm(self.uv[b] - self.uv[a]) * size
+            k = (np.arange(n := int(np.ceil(long / 2)) + 1) + .5) / n
+            out += [(*(self.uv[a] + (self.uv[b] - self.uv[a]) * j) * size - .5, *pair, a, b, j, long / n) for j in k]
+        out = np.array(out)
+        return out[:, :2], out[:, 2:4].astype(int).T, out[:, 4:6].astype(int).T, out[:, 6:7], out[:, 7]
 
     def tangents(self, t, normal):
         """The ways a relief picture's red, green and blue push the light at normals on triangles t, as three.js works them out."""
@@ -262,60 +278,103 @@ class Eye:
     def lean(self, p, normal, old, ball):
         """The way the skin is to face the light at points of it, and how much of that there."""
         e, (angle, share), (u, v) = self.frame, self.polar(p), self.shares(p)
-        q = np.clip((self.flat(p) - self.centre) / self.half, -1.7, 1.7)
-        ahead, front = unit(e['normal'] * [1, 0, 1]), unit(e['right'] * [self.forward, 0, self.forward])
-        across, up = np.radians(DOME[0] * q[:, 0])[:, None], -np.radians(LEAN + DOME[1] * q[:, 1])[:, None]
-        new = np.cos(up) * (np.cos(across) * ahead + np.sin(across) * front) + np.sin(up) * [0, 1, 0]
-        f, d, w, h = self.marks['put']
-        white = WHITE * ball * step(1, 1.3, np.hypot((q[:, 0] - f) / w, (q[:, 1] - d) / h)) * (1 - step(.8, .96, share))
-        new = mix(new, unit(p - self.middle), white)
         out = np.hypot(u, v)
-        dry = np.where(ball, 0, 1 - (1 - step(.95, 1.25, out)) * step(.1, .4, normal @ e['normal']))
-        return unit(mix(new, unit(mix(old, normal, .8)), dry)), np.where(ball, 1, 1 - step(1.3, 1.7, out))
+        wet = np.where(ball, 1, (1 - step(.9, 1.2, out)) * step(.1, .4, normal @ e['normal']))
+        # the eyeball is as round as it is, and by the lids both follow the mesh, so that nothing jumps at the edge between them
+        way = unit(mix(normal, unit(p - self.middle), ball * (1 - step(.7, 1, share))))
+        rise, most = np.degrees(np.arcsin(np.clip(way[:, 1], -1, 1))), np.where(ball, *(-k for k in self.marks['lean']))
+        fall = np.radians(rise - wet * np.logaddexp(0, (rise - most) / 4) * 4)[:, None]  # what looks up is turned down to there
+        flat = unit(way * [1, 0, 1] + .15 * unit(e['normal'] * [1, 0, 1]))
+        new = np.cos(fall) * flat + np.sin(fall) * [0, 1, 0]
+        return unit(mix(unit(mix(old, normal, .8)), new, wet)), np.where(ball, 1, 1 - step(1.3, 1.7, out))
 
 
-def corners(cells, size):
-    """The four texels the graphics card blends at each cell (their numbers) and their weights."""
-    at = (cells + .5) / FINE - .5
+def corners(cells, fine, size):
+    """The four texels the graphics card blends at each cell (their numbers) and their weights. fine: cells to a texel's side."""
+    at = (cells + .5) / fine - .5
     i = np.floor(at).astype(int)
     fx, fy = (at - i).T
     ids = np.stack([(i[:, 1] + b) * size + i[:, 0] + a for a, b in ((0, 0), (1, 0), (0, 1), (1, 1))], 1)
     return ids, np.stack([(1 - fx) * (1 - fy), fx * (1 - fy), (1 - fx) * fy, fx * fy], 1)
 
 
-def solve(cells, want, size, weigh=lambda c: np.ones(len(c))):
-    """The texels (their numbers and values) that show `want` at the cells once the graphics card has blended them."""
-    n = int(np.ceil(SOFTEN * FINE * 3.5))
+def soften(cells, want, sigma):
+    """A Gaussian mean of `want` over the cells beside each one."""
+    n = int(np.ceil(sigma * 3.5))
     used = [np.unique(np.unique(c)[:, None] + np.arange(-n, n + 1)) for c in cells.T]  # the rows and columns with anything near them
     place = tuple(np.searchsorted(used[k], cells[:, k]) for k in (1, 0))
     dense, there = np.zeros((len(used[1]), len(used[0]), 3)), np.zeros((len(used[1]), len(used[0])))
     dense[place], there[place] = want, 1
-    want = blur(dense, there, SOFTEN * FINE)[place]
-    ids, w = corners(cells, size)
+    return blur(dense, there, sigma)[place]
+
+
+def solve(cells, fine, size, want, cost, joints=0):
+    """The texels (numbers, values, whether they show at all) that show `want` at the cells once the graphics card has blended them.
+
+    Least squares by conjugate gradients, each texel held a little to the mean of what it is to show. cost: what it costs to be off at
+    a cell, a 3 x 3 matrix each. The last `joints` cells are not to show anything themselves: they cost what the matrix makes of them.
+    """
+    ids, w = corners(cells, fine, size)
     ids, to = np.unique(ids, return_inverse=True)
-    to, n = to.reshape(w.shape), len(ids)
-    gather, out = lambda v: np.bincount(to.ravel(), v.ravel(), n), np.zeros((n, 3))
-    for c in range(3):  # least squares by conjugate gradients, held a little to the mean of what each texel is to show
-        k = weigh(want[:, c])[:, None]
-        hold, mean = .03 * np.maximum(gather(w * k), 1e-6), gather(w * want[:, c:c + 1]) / np.maximum(gather(w), 1e-9)
-        blend = lambda v: gather(w * k * (v[to] * w).sum(1, keepdims=True)) + hold * v
-        scale, v = gather(w * w * k) + hold, mean.copy()
-        r = gather(w * k * want[:, c:c + 1]) + hold * mean - blend(v)
-        d = r / scale
-        rz = r @ d
-        for _ in range(60):
-            if rz < 1e-12: break
-            moved = blend(d)
-            a = rz / max(d @ moved, 1e-20)
-            v, r = v + a * d, r - a * moved
-            z = r / scale
-            d, rz = z + r @ z / rz * d, r @ z
-        # no brighter and no darker than what is to be seen round the texel, so that no halo rises along an edge
-        least, most, near, seen = np.full(n, np.inf), np.full(n, -np.inf), w > .05, np.repeat(want[:, c:c + 1], 4, 1)
-        np.minimum.at(least, to[near], seen[near])
-        np.maximum.at(most, to[near], seen[near])
-        out[:, c] = np.where(np.isfinite(least), np.clip(v, least, most), mean)
-    return ids, out, np.abs((out[to] * w[..., None]).sum(1) - want).mean()
+    to, n, real = to.reshape(w.shape), len(ids), np.arange(len(cells)) < len(cells) - joints
+    gather = lambda v, w=w: np.stack([np.bincount(to.ravel(), (w * v[:, c:c + 1]).ravel(), n) for c in range(3)], 1)
+    show, price = lambda v: (v[to] * w[..., None]).sum(1), lambda v: np.einsum('cij,cj->ci', cost, v)
+    seen = gather(np.repeat(real[:, None], 3, 1))
+    mean, each = gather(want * real[:, None]) / np.maximum(seen, 1e-9), np.einsum('cii->ci', cost)
+    hold = .03 * np.maximum(gather(each), 1e-6)
+    blend, scale, v = lambda v: gather(price(show(v))) + hold * v, gather(each, w * w) + hold, mean.copy()
+    left = gather(price(want)) + hold * mean - blend(v)
+    d = left / scale
+    rz = (left * d).sum()
+    for _ in range(90):
+        if rz < 1e-10: break
+        moved = blend(d)
+        a = rz / (d * moved).sum()
+        v, left = v + a * d, left - a * moved
+        z = left / scale
+        d, rz = z + (left * z).sum() / rz * d, (left * z).sum()
+    return ids, v, seen[:, 0] > .05, np.abs(show(v) - want)[real].mean()
+
+
+def within(cells, fine, size, want, ids, texels):
+    """No texel brighter or darker than what is to be seen round it, so that no halo rises along an edge."""
+    i, w = corners(cells, fine, size)
+    near, to = w > .05, np.searchsorted(ids, i)
+    for c in range(3):
+        least, most = np.full(len(ids), np.inf), np.full(len(ids), -np.inf)
+        np.minimum.at(least, to[near], np.repeat(want[:, c:c + 1], 4, 1)[near])
+        np.maximum.at(most, to[near], np.repeat(want[:, c:c + 1], 4, 1)[near])
+        texels[:, c] = np.where(least <= most, np.clip(texels[:, c], least, most), texels[:, c])
+    return texels
+
+
+def halve(picture):
+    """A relief picture at half its size, as skin-ktx2.py makes it for the game."""
+    n = picture.shape[0] // 2
+    return unit(np.stack([np.asarray(Image.fromarray(picture[..., k].astype(np.float32)).resize((n, n), Image.LANCZOS)) for k in range(3)], 2))
+
+
+def double(half, picture, new):
+    """`picture`, twice the size of `half`, redone where `new` says so that halve() gives `half` there."""
+    twice = lambda a: a.repeat(2, 0).repeat(2, 1)
+    smooth = np.stack([np.asarray(Image.fromarray(half[..., k].astype(np.float32)).resize(picture.shape[:2], Image.BILINEAR)) for k in range(3)], 2)
+    out = np.where(twice(new)[..., None], smooth, picture)
+    for _ in range(8): out = unit(out + twice((half - halve(out)) * new[..., None]))
+    return out
+
+
+def pad(texels, done, free, rings=4):
+    """The empty texels beside the islands follow their new neighbours, or the old ones would creep in from afar."""
+    for _ in range(rings):
+        total, count = np.zeros_like(texels), np.zeros(done.shape)
+        for y in (-1, 0, 1):
+            for x in (-1, 0, 1):
+                total += np.roll(texels * done[..., None], (y, x), (0, 1))
+                count += np.roll(done, (y, x), (0, 1))
+        ring = (count > 0) & free & ~done
+        texels[ring] = total[ring] / count[ring][:, None]
+        done = done | ring
+    return done
 
 
 def main(master, concept, folder, name=None):
@@ -323,51 +382,61 @@ def main(master, concept, folder, name=None):
     model, picture = Model(master), Picture(concept, EYES[name])
     size = model.colour.shape[0]
     assert model.colour.shape == model.relief.shape == (size, size, 3)
-    was = {'colour': linear(model.colour.reshape(-1, 3) / 255.), 'normal': unit(model.relief.reshape(-1, 3) / 255. * 2 - 1)}
-    now, new = {k: v.copy() for k, v in was.items()}, {k: np.zeros(size * size, bool) for k in was}
-    whose = -np.ones(size * size, int)  # the triangle each texel lies in
-    cells, owner, _ = model.points(range(len(model.f)), size)
-    whose[cells[:, 1] * size + cells[:, 0]] = owner
+    # the relief is solved at half the size, which is what the game gets
+    relief = unit(model.relief / 255. * 2 - 1)
+    was = {'colour': linear(model.colour / 255.), 'normal': halve(relief)}
+    now, new, whose = {k: v.copy() for k, v in was.items()}, {k: np.zeros(v.shape[:2], bool) for k, v in was.items()}, {}
+    for k, v in was.items():  # the triangle each texel lies in
+        cells, t, _ = model.points(range(len(model.f)), len(v))
+        whose[k] = -np.ones(v.shape[:2], int)
+        whose[k][cells[:, 1], cells[:, 0]] = t
     for k, frame in enumerate(model.eyes):
         eye = Eye(model, frame, picture)
         near = np.where(np.linalg.norm(model.x[model.f].mean(1) - eye.frame['centre'], axis=1) < 2.6 * eye.frame['halfWidth'])[0]
-        others = (whose >= 0) & ~np.isin(whose, near)
         cells, t, place = model.points(near, size * FINE)
         p, normal = ((v[model.f[t]] * place[..., None]).sum(1) for v in (model.x, model.n))
-        normal, ball, (ids, w) = unit(normal), np.isin(t, eye.ball), corners(cells, size)
-        old = {k: (v[ids] * w[..., None]).sum(1) for k, v in was.items()}
-        ways = model.tangents(t, normal)
-        firm = np.abs(np.linalg.det(ways)) > 1e-3 * model.depth ** 2
+        normal, ball = unit(normal), np.isin(t, eye.ball)
 
-        def put(role, want, share, on, weigh, least):
-            ids, texels, off = solve(cells[on], mix(old[role], want, share)[on], size, *weigh)
-            keep = ~others[ids] & (np.abs(texels - was[role][ids]).max(1) > least)
-            now[role][ids[keep]], new[role][ids[keep]] = texels[keep], True
+        def seen(role):
+            ids, w = corners(cells, FINE * size // len(was[role]), len(was[role]))
+            return (was[role].reshape(-1, 3)[ids] * w[..., None]).sum(1)
+
+        def put(role, least, ids, texels, shown, off):
+            others = (whose[role] >= 0) & ~np.isin(whose[role], near)
+            keep = shown & ~others.flat[ids] & (np.abs(texels - was[role].reshape(-1, 3)[ids]).max(1) > least)
+            now[role].reshape(-1, 3)[ids[keep]], new[role].reshape(-1)[ids[keep]] = texels[keep], True
             return off
         want, share = eye.paint(p, ball)
-        off = put('colour', want, share, share > 0, [lambda c: 1 / (.06 + c)], 1e-4)  # weighed as the eye sees light and dark
-        want, share = eye.lean(p, normal, unit((ways * old['normal'][:, None]).sum(2)), ball)
+        on = share > 0
+        want, at = soften(cells[on], mix(seen('colour'), want, share)[on], SOFTEN * FINE), (cells[on], FINE, size)
+        ids, texels, shown, off = solve(*at, want, (1 / (.06 + want))[..., None] * np.eye(3))  # weighed as the eye sees light and dark
+        off = put('colour', 1e-4, ids, within(*at, want, ids, texels), shown, off)
+
+        ways, old = model.tangents(t, normal), seen('normal')
+        firm = np.abs(np.linalg.det(ways)) > 1e-3 * model.depth ** 2
+        want, share = eye.lean(p, normal, unit((ways * old[:, None]).sum(2)), ball)
         want[firm] = np.linalg.solve(ways[firm], want[firm][..., None])[..., 0]
         want[:, 2] = np.maximum(want[:, 2], .05)
-        bent = put('normal', unit(want), share, firm & (share > 0), [], 1e-3)
-        print(f'{name}, eye {k + 1}: {np.isin(whose, eye.ball).sum()} texels on the eyeball, off by {off:.3f} (colour) and {bent:.3f} (relief)')
-    now['normal'] = unit(now['normal'])
+        on = firm & (share > 0)
+        # each triangle reads the picture in its own way, so a slanted texel breaks the light along its edges: that costs too
+        spots, (s0, s1), (a, b), between, long = model.joints(near, size * FINE)
+        side = unit(model.n[a] * (1 - between) + model.n[b] * between)
+        break_ = model.tangents(s0, side) - model.tangents(s1, side)
+        middle = model.x[a] * (1 - between) + model.x[b] * between
+        weight = SMOOTH * 2 * FINE * long * eye.lean(middle, side, side, np.isin(s0, eye.ball) & np.isin(s1, eye.ball))[1]
+        some = weight > 0
+        square = lambda m: np.einsum('cji,cjk->cik', m, m)
+        bent = put('normal', 1e-3, *solve(
+            np.concatenate([cells[on], spots[some]]), 2 * FINE, size // 2, np.concatenate([mix(unit(old), unit(want), share)[on], np.zeros((some.sum(), 3))]),
+            np.concatenate([square(ways[on]), square(break_[some]) * weight[some][:, None, None]]), some.sum()))
+        print(f"{name}, eye {k + 1}: {np.isin(whose['colour'], eye.ball).sum()} texels on the eyeball, off by {off:.3f} (colour) and {bent:.3f} (relief)")
     for role, texels in now.items():
-        done = new[role].reshape(size, size)
-        free, texels = (whose < 0).reshape(size, size) & ~done, texels.reshape(size, size, 3)
-        for _ in range(4):  # the empty texels beside the islands follow their neighbours, or the old ones would creep in from afar
-            total, count = np.zeros((size, size, 3)), np.zeros((size, size))
-            for y in (-1, 0, 1):
-                for x in (-1, 0, 1):
-                    total += np.roll(texels * done[..., None], (y, x), (0, 1))
-                    count += np.roll(done, (y, x), (0, 1))
-            ring = (count > 0) & free & ~done
-            texels[ring] = total[ring] / count[ring][:, None]
-            done = done | ring
-        picture = (model.colour if role == 'colour' else model.relief).copy()
-        picture[done] = np.uint8(np.clip(srgb(texels[done]) if role == 'colour' else texels[done] * .5 + .5, 0, 1) * 255 + .5)
+        done = pad(texels, new[role], whose[role] < 0)
+        if role == 'colour': texels, picture = srgb(texels), model.colour.copy()
+        else: texels, picture, done = double(unit(texels), relief, done) * .5 + .5, model.relief.copy(), done.repeat(2, 0).repeat(2, 1)
+        picture[done] = np.uint8(np.clip(texels[done], 0, 1) * 255 + .5)
         Image.fromarray(picture).save(os.path.join(folder, f'{name}-{role}.png'))
-        print(f'{name}-{role}.png: {done.sum()} of {size * size} texels are new')
+        print(f'{name}-{role}.png: {done.sum()} of {done.size} texels are new')
 
 
 if __name__ == '__main__':
