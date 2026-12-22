@@ -1,0 +1,15 @@
+{
+  "set": "book",
+  "date": "2026-12-22",
+  "source": "jano-book-bekkjarmynd-14.json",
+  "verdicts": {
+    "book/book_myndband_bekkjarmynd_14": {
+      "verdict": "nei",
+      "key": "db788089fd0ed78bd696fa4cea3b5c86f20c77dc9f87c75c37ad61cb19e0a017",
+      "mp3": "18b957d5db2a088df82eb4f4477ba081427176b089dc629ca75d64a55eee2edd",
+      "speaker": "narrator",
+      "text": "Stattu kyrr og breiddu úr vængjunum. Krakkar, leggist í röð undir vængina!",
+      "note": "Í spjalli 2026-12-22, um fyrsta hluta myndbandsins: „leggist er rangt sagt“"
+    }
+  }
+}
