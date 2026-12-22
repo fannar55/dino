@@ -1,12 +1,6 @@
 {
  "about": "Which request made each MP3 of the remake's voices: \"<set>/<id>\" -> the cache key of the request (tools/voice-lines.mjs cacheKey), the MP3's sha256 and its length. Written by tools/voice-lines.mjs and tools/yatzy-junior-voices.mjs as they master a line; read by voice-lines.mjs --plan.",
  "lines": {
-  "book/book_net": {
-   "key": "cc1ac3ba5c0acf4f6c0bbbbb21ce5a928ec4d9206d0e85ab92de915d2c8cad79",
-   "mp3": "c20b7857237614054b7e6470cacecde97017ba6a33e1dd1026ef175cb2d842cc",
-   "duration": 2.57,
-   "model": "eleven_v4"
-  },
   "book/book_amber_1": {
    "key": "f7ae935aaedf724cccb89a696e7fa1a433779dce6bd27e3f8a09a81bb01e8aa6",
    "mp3": "5ec4a7f21c93acf9b95cd2d8d7b1e8f6e43d4185b971e733ef452a0a00c18dd1",
@@ -731,6 +725,708 @@
    "key": "3b46272bea30373d45bd41a57fc771b36eb2f90de5c2c5d179932950e0f57af0",
    "mp3": "9208d92f67d91b4686e8abe0e1510c47240110ac4f05168f283574f7dc9ba282",
    "duration": 3.77,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_1": {
+   "key": "928e0df1024cb8e2604f2634a08e1ef2c74e39992b133eb8060730e5a183041a",
+   "mp3": "ce9a3d7f855021e237271720bf81cd6c3f9cdda0eac18a7cc2622a37100326af",
+   "duration": 4.89,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_10": {
+   "key": "fd10f582dfacd48dc5741e3eb066e7f11f1a4fda3c5253ae43ebc380e693f8b3",
+   "mp3": "239acd280e8c54ca44e434bfbc2d60ec9e834f56b3b1b708c97316d8eeb271f8",
+   "duration": 3.45,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_100": {
+   "key": "f1d77196e060ac01b80139e1ea936f29cd61187601a619d1a4ffad50646405e2",
+   "mp3": "fa8b7e366cd4eba5519d60f210c114bc83184cb3e3850b40ba6f64f62a4f7d57",
+   "duration": 2.25,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_101": {
+   "key": "3d4ae7be8c02d7ad37f50309eee3d878712ec673e0ce4b420ef6534e89be2a5d",
+   "mp3": "7a7aa37fb365662260326a1ed04d7e66c41aec636681d4f4a27342d3bdd23f29",
+   "duration": 2.33,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_102": {
+   "key": "3a8b916ab09bd98b9555d410e84b3d943d009d5ff6b22eb653822155af6258d3",
+   "mp3": "8cee82b80fb270864af19fd01a276b0d69f2cd6144f54cbf438e1ca864fff39d",
+   "duration": 3.45,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_103": {
+   "key": "8fedcfef61558cd614a577766c06c63a1628ae2bb5b18f79797bf6273b057119",
+   "mp3": "b5cae66261226bc378d6db3ebc4d856defbe45b7e1e9f461c2102a6bbc031470",
+   "duration": 6.57,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_104": {
+   "key": "93d5997be5447d659f6d078ad62cd1f03343b21723c478297dc81c35f554724f",
+   "mp3": "d2e40d75a28ec1eb2398617c71ae2dd3a281da390828c2d5028f2fe4e552e223",
+   "duration": 7.13,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_104b": {
+   "key": "eb6a7516c4383d69cf452eb7d98cb2a318307fd234cd40344ea9e256c673060e",
+   "mp3": "2c6ca2c1296728204dea129d7c0f8e8a0cb4c30d2461101d457fa3d8574b7e28",
+   "duration": 1.85,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_105": {
+   "key": "10acbe5240474242d8473e8ba6d0e65ffc9112255390f70a4ac019867f3baae7",
+   "mp3": "bdfea68def6db46b979fc9085ef0f18be602f340a178806fc736b45054ab08ab",
+   "duration": 5.85,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_106": {
+   "key": "9bca55810d16a9e6cabd4171f5ba59406afa888d76b2efecbc4d5eb8ce8a35fd",
+   "mp3": "4031997b004b9eb93123e736a8eb1fac142bc97ea120b305e24aabb8592128a4",
+   "duration": 5.21,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_107": {
+   "key": "d613868bc6ac92aeda388d9b91148f634ecee68c368cd5989dac56d83b5a62ab",
+   "mp3": "81b080e5d1539ef21a295669f9e6f7f3e3ec306c88e8720c2bab53e215fdea80",
+   "duration": 3.05,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_108": {
+   "key": "f77934804f52b29db19e4dfb0ecfead831f0258b38495ded40f7c8d47c0526b9",
+   "mp3": "020a80a15e3b53bed5ee75c5c1e1a031997ea13581ceb29e6d6273c293a05ec0",
+   "duration": 1.69,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_109": {
+   "key": "be75ceb7e944526bdb4ec21a03731ffd68bd14b9653d11fe145268cd21791ef3",
+   "mp3": "77261a38e3e8446e37fe5ad4b1376c76d2a2ad86ad3c6c703e4277a514bb927a",
+   "duration": 2.25,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_11": {
+   "key": "a69b83e6a86d9790d11340e0398920b8aeec015067a313f04c06f14aec42f0a5",
+   "mp3": "926d512c31db00a427e22d5cc6acc59872f7f54e6529b0c8f47128a599d9951c",
+   "duration": 3.69,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_12": {
+   "key": "e535210f567b8bf8554528d623941de224be7ed665ee04553f3e3e292cf669a8",
+   "mp3": "964fafd45b7589dfa1357052083e218ae647674c580c340cf364a900575655b0",
+   "duration": 1.29,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_13": {
+   "key": "c43dedf61a476c8f9f1b14e6cf81ee5f618f7e1b9c0ee2df856f9be5a33901d9",
+   "mp3": "41d2e2c51ffc55a528485bfc07dc505449373daed7a98cdc777c1f800f4a1163",
+   "duration": 2.65,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_14": {
+   "key": "c496a4a6b486d7ae63ac19da4104a98aa2c80c99f3499b388453fc0304936959",
+   "mp3": "2c579683d5afe36dd82777f2159a6f285ff34987912bb34a33192cb857a1a8d7",
+   "duration": 5.77,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_15": {
+   "key": "75159dfc4289bdc9d88a8fd6fa4d2885ba6737c23de67a5f95987baffe832b35",
+   "mp3": "3e71d95c025268d29071c1763764d0a30e8bfff307105d9ac17fc6be2c93aa9b",
+   "duration": 6.33,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_16": {
+   "key": "187dc149b05347f26d9e05376cd180aee2addf667ca0e50651323f1691386dcb",
+   "mp3": "46edbd33b8f2dd75943665315e1d2ddda41a9c921e56ff700370f448b09bf604",
+   "duration": 7.29,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_17": {
+   "key": "6504ed7d8f840426727127c4ead95336f55b4627c8b28055fc57dfd70dd1b8bf",
+   "mp3": "97de5eb4c7685f722653fda9e56930764c009046be25e5e1e4432b363917b63c",
+   "duration": 8.09,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_18": {
+   "key": "226129a577ad53b96c7057d1f94e7cb39af0261124dcf92e2c86045d36eea15d",
+   "mp3": "b5eb5c4fdf61452cae478eff962bf028a68bb8bfc24b13aae261597c51cb97b3",
+   "duration": 5.13,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_19": {
+   "key": "e7b0535772e2fe153ec453e32f4be5e0cde10dd2e99fd6f474dd081c25be56de",
+   "mp3": "71ac81542f9511422005485e30ffa20e622a18c338f032789e9dd38577fe2eb2",
+   "duration": 5.61,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_2": {
+   "key": "67c77978191498ece5991d4f8b1a9119aad2d5259bb7a9b184f759f97d87b9b0",
+   "mp3": "9ef2beb13030fc1ee74b4a752fa22d8e1d229e1074583f043f07fdb831dada10",
+   "duration": 4.49,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_20": {
+   "key": "37e17bea88a68f5f79acbad8b627bec11861806d0e62fabf2a012acc69f8a4a0",
+   "mp3": "4d1a3bbeab02a181809ec2c568187bead5f1eb2dd7037a6b533e24251b7ad06e",
+   "duration": 5.85,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_20b": {
+   "key": "c990f184f212b926b1ac6fb927294d725299ee4abce07db6ec23daaf6e6361e4",
+   "mp3": "1cb0a89ca09baeef91bfee82b2a58b2ed6e559835656344f594efcf1ab03aeef",
+   "duration": 2.091,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_21": {
+   "key": "9bf1eef5c19f3e6458e5a82bd52194d5ac837a76eba9cb6c23fb7a3e264f8adc",
+   "mp3": "71c00a5c5822e2511c52095681ae6e8010b0e09d59d8f8272ecf4f54985eb92a",
+   "duration": 2.65,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_22": {
+   "key": "9a64d6aa8d721ae576134e8b599eee6fce1b1cd14644ed10da34bd41e8ad6b05",
+   "mp3": "6bc54c7d80707b4aa4be1450bfeaa5a8ba7582a066245504c817b68afcfc5081",
+   "duration": 2.57,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_23": {
+   "key": "120f00282d0ecddf8c4ab50584b0005ea3f4bddd10934922d135085143c74b36",
+   "mp3": "945e86e32f7d1af5369ab28558d01b0525e86d5100e1d7419f59ec6fe5845e24",
+   "duration": 1.93,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_24": {
+   "key": "d77623f814737671f45ca45c1ab2e3c1e23bc969a63379372ac66ef83fbafc41",
+   "mp3": "a8cb47b71516486c342e4896ca342abce0171696230a06a1e901a927ae27e22f",
+   "duration": 2.89,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_25": {
+   "key": "826c190f6b4f4088d99bf244ff99d66a53018d32b31da42b38a4d1a200840cc4",
+   "mp3": "5c40b909ff94b7aeab3369477a8848f9f4ab3179c04b6f967d3df49b7d55105e",
+   "duration": 4.01,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_26": {
+   "key": "3a46652456dde3ba35c68737ee3109c3978c33082b29a5607f98d37536ee0421",
+   "mp3": "93432b5970707fb5cba9c796fb65b94d44bd32e1fe8a8d15694f6f84a1e7251f",
+   "duration": 2.01,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_27": {
+   "key": "524721b5bc4b266d3eaedd32b07ed9b3bd6e4cb4b65927bc11a0e6cc811b36df",
+   "mp3": "e917b4af3800c48ec867f2c33be10f8818a06f835813c5d7b38d8f4d4d2f5bad",
+   "duration": 5.85,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_28": {
+   "key": "3eeabf13ac96f1007d4325a8a406d10cab3c231556d899b5905fc4b7f29b8a94",
+   "mp3": "1b1b18993e1245ada67e5d1bdd7bc3b83b0081ed56d166ff3a106f804afffdfe",
+   "duration": 5.21,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_29": {
+   "key": "6a8d240453261ae818df6382f4c911794e3d512d9d00e817bad2a10c5cdbc1fb",
+   "mp3": "7c675492de0328facceee87f97cf57e0da78b55ce453baa1e5d2e1fa8493f0d9",
+   "duration": 1.29,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_3": {
+   "key": "1cc3fad3134464dc27186f1afda12ff4880a7e419429090c9de9161f8131ef96",
+   "mp3": "785b7b369505e634f80e96af561e92e108ecb6021f0d17c3c872689c9ed55985",
+   "duration": 2.81,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_30": {
+   "key": "78ddda8b74457249c9012111e60fddbdbdb838ba9677d70882e4730c66caeef0",
+   "mp3": "7f46f28c7cd7728ed831d6f75a3d89ac9720ada83962ef9ed78ff5b68116bfd8",
+   "duration": 6.17,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_31": {
+   "key": "2ef264244c4f5a8acb039e884533c98888dc2bf7c4288ae3f2db5c2b9cfeff87",
+   "mp3": "77616cf43edba3da0b8ccb719d21707fcea0143ceb5bc2452f7c198275d47b47",
+   "duration": 2.65,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_31b": {
+   "key": "086e348f71b2fd891da1fbdd49d0930b3fab09375f6d1914681ed436b2ae96b6",
+   "mp3": "438639c885d9f2a6a3e47c336b8e2712c753f7a1cf96489d59e49264dbf5d7df",
+   "duration": 2.25,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_32": {
+   "key": "ffccebe7e13508145205f7ce6340e5facad5ca30881d18a34881989aa8d46865",
+   "mp3": "999c0d11f58adf03356301c1dfa1a68a782613b34c682bbb673760523fa3aed9",
+   "duration": 5.21,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_33": {
+   "key": "8ef7c32ed6f6ffdd0ee96a65a3fdc5f731576d009331b5e0c604f835cede851d",
+   "mp3": "e8727ef5574535d4754bcc4954f6c7aa18c2626f20c85e2ce6644134a21ecc88",
+   "duration": 1.77,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_34": {
+   "key": "fc2a96a8b03c71df1fb0e0b0f71022393fc749ba48c4e2b9eb688e750d99d19d",
+   "mp3": "16dc611e86729f83f51d2475d44dcbb6ef317841e3c966b8a7102918be217f81",
+   "duration": 5.77,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_35": {
+   "key": "e784664168135681fd903cd9ee33b2d40aef7e32f4f4dc4c3baebaaf3a538529",
+   "mp3": "cd75380fb3f5f1203161e367c36d00625964aa3e8aff1c438d56d1bcee4bd197",
+   "duration": 10.25,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_36": {
+   "key": "f5f04e26487aa4e65242c02e2130ba5af4b41a4b4d18e2c8d6099c18ac01052b",
+   "mp3": "ac5dcbe1ec2b7ef395d7a05b56423c9dc62d227f59ca56b032ae6b753fa790ab",
+   "duration": 3.85,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_37": {
+   "key": "fd7dfe69aa1cac7fc9dcd4a3a58a562b7b654d0e601ac19c9d76273c3ae80fe4",
+   "mp3": "3fc693016bbf2e1e2033f022053dcff76b006095989e2210794d498156d070ac",
+   "duration": 3.93,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_38": {
+   "key": "94f6c6eca3d9754ef0044977ec6bbb8dc69ae5fcc90742270625cc0e9baf0ae8",
+   "mp3": "3613c2e6f42d2f36676952273423f0f9faaa413f9ec772b2c88cf6ab34c7f26d",
+   "duration": 3.77,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_39": {
+   "key": "95c6d18fda3ff945af4297a5d2c7d189184003ec37bb5054c0af4bb664132427",
+   "mp3": "86d0c5f725be09827de96c242fb1280cb41bf0fd75400edaa9d2256f18e13cf0",
+   "duration": 7.37,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_4": {
+   "key": "a4b5f4b14adecda3f14b5fc5660690b09fe86b74b6fff4c09e196890a9fe73ce",
+   "mp3": "957e487b32f15b600dc343058911627d488ff91df7848cdb9b06060e4e04b8fb",
+   "duration": 4.41,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_40": {
+   "key": "f16a838f60c44505826f1d56408cf57ec260f683e6ca6a4e724134f4a9247b78",
+   "mp3": "868d2b475d31c4c1304f5ee4c0b9dd9b6a24ec6e71b2a44f75ea8950f42a6a6a",
+   "duration": 2.73,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_40b": {
+   "key": "aebb2add82af9ab17f17b471089ee26dfac2c6097e7df485d328f80f32d84d7a",
+   "mp3": "ef0ebe0a2fa1adfedd12446cc79fd7bfd682eea17c91916503fd6fc66ea0d85b",
+   "duration": 1.85,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_41": {
+   "key": "d08c70898252a8516e2befb71cbf78222169cbd98a9d7ea8f1379f9e92da8928",
+   "mp3": "dda34719b200b013c804d8dce8e9765de1387cc54ce1f551a94e066a8b58d129",
+   "duration": 2.97,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_42": {
+   "key": "ab12e21040a508c813a8ab402fa4134d348e84e8d159fc8b2e5eae0df18f20c6",
+   "mp3": "356d4f4ca2cec8e98a3963c883beb6051282f9d87e8572fc21d356f27ca7f5f7",
+   "duration": 3.29,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_43": {
+   "key": "acce852c132d39d390ed50d6a0499dc6dfbf08025cda0856e1b6af2c5b3f94e4",
+   "mp3": "25fff40d74391bfd4bb261ce31cd5ae889303352917c715ab36e81e4e8c9582d",
+   "duration": 5.05,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_44": {
+   "key": "736dd3c935c1ee22df1de46ffbda65919e2803b59ad8ed0a206b157521cc1e75",
+   "mp3": "01ac1ab78f7a715840dbc4b3433892f1efe8a67899ba001fb801cec7e5ac3f88",
+   "duration": 4.09,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_45": {
+   "key": "e1ac3aa629140e95e2df38afdb99afd6d0572f5e0ae1ce1f6b45e068de3b01e3",
+   "mp3": "f388673dadce1a0af21d4a2ad766402bd5afe1db1007d36fef03120d1ff3f8cc",
+   "duration": 5.21,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_46": {
+   "key": "6277bac8e934db14c25d65adda13755b9081d6746f3b1dc16ad6299b879974f3",
+   "mp3": "49d138249693fa90160d839d34f411bf442809c222c8032dfab5c0232a1cf314",
+   "duration": 4.01,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_47": {
+   "key": "f53db6836f02ef204103426a754f81141e487d8da9a4dc0cdc56a91cf392cd2f",
+   "mp3": "b900b2878c2e3b5a48e6ae120fe53307c0f6d7a6fc14300225c980dcc90b221d",
+   "duration": 4.01,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_48": {
+   "key": "d58499e1ddf05293b536f19d9718dca7090e189e99331c4c5aa48b605fe258cd",
+   "mp3": "3a33e1a3d19427bdac16533e918dc8353cd34455127a8e079504ef59c8415236",
+   "duration": 3.93,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_49": {
+   "key": "f36a6ba843af5d50759393bfb9d9e35b8749671fcdb085868693c5cfca357670",
+   "mp3": "e7e323a5820afaa0af8ec2695ff56ac5ec3d41a404b913d91a1b45fc182ee615",
+   "duration": 8.57,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_5": {
+   "key": "379b016bf5a2596a2c44216f12f271cdad27aa746c7b4ea03c29cd6fd0efec4c",
+   "mp3": "a5adc625e97dd46bd398fd8fbaccf8b9780ae2c5d52fb036c68dc9703b78ec89",
+   "duration": 2.81,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_50": {
+   "key": "6c804f16358ead58229a8207c95b48be6d543dfb67aa549425ce08c7e9584c57",
+   "mp3": "b4d32f47323be49d5846e086625abdf0c8c0fa64ce090bf5a926219ce922a37d",
+   "duration": 7.69,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_51": {
+   "key": "ece537f96a4b6772c8803195d26d3aaa4ffeff5e5130e53d549a8be201794ecd",
+   "mp3": "c744644fc70bce43d326a72cd545ed7aee6a92e378bdd300ef5a5b6ccf1f87c0",
+   "duration": 2.81,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_51b": {
+   "key": "a5f5541d50e1b0c16df7c618e6744309995ec0c4bd87fdd5464b7d230d10723b",
+   "mp3": "5c86b2a7cb58ba6b46b7c176d9f3a7afbf6d976b3fb2f02c0703028cdc4e1642",
+   "duration": 1.93,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_52": {
+   "key": "f387860b786495027e82db3d6f9093c0ca7d2cf2d619e1d61d1861ce077e9f51",
+   "mp3": "95f2ac1e628abbc492e6732ad7237306553630064979d87d5ac64799e98014b1",
+   "duration": 6.65,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_53": {
+   "key": "24943d64f35003df55d908d4fa3add3497fc8d01d889dc423714d7f5dbe70f55",
+   "mp3": "f53a44e67ebe9931af9af5e334d78baca4e797e65ea706540b7918dc43fc4171",
+   "duration": 2.97,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_54": {
+   "key": "37bab321a6a581df000c591336b0927852ba39afb38ae516447eb55f6c41e251",
+   "mp3": "d4bb7d3d267c26b20705b4cb79f457d77ff7892c489f7e15d6fde71f6da18c20",
+   "duration": 2.97,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_55": {
+   "key": "e192fbe0a6d259d547e97ec5deae1712f99952178f6ef4a4bfb68deb0b95d10e",
+   "mp3": "cf06f73689d7d337fb7a56daa35e0e8ff29e8d77854b3851694f2f900e1ed277",
+   "duration": 3.93,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_56": {
+   "key": "e652695b3132670b199a5ddd82c03d6b88ee875c93aa30ef27173bf9037f3fd6",
+   "mp3": "22bcbe2d211f9f5ab17897c76d0de68614d252385e760a8627b0c7271fce0dba",
+   "duration": 5.21,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_57": {
+   "key": "741f2c55f0f207a3d60b54f9734995bb1bb28f7aae7c7f135f5532add2a04557",
+   "mp3": "9326598fecdf56dbac9dff0c3b7dee0bc949c5b894f90c67403f89150a761f3e",
+   "duration": 11.21,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_58": {
+   "key": "c7b76417104b9af3bfc0a619885bda59a0a34d7b618a97fab964112e6b476c87",
+   "mp3": "9eee5e28c609b20f65f2630cf0d2ac23dfa0e836dab2f995131e1b9a3fe30890",
+   "duration": 5.13,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_59": {
+   "key": "7b0c077adee480cbe5ab6383f0df29b1a4f947ce8b75d9e15f8e2920a3dd4054",
+   "mp3": "f7b99d721063e5da06811c6a6afa0b6c4af61755bed518ce2e2cf62a39a18ad0",
+   "duration": 7.93,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_6": {
+   "key": "f40a2f1654097af90116175a5d11593d180710e2e0e13b3506903e206e84de87",
+   "mp3": "c335c37298e8412178fb7b6aaef28a77db9d8cbe8585786b0f6dc02955a4ebfa",
+   "duration": 4.73,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_60": {
+   "key": "429de94fcac8a176414c3dac4bc8d0a48aa93c7099b00540779f578ec3f88aba",
+   "mp3": "78eda6a1d4f8d6e10d2d820d051bf3b3714f768fa0eb176f56b5e88d9ee47e82",
+   "duration": 10.01,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_61": {
+   "key": "d3fbfaca83131155442e9fcef3618a76c29f2c3f237a82c215f9b547fffa15bb",
+   "mp3": "b3686e8ec79ce0d1a54999e06182194d2fae910420f1f48538c4098e7b5b150d",
+   "duration": 6.81,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_62": {
+   "key": "23447d75e2b46b39fe7eb0fa4fac41c49fe90fef26b5eb1fe4d7640caeb3f0e2",
+   "mp3": "1c4547a8b13a11140b31218ce1c133ed0e9e6e1b0236a5c25a2bf0849b7fc72c",
+   "duration": 3.29,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_63": {
+   "key": "f7de237a00f4a8162ba390f2b1baef1b18f25e7fdede18b5f274eeb63fde781d",
+   "mp3": "658caab44fc1867f492155cba237dd857cd5cdb752ce7d9f70bdce4a944f2b54",
+   "duration": 2.41,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_64": {
+   "key": "093a8bcf1ec77c109df358871bf80fa0c5041b4a4b51e0ff1bf75ecedab6a123",
+   "mp3": "764f1c4f32b39dece95da22f28dd44042a422d0293969dbfc738dc9850422133",
+   "duration": 2.73,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_64b": {
+   "key": "7ce1f7d3ae41463e937c11f535c988878b6211d82596b8799678f3c7a7771f35",
+   "mp3": "7a808199d5993b04714f583c3645d6c4a83bbb97fcb8421d63dbc55bdf639960",
+   "duration": 1.93,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_65": {
+   "key": "b843d68a061ba8801bb2b873f825178e4a7d19437a7f76a7455b55bfcc12e618",
+   "mp3": "e51e37f173ac050321d5409fb4ca71916338a58a757a48fca012a46099099514",
+   "duration": 4.01,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_66": {
+   "key": "de03f20f01fc0337406d277951556e8751aabcd03128f2fee10a65956d2a0535",
+   "mp3": "83c0091dd7409cc777a9dd527ae8823246f2776632eacd3d23df105de1f9c965",
+   "duration": 4.01,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_67": {
+   "key": "fe203b35da963c545fd86864d3850b438adac0f347e8b38bc4981bf09ae0814f",
+   "mp3": "bbb9ec72f4a868809bbb67110a8100902358f0514f583ee1f675f2a456046f58",
+   "duration": 7.211,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_68": {
+   "key": "4899fac55edb4677e4b3a1fe26bb5cb04b630db48fe8b3741157fe704a6a2a73",
+   "mp3": "2e9ecfc4fa4660015ce81d975629603800e26d15467c95f989b3c7aef7fbf25f",
+   "duration": 5.05,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_69": {
+   "key": "523306392e42bd828e7498b580714d24f7c555163956d7b522f62f3432aab039",
+   "mp3": "1a44d6947627bdf4bebd1b6db3348f05be93d75c3e4d1859a5010c1ba4aae53c",
+   "duration": 5.77,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_7": {
+   "key": "e8eecf739cf7488b5ebd8ff73615c0ca6e49bd5dd59e5e7a2b990e41c12cb034",
+   "mp3": "259eabcf757fc7cdfca0adc7850d8f7eeb52876147b243d595dd84bf5e883f2d",
+   "duration": 5.05,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_70": {
+   "key": "f753f0d3b855d62e7ac85f150bf0e7618d1652edfc5a260a84d84bb0117ba794",
+   "mp3": "e5c9ec8f71bd7c1551977a97f813530cd12866d07b25391d50d1cc5d2462411d",
+   "duration": 7.77,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_71": {
+   "key": "daa612b2bfc11a7e5aeb6e7839bc81d797e23d6dc371c95edf6dcf2534eeb12c",
+   "mp3": "cfd90e8dae55c777addae147da25ce567dd0529f6bbe37d75942f8586128c7bc",
+   "duration": 7.77,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_72": {
+   "key": "a0bc7d92e146d3e5eb29b5b621d1cb75246e3183532d9c420fd7bc74495c792d",
+   "mp3": "38a665b228fba9964b5dd89198c7388e5990e2929edef836d0cae754205214c5",
+   "duration": 1.93,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_73": {
+   "key": "b1edef3bd9896917f7bca2e3a8036e4ff174a971b0f2a1ca4d1e1ae434b50937",
+   "mp3": "1992c34de1006f8e8c1cbe49506a622354c5d12c4e94ed900a15d81567c04942",
+   "duration": 2.73,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_73b": {
+   "key": "a4a0b38d3b2f1016ce6366ac561ec1e0504f17cc1539e82bc496db3c1ccd57a2",
+   "mp3": "cb9aa3827937564cdbb5f83e4c8c50c2d5facda6f50048ddca6f96aa229e06d2",
+   "duration": 2.01,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_74": {
+   "key": "16709b95e224456c66f768f7081724f9dc70978cc6eb00f613ec7398c96a5193",
+   "mp3": "b3520006ed61129ab379397256055d0492e13448d845ad7d5998acce849e26f8",
+   "duration": 4.73,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_75": {
+   "key": "63c2595c9bd1310c6d74cab214c109dc667e749fb047d1702e5209e658374fa7",
+   "mp3": "4b52ff34c5f043cf9179601569b43f6db03e22c956a450fcc659111546c82a0e",
+   "duration": 2.65,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_76": {
+   "key": "159c3efed54e94a10495cc769904cd2416b8299025d06606aaa1f49753a3ffb0",
+   "mp3": "d6257016f1ccec4076d3931c5fe7872165422082c7d719cb0c08aab743f61a74",
+   "duration": 6.01,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_77": {
+   "key": "89ef7fff978407f7a539726731b83fcf4e4615cbca115e0e24ea6ebfb0d49149",
+   "mp3": "10b46f2cc5b23f121960c5b4ea06164b1a1be9699c89853fc261343ca719bbdf",
+   "duration": 2.65,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_78": {
+   "key": "5d4023fac5231899ee6252466ae5999dbf182d582c0ec65897f7488fe0606607",
+   "mp3": "0fd7c7943f9362c8712d76326a4eb84f5610aaf82abb2e44cb72a5424baaae78",
+   "duration": 1.93,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_79": {
+   "key": "f8140e30dd9a62c9547dbaf25a36571cf93042a4b214d0c2be8f5d54ec22b8ea",
+   "mp3": "2da4853069c0615e6f8563767c9196cd152bacb44ebf774e42ce7927a1a68e50",
+   "duration": 2.49,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_8": {
+   "key": "945a4df3dc5850e3d5ac28db74070d1043b7c7c024aeee039ff05702814c986e",
+   "mp3": "a5a3e661405179794adb63758bd975c23cddafc718e9df1c1ae3ca6f6f1f0884",
+   "duration": 5.45,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_80": {
+   "key": "c031d179f081f00ebfd37a07dd78b98c974534da1b560e6fa16a203b3e409248",
+   "mp3": "8c1d617eaff306247086824ba353cec63eb0ede4324e2ee07508f8bde8987638",
+   "duration": 20.73,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_81": {
+   "key": "a4bdf8aa2c119b2d78bd236afcb1e3fcbe073e28b0fe51f4f946c23655dd3471",
+   "mp3": "b90ec6f3971b849f285aedffc68d0a1efd230d6429a3a821693e37d123bfb2cf",
+   "duration": 6.09,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_82": {
+   "key": "21cf8380ed7f4322539eaf8f1fc48dc51284b78ea8d5d02841903830fd574b01",
+   "mp3": "55b872c31a6f0f48a25d7a278fa9a1e9803e76ecdc06da17cc84eea92a106d52",
+   "duration": 5.61,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_83": {
+   "key": "91c07aff5ef68768e1cc86a95c444854020097b48164b7b9195684147b03e6c2",
+   "mp3": "16dc8ef8aa778999ed0c4975431a399639dd57f04fafd14ddf3046036c6c5b18",
+   "duration": 2.73,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_84": {
+   "key": "11e28a2d933860f2afbbc1bc364c74f6f2cd4adba56c73ebd27578225bd9debc",
+   "mp3": "5ea737e133ce45088fe9f4196cdb57f2e3086073a521824287ba694162c9a712",
+   "duration": 6.97,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_85": {
+   "key": "f5c58a36e6eec4c62e57d5ddf3c800f84da82047f49a9573f3b3b616e78c6e68",
+   "mp3": "c517531770fdf84a98268c5de2cca6bef2903508d3e784a8a1fe632e809df515",
+   "duration": 4.33,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_86": {
+   "key": "21b7aa90d473243336a4112d870358617df6e136f5ed7e673cc016abf26e0f76",
+   "mp3": "f9faf2c5e5859a9dce38638afc9f19c471e77f672d29e014e8af80ec7cca9faa",
+   "duration": 2.73,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_86b": {
+   "key": "07d8b12682e7ded01b3dcdd76d94571e689c2d98c437051e1d09ae004bc23499",
+   "mp3": "e783a1a39fa85f2061ec8ca0a638488a6afda9a510d8ba17a1d42862f42ff256",
+   "duration": 2.49,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_87": {
+   "key": "00fa6e761ede4f74323708f9b61f434c556ce716000b439bbe75926cf968458c",
+   "mp3": "bd33662e8b3c8d522fe1c3b9580f48874ca56ae062833324a8727d75d0bdd940",
+   "duration": 5.13,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_88": {
+   "key": "9d0959bafca7ceb44463f444fc6a204337a90fb4c8aec39eb147382291c7a9d9",
+   "mp3": "09940976836c667c97c165196e811ce4c534cfd343383bed720be6be74230863",
+   "duration": 4.81,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_89": {
+   "key": "beb5ef0464a79d17608726e0405f6fc00e0567574a7f19656cb7b5501edf9e92",
+   "mp3": "67edffb976d1e5a4581d53c8f3ebe78e706a456222f57978f7cd2b967e0b6b77",
+   "duration": 4.17,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_9": {
+   "key": "fa71b5d5d394844deea06ff6534bd8111c5d0afeee97ea25327c8f10479f8b2b",
+   "mp3": "735bed39fea03b61b260f9412c3e633d3f38c8d3299ea457bee7f725d270b699",
+   "duration": 4.17,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_90": {
+   "key": "cda83782b85dca7d8e672720624eca57b83b1158bf477899af2dab41807f678e",
+   "mp3": "c70dea639a81149ca3375572466a9c8a9f296168a86911fde5664eadc24a2be9",
+   "duration": 2.97,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_91": {
+   "key": "a519924e3d062ddfca74946f657dafd52e5205295f259533c1f4252bdca82769",
+   "mp3": "3ed915a4c07d4221775e9ff42dde7e41186d8c21faa474a7de0f856ec56bbe44",
+   "duration": 1.45,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_92": {
+   "key": "13d06238f2e08cbe6528be4348ed03f87b0828e4f4cf82e68e362e3dc2bb77d7",
+   "mp3": "9303645c26d94c21ba8480b0d080cc03da6b0dc92567a5f871f27298882e7433",
+   "duration": 9.13,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_93": {
+   "key": "2aab05e20a010e51399e317d1ebb8ec6dd3b08078ff793f46201875a1c0ac7ad",
+   "mp3": "2f94529f1b869586b65c91fe491517708ae78a7cb67770553d88ad48b6c5361c",
+   "duration": 3.29,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_94": {
+   "key": "1b18704576615406a2a1333ffc1e73b5525e3f7df8b26bc1bcfa1db06b70fae9",
+   "mp3": "daee2f62a0721968e3162d9fe3b59812311efb5e112f097456e204ea14afaf73",
+   "duration": 8.57,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_95": {
+   "key": "6a801ab7c2a25d7290a7fb307f1a544f486abbb2c49b139e1d1e789fb1bc8dc7",
+   "mp3": "47509cbabac9dbccccbdfd19150bef0a6a3fee3e06413269c2dad89b88a59e4e",
+   "duration": 7.05,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_97": {
+   "key": "d81a2e10e7b7640de415c24d262eb8324d5c841a5844b81636543062dc2ba102",
+   "mp3": "3538b3edcbaf42999d13b7f7aaf29658462ef0fbcc1d4c6d83e5c8d313cac376",
+   "duration": 5.37,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_98": {
+   "key": "dcb9745867a1173553a6978d230b6794f7b0bae54cd3a8d2eb4ef9c1bed710e6",
+   "mp3": "6f51b29600bef122e41b209458032267a2878eb0dd5248fb6946db5799c63ab9",
+   "duration": 6.49,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_98b": {
+   "key": "5914978b346a430a7e6b2fa3a3407cb68d804fd505fecc7d94a67491b014e456",
+   "mp3": "141a6e7265c50c67d7441e0eae76c8b0ae488d004e335592b69fa701de1058a7",
+   "duration": 2.17,
+   "model": "eleven_v4"
+  },
+  "book/book_myndband_bekkjarmynd_99": {
+   "key": "4260edca1834acce50271e208807e18f414724e15c6d44e3f1c37502a4076e3c",
+   "mp3": "88c36d0ec203a7ac4787ab34b4add26f2c31a49684a08866f7aded2e1bd66c9b",
+   "duration": 2.81,
    "model": "eleven_v4"
   },
   "book/book_myndband_fuglar_1": {
@@ -4226,9 +4922,9 @@
    "model": "eleven_v4"
   },
   "book/book_myndband_steinn_6": {
-   "key": "6c7e09ecf3377b041f612691bdebeed5550f29cf496c95826521fbdd3004dc80",
-   "mp3": "419a962400cf39dcf37571deb7a990f2a90f7a3580cf89e6730c2890148361b4",
-   "duration": 6.33,
+   "key": "6ead8a8c3c444676f6b0daff0ddf6eb78e154e53a5c338b9b483c60a3f2bfebd",
+   "mp3": "1b441ff0d74bbc785cc684367f1634222f8b9b1639af88b57ecf6a7a67bdc62a",
+   "duration": 4.97,
    "model": "eleven_v4"
   },
   "book/book_myndband_steinn_7": {
@@ -4319,6 +5015,12 @@
    "key": "d6d41fc7c1aec1805c7062e2ab0b57df8762d7a64a634920d421c6aa5c7df765",
    "mp3": "e4505eb76eacd0dcfff522f8552280bb14444606f7313004dfe3b896b3611030",
    "duration": 4.41,
+   "model": "eleven_v4"
+  },
+  "book/book_net": {
+   "key": "cc1ac3ba5c0acf4f6c0bbbbb21ce5a928ec4d9206d0e85ab92de915d2c8cad79",
+   "mp3": "c20b7857237614054b7e6470cacecde97017ba6a33e1dd1026ef175cb2d842cc",
+   "duration": 2.57,
    "model": "eleven_v4"
   },
   "book/book_salamander_1": {
