@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createClock } from '../engine/clock.js';
 import { createEffects } from '../engine/effects.js';
-import { createFootprints, printLevel, PRINT_SECONDS } from '../world/props/footprints.js';
+import { createFootprints, tracksInSoil, printLevel, PRINT_SECONDS } from '../world/props/footprints.js';
 
 // Footprints (world/props/footprints.js): the prints Mosi's feet press into the path in scene 6. They are checked on a
 // world as main.js makes one (a scene, the game clock, world.effects) with a stand-in walker whose foot bones a test lifts
@@ -26,6 +26,21 @@ function stage({ slope = 0 } = {}) {
   const walker = { name: 'mosi', root, model };
   return { world, walker, feet };
 }
+test('small tracks are already visible on the bank, follow the slope and leave on a cut', () => {
+  const { world } = stage({ slope: .2 });
+  const tracks = tracksInSoil(world, [[1, 0, .35, 90], [1.1, .34, .35, 80]]);
+  assert.equal(tracks.mesh.count, 2);
+  assert.ok(tracks.mesh.visible);
+  const m = new THREE.Matrix4();
+  tracks.mesh.getMatrixAt(0, m);
+  assert.ok(Math.abs(m.elements[13] - .21) < .01);
+  assert.ok(Math.abs(m.elements[2] - .35) < .01);
+  assert.equal(printLevel(world.clock.time - tracks.prints[0].born), 1);
+  tracks.dispose();
+  world.effects.update(1 / 30);
+  assert.equal(tracks.mesh.parent, null);
+});
+
 const FEET = [
   { bone: 'FrontFootL', size: 1, ahead: 0.13 }, { bone: 'FrontFootR', size: 1, ahead: 0.13 },
   { bone: 'BackFootL', size: 1.1, ahead: -0.35 }, { bone: 'BackFootR', size: 1.1, ahead: -0.35 },

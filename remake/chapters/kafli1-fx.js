@@ -12,6 +12,25 @@ export function glint({ world, reduced }, point, reach, seed) {
   });
 }
 
+// A silver line in the grass, long after the snail itself has moved on.
+// Both points are [x, z] in metres. Call the returned function on an early cut.
+export function snailTrail({ world, reduced }, from = [4.02, 1.86], to = [5.44, 1.48]) {
+  if (reduced) return () => {};
+  const set = glints(world, {
+    count: 18, life: 1.45, spread: .04, fall: .01, size: .13,
+    colour: '#d3fff2', seed: 'snigill',
+  });
+  for (let i = 0; i < set.birth.length; i++) {
+    const t = i / (set.birth.length - 1);
+    const x = THREE.MathUtils.lerp(from[0], to[0], t);
+    const z = THREE.MathUtils.lerp(from[1], to[1], t) + .14 * Math.sin(2 * Math.PI * t);
+    set.position.set([x, world.heightAt(x, z) + .13, z], i * 3);
+    set.birth[i] = 1.6 * t;
+  }
+  const trail = run(world, set, 3.05, 'slóð snigilsins');
+  return () => trail.cancel();
+}
+
 // Collecting is visible even with Egill's back to the camera. The flowers are the same
 // ones the child can give away a few seconds later. No hit areas over the search.
 export function flowerCounter({ world, flowers, reduced }) {

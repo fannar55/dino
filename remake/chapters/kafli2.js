@@ -39,7 +39,7 @@ import {
 import {
   SIKI_LAYOUT, SIKI_SHOTS, SIKI_WALK, MOSI_BANK, EGILL_BANK, UGGEDLA_REED, THORSEDLA_FAR, FERRY_LINE, HUMMOCK, arriveInSiki,
 } from './kafli2-siki.js';
-import { fishing } from './kafli2-fishing.js';
+import { fishing, littleLeap } from './kafli2-fishing.js';
 import { riseSail, headUpWithFish, swimAlong, tailSplash, createBackSeat, restoreFerry, SINK } from './kafli2-uggedla.js';
 import { sparkleBurst } from '../world/props/sparkles.js'; // (the warm-up's throwaways)
 import { createBerryBushes } from '../world/props/berries.js'; // (the warm-up's throwaways)
@@ -266,6 +266,9 @@ function* theLake(s, c) {
   const stopTaps = sailTaps(s, c);
   try {
     const rising = s.after(0, () => riseSail(s, c, { seconds: SAIL_SECONDS }));
+    if (!c.reduced) s.camera.move({
+      label: 'Halló, bátur!', position: [-1.95, 1.2, 6.55], target: [10.1, 2.39, 8.61], fov: 34,
+    }, { duration: 4.2 });
     yield s.wait(0.8);
     yield* say(s, c, 'mosi', 'k2_mosi_boat');
     const spread = world.forest?.touch?.reeds;
@@ -367,37 +370,55 @@ function* fishingScene(s, c) {
 function* askAtTheLake(s, c, id, phase) {
   const { guest, egill, uggedla, reduced } = c;
   const little = id === 'uggedla_fish';
+  const secret = { label: 'Leyndarmálið', position: [-4.65, 1.25, 4.89], target: [4.5, 2.01, 4.15], fov: 39 };
+  const waterside = { label: 'Litlu fiskarnir', position: [1.05, 2.7, 5.08], target: [5.7, .56, 2.28], fov: 41 };
   if (phase === 'ask') {
     if (little) {
       const fish = c.shoal?.fish.find(f => f.visible);
       if (fish) egill.lookAt(fish.point, { weight: .85, maxPitch: 40 });
+    } else if (id === 'uggedla_seat') {
+      egill.lookAt('uggedla.head', { weight: .7, maxPitch: 40 });
+      if (!reduced) yield s.camera.cut(secret, { check: false });
     } else if (guest) {
       const at = guest.frog.position;
       egill.lookAt(at, { weight: .83, maxPitch: 40 });
       if (!reduced) yield s.camera.cut({
         label: 'Litli farþeginn', position: [at.x - 1.53, 1.02, at.z + 1.59],
         target: [at.x, at.y + .32, at.z], fov: 36,
-      });
+      }, { check: false });
       guest.hop();
       s.sfx('frog');
     }
   } else if (phase === 'answer') {
-    if (!little && !reduced) yield s.camera.cut('siki_hello');
+    if (id === 'uggedla_frog' && !reduced) yield s.camera.cut(secret);
+    if (little && !reduced && c.shoal) yield s.camera.cut(waterside);
     egill.lookAt('uggedla.head', { weight: .7, maxPitch: 40 });
     uggedla.lookAt(id === 'uggedla_seat' ? 'mosi.head' : 'egill.head', { weight: .67, maxPitch: 33 });
     if (id === 'uggedla_seat') uggedla.raw.blink?.();
     // Keep the water in frame and follow a real fish through "Sjáðu".
     if (little) s.after(2.42, () => {
-      const fish = c.shoal?.fish.find(f => f.visible);
+      // Pick whichever has swum into the middle of the frame on this play.
+      const distance = f => (f.point.x - 5.7) ** 2 + (f.point.z - 2.28) ** 2;
+      const fish = c.shoal?.fish.filter(f => f.visible).sort((a, b) => distance(a) - distance(b))[0];
       if (!fish) return;
       uggedla.lookAt(fish.point, { weight: .68, maxPitch: 34 });
+      egill.lookAt(fish.point, { weight: .85, maxPitch: 40 });
       fish.dart = s.time;
       wave(c, fish.point, .66);
+      // Follow the ripple, not the dart. Settle before the fishing targets appear.
+      if (!reduced) {
+        const end = littleLeap(c, fish.point);
+        s.camera.move({
+          ...waterside, target: [5.7, .38, THREE.MathUtils.clamp(end.z, 1.1, 3.56)], fov: 34,
+        }, { duration: 2.1 });
+        s.after(1.13, () => { wave(c, end, .52); });
+      }
       s.sfx('fish', { part: 'out' });
     });
   } else {
     uggedla.lookAt(null);
-    if (!little && !reduced) yield s.camera.cut('siki_fishing');
+    egill.lookAt(null);
+    if (!reduced) yield s.camera.cut('siki_fishing');
   }
 }
 
@@ -490,8 +511,21 @@ function* ferryChat(s, c) {
   const splash = s.after(0, () => tailSplash(s, c, 'mosi.head'));
   yield saying;
   yield mosi.lookAt(null);
-  yield s.camera.cut('ferry_guest');
   const seat = canAskFriend(s, c) && remembers(s, 'uggedla_frog');
+  // Keep the lens aboard the moving swimmer. The croak leads our eyes down
+  // to the nose. Both horns stay in reach if the child moves the passenger.
+  let croak = Infinity;
+  if (seat && !c.reduced) {
+    const guest = SIKI_SHOTS.ferry_guest;
+    const eyes = { ...guest.target, offset: [1.85, 4.85, 0] };
+    yield s.camera.cut({
+      ...guest, label: 'ferry_guest', fov: 34,
+      target: out => {
+        eyes.offset[1] = 4.85 + .48 * THREE.MathUtils.smoothstep(s.time - croak, 0, 1.6);
+        return c.world.resolvePoint(eyes, out);
+      },
+    });
+  } else yield s.camera.cut('ferry_guest');
   const visitor = passenger(c, { nose: seat });
   try {
     yield s.wait(0.38);
@@ -500,6 +534,7 @@ function* ferryChat(s, c) {
       yield* friendLine(s, 'fq_mosi_seat');
     } else yield* say(s, c, 'mosi', 'k2_mosi_wetter');
     yield s.wait(0.23);
+    croak = s.time;
     visitor.croak();
     yield s.wait(0.55);
     if (seat) yield* friendLine(s, 'fq_mosi_nose');
@@ -549,6 +584,12 @@ function* islandFarewell(s, c) {
   const off = s.after(0, () => swimAlong(s, c, OFF, { speed: OFF_SPEED, sink: SINK.low, then: 'idle' }));
   yield* say(s, c, 'mosi', 'k2_mosi_thanks_ugg');
   c.egill.lookAt('uggedla.head', { weight: .7, maxAngle: 55 });
+  if (!c.reduced) {
+    // Same height as the first sight of her sail, from the opposite bank.
+    const boat = { label: 'Bless, bátur!', position: [46, 1.15, 13], target: [39, .87, 21], fov: 37 };
+    yield s.camera.cut(boat);
+    s.camera.move({ ...boat, target: [38.5, .82, 14.35] }, { duration: 4.85 });
+  }
   yield* say(s, c, 'egill', 'k2_egill_byeboat', { hold: .1, listen: false });
   if (!c.reduced && c.uggedlaRig) c.uggedlaRig.waveAt = c.uggedlaRig.t;
   c.egill.lookAt(null);
@@ -594,10 +635,29 @@ function* leaving(s, c) {
     yield mosi.lookAt('kambedla.head', { weight: 0.7 });
     yield egill.lookAt('kambedla.head', { weight: 0.7, maxPitch: 40 });
     yield kambedla.lookAt('mosi.head', { weight: 0.6 });
+    // Let an early goodbye keep the group shot. Otherwise come alongside
+    // the saddle and follow Egill's gaze over Mosi's horns, without giving
+    // away the giant on the far shore.
+    const saddle = { label: 'Stærri en þú?', position: [5.9, 2.01, 5.2], target: [2.65, 3.35, -2.24], fov: 27 };
+    let closer = false;
+    if (!c.reduced) s.after(1.5, () => {
+      if (!bye) {
+        closer = true;
+        s.camera.move(saddle, { duration: 5.55 });
+      }
+    });
     yield* say(s, c, 'mosi', 'k2_mosi_next');
     yield egill.lookAt('mosi.head', { weight: 0.6, maxPitch: 30 });
     yield* say(s, c, 'egill', 'k2_egill_bigger');
+    if (closer) {
+      egill.lookAt([0, 12, -2.3], { weight: .76, maxPitch: 30 });
+      s.camera.move({ ...saddle, label: 'Miklu stærri', target: [1.54, 4.78, -2.36], fov: 31 }, { duration: 2.6 });
+    }
     yield* say(s, c, 'mosi', 'k2_mosi_muchbigger');
+    if (closer) {
+      egill.lookAt('mosi.head', { weight: .6, maxPitch: 30 });
+      yield s.camera.cut('glade_leaving');
+    }
     // The map slides up (nothing is cut: Mosi and Egill keep their looks, and Kambeðla can still be tapped behind it), draws the Fenjaslóð
     // and the way across the Fen while Mosi says where they are going, and slides away. His line goes through the chapter's own say, so
     // `c.saying` counts it and her goodbye waits for it.

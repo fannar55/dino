@@ -12,6 +12,7 @@
 //         so it is built before the start button, and the start button waits in front of its reveal.
 // Actors are global: each is where the chapter's script puts it.
 import { bringClearingToLife } from './kafli1-touch.js';
+import { snailTrail } from './kafli1-fx.js';
 import { inviteGame } from './game-invitations.js';
 import { titleOf } from '../engine/book/story-titles.js';
 import { askFriend, canAskFriend, remembers } from '../engine/friends/story.js';
@@ -21,6 +22,7 @@ import { islandTouch, landfall, stomp, breath, scent } from './kafli3-island.js'
 import { createSaddle, ride, floatDown } from '../engine/riding.js';
 import { preloadSamples } from '../engine/audio/sfx.js';
 import { createBasket } from '../world/props/basket.js';
+import { tracksInSoil } from '../world/props/footprints.js';
 import { createCritters } from '../world/critters/critters.js';
 import { createBerryBushes } from '../world/props/berries.js';
 import { BERRY_BUSHES, FEN_CRITTERS, fenAnimals, berryBushes, pickBerries, holdUpBasket, eatFromBasket } from './kafli3-fen.js';
@@ -150,8 +152,8 @@ const FEN_SHOTS = {
   fen_star: { position: [14, 1.3, 4], target: [2, 4.2, -6], fov: 52 },
   // Hold on her face as she promises to wait for Egill.
   fen_star_rise: {
-    position: { actor: 'thorsedla', part: 'feet', offset: [3.6, 5.76, 10.9] },
-    target: [3.32, 8.48, -9], fov: 41,
+    position: { actor: 'thorsedla', part: 'feet', offset: [9.31, 6.52, 5.44] },
+    target: [5.49, 6.85, -8.79], fov: 34,
   },
   // Scene 8, once the star has landed: the sun's hug. From the north side of her pool, 4 m up over the channel, looking south-west
   // straight at the late morning sun's heading (150) and up 13 degrees (it is 26 up), on a 40-degree lens: her back and her tail's
@@ -318,7 +320,10 @@ function* theFen(s, c) {
     stomp(c, 'FrontFootL');
     yield s.wait(1.1);
     const arriving = mosi.walkTo(FEN_ARRIVAL, { speed: 1.45 });
-    const reveal = s.camera.move('fen_reveal_end', { duration: REVEAL_SECONDS });
+    // Let the eye travel from the "tree trunks" up the neck as Egill looks up.
+    const reveal = s.camera.move({
+      position: [6, 3.8, 13], target: [-.75, 3.55, -8.8], fov: 42, label: 'fen_neck',
+    }, { duration: REVEAL_SECONDS });
     s.after(3.2, () => { s.sfx('earlyBird'); return c.fenCritters.critters.react('fen-bird'); }); // it calls as it flies up
     const wonder = s.after(4.5, function* wonder() {
       egill.lookAt(HER_HEAD, { weight: .82, maxAngle: 65, maxPitch: 44 });
@@ -391,6 +396,9 @@ function* theLure(s, c) {
   yield s.camera.cut('fen_eyes');
   yield* say(s, c, 'thorsedla', 'k2_thorsedla_who');
   yield* say(s, c, 'egill', 'k2_egill_name');
+  if (!c.reduced) s.camera.move({
+    position: [7.26, 1.23, -11.12], target: [7.2, 1.15, -9], fov: 34,
+  }, { duration: 4.7, ease: 'smooth' });
   yield* say(s, c, 'egill', 'k3_egill_eyes');
   yield* say(s, c, 'thorsedla', 'k3_thorsedla_eyes');
   yield* say(s, c, 'thorsedla', 'k2_thorsedla_thanks');
@@ -405,6 +413,9 @@ function* theInvitation(s, c) {
   yield s.camera.cut('fen_two_shot');
   yield mosi.lookAt(HER_HEAD, { weight: 0.8, maxPitch: 40 });
   yield* say(s, c, 'mosi', 'k2_mosi_invite');
+  if (!c.reduced) s.camera.move({
+    position: [.75, 1.66, .25], target: [6.68, 1.79, -7.41], fov: 38,
+  }, { duration: 6.25, ease: 'smooth' });
   yield* say(s, c, 'thorsedla', 'k2_thorsedla_accept');
   c.basket.putDown();
   c.fenCritters.quiet();
@@ -414,12 +425,17 @@ function* theInvitation(s, c) {
   yield s.camera.cut('fen_shoulder');
   s.camera.follow('egill', { ...HEAD_DOWN_CAMERA, look: faceInView(c) }); // as her head came down, so the lift goes on from here
   yield* say(s, c, 'thorsedla', 'k2_thorsedla_see');
+  let together = false;
   const asked = yield* askFriend(s, c, 'thorsedla', {
     *react(id, phase) {
       if (phase === 'ask') {
         c.egill.lookAt(id === 'thorsedla_blink' ? c.passenger.root.position : HER_HEAD, { weight: .84, maxPitch: 43 });
       } else if (phase === 'answer') {
-        if (!c.reduced) yield s.camera.cut('fen_eyes');
+        // Stay together across a second question or a double blink.
+        if (!together && !c.reduced) {
+          yield s.camera.cut('fen_eyes');
+          together = true;
+        }
         if (id === 'thorsedla_slow' && !c.reduced) s.after(1.62, () => firstLeaf(c));
       } else {
         if (id === 'thorsedla_blink') {
@@ -434,10 +450,6 @@ function* theInvitation(s, c) {
           yield s.wait(1.05);
         }
         c.egill.lookAt(HER_HEAD, { weight: .8, maxPitch: 45 });
-        if (!c.reduced) {
-          yield s.camera.cut('fen_shoulder');
-          s.camera.follow('egill', { ...HEAD_DOWN_CAMERA, look: faceInView(c) });
-        }
       }
     },
   });
@@ -450,6 +462,10 @@ function* theInvitation(s, c) {
     }
   }
   c.slowLift = canAskFriend(s, c) && remembers(s, 'thorsedla_slow');
+  if (together) {
+    yield s.camera.cut('fen_shoulder');
+    s.camera.follow('egill', { ...HEAD_DOWN_CAMERA, look: faceInView(c) });
+  }
   yield* say(s, c, 'egill', 'k2_egill_yes');
 }
 
@@ -470,17 +486,46 @@ function* theSlide(s, c) {
   yield* say(s, c, 'mosi', 'k2_mosi_oof');
   yield s.camera.cut('fen_reveal_end');
   yield* say(s, c, 'mosi', 'k3_mosi_last');
-  yield* say(s, c, 'thorsedla', 'k3_thorsedla_short');
-  yield s.camera.cut('fen_slide_end');
+  // Two very different strides either side of the water. A familiar silver
+  // line on the bank if Egill heard about the snail back in the clearing.
+  yield s.camera.cut({
+    label: 'fen_steps', position: [-1.92, 1.56, -3.28], target: [2.55, .47, -7.12], fov: 44,
+  });
+  if (!c.reduced) s.camera.move({
+    position: [-1.28, 2.6, -4.22], target: [2.26, .2, -6.68], fov: 41,
+  }, { duration: 3.6, ease: 'smooth' });
+  const steps = tracksInSoil(c.world, [
+    [3.41, -7.18, .4, 97], [3.17, -6.8, .4, 111],
+    [3.21, -6.35, .4, 99], [2.91, -5.98, .4, 115], [2.94, -5.53, .4, 115],
+  ]);
+  const trail = remembers(s, 'mosi_alone') && snailTrail(c, [3.37, -7.48], [3.24, -6.1]);
+  try { yield* say(s, c, 'thorsedla', 'k3_thorsedla_short'); }
+  finally {
+    steps.dispose();
+    if (trail) trail();
+  }
+  yield s.camera.cut({
+    label: 'fen_last', position: [2.1, 4.12, -7.03], target: [4.43, 3.94, -5.45], fov: 32,
+  });
+  if (!c.reduced) s.camera.move({ fov: 29 }, { duration: 2.5, ease: 'smooth' });
   c.egill.lookAt(HER_HEAD, { weight: .84, maxAngle: 74, maxPitch: 44 });
-  yield* say(s, c, 'egill', 'k3_egill_last');
-  yield s.wait(.85);
-  yield s.camera.cut('fen_star_rise');
-  yield* say(s, c, 'thorsedla', 'k3_thorsedla_promise');
-  c.egill.raw.nod?.();
-  c.mosi.blink();
-  yield s.wait(1.12);
-  yield* inviteGame(s, c, 'hals');
+  // No idle bite or glance at the conifer in the middle of the promise.
+  c.life.hold();
+  c.thorsedla.lookAt(EGILL_HEAD, { weight: .72, maxAngle: 42, maxPitch: 28 });
+  try {
+    yield* say(s, c, 'egill', 'k3_egill_last');
+    yield s.wait(.85);
+    yield s.camera.cut('fen_star_rise');
+    if (!c.reduced) s.camera.move({ fov: 30 }, { duration: 2.55, ease: 'smooth' });
+    yield* say(s, c, 'thorsedla', 'k3_thorsedla_promise');
+    c.egill.raw.nod?.();
+    c.mosi.blink();
+    yield s.wait(1.12);
+    yield* inviteGame(s, c, 'hals');
+  } finally {
+    c.thorsedla.lookAt(null);
+    c.life.free();
+  }
 }
 
 /**

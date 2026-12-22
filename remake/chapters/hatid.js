@@ -66,7 +66,7 @@ import { leaveShow } from '../engine/book/show-player.js';
 import { FESTIVAL } from '../engine/save.js';
 import { GROUPS, MELODY } from './kafli5-song.js';
 import { festivalLights } from './hatid-light-show.js';
-import { concertView, closeView, greet, wave, overhead, goodbye, cloudChase, skyFlight, dismountView, processionView } from './hatid-moments.js';
+import { concertView, closeView, summitView, greet, wave, overhead, goodbye, cloudChase, skyFlight, dismountView, processionView } from './hatid-moments.js';
 import { walkToMarks } from './hatid-procession.js';
 
 export const WORDS = {
@@ -260,7 +260,7 @@ function* arrival(s, c) {
   yield* say(s, c, 'egill', 'h_egill_where');
   whisper(c);
   yield s.wait(OPEN.between);
-  cut(s, c, 'top_empty');
+  summitView(c, 'waiting_here');
   yield* say(s, c, 'mosi', 'h_mosi_wait');
   // the five, one after another, 15 s each, each known by her sign first (hatid-arrival.js); Grameðla and Mosi go to their places
   // on the arc while the first comes
@@ -281,11 +281,12 @@ function* arrival(s, c) {
   yield s.until(() => s.time >= first + ARRIVALS.reduce((sum, a) => sum + a.seconds, 0) - 1e-9);
   // everyone in a row facing the sun (scene 1's farewell stands)
   yield s.until(() => FRIENDS8.every(who => !c[who].raw.walking && !c[who].raw.turning));
-  cut(s, c, 'lineup_sun');
   c.endGreetings?.();
+  summitView(c, 'all_here');
   c.egill.lookAt('mosi.head', { weight: .76, maxAngle: 48, maxPitch: 37 });
   yield* say(s, c, 'egill', 'h_egill_everyone', { hold: .24 });
   c.egill.lookAt(null);
+  cut(s, c, 'lineup_sun');
   c.mosi.raw.nod?.();
   yield* say(s, c, 'mosi', 'h_mosi_sleep');
   yield* oneTap(s, c, 'sun', TAP_HELP.sun, {

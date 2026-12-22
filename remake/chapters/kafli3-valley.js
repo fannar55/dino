@@ -128,11 +128,34 @@ export function* helpFirefly(c) {
   const { s, world } = c;
   c.travelling = true;
   yield s.camera.cut('fen_eyes');
+  if (!c.reduced) s.camera.move({
+    position: [7.5, 1.17, -11.12], target: [7.03, 1.12, -9.03], fov: 40,
+  }, { duration: 4, ease: 'smooth' });
   yield* line(c, 'thorsedla_wait');
+  if (!c.reduced) yield s.camera.cut({
+    label: 'fen_who', position: [6.3, 1.06, -10.47], target: [7.62, 1.09, -9], fov: 33,
+  });
   yield* line(c, 'egill_who');
-  yield* line(c, 'thorsedla_missing');
+  // Hear "Ljósfluga" on Egill, then look back over his shoulder. Both
+  // delays belong to their lines, so a skip cannot move the search camera.
+  const answer = !c.reduced && s.after(.54, () => {
+    s.camera.cut({
+      label: 'fen_missing', position: [9.04, 1.3, -9.87], target: [6.78, 1.09, -9.01], fov: 35,
+    });
+    s.camera.move({
+      position: [9.18, 1.29, -9.8], target: [6.67, 1.06, -8.97], fov: 31,
+    }, { duration: 5.85, ease: 'smooth' });
+  });
+  try { yield* line(c, 'thorsedla_missing'); }
+  finally { if (answer) answer.cancel(); }
   yield s.camera.cut('fen_two_shot');
-  yield* line(c, 'thorsedla_toes');
+  const feet = !c.reduced && s.after(1.34, () => {
+    s.camera.move({
+      position: [.48, 2.1, 1.01], target: [.28, .86, -7.76], fov: 35,
+    }, { duration: 4.55, ease: 'smooth' });
+  });
+  try { yield* line(c, 'thorsedla_toes'); }
+  finally { if (feet) feet.cancel(); }
   const life = attach(c, 'Við tærnar á Þórseðlu');
   const level = world.forest.water.level;
   const p = here(c, bone(c, 'FrontFootR')).setY(level + .051);

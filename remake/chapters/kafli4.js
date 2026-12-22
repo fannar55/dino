@@ -298,15 +298,43 @@ function* goodbyeAtThePool(s, c) {
   mark(c, 1);
   const { mosi, egill } = c;
   thorsedlaLife(s, c); // she nods and bites her conifer as in chapter 3
-  s.target('thorsedla', { point: 'thorsedla', radius: 2.6 });
-  const unhear = s.onTap('thorsedla', () => { c.bye ??= s.after(0, () => goodbye(s, c, 'tap')); });
+  const nodTarget = { point: 'thorsedla', radius: 2.6 };
+  s.target('thorsedla', nodTarget);
+  let perchView, reveal;
+  const unhear = s.onTap('thorsedla', () => {
+    if (!perchView && !c.bye) c.bye = s.after(0, () => goodbye(s, c, 'tap'));
+  });
+  function leaveTree() {
+    reveal?.cancel();
+    if (!perchView) return;
+    perchView.release();
+    perchView = null;
+    c.flugedla.raw.root.visible = false;
+  }
   try {
     yield mosi.lookAt(EGILL_HEAD, { weight: 0.6, maxPitch: 35 });
+    if (!c.reduced) s.camera.move({
+      position: [-2.25, 2.15, 6.8], target: [5.09, 4.68, -6.4], fov: 35, label: 'fen_glance',
+    }, { duration: 3.2, ease: 'smooth' });
     // Let their shared look under the title last until Mosi mentions the
     // white tree. A child's tap takes priority over this quiet cue.
     const glance = s.after(1.75, () => {
       if (!c.bye) c.thorsedla.raw.lookAt(WHITE_CROWN, HER_LOOK);
       egill.lookAt(WHITE_CROWN, { weight: .76, maxAngle: 34, maxPitch: 28 });
+    });
+    // The very same snag is already growing across the Fen. Borrow her
+    // normal perch for this one look, without loading a second forest.
+    reveal = s.after(3.2, () => {
+      if (c.bye || c.goodbyes.length || !c.world.forest?.info?.placementList?.some(
+        p => p.name === 'deadSnag' && Math.hypot(p.x - treeX, p.z - treeZ) < 1.5,
+      )) return;
+      s.target('thorsedla', null);
+      perchView = perch(c, { near: [treeX, treeZ], heading: 240 });
+      const crown = { position: [-67.9, 5.4, -110.9], target: [-51.6, 12.8, -88.6], fov: 25, label: 'fen_crown' };
+      s.camera.cut(c.reduced ? crown : {
+        position: [-69.2, 3.7, -112.6], target: [-52.6, 9.8, -88], fov: 33, label: 'fen_white_tree',
+      });
+      if (!c.reduced) s.camera.move(crown, { duration: 5.9, ease: 'smooth' });
     });
     yield* say(s, c, 'mosi', 'k4_mosi_next');
     glance?.cancel?.();
@@ -318,7 +346,14 @@ function* goodbyeAtThePool(s, c) {
     yield* mapMoment(s, c, { pieces: ['d'], line: 'k4_mosi_map_tree', speak: (speaker, id) => say(s, c, speaker, id) });
     // Her head comes down to them: goodbye. A goodbye from a tap still going ends first.
     if (c.bye) yield c.bye;
-    yield s.camera.cut('fen_farewell');
+    leaveTree();
+    s.target('thorsedla', nodTarget);
+    yield s.camera.cut({
+      label: 'fen_bow', position: [-1.28, 6.53, -3.22], target: [6.26, 5.11, -6.51], fov: 37,
+    });
+    if (!c.reduced) s.camera.move({
+      position: [.06, 6.62, -3.85], target: [6.68, 4.14, -6.29], fov: 29, label: 'fen_goodbye',
+    }, { duration: 2.9, ease: 'smooth' });
     yield mosi.lookAt(HER_HEAD, { weight: 0.8, maxPitch: 45 });
     yield egill.lookAt(HER_HEAD, { weight: 0.9, maxPitch: 50 });
     c.bye = s.after(0, () => goodbye(s, c, 'leaving'));
@@ -328,6 +363,7 @@ function* goodbyeAtThePool(s, c) {
     yield* say(s, c, 'thorsedla', 'k4_thorsedla_bye');
     yield c.bye;
   } finally {
+    leaveTree();
     unhear();
     s.target('thorsedla', null);
   }
@@ -363,6 +399,9 @@ function* goodbye(s, c, by) {
       yield s.until(() => eyes() <= BOW_EYES || s.time - from >= 4.5);
       if (lowering) lowering.paused = true; // and holds there
       yield s.wait(BOW_HOLD);
+      if (!c.reduced) s.camera.move({
+        position: [-1.28, 6.72, -3.27], target: [6.1, 5.3, -6.5], fov: 38, label: 'fen_bow_up',
+      }, { duration: 2.05, ease: 'smooth' });
     }
     her.play('idle', { fade: 1.8 });
     her.lookAt(null);
@@ -403,6 +442,7 @@ function* atTheWhiteTree(s, c) {
   s.place('flugedla');
   yield flugedla.lookAt(MOSI_HEAD, { weight: 0.8, maxAngle: 60, maxPitch: 50 });
   c.breeze = breeze(c);
+  if (!c.reduced) s.camera.move({ fov: 32, label: 'tre_still' }, { duration: 6, ease: 'smooth' });
   yield* say(s, c, 'flugedla', 'k4_flugedla_calm');
   yield s.camera.cut('tre_talk');
   yield flugedla.lookAt(EGILL_HEAD, { weight: 0.8, maxAngle: 60, maxPitch: 55 });
@@ -498,32 +538,38 @@ function* practiceTurn(s, c, egillFirst) {
 
 function* flyingLesson(s, c) {
   const { egill, flugedla } = c;
-  const close = { position:[5.5,3.55,-6.22], target:[3.65,2.14,-4.2], fov:36, label:'tre_lesson' };
+  const close = { position:[6.5,3.7,-5.9], target:[3.65,2.03,-4.2], fov:36, label:'tre_lesson' };
   const wide = { position:[9.6,4.6,-4.6], target:[3.4,1.53,-4.4], fov:49, label:'tre_wings' };
-  let shot;
+  const cheek = { position:[5.5,3.55,-6.22], target:[3.65,2.14,-4.2], fov:33, label:'tre_cheek' };
+  let shot = close;
   function show(view) {
-    if (shot !== view) s.camera.cut(view, {check:false});
+    if (shot === view) return;
+    if (c.reduced) s.camera.cut(view, {check:false});
+    else {
+      const duration = shot === close ? (view === wide ? 4.55 : 3.2) : 5.85;
+      s.camera.move(view, { duration, ease: 'smooth' });
+    }
     shot = view;
   }
-  show(close);
+  s.camera.cut(close, {check:false});
   flugedla.lookAt(EGILL_HEAD, {weight:.6,maxAngle:60,maxPitch:32});
   egill.lookAt(FLUGEDLA_HEAD, {weight:.7,maxPitch:30});
   try {
     yield* askFriend(s, c, 'flugedla', {
       *react(id, phase) {
         if (phase === 'ask') {
-          show(close);
+          // Keep the horizon level and give the wings room before they bank.
+          // The second turn can use the same frame as the first one.
+          show(id === 'flugedla_wind' ? cheek : wide);
           egill.blink();
         } else if (phase === 'answer') {
           flugedla.raw.nod();
           if (id !== 'flugedla_wind') {
-            show(wide);
             flugedla.raw.play('spread', {fade:.75});
           }
         } else if (phase === 'after') {
           if (id === 'flugedla_wind') {
-            const cheek = egill.raw.headPosition();
-            if (!c.reduced) leafPuff(c.world, cheek, {way:[.9,.65,.76], share:.16, seed:'vindkinnar'});
+            if (!c.reduced) leafPuff(c.world, egill.raw.headPosition(), {way:[.9,.65,.76], share:.16, seed:'vindkinnar'});
             s.sfx('windStroke', {index:1,pan:-.22});
             egill.blink();
             yield s.wait(.84);
@@ -697,6 +743,12 @@ function* atTheFarPool(s, c) {
   const toHisSpot = () => Math.hypot(mosi.raw.root.position.x - FAR_POOL.mosi[0], mosi.raw.root.position.z - FAR_POOL.mosi[1]);
   yield s.until(() => toHisSpot() <= OUT_OF_THE_REED);
   yield egill.lookAt(MOSI_HEAD, { weight: 0.7, maxPitch: 30 });
+  if (!c.reduced) {
+    // Continue from the bank, closing in on the last runner as Egill turns.
+    s.camera.move({
+      label: 'pool_mosi', position: [-944.65, 7.28, 82], target: [-935.06, 7.38, 90.06], fov: 33,
+    }, { duration: 4.36, ease: 'smooth' });
+  }
   yield s.wait(0.5);
   c.tired?.pant();
   yield* say(s, c, 'mosi', 'k4_mosi_arrived');
@@ -704,6 +756,9 @@ function* atTheFarPool(s, c) {
   yield mosi.lookAt(EGILL_HEAD, { weight: 0.6, maxAngle: 70, maxPitch: 35 });
   // she sees those that came, standing on the bank beyond them (the juice review)
   yield flugedla.lookAt(MOSI_HEAD, { weight: 0.6, maxAngle: 70, maxPitch: 35 });
+  if (!c.reduced) s.camera.move({
+    label: 'pool_company', position: [-943.82, 7.15, 80.65], target: [-934.68, 6.98, 90.99], fov: 43,
+  }, { duration: 3.5, ease: 'smooth' });
   yield* say(s, c, 'flugedla', 'k4_flugedla_came');
   egill.lookAt(FLUGEDLA_HEAD, { weight: .8, maxPitch: 45 });
   yield s.all(s.wait(BREATH), s.after(.34, () => say(s, c, 'egill', 'k4_egill_again', { hold: .18 })));
@@ -720,7 +775,6 @@ function* atTheFarPool(s, c) {
     const name = yield* nameBird(s, c);
     if (name) yield* answerToName(c, visitor, name);
   }
-  yield s.camera.cut('pool_reed');
   const from = new world.THREE.Vector3(FAR_POOL.farReed[0], world.heightAt(...FAR_POOL.farReed) + 1.4, FAR_POOL.farReed[1]);
   s.sfx('sloedlaHorn', { pan: panOf(world, from) });
   c.horn = { at: s.time, from: [...FAR_POOL.farReed] };
@@ -733,7 +787,10 @@ function* atTheFarPool(s, c) {
   yield mosi.lookAt(from, { weight: 0.8, maxAngle: 60, maxPitch: 30 });
   yield egill.lookAt(from, { weight: 0.85, maxAngle: 60, maxPitch: 30 });
   yield flugedla.lookAt(from, { weight: 0.7, maxAngle: 70, maxPitch: 30 });
-  yield s.wait(HORN_HOLD);
+  // Let the first note turn their heads before we see the reed.
+  yield s.wait(.36);
+  yield s.camera.cut('pool_reed');
+  yield s.wait(HORN_HOLD - .36);
   yield s.camera.cut('pool_horn');
   yield s.wait(1.2);
   yield* say(s, c, 'egill', 'k4_egill_what');

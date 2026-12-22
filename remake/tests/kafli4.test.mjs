@@ -739,7 +739,7 @@ test('every new shot, the Fen\'s, the white tree\'s and the far pool\'s, keeps t
 });
 
 test('scene 1 draws map piece d and Þórseðla says goodbye on a tap', async () => {
-  const { moments, world, watched } = await playTapped();
+  const { moments, world, watched, seen } = await playTapped();
   const one = world.chapterTimeline.find(mark => mark.scene === 1).at, two = world.chapterTimeline.find(mark => mark.scene === 2).at;
   assert.equal(moments.length, 1, 'one map moment');
   assert.deepEqual(moments[0].ids, ['d'], 'piece d: from Þórseðla\'s pool to Flugeðla\'s circle');
@@ -750,7 +750,12 @@ test('scene 1 draws map piece d and Þórseðla says goodbye on a tap', async ()
   assert.ok(byes.some(bye => bye.by === 'leaving'), 'and her own as they go');
   assert.equal(watched.out.length, 0);
   // without a tap she still says goodbye as they go, and only then
-  const { world: alone } = await playWide();
+  const { world: alone, seen: idle, moments: map } = await playWide();
+  assert.ok(!seen.cuts.some(c => c.shot === 'fen_white_tree'), 'let her finish the nod');
+  const tree = idle.cuts.find(c => c.shot === 'fen_white_tree');
+  const bow = idle.cuts.find(c => c.shot === 'fen_bow');
+  assert.ok(tree && tree.at < map[0].at, 'we see the white tree before the map');
+  assert.ok(bow && bow.at >= map[0].goneAt, 'we return for the bow');
   assert.deepEqual(alone.chapterState.goodbyes.map(bye => bye.by), ['leaving']);
 });
 

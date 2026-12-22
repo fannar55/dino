@@ -659,14 +659,30 @@ function playLeaving(options = {}) {
   const seen = { saying: [], firstWalk: null };
   return playUnattended(kafli2, {
     limit: LEAVING_SECONDS, shaped: true, ...options,
-    onFrame({ world, stage }) {
-      seen.saying.push({ at: stage.s.time, saying: world.chapterState?.saying ?? 0 });
+    onFrame({ world, stage, director }) {
+      seen.saying.push({
+        at: stage.s.time, saying: world.chapterState?.saying ?? 0,
+        fov: director.rig.fov, aim: director.rig.target.y,
+      });
       if (seen.firstWalk === null && world.actors.get('mosi').walking) seen.firstWalk = stage.s.time;
     },
   }).then(run => ({ ...run, leaving: seen }));
 }
 let left = null;
 const leaving = () => (left ??= playLeaving());
+
+test('from saddle to treetops and back before the map, with a still group shot in reduced motion', async () => {
+  const run = await leaving();
+  const frames = run.leaving.saying.filter(frame => frame.at <= run.moments[0].at);
+  const close = frames.findIndex(frame => frame.fov < 28);
+  assert.ok(close > 0);
+  assert.ok(frames.slice(close).some(frame => frame.aim > 4.65));
+  const mapFrame = run.leaving.saying.find(frame => frame.at >= run.moments[0].at);
+  assert.equal(mapFrame.fov, chapter.locations.burknalaut.shots.glade_leaving.fov);
+  const still = await playLeaving({ reduced: true });
+  assert.ok(still.leaving.saying.filter(frame => frame.at < still.moments[0].at)
+    .every(frame => frame.fov === chapter.locations.burknalaut.shots.glade_leaving.fov));
+});
 
 test('the map comes up as they leave the glade: b and c drawn before Mosi walks off, Mosi saying where they go, over by itself within 9 s', async () => {
   const trail = chapter.lines.k2_mosi_map_trail;

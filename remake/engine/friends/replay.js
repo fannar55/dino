@@ -14,6 +14,22 @@ const RUMBLES = {
   gramedla_softer: 'Eitt lítið fífufræ þyrlast upp í loftið.',
 };
 
+// One still per exchange. It belongs to the answer, not the question or
+// the next menu. The images are small captures from the playable scenes.
+const PICTURES = {
+  mosi_wait: ['bidin-eik', 'Egill og Mosi líta upp í eik sem gnæfir yfir skóginum.'],
+  mosi_alone: ['samtal-sniglaslod', 'Slóð snigilsins glitrar í grasinu.'],
+  kambedla_song: ['samtal-plotur', 'Plöturnar á baki Kambeðlu lýsa.'],
+  uggedla_frog: ['samtal-froskur', 'Lítill froskur bíður á vatnalilju.'],
+  uggedla_fish: ['samtal-litli-fiskur', 'Fiskur stekkur upp úr vatninu.'],
+  thorsedla_blink: ['samtal-blik', 'Egill horfir á ljósfluguna við auga Þórseðlu.'],
+  thorsedla_slow: ['samtal-lauf', 'Laufblað svífur í augnhæð Egils.'],
+  flugedla_wing: ['samtal-vaengir', 'Flugeðla hallar sér með Egil á bakinu.'],
+  flugedla_wind: ['samtal-kinnar', 'Egill í hnakknum á Flugeðlu.'],
+  sloedla_hum: ['samtal-raul', 'Slóeðla lyftir höfðinu við vatnaliljurnar.'],
+  gramedla_softer: ['samtal-hvisl', 'Egill og Mosi hlusta á Grameðlu hvísla.'],
+};
+
 // A book can be opened in the middle of a chapter. Use its independent
 // narrator, never unpause the stage, and never award a story checkpoint.
 export function openFriendBook({ doc, audio, save, friend, host, onClose }) {
@@ -36,18 +52,24 @@ export function openFriendBook({ doc, audio, save, friend, host, onClose }) {
     return img;
   }
   const boy = portrait('egill'), dino = portrait(friend);
-  // Show the actual chapter shot on Mosi's page without waking the 3D scene.
-  // Warm the picture during Egill's question. Keep both portraits on a cache miss.
-  let oak;
-  function prepareOak() {
-    if (oak) return;
-    oak = el(doc, 'img', 'fq-oak');
-    oak.alt = 'Egill og Mosi líta upp í eik sem gnæfir yfir skóginum.';
-    oak.addEventListener('load', () => {
-      if (scene.dataset.line === 'fq_mosi_wait') scene.classList.add('fq-waiting');
+  // Load only what Egill asks about. Keep both faces on a cache miss and
+  // ignore a late load if the child has already turned to another question.
+  let still, answer;
+  function preparePicture(item) {
+    const art = PICTURES[item.id];
+    if (!art) { answer = null; return; }
+    answer = item.answer ?? item.id;
+    const [file, alt] = art;
+    if (still?.dataset.file === file) return;
+    still?.remove();
+    const image = still = el(doc, 'img', 'fq-still');
+    image.alt = alt;
+    image.dataset.file = file;
+    image.addEventListener('load', () => {
+      if (open && image === still && scene.dataset.line === answer) scene.classList.add('fq-illustrated');
     });
-    oak.src = new URL('../../assets/book/images/bidin-eik.webp', import.meta.url).href;
-    scene.append(oak);
+    image.src = new URL('../../assets/book/images/' + file + '.webp', import.meta.url).href;
+    scene.append(image);
   }
   const bubble = el(doc, 'p', 'fq-bubble');
   bubble.setAttribute('aria-live', 'polite');
@@ -76,7 +98,7 @@ export function openFriendBook({ doc, audio, save, friend, host, onClose }) {
   }
   function show(who, text, id = '') {
     scene.dataset.line = id;
-    scene.classList.toggle('fq-waiting', id === 'fq_mosi_wait' && !!oak?.naturalWidth);
+    scene.classList.toggle('fq-illustrated', id === answer && !!still?.naturalWidth);
     boy.classList.toggle('fq-speaking', who === 'egill');
     dino.classList.toggle('fq-speaking', who === friend);
     prompt.textContent = FRIEND_NAMES[who] ?? '';
@@ -104,7 +126,6 @@ export function openFriendBook({ doc, audio, save, friend, host, onClose }) {
   async function say(id) {
     if (!open) return;
     const line = friendEntry(id);
-    if (id === 'fq_egill_wait') prepareOak();
     show(line.speaker, line.text, id);
     activeSound = audio?.narrate?.(id);
     const silent = !activeSound || activeSound.done || audio?.muted;
@@ -175,11 +196,12 @@ export function openFriendBook({ doc, audio, save, friend, host, onClose }) {
       } else {
         if (from === 'name' && !birdName(save)) remember(save, 'bird/' + id);
         if (from === 'courage' && !courage(save)) remember(save, 'answer/' + id);
+        preparePicture(item);
         await say(item.ask);
         if (!open) return;
         if (item.answer) await say(item.answer);
         else if (RUMBLES[id]) {
-          show(friend, RUMBLES[id]);
+          show(friend, RUMBLES[id], id);
           scene.dataset.rumble = id;
           if (id === 'gramedla_song') {
             for (const group of tuneFor(save?.getTune?.())) {

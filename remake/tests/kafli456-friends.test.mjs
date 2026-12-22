@@ -41,13 +41,17 @@ function inShot(p, camera) {
 test('Flugeðla leads a turn, Egill leads the other and they are level for takeoff', async () => {
   const choices=['flugedla_wing','flugedla_try','flugedla_wind'];
   let left=false, right=false, level=false;
+  const lenses = { turn: [], wind: [] };
   const run=await visit(flying,68,choices,{
     savedWith(save) { save.addStar('k4_flugedla');save.addSeen(FLIGHT.invitation); },
-    onFrame({world,shot}) {
+    onFrame({world,shot,seen}) {
       const c=world.chapterState;
       if (shot==='tre_wings' || shot==='tre_lesson') {
         inShot(c.flugedla.raw.headPosition(),world.camera);
         inShot(c.egill.raw.headPosition(),world.camera);
+        const key = seen.said.at(-1)?.id?.audio;
+        if (key === 'fq_egill_wind' || key === 'fq_flugedla_wind') lenses.wind.push(world.camera.fov);
+        else lenses.turn.push(world.camera.fov);
         const bank=c.riding.wind.bank;
         left ||= bank < -5;
         right ||= bank > 5;
@@ -60,6 +64,9 @@ test('Flugeðla leads a turn, Egill leads the other and they are level for takeo
     },
   });
   assert.ok(left && right && level);
+  assert.ok(Math.max(...lenses.turn) - Math.min(...lenses.turn) > 10, 'open the frame for the wings');
+  assert.ok(lenses.wind.at(-1) < 36, 'move back to his cheek for the wind');
+  assert.deepEqual(run.director.warnings, []);
   for (const id of choices) assert.ok(remembers(run.save,id));
   assert.ok(run.linesHeard.indexOf('k4_mosi_run')>run.linesHeard.indexOf('fq_flugedla_wind'));
 });
@@ -107,7 +114,15 @@ test('Slóeðla hears a name and a hum, then gets her own answer before the choi
   const questions=['sloedla_quiet','sloedla_hum','sloedla_frogs'];
   const run=await visit(pond,125,[...questions,'mosi'], {
     savedWith(save) {remember(save,'bird/neisti');},
-    onFrame({world,shot}) {
+    onFrame({world,shot,director}) {
+      if (shot==='across_the_reeds') {
+        inShot(world.chapterState.egill.raw.headPosition(),world.camera);
+        inShot(world.chapterState.sloedla.raw.headPosition(),world.camera);
+      }
+      if (shot==='with_mosi' && director.mode==='hold') {
+        inShot(world.chapterState.egill.raw.headPosition(),world.camera);
+        inShot(world.chapterState.mosi.raw.headPosition(),world.camera);
+      }
       if (shot==='pool_friends') {
         inShot(world.chapterState.egill.raw.headPosition(),world.camera);
         const p=world.forest.life.pool.visitor.position.clone();
@@ -124,7 +139,12 @@ test('Slóeðla hears a name and a hum, then gets her own answer before the choi
   assert.ok(heard.indexOf('fq_egill_mosi')>heard.indexOf('fq_sloedla_scare'));
   assert.ok(heard.indexOf('k5_mosi_animals')>heard.indexOf('fq_sloedla_mosi'));
   assert.equal(courage(run.save),'mosi');
-  assert.ok(run.seen.cuts.some(x=>x.shot==='first_croak'));
+  const shots=run.seen.cuts.map(x=>x.shot);
+  assert.equal(shots.filter(name=>name==='first_croak').length,1);
+  assert.equal(shots[shots.indexOf('first_croak')+1],'across_the_reeds');
+  assert.ok(shots.indexOf('with_mosi')>shots.indexOf('first_croak'));
+  const hum=run.seen.said.find(({id})=>(id.audio ?? id)==='k5_egill_hum');
+  assert.equal(run.seen.cuts.findLast(row=>row.at<=hum.at).shot,'across_the_reeds');
   for(const id of questions) assert.ok(remembers(run.save,id));
 });
 
@@ -148,7 +168,7 @@ test('Grameðla whispers with the same seed and hums only once, without speaking
   const run=await visit(mountain,101,questions,{
     savedWith(save) { save.addSeen(MOUNTAIN.meet); },
     onFrame({world,shot,seen}) {
-      if (shot==='laugh') inShot(world.chapterState.egill.raw.headPosition(),world.camera);
+      if (shot==='laugh' || shot==='listening') inShot(world.chapterState.egill.raw.headPosition(),world.camera);
       if (!['sniff_close','tiny_roar'].includes(shot) || !seen.said.some(({id})=>id.audio==='fq_egill_whisper')) return;
       const c=world.chapterState;
       rattle=Math.max(rattle,Math.abs(c.saddle.size-1));
@@ -159,7 +179,7 @@ test('Grameðla whispers with the same seed and hums only once, without speaking
     },
   });
   assert.ok(hover>.76 && rattle>.01);
-  for (const shot of ['laugh','tiny_roar']) assert.ok(run.seen.cuts.some(row=>row.shot===shot));
+  for (const shot of ['little_boots','laugh','tiny_roar','listening']) assert.ok(run.seen.cuts.some(row=>row.shot===shot));
   for (const id of questions) assert.ok(remembers(run.save,id));
   for (const id of ['fq_egill_toes','fq_egill_puff','k1_egill_giggle','fq_egill_know','k6_mosi_invite']) assert.ok(run.linesHeard.includes(id),id);
   assert.ok(run.linesHeard.every(line=>!line.includes('_gramedla_')));

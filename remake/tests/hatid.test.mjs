@@ -102,7 +102,7 @@ function playIt(module, { aspect = 1.6, reduced = false, child = null, pauses = 
 // big friends each arrival shot holds, what jumps (a step that differs from the frame before's by more than JUMP, or a turn of more
 // than JUMP's degrees), when each of the five is first on the top, Þórseðla's head over the sea and her feet, Slóeðla in the frame,
 // the guests, Egill on his seat while everyone waves, and the sun's drop with the light.
-const NEAR = 4; // m: no friend's body (her joints) nearer the lens (the chunk's ruling 1)
+const NEAR = 4; // m: clearance for anyone walking into an arrival shot
 const JUMP = { metres: 0.15, degrees: 8 };
 const FIVE = ARRIVALS.map(a => a.friend);
 const BIG = FRIENDS8.filter(who => who !== 'egill');
@@ -157,11 +157,23 @@ function watchArrival(world, c, { sunFace }, seen) {
       box[2] = Math.max(box[2], Math.min(1, p.x)); box[3] = Math.max(box[3], Math.min(1, p.y));
     }
     const hides = box[2] > box[0] && box[3] > box[1] ? ((box[2] - box[0]) * (box[3] - box[1])) / 4 : 0;
-    if (nearest < NEAR) a.near.push(`${who} ${nearest.toFixed(2)} m from the lens in ${shot} at ${time.toFixed(1)} s`);
+    // The reverse angle is an intentional seated portrait. Both the rider and
+    // his mount stay still. Keep the four metre clearance for anyone walking.
+    const clearance = shot === 'saved_space' ? ({ egill: 2.2, gramedla: 2.8 }[who] ?? NEAR) : NEAR;
+    if (nearest < clearance) a.near.push(`${who} ${nearest.toFixed(2)} m from the lens in ${shot} at ${time.toFixed(1)} s`);
     if (hides > 0.5) a.halves.push(`${who} hides ${(hides * 100).toFixed(0)} % of ${shot} at ${time.toFixed(1)} s`);
     const head = actor.headPosition(new THREE.Vector3());
     const h = head.clone().project(camera);
     const inFrame = h.z < 1 && Math.abs(h.x) <= 1 && Math.abs(h.y) <= 1;
+    if (shot === 'saved_space' && who === 'egill') {
+      assert.ok(inFrame && Math.abs(h.x) < .57 && Math.abs(h.y) < .5, `Egill clear of captions at ${time}`);
+      assert.ok(nearest < 2.8, 'close enough to see the smile');
+      (a.reply ??= []).push({ time, fov: camera.fov });
+    }
+    if (shot === 'waiting_here' || shot === 'all_here') {
+      assert.ok(inFrame, `${who} in ${shot}`);
+      a[shot] ??= [...camera.position, ...camera.quaternion, camera.fov];
+    }
     if (BIG.includes(who) && inFrame) bigs++;
     // each of the five as the child sees her in her own two shots: her head on the screen, how much of her is, and how far she is
     // turned from the lens (0: looking at it; her forward way against the way from her head to the lens, on the level)
@@ -641,13 +653,53 @@ test('no arrival shot holds more than three big friends', async () => {
   }
 });
 
-test('nobody walks through the lens: in every frame of the arrival no friend\'s body is within 4 m of the camera and none hides more than half the frame', async () => {
+test('nobody walks within 4 m of the lens during the arrival and none hides more than half the frame', async () => {
   for (const [what, run] of [['wide', await untouched()], ['upright', await upright()]]) {
     assert.deepEqual(run.watched.arrival.near.slice(0, 6), [], what);
     assert.deepEqual(run.watched.arrival.halves.slice(0, 6), [], what);
     // and each of the five is seen in her own shot (her head in its frame, over the cloud, nothing of the top before it) 2 s or more
     for (const who of FIVE) assert.ok((run.watched.arrival.signSeen?.[who] ?? 0) >= 60, `${who} seen ${run.watched.arrival.signSeen?.[who] ?? 0} frames in arrive_${who} (${what})`);
   }
+});
+
+test('the meadow fills in the same frame and Egill answers the giant in close-up, with a still portrait for reduced motion', async () => {
+  for (const [run, reduced] of [[await untouched(), false], [await upright(), true]]) {
+    const { waiting_here, all_here, reply } = run.watched.arrival;
+    assert.ok(waiting_here);
+    assert.deepEqual(all_here, waiting_here);
+    assert.ok(reply.length > 90);
+    assert.ok(Math.abs(reply[0].time - run.seen.said.find(e => e.id === 'h_egill_space').at) < .04);
+    if (reduced) assert.equal(reply[0].fov, reply.at(-1).fov);
+    else assert.ok(reply[0].fov > reply.at(-1).fov);
+  }
+});
+
+test('the remembered arrivals keep the notes in order and leave room for both the smile and the snail', async () => {
+  const shots = new Map(), turns = [];
+  const script = function* (s) {
+    s.actor('egill').raw.world.friendTalk = {};
+    yield* hatid.chapter.script(s);
+  };
+  const run = await playUnattended({ ...hatid, chapter: { ...hatid.chapter, script } }, {
+    limit: 87, seeking: false, shaped: true,
+    seenBefore: ['bird/fifa', 'thorsedla_blink', 'kambedla_song', 'plates/201', 'mosi_alone', 'uggedla_frog'].map(id => 'friend/' + id),
+    onFrame({ world, director }) {
+      const c = world.chapterState;
+      if (!c?.shotLabel) return;
+      if (!shots.has(c.shotLabel)) shots.set(c.shotLabel, c.s.time);
+      if (c.shotLabel === 'plate_tune') turns.push(director.rig.target.z);
+      if (c.shotLabel === 'svar Egils') {
+        for (const who of ['egill', 'thorsedla']) assert.ok(inFrame(c[who].raw.headPosition(), world.camera), who);
+      }
+    },
+  });
+  assert.ifError(run.task.error);
+  assert.deepEqual(run.director.warnings, []);
+  const memories = ['my_flier', 'plate_tune', 'my_tune', 'sætið', 'my_frog', 'ljósflugumál', 'svar Egils', 'home_thorsedla', 'saved_space', 'hello-snail', 'arrive_sloedla'];
+  assert.deepEqual([...shots.keys()].filter(name => memories.includes(name)), memories);
+  assert.ok(turns[0] > turns.at(-1) && turns.at(-1) > Math.min(...turns));
+  assert.ok(shots.get('hello-snail') - shots.get('saved_space') > 2.8);
+  assert.ok(shots.get('arrive_sloedla') - shots.get('hello-snail') > 2.5);
 });
 
 test('each friend is in frame, head and all, when she says her line, wide and upright: in her home shot, her head in the middle 80 %, nine tenths of her on the screen, turned to the lens', async () => {

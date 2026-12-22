@@ -82,6 +82,47 @@ test('Spyrja vin belongs to unlocked dinosaur pages and returns to the same pict
   book.close();
 });
 
+test('a picture warms with a question and only appears beside its own answer', async t => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 1e9 });
+  const { book, save, doc, find, all, spoken, escape } = rig();
+  finish(save);
+  book.open('dinosaurs', 'child');
+  book.openCard('uggedla');
+  doc.defaultView = { performance: { now: () => Date.now() }, setTimeout, clearTimeout };
+  tap(find('card-ask'));
+  const scene = find('fq-pair');
+  const illustrated = () => scene.classList.contains('fq-illustrated');
+  const advance = async () => {
+    for (let i = 0; i < 10; ++i) {
+      t.mock.timers.tick(1000);
+      await Promise.resolve();
+    }
+  };
+  assert.equal(find('fq-still'), null);
+  click(all('fq-choices .fq-choice')[0]);
+  const frog = find('fq-still');
+  assert.ok(frog.src.endsWith('samtal-froskur.webp'));
+  assert.equal(illustrated(), false);
+  await advance();
+  click(all('fq-choices .fq-choice')[1]);
+  const fish = find('fq-still');
+  assert.ok(fish.src.endsWith('samtal-litli-fiskur.webp'));
+  for (let i = 0; i < 12 && spoken.at(-1) !== 'fq_uggedla_fish'; ++i) {
+    t.mock.timers.tick(500);
+    await Promise.resolve();
+  }
+  assert.equal(spoken.at(-1), 'fq_uggedla_fish');
+  frog.dispatchEvent(new Event('load'));
+  assert.equal(illustrated(), false, 'a late load leaves the portraits alone');
+  fish.naturalWidth = 960;
+  fish.dispatchEvent(new Event('load'));
+  assert.equal(illustrated(), true);
+  await advance();
+  assert.equal(illustrated(), false, 'back at the menu');
+  escape();
+  book.close();
+});
+
 test('named flier has a speaking sticker in the book without awarding a finding or star', () => {
   for (const [id, name] of [['pila', 'Píla'], ['neisti', 'Neisti'], ['fifa', 'Fífa']]) {
     const { book, save, find, spoken } = rig();

@@ -597,7 +597,7 @@ function playIdle() {
 }
 
 test('the chapter plays to its end unattended with no director warnings', async () => {
-  const { task, stage, world, director, journal, book } = await playIdle();
+  const { task, stage, world, director, journal, book, watched } = await playIdle();
   assert.equal(task.done, true, `the chapter was still going at ${stage.s.time.toFixed(1)} s`);
   assert.equal(task.failed, false, String(task.error?.stack ?? task.error));
   assert.ok(stage.s.time < IDLE_LIMIT, `it took ${stage.s.time.toFixed(1)} s`);
@@ -607,6 +607,9 @@ test('the chapter plays to its end unattended with no director warnings', async 
   assert.ok(journal.hasSeen('k3-golden-leaf'), 'the story earns the gold leaf even without any optional finds');
   assert.equal(world.chapterState.rides, 1, 'repeating the slide is optional');
   assert.equal(world.camera.zoom, 1, 'the telescope has closed');
+  const dialogue = ['fen_who', 'fen_missing', 'fen_steps', 'fen_last', 'fen_star_rise'];
+  assert.deepEqual(watched.cuts.map(c => c.shot).filter(s => dialogue.includes(s)), dialogue);
+  assert.ok(!world.scene.getObjectByName('Footprints'), 'the tracks left with the pond');
   assert.deepEqual(book.played, [], 'no game interrupts the story');
   assert.deepEqual([...journal.places].sort(), ['fen', 'flugedla', 'sloedla'], 'and the Fen and the two friends found are on its map (Uggeðla was on it already)');
   assert.deepEqual(book.opened.map(([tab]) => tab).slice(-2), ['dinosaurs', 'map'], 'the book opens on the dinosaurs and turns to the map');

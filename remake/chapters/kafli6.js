@@ -378,6 +378,15 @@ function* whisper(c, softer) {
   egill.blink();
 }
 
+// He stays in the saddle here. Frame his boots and his face on the same
+// side of the line, whichever route the child took through the clouds.
+function listening(c) {
+  const p = c.egill.raw.headPosition();
+  const [dx,dz] = way(c.meet.stand.heading);
+  const at = (ahead,up,right) => [p.x+dx*ahead-dz*right,p.y+up,p.z+dz*ahead+dx*right];
+  return {position:at(2.22,-.09,1.68),target:at(.14,-.2,.08),fov:26,label:'listening'};
+}
+
 function* hello(c) {
   const {s,gramedla,her,egill}=c;
   c.her.nuzzle();
@@ -412,10 +421,27 @@ function* hello(c) {
             cut(s,c,{position:profile.position,target:boy.toArray(),fov:25,label:'laugh'},{check:false});
           }
         }
+        if (phase==='after' && id==='gramedla_whisper' && !c.reduced) {
+          // Follow the last tremor down his boots and back up to his grin.
+          const face=listening(c);
+          const [x,y,z]=face.target;
+          const boots={...face,fov:32,label:'little_boots'};
+          cut(s,c,boots,{check:false});
+          s.camera.move({...boots,target:[x,y-.21,z]},{duration:.7,ease:'smooth'});
+          s.after(.72,()=>{s.camera.move(face,{duration:1.48,ease:'smooth'});return null;});
+          close=true;
+        }
         if (phase!=='answer') return;
         if (id==='gramedla_song') {
           her.nuzzle(.79);
           yield s.wait(.86);
+          if (!c.reduced) {
+            // Hold the last notes on Egill as he recognises his tune.
+            const face=listening(c);
+            cut(s,c,{...face,fov:33},{check:false});
+            s.camera.move(face,{duration:3.1,ease:'smooth'});
+            close=true;
+          }
           yield* herTune(c);
           sang=true;
         } else {
@@ -829,6 +855,16 @@ function* theSlope(s, c) {
   yield egill.lookAt([-832, 60, -192], { weight: 0.8, maxAngle: 80, maxPitch: 30 });
   yield s.wait(RIDE.turn);
   world.forest?.glade?.(true); // the slope (world/fjall createSlope): her glade's lilac glow, held while he speaks of it
+  // Follow the fading light to the gold moving between the rocks. Track
+  // his actual walk, then reopen the entire valley for the child's taps.
+  const walker = world.forest?.thorsedla;
+  if (!c.reduced && walker) s.after(3.55, () => {
+    s.camera.move({target:out=>{
+      const [x,z]=walker.at();
+      return out.set(x+40,59,z+13);
+    },fov:24,label:'across_the_valley'}, {duration:3.58,ease:'smooth'});
+    return null;
+  });
   yield* say(s, c, 'egill', 'k6_egill_glade');
   world.forest?.glade?.(false);
   yield mosi.lookAt([-1180, 120, -360], { weight: 0.6, maxAngle: 70, maxPitch: 30 });
@@ -875,12 +911,18 @@ function* thePrints(s, c) {
   world.music?.setLevel?.(0, 3); // no music in the cloud: only the quiet, the wind, the steps and the roars
   sound(s, c, 'forest', { calls: false, level: 0, seconds: 3 });
   sound(s, c, 'mountainWind', { level: WIND, seconds: 3 });
-  cut(s, c, { ...printShot(0, groundAt(c, PRINTS[0].position)), label: 'print_first' });
+  const firstView = printShot(0, groundAt(c, PRINTS[0].position));
+  cut(s, c, { ...firstView, label: 'print_first' });
   if (c.resume === 'prints') yield s.fade(0, 1);
   const into = mosi.walkTo([[first.x, first.z]], { speed: 1.1, turnRate: 40 });
   soundWhile(s, c, 'step', 0.6, () => !into.done, { level: 0.6 });
   yield into;
   yield mosi.lookAt(c.prints.targets[0].point, { weight: 0.9, maxPitch: 50 });
+  if (!c.reduced) {
+    const [x,y,z] = firstView.position, [a,b,d] = firstView.target;
+    s.camera.move({position:[x-.5,y+3.78,z+1],target:[a,b-.44,d+.16],fov:50,aerial:true,
+      label:'inside_the_print'}, {duration:5.27,ease:'smooth'});
+  }
   yield s.wait(0.8);
   yield* say(s, c, 'mosi', 'k6_mosi_print');
   yield egill.lookAt(c.prints.targets[0].point, { weight: 0.8, maxPitch: 50 });
@@ -1261,6 +1303,30 @@ function* sheComes(s, c) {
   yield s.wait(0.8);
 }
 
+// Frame each face against the same line of travel. Follow the run closely
+// but let the saddle and the runner bob independently of the lens.
+function promiseFrame(c, runner) {
+  const {s,meet} = c;
+  const actor = (runner ? c.mosi : c.egill).raw;
+  const [dx,dz] = way(meet.stand.heading);
+  const p = actor.headPosition(new THREE.Vector3()), q = new THREE.Vector3();
+  let last = s.time;
+  const follow = (ahead,up,right) => out => {
+    const dt = s.time-last;
+    if (dt > 0) {
+      const y = p.y;
+      actor.headPosition(q);
+      p.lerp(q,1-Math.exp(-dt*20));
+      p.y=THREE.MathUtils.lerp(y,q.y,1-Math.exp(-dt*5.6));
+      last=s.time;
+    }
+    return out.set(p.x+dx*ahead-dz*right,p.y+up,p.z+dz*ahead+dx*right);
+  };
+  return runner
+    ? {position:follow(10.15,1,.54),target:follow(-.86,-.54,.05),fov:35,label:'wait_for_me'}
+    : {position:follow(2.64,-.06,.65),target:follow(-.02,-.15,.09),fov:28,label:'i_will_wait',aerial:true};
+}
+
 // 7. Mosi steps out of her way and she lays her head down on the ground; a tap on it or on Egill (or 6 s) and Egill floats up onto
 // it. She rises and turns, and he sees over everything from up there. She tramps up the last slope, Mosi running beside her ("Bíddu…
 // eftir… mér!"), up out of the last of the cloud onto the wide top in the sunset, and far below Flugeðla comes up out of the sea of
@@ -1304,23 +1370,12 @@ function* upToTheTop(s, c) {
   cut(s, c, headShot(c));
   world.music?.setLevel?.(.28,2);
   c.score.climb();
+  if (!c.reduced) s.after(2.7, () => {cut(s,c,shot('feet')); return null;});
   yield s.wait(4.2);
   // the tramp up the last slope, Mosi running beside her, puffing
-  cut(s,c,shot('feet'));
-  s.after(2.7, () => {
-    const view = headShot(c);
-    // Translate with her stride, without copying the bob of her head on every step.
-    const root = c.gramedla.raw.root.position;
-    const start = root.clone();
-    const now=s.time;
-    const [dx,dz]=way(stand.heading);
-    const follow = (a,side,rise) => out => {
-      const u=THREE.MathUtils.smoothstep(s.time-now,0,4.38);
-      return out.fromArray(a).add(root).sub(start).addScaledVector(across,side*u).addScaledVector(UP,rise*u);
-    };
-    const across=new THREE.Vector3(-dz,0,dx);
-    if (!c.reduced) cut(s, c, { position: follow(view.position,.76,.32), target: follow(view.target,-3.8,1.62), fov: view.fov, label: 'riding' });
-    else cut(s, c, shot('climb_side'));
+  if (c.reduced) cut(s,c,shot('feet'));
+  s.after(c.reduced ? 2.7 : 1.15, () => {
+    cut(s,c,c.reduced ? shot('climb_side') : promiseFrame(c,true));
     return null;
   });
   c.log({ type: 'tramp' });
@@ -1331,6 +1386,7 @@ function* upToTheTop(s, c) {
   yield s.wait(1.4);
   yield* say(s, c, 'mosi', 'k6_mosi_wait');
   egill.lookAt('mosi.head', { weight: .85, maxAngle: 66, maxPitch: 38 });
+  if (!c.reduced) cut(s,c,promiseFrame(c,false));
   const answer = s.after(.25, () => say(s, c, 'egill', 'k6_egill_wait', { hold: .16 }));
   yield s.all(march, beside, answer);
   if (!c.reduced) cut(s, c, shot('climb_side'));

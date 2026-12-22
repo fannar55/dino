@@ -43,7 +43,7 @@ import { undergrowth } from './kafli1-undergrowth.js';
 import { createFirstStar, firstStar } from './kafli1-star.js';
 import { tapOrWait } from '../engine/scene/tap-or-wait.js';
 import { mapMoment } from '../engine/scene/map-moment-scene.js';
-import { flowerCounter, glint, lightRow, risingStardust, flowerFlight, playPlates } from './kafli1-fx.js';
+import { flowerCounter, glint, lightRow, risingStardust, flowerFlight, playPlates, snailTrail } from './kafli1-fx.js';
 
 // ---------------------------------------------------------------------------------------------
 // Rjóðrið, the clearing
@@ -424,7 +424,18 @@ function* hello(s, c) {
   yield s.camera.cut('intro');
   yield s.all(mosi.turnTo('egill'), s.camera.push({ distance: 0.4, duration: 4 }));
   s.camera.handheld(0.5, { duration: 1.5 });
+  // Hold on the listener through his own name. Return to the nose before the pollen appears.
+  const listener = !c.reduced && s.after(3.55, () => {
+    s.camera.handheld(0, { duration: .4 });
+    const boy = { label: 'Fannar', position: [4.38, 1.27, 2.59], target: [6.38, .86, 1.3], fov: 29 };
+    s.camera.cut({ ...boy, fov: 33 });
+    s.camera.move(boy, { duration: 4.65 });
+  });
   yield s.say('mosi', 'k1_mosi_fannar'); // he has not seen a person since Fannar, who sent word that Egill was coming (the owner, 2026-10-25)
+  if (listener) {
+    listener.cancel();
+    yield s.camera.cut('intro');
+  }
   // Let the child spot the pollen and tickle him during the last words of the welcome. His eyes react
   // right away. An eager double tap queues the sneeze behind the laugh, never over his voice.
   if (c.hasLetter) {
@@ -544,20 +555,33 @@ function* festival(s, c) {
   yield s.camera.handheld(0, { duration: 0.8 });
   // Playback can resume from a seek during Mosi's invitation.
   if (!live && canAskFriend(s, c)) yield s.camera.cut(choice);
-  let returnToMosi;
+  let returnToMosi, trail;
   const asked = yield* askFriend(s, c, 'mosi', {
     *react(id, phase) {
       if (phase === 'ask') {
         c.egill.lookAt('mosi.head', { weight: .8, maxPitch: 42 });
-        if (!c.reduced) yield s.camera.cut('egillAnswer');
+        if (!c.reduced && id === 'mosi_wait') yield s.camera.cut('egillAnswer', { check: false });
       } else if (phase === 'answer') {
         if (id === 'mosi_wait') returnToMosi = yield* showWaitingOak(s, c);
-        else {
+        else if (id === 'mosi_alone') {
+          const grass = [4.75, .2, 1.7];
+          mosi.lookAt(grass, { weight: .94, maxPitch: 40 });
+          c.egill.lookAt(grass, { weight: .84, maxPitch: 37 });
+          if (!c.reduced) {
+            yield s.camera.cut({ label: 'Snigillinn', position: [7.85, 1.33, 4.07], target: [4.4, 1.95, .89], fov: 47 });
+            s.camera.move({ label: 'Slóð snigilsins', position: [7.48, 1.3, 4.45], target: [4.77, .25, 1.6], fov: 38 }, { duration: 3.35 });
+            s.after(1.75, () => { trail = snailTrail(c); });
+          }
+        } else {
           if (!c.reduced) yield s.camera.cut('face');
           mosi.raw.nod?.();
+          if (!c.reduced) s.camera.move({
+            label: 'Stjörnuhátíðin', position: [7.6, .8, 4.4], target: [2.65, 3.54, .34], fov: 49,
+          }, { duration: 4.7 });
         }
       } else {
         if (id === 'mosi_wait') yield returnToMosi;
+        if (id === 'mosi_alone') trail?.();
         mosi.lookAt('egill.head', { weight: .85 });
         c.egill.lookAt('mosi.head', { weight: .8, maxPitch: 42 });
         if (!c.reduced || id === 'mosi_wait') yield s.camera.cut(choice);
@@ -574,7 +598,7 @@ function* festival(s, c) {
       yield s.say('mosi', 'k1_mosi_explain');
     }
   }
-  yield s.camera.cut('egillAnswer');
+  yield s.camera.cut('egillAnswer', { check: false });
   yield s.all(s.say('egill', 'k1_egill_yes'), s.wait(2.63));
   // "The sun won't wait for us": low under his head the camera looks up to the sun, which winks, says "o" with its mouth as its eyes
   // open (added after the test play of 17 October) and smiles again while the camera still looks up, and back down.
@@ -979,16 +1003,25 @@ function* kambedlaInTheFerns(s, c) {
   c.magic.cinema(false);
   yield egill.lookAt('kambedla.head', { weight: 0.8, maxPitch: 40 });
   yield s.say('kambedla', 'k1_kambedla_hello');
-  yield s.camera.cut('plates');
+  revealPlates(s, c, 4.5);
   yield s.say('kambedla', 'k1_kambedla_lost');
   yield s.camera.cut('mosiGlade');
   yield mosi.lookAt('egill.head', { weight: 0.8 });
   yield s.say('mosi', 'k1_mosi_worry');
   egill.lookAt('mosi.head', { weight: .85, maxPitch: 43 });
-  yield s.camera.cut('overEgill');
+  yield s.camera.cut({ label: 'Sex ára', position: [-.86, 1.06, 6.62], target: [.77, 1.06, 4.3], fov: 33 });
+  s.after(1.7, () => { mosi.raw.nod?.(); });
   yield s.say('egill', 'k1_egill_six', { hold: .24 });
-  mosi.raw.nod?.();
   egill.lookAt(null);
+}
+
+// Match the unlit and lit passes exactly. The final pose also keeps all
+// three rows apart for small fingers, without a moving target during play.
+const PLATES = { label: 'plates', position: [1.4, 1.4, 8.4], target: [-4.43, 2.5, 4.24], fov: 35 };
+function revealPlates(s, c, duration) {
+  if (c.reduced) return s.camera.cut(PLATES);
+  s.camera.cut({ label: 'plates', position: [1.65, 1.57, 8.48], target: [-4.86, 2.45, 4.57], fov: 40 });
+  s.camera.move(PLATES, { duration });
 }
 
 // The flowers in Egill's hands, from the search until he gives each to Kambeðla: a little posy, the first upright and
@@ -1136,18 +1169,24 @@ function* platesLight(s, c) {
     yield kambedla.play('idle', { fade: 0.5 });
   }
   yield giving;
-  // All her plates glow again: she hops for joy and the camera circles her slowly.
+  // Her plates glow again. Pick up the same row we saw when she lost her light.
   yield kambedla.play('happy', { fade: 0.3 });
   const withQuestions = canAskFriend(s, c);
+  const started = s.time;
+  revealPlates(s, c, 2.45);
+  yield s.say('kambedla', 'k1_kambedla_glow');
+  yield kambedla.play('idle', { fade: .6 });
   if (withQuestions) {
-    yield s.say('kambedla', 'k1_kambedla_glow');
-    yield kambedla.play('idle', { fade: .6 });
     yield* askFriend(s, c, 'kambedla', {
       *react(id, phase) {
         if (phase === 'ask') {
           egill.lookAt(POINTS.kambedlaPlates, { weight: .76, maxPitch: 44 });
-          if (!c.reduced) yield s.camera.cut('plates');
         } else if (phase === 'answer') {
+          const smile = () => {
+            if (!c.reduced) s.camera.move({
+              label: 'Bros Kambeðlu', position: [1.33, 1.38, 8.15], target: [-3.13, 2.13, 3.42], fov: 29,
+            }, { duration: 2.33 });
+          };
           if (id === 'kambedla_tickle') {
             // Catch the pause before her laugh on the present take.
             s.after(1.69, () => {
@@ -1155,30 +1194,27 @@ function* platesLight(s, c) {
               s.sfx('plateNote', { index: 1, level: .54 });
               kambedla.raw.blink?.();
               kambedla.raw.nod?.();
+              smile();
             });
-          } else if (!c.reduced) yield s.camera.cut('overEgill');
+          } else smile();
           kambedla.lookAt('egill.head', { weight: .78, maxPitch: 40 });
           egill.lookAt('kambedla.head', { weight: .79, maxPitch: 43 });
-        } else if (!c.reduced) yield s.camera.cut('feeding');
+        } else if (!c.reduced) yield s.camera.cut(PLATES);
       },
     });
   }
-  // Keep the plates separate in the picture as they become a little instrument.
-  const circling = s.camera.orbit({ around: 'kambedla', degrees: c.reduced ? -14 : -32, fov: 40, duration: withQuestions ? 10 : 13 });
+  // Films include the hop in their original thirteen-second shot.
+  const playing = s.wait(withQuestions ? 10 : Math.max(0, 13 - (s.time - started)));
   const composing = withQuestions && remembers(s, 'kambedla_song');
   const instrument = playPlates(c, { composing, remembered: withQuestions ? plateTune(s) : [] });
   try {
-    if (!withQuestions) {
-      yield s.say('kambedla', 'k1_kambedla_glow');
-      yield kambedla.play('idle', { fade: 0.6 });
-    }
     instrument.invite();
     yield s.race(s.until(() => instrument.resting() && (!composing || c.tune?.length >= 3)), s.wait(5.85));
     if (instrument.resting()) {
       egill.lookAt(POINTS.kambedlaPlates, { weight: .75, maxPitch: 44 });
       yield s.say('egill', 'k1_egill_piano', { hold: .12 });
     }
-    yield circling;
+    yield playing;
     // Only real taps count. The automatic invitation never writes a tune.
     if (withQuestions && c.tune?.length >= 3) rememberPlates(s, c.tune.slice(-3));
   } finally {

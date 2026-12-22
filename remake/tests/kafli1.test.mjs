@@ -36,7 +36,15 @@ const NARRATION = readJson('../../dist/assets/audio/narration-is.json');
 const CHAPTER_TEXT = fs.readFileSync(file('../chapters/kafli1.js'), 'utf8');
 
 let played = null;
-const unattended = () => (played ??= playUnattended(kafli1));
+const plateViews = [];
+const unattended = () => (played ??= playUnattended(kafli1, {
+  onFrame({ pointer, world, shot }) {
+    if (pointer.targets.has('k1-plate-2-1')) {
+      const { position, quaternion, fov } = world.camera;
+      plateViews.push([shot, ...position.toArray(), ...quaternion.toArray(), fov]);
+    }
+  },
+}));
 let ignored = null;
 const ignoredByAChild = () => (ignored ??= playUnattended(kafli1, { seeking: false, limit: 900 }));
 let eager = null;
@@ -248,6 +256,18 @@ test('every required wait has an auto option for seeking: the chapter plays to i
   assert.deepEqual(seen.held, { atTray: 3, atMmm: [2, 1, 0] }, 'the three flowers stay in his hands until each goes into her mouth');
   assert.equal(pointer.listeners.drag.length, 0, 'no free look is left over');
   assert.deepEqual(director.warnings, [], 'the camera keeps the style guide\'s rules');
+});
+
+test('the listener, the nose and the matched, stationary instrument are framed in story order', async () => {
+  const { seen } = await unattended();
+  const labels = seen.cuts.map(cut => cut.shot);
+  const listener = labels.indexOf('Fannar');
+  assert.ok(listener > 0);
+  assert.equal(labels[listener + 1], 'intro');
+  assert.deepEqual(labels.filter(label => ['plates', 'Sex ára'].includes(label)), ['plates', 'Sex ára', 'plates']);
+  assert.ok(plateViews.length > 30);
+  assert.equal(plateViews[0][0], 'plates');
+  for (const pose of plateViews) assert.deepEqual(pose, plateViews[0]);
 });
 
 test('no fail states: a child who never touches the screen is helped through every wait to the end', async () => {

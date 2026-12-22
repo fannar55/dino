@@ -120,7 +120,21 @@ export function createFootprints(world, { actor, feet, max = 48 } = {}) {
     if (!node) throw new Error(`${actor.name ?? 'The walker'} has no bone named ${bone}`);
     return { bone, node, size, ahead, rest: 0, down: true };
   });
+  return printBatch(world, max, actor, tracked);
+}
 
+// Still tracks already in the soil when a shot opens. Reuse the walking
+// prints' slope, fade and single draw call, without tracking an extra actor.
+export function tracksInSoil(world, steps) {
+  const batch = printBatch(world, steps.length, null, []);
+  for (const [x, z, size, angle] of steps) {
+    batch.stamp(x, z, size, THREE.MathUtils.degToRad(angle), (world.clock?.time ?? 0) - PRESS);
+  }
+  batch.update();
+  return batch;
+}
+
+function printBatch(world, max, actor, tracked) {
   const geometry = buildPrint();
   const born = new THREE.InstancedBufferAttribute(new Float32Array(max).fill(-1e6), 1);
   geometry.setAttribute('aBorn', born);
@@ -159,7 +173,7 @@ export function createFootprints(world, { actor, feet, max = 48 } = {}) {
     foot.node.getWorldPosition(p);
     return p.y - ground(p.x, p.z);
   };
-  actor.root.updateMatrixWorld(true);
+  actor?.root.updateMatrixWorld(true);
   for (const foot of tracked) foot.rest = lift(foot);
 
   const prints = []; // { x, z, born, bone, slot }
@@ -171,11 +185,15 @@ export function createFootprints(world, { actor, feet, max = 48 } = {}) {
     forward.set(1, 0, 0).applyQuaternion(actor.root.quaternion).setY(0).normalize();
     const x = p.x + forward.x * foot.ahead;
     const z = p.z + forward.z * foot.ahead;
+    stamp(x, z, foot.size, Math.atan2(forward.z, forward.x), time, foot.bone);
+  }
+
+  function stamp(x, z, size, angle, time, bone) {
     const y = ground(x, z);
     normal.set(ground(x - 0.3, z) - ground(x + 0.3, z), 0.6, ground(x, z - 0.3) - ground(x, z + 0.3)).normalize();
-    turn.setFromAxisAngle(UP, -Math.atan2(forward.z, forward.x));
+    turn.setFromAxisAngle(UP, -angle);
     tilt.setFromUnitVectors(UP, normal).multiply(turn);
-    matrix.compose(pos.set(x, y + LIFT, z), tilt, scale.set(foot.size, 1, foot.size));
+    matrix.compose(pos.set(x, y + LIFT, z), tilt, scale.set(size, 1, size));
     const slot = stamped % max;
     stamped++;
     mesh.setMatrixAt(slot, matrix);
@@ -186,13 +204,13 @@ export function createFootprints(world, { actor, feet, max = 48 } = {}) {
     mesh.visible = true;
     const old = prints.findIndex(print => print.slot === slot);
     if (old >= 0) prints.splice(old, 1);
-    prints.push({ x, z, born: time, bone: foot.bone, slot });
+    prints.push({ x, z, born: time, bone, slot });
   }
 
   function update() {
     if (disposed) return;
     const time = world.clock?.time ?? 0;
-    const idle = actor.walking === false && actor.stepping === false && !actor.controlled && tracked.every(f => f.down);
+    const idle = !actor || (actor.walking === false && actor.stepping === false && !actor.controlled && tracked.every(f => f.down));
     if (!idle) {
       for (const foot of tracked) {
         const up = lift(foot) - foot.rest;
@@ -228,6 +246,7 @@ export function createFootprints(world, { actor, feet, max = 48 } = {}) {
   return {
     mesh,
     prints,
+    stamp,
     update,
     dispose() {
       if (disposed) return;

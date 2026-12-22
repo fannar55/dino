@@ -46,15 +46,36 @@ function* say(c, ...ids) {
   } finally { c.saying--; }
 }
 
+// A reaction from the saddle. The seats are still moving during the
+// first two arrivals, so the lens follows his head rather than the summit.
+function recognition(c, label, height, fov) {
+  const egill = c.egill.raw;
+  const from = new V(-2.8, height, -3.9);
+  const to = new V(.16, -.16, -.09);
+  shot(c, label, out => egill.headPosition(out).add(from), out => egill.headPosition(out).add(to), fov);
+}
+
 function* song(c, tune) {
   const { s, plates } = c;
+  // The lens is just above the cloud on the outside of the rim, so the
+  // shoulder of the hill cannot hide the glowing rows. Keep all three in
+  // view, leaning slightly along the back in the child's own note order.
+  const row = i => [28.95, -5.36, -49.92 + .28 * (i - 1)];
+  const sight = c.reduced ? 1 : tune[0];
+  shot(c, 'plate_tune', [21.25, -4.5, -49.4], row(sight), 30);
+  let last = sight;
   for (const index of tune) {
+    if (!c.reduced && index !== last) {
+      s.camera.move({ label: 'plate_tune', target: row(index), fov: 30 }, { duration: .52 });
+      last = index;
+    }
     c.sound('plateNote', { index, level: .92 });
     plates?.setRowColour(index, '#ffcb6e');
     try { yield s.wait(.4); }
     finally { plates?.setRowColour(index, null); }
     yield s.wait(.13);
   }
+  if (c.shotLabel === 'plate_tune') recognition(c, 'my_tune', -.4, 24);
   yield s.wait(.37);
   c.egill.lookAt('kambedla.head', { weight: .69, maxAngle: 55, maxPitch: 36 });
   try {
@@ -71,18 +92,24 @@ function* littleFlier(c, name) {
   const p = new V();
   if (!c.reduced) top.guests?.ride((group, k) => {
     if (group !== 'flyers' || k !== 0 || c.shotLabel !== 'flier_pass') return;
-    const u = T.MathUtils.clamp((s.time - start) / 3.38, 0, 1);
+    const u = T.MathUtils.clamp((s.time - start) / 2.03, 0, 1);
+    const across = 10 * u - 5;
     c.flugedla.raw.centre(p);
     return {
-      at: [p.x - 12 + 15*u, p.y - 1.71 + .62*Math.sin(Math.PI*u), p.z + 1.4 + 11*u],
+      // Bank across the lower part of the flying shot, clear of her face.
+      at: [p.x - 4.65 + .774*across, p.y - 2.44 + .34*Math.sin(Math.PI*u), p.z + 5.68 + .633*across],
       heading: 36, pitch: .12 * Math.cos(Math.PI*u), roll: .29 * Math.sin(2*Math.PI*u), moving: true,
     };
   });
   try {
     c.sound('littleFlier', { pan: -.39, home: true });
     c.egill.lookAt('flugedla.head', { weight: .73, maxAngle: 60, maxPitch: 46 });
+    if (!c.reduced) s.after(2.03, () => {
+      if (c.shotLabel === 'flier_pass') recognition(c, 'my_flier', -.57, 26);
+      return null;
+    });
     yield* say(c, 'fq_egill_hi_' + name);
-    yield s.until(() => c.shotLabel !== 'flier_pass');
+    yield s.until(() => c.shotLabel !== 'flier_pass' && c.shotLabel !== 'my_flier');
   } finally {
     c.egill.lookAt(null);
     if (!c.reduced) top.guests?.ride(null);
@@ -118,6 +145,13 @@ function* frog(c) {
     yield s.wait(.69);
     c.sound('frog', { level: .66 });
     mosi.raw.blink();
+    yield s.wait(.94);
+    if (c.shotLabel === 'sætið' && !c.reduced) {
+      c.egill.lookAt('mosi.head', { weight: .75, maxPitch: 45, maxAngle: 48 });
+      recognition(c, 'my_frog', -.81, 24);
+      try { yield s.until(() => c.shotLabel !== 'my_frog'); }
+      finally { c.egill.lookAt(null); }
+    }
     yield s.until(() => c.shotLabel !== 'sætið');
   } finally { top.guests.ride(null); }
 }
@@ -132,8 +166,9 @@ function* hello(c) {
   thorsedla.raw.blink();
   yield s.wait(.66);
   if (!c.reduced && c.shotLabel === 'ljósflugumál') {
-    const from = new V(2.84, .09, 1.05).applyQuaternion(egill.raw.root.quaternion);
-    shot(c, 'svar Egils', out => egill.raw.headPosition(out).add(from), out => egill.raw.headPosition(out), 31);
+    // Both sides of the greeting: the golden head is still on the
+    // horizon when Egill blinks back. Save his close-up for the reply.
+    shot(c, 'svar Egils', [-12.97, 6.54, 22.87], [-11.9, 6.24, 20.12], 33);
   }
   yield s.wait(.14);
   egill.raw.blink();
@@ -189,7 +224,7 @@ export function arrivalMemories(c, who) {
   if (who === 'uggedla' && m.frog) s.after(13.45, () => frog(c));
   if (who === 'thorsedla') {
     if (m.blink) s.after(4.79, () => hello(c));
-    if (m.snail) s.after(12.4, () => snail(c));
+    if (m.snail) s.after(13.87, () => snail(c));
   }
   if (who === 'sloedla' && m.together) s.after(11, function* sideBySide() {
     c.sloedla.lookAt('mosi.head', { weight: .76, maxAngle: 50 });

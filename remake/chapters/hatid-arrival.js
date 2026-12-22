@@ -159,11 +159,24 @@ function* walkHome(s, c, friend, points, pace) {
   yield actor.turnTo(SUN_HEADING, { rate: 45 });
 }
 
+// Reverse to the waiting child. His saddle shifts slightly to the left
+// during the reply, so lead him into the last words.
+function savedPlace(c) {
+  if (c.shotLabel !== 'home_thorsedla') return;
+  c.shotLabel = 'saved_space';
+  const shot = { label: c.shotLabel, position: [-13.65, 6.29, 18.16], target: [-12.13, 6.28, 20.15], fov: 27 };
+  c.s.camera.cut(shot, { check: false });
+  if (!c.reduced) c.s.camera.move({ ...shot, target: [-12.06, 6.32, 20.15], fov: 24.5 }, { duration: 2.8 });
+}
+
 /** One of the five comes up (an ARRIVALS entry): her sign, her coming, her line, her walk to her stand. */
 export function* arrive(s, c, { friend, line }) {
   c.log({ type: 'arrive', friend });
   // her shot, as she comes or CUT_LATE s into her coming (the shot before holds on): Þórseðla's head is under the cloud her first 3 s
-  if (CUT_LATE[friend]) s.after(CUT_LATE[friend], () => { c.cut(`arrive_${friend}`); return null; });
+  // Give the snail its full tap window. Slóeðla's horn still sounds on
+  // cue, over the end of the insert, well before she starts walking.
+  const cutAt = friend === 'sloedla' && c.shotLabel === 'hello-snail' ? 1.48 : CUT_LATE[friend];
+  if (cutAt) s.after(cutAt, () => { c.cut(`arrive_${friend}`); return null; });
   else c.cut(`arrive_${friend}`);
   // and her second shot, from the top, the moment she is over the rim (Flugeðla: HOME_AT s in, as she comes down off her lap): she
   // comes to her stand and says her line in it, and her sign's shot is not seen again once she has left it
@@ -177,13 +190,20 @@ export function* arrive(s, c, { friend, line }) {
         return s.time - start > Math.max(1, CUT_LATE[friend] ?? 0) && actor.root.visible && Math.hypot(x, z) <= Math.hypot(...c.top.edge(Math.atan2(z, x))) - OVER;
       });
     }
-    c.cut(`home_${friend}`);
+    if (friend === 'thorsedla' && !c.reduced) {
+      // Pick him up as he clears the ridge and follow him into the question.
+      c.shotLabel = 'home_thorsedla';
+      const shot = { label: c.shotLabel, position: [12.5, 2.6, 4.2], target: [1, 6.4, -36], fov: 28 };
+      s.camera.cut(shot, { check: false });
+      s.camera.move({ ...shot, target: [4.4, 6.45, -33], fov: 25.5 }, { duration: 3.26 });
+    } else c.cut(`home_${friend}`);
   });
   s.after(ARRIVAL_LINE[friend], function* greeting() {
     if (c.saying) yield s.until(() => !c.saying);
     yield* c.say(friend, line, friend === 'thorsedla' ? { hold: .27 } : undefined);
     if (friend === 'thorsedla') {
       c.egill.lookAt('thorsedla.head', { weight: .7, maxAngle: 56, maxPitch: 45 });
+      savedPlace(c);
       yield* c.say('egill', 'h_egill_space', { hold: .13 });
       c.egill.lookAt(null);
     }

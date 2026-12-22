@@ -149,6 +149,29 @@ function makeView(world) {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Uggeðla points out one of the little silhouettes before fishing starts.
+// Borrow a single fish for the jump. It gets neither a tap target nor a
+// place in the sequence of catches. Its landing is the camera's destination.
+export function littleLeap(c, point) {
+  const view = makeView(c.world);
+  view.choose('bleikja');
+  const start = point.clone().setY(LEVEL);
+  const way = start.z < 2.35 ? 1 : -1;
+  const end = start.clone().add(new V3(.82 * way, 0, 1.48 * way));
+  const at = new V3(), heading = end.clone().sub(start);
+  c.animate({
+    duration: 1.15,
+    step(age, u) {
+      at.lerpVectors(start, end, u);
+      at.y += 4 * u * (1 - u);
+      heading.y = 4 * (1 - 2 * u);
+      view.show('small', at, heading, { beat: age * FLEX_BEATS });
+    },
+    end() { view.dispose(); },
+  }, 'littleLeap');
+  return end;
+}
+
 // She gets up
 
 /**

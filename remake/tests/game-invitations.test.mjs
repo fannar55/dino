@@ -37,7 +37,7 @@ for (const [index, gameId] of games.entries()) {
     const run = await playUnattended(mod, {
       seeking: false, shaped: index > 0, limit: 1360,
       savedWith(save) { for (const star of stars.slice(0, index)) save.addStar(star); },
-      onFrame({ stage, book, world, seen }) {
+      onFrame({ stage, book, world, seen, director }) {
         const s = stage.s;
         if (!world.gameInvite) {
           const play = book.playGame.bind(book);
@@ -50,6 +50,12 @@ for (const [index, gameId] of games.entries()) {
           world.gameInvite = {
             open(id) {
               offered.push(id);
+              if (!book.isOpen) {
+                assert.equal(director.busy, false, 'the camera has settled before the choice opens');
+                const who = { 'yatzy-junior': 'mosi', eitt: 'kambedla', veiddu: 'uggedla', hals: 'thorsedla', minnisspil: 'flugedla', sloedla: 'sloedla' }[id];
+                const head = world.actors.get(who).headPosition().project(world.camera);
+                assert.ok(head.z < 1 && Math.abs(head.x) < 1 && Math.abs(head.y) < 1, who + ' in the invitation');
+              }
               if (id !== 'yatzy-junior') assert.ok(s.journal.stars.includes(stars[index]));
               if (id === 'veiddu') {
                 const c = world.chapterState;

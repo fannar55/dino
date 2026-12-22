@@ -9,19 +9,23 @@ const speech = {
   "bod_sloedla_song": "Í bókinni er tónlistarleikurinn minn. Þú getur líka búið til lag í tjörninni! Viltu prófa?"
 };
 const games = {
-  'yatzy-junior': { friend: 'mosi' },
+  'yatzy-junior': { friend: 'mosi', distance: 4.8 },
   eitt: { friend: 'kambedla', question: 'k1_kambedla_play', distance: 6.8 },
   // She has reached the bank facing away from the wide shot. Cut across
   // the lake to Egill's side instead of pushing through her sail.
   veiddu: { friend: 'uggedla', offset: [6.5, .45, 5.2], aimY: -.82 },
-  hals: { friend: 'thorsedla', distance: 8.6 },
+  // Stay at the promise and Slóeðla's last note. They already have a portrait.
+  hals: { friend: 'thorsedla' },
   minnisspil: { friend: 'flugedla', question: 'k4_flugedla_play', distance: 8.2 },
   sloedla: { friend: 'sloedla' },
 };
 
 function* closeUp(s, c, { friend, distance, offset, aimY = 0 }) {
   const rig = c.world.director?.rig;
-  if (!rig || (!distance && !offset)) return null;
+  if (!rig || s.journal.isOpen) return null;
+  c.egill.lookAt(friend + '.head', { weight: .8, maxAngle: 70, maxPitch: 48 });
+  c[friend].lookAt('egill.head', { weight: .72, maxAngle: 58, maxPitch: 36 });
+  if (!distance && !offset) return null;
   const previous = { position: rig.position.toArray(), target: rig.target.toArray(), fov: rig.fov };
   const head = c[friend].raw.headPosition(rig.target.clone());
   const position = rig.position.clone().sub(head);
@@ -29,9 +33,11 @@ function* closeUp(s, c, { friend, distance, offset, aimY = 0 }) {
   else position.setLength(Math.min(distance, position.length()));
   position.add(head);
   head.y += aimY;
-  const shot = { position: position.toArray(), target: head.toArray(), fov: 40 };
-  if (c.reduced || offset) yield s.camera.cut(shot, { check: false });
-  else yield s.camera.move(shot, { duration: .84 });
+  // A cut takes us across the lake or down from the star. Let the lens
+  // settle while the friend speaks, well before any button is available.
+  const shot = { label: 'invite_' + friend, position: position.toArray(), target: head.toArray(), fov: 38 };
+  yield s.camera.cut(c.reduced ? shot : { ...shot, fov: 43 }, { check: false });
+  if (!c.reduced) s.camera.move(shot, { duration: 2.45, ease: 'smooth' });
   return previous;
 }
 
@@ -59,6 +65,7 @@ export function* inviteGame(s, c, id, { flourish, onChoice } = {}) {
       yield line(friend, 'bod_sloedla_song');
       yield* flourish();
     }
+    if (!inBook && !c.reduced) c[friend]?.raw?.nod?.();
     card = ui.open(id, { reduced: c.reduced });
     s.sfx('starBell', { frequency: 659.25, level: .64 });
     yield s.wait(c.reduced ? .85 : 1.63);
@@ -99,10 +106,7 @@ export function* inviteGame(s, c, id, { flourish, onChoice } = {}) {
         yield s.wait(.36);
       }
     }
-    if (wide && !s.journal.isOpen) {
-      if (c.reduced || game.offset) yield s.camera.cut(wide, { check: false });
-      else yield s.camera.move(wide, { duration: .7 });
-    }
+    if (wide && !s.journal.isOpen) yield s.camera.cut(wide, { check: false });
   } finally {
     card?.close();
     c.saying--;

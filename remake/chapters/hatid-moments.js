@@ -46,6 +46,12 @@ function view(c, label, position, target, fov) {
   c.s.camera.cut({ position, target, fov, label, aerial: true }, { check: false });
 }
 
+// Same flowers in the foreground on both visits. The empty stretch to
+// Egill's left becomes the line of friends, all the way to Þórseðla.
+export function summitView(c, label) {
+  view(c, label, [-27, 6, -37], [-2, 4, 3], 57);
+}
+
 export function closeView(c, name, { distance, bearing, height, fov }) {
   const egill = c.egill.raw;
   const from = offset(bearing, distance, height),

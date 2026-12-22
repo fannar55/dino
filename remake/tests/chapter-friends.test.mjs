@@ -124,6 +124,9 @@ test('Þórseðla demonstrates the double blink and honours a slow start, then r
     },
   });
   assert.deepEqual(run.calls, ['thorsedla_high', 'thorsedla_slow', 'thorsedla_blink']);
+  const replies = run.seen.cuts.filter(c => c.shot === 'fen_eyes' || c.shot === 'fen_shoulder');
+  assert.deepEqual(replies.slice(-3).map(c => c.shot), ['fen_shoulder', 'fen_eyes', 'fen_shoulder']);
+  assert.ok(replies.at(-1).at - replies.at(-2).at > 15, 'hold one frame for the leaf, both blinks and the reply');
   assert.ok(run.lines.includes('fq_thorsedla_blink'));
   assert.ok(run.lines.includes('k2_egill_yes'));
   assert.ok(leaf);
