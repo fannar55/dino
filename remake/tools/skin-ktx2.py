@@ -1,7 +1,7 @@
 """Puts a model's colour and relief pictures into its game file, compressed for the graphics card (KTX2: UASTC, Zstandard on top).
 
   python -I remake/tools/skin-ktx2.py <ktx.exe> <master.glb> <game.glb> <out.glb>
-      [--colour new.png] [--normal new.png] [--size 1024] [--relief 512] [--lambda 0.75] [--relief-lambda 1]
+      [--colour new.png] [--normal new.png] [--size 1024] [--relief 512] [--lambda 0.5] [--relief-lambda 0.5] [--codec uastc|basis-lz]
 
 ktx.exe     Khronos' KTX-Software 4.4.2 (github.com/KhronosGroup/KTX-Software), unpacked anywhere
 master.glb  the same model with plain buffers and uncompressed pictures: its texture layout says which texels the triangles cover, and
@@ -13,6 +13,8 @@ UASTC keeps the skin's soft colours, where ETC1S (the colour until 2026-12) left
 graphics memory instead of 4, and the relief at half the size (no difference to see, 0.04 % of the pixels) more than pays for it:
 1.67 MB a character instead of 2.0. Texels outside the layout's islands are filled from their nearest neighbours, so that a small mip
 level never mixes the black between the islands into a seam.
+
+--codec basis-lz keeps the colour in ETC1S: a smaller file and half the graphics memory, for bark and rock, where blotches do not show.
 """
 import argparse, io, json, os, struct, subprocess, sys, tempfile
 import numpy as np
@@ -125,7 +127,7 @@ def smaller(picture, size):
     return np.stack([np.asarray(Image.fromarray(picture[..., k].astype(np.float32)).resize((size, size), Image.LANCZOS)) for k in range(3)], 2)
 
 
-def encode(ktx, levels, colour, strength):
+def encode(ktx, levels, colour, strength, codec='uastc'):
     """The mip levels as one KTX2 file."""
     with tempfile.TemporaryDirectory() as folder:
         names = []
@@ -133,9 +135,9 @@ def encode(ktx, levels, colour, strength):
             names.append(os.path.join(folder, f'{i}.png'))
             Image.fromarray(level).save(names[-1])
         out = os.path.join(folder, 'out.ktx2')
+        how = ['--uastc-quality', '3', '--uastc-rdo', '--uastc-rdo-l', str(strength), '--zstd', '19'] if codec == 'uastc' else ['--clevel', '4', '--qlevel', '255']
         run = subprocess.run([ktx, 'create', '--format', 'R8G8B8_SRGB' if colour else 'R8G8B8_UNORM', '--assign-tf', 'srgb' if colour else 'linear',
-                              '--levels', str(len(levels)), '--encode', 'uastc', '--uastc-quality', '3', '--uastc-rdo', '--uastc-rdo-l', str(strength),
-                              '--zstd', '19', *names, out], capture_output=True, text=True)
+                              '--levels', str(len(levels)), '--encode', codec, *how, *names, out], capture_output=True, text=True)
         if run.returncode: sys.exit(f'ktx: {run.stdout}{run.stderr}')
         return open(out, 'rb').read()
 
@@ -145,7 +147,8 @@ def main():
     for name in ('ktx', 'master', 'game', 'out'): p.add_argument(name)
     p.add_argument('--colour'); p.add_argument('--normal'); p.add_argument('--keep', help='folder for the finished pictures (PNG)')
     p.add_argument('--size', type=int, default=1024); p.add_argument('--relief', type=int, default=512)
-    p.add_argument('--lambda', dest='strength', type=float, default=.75); p.add_argument('--relief-lambda', type=float, default=1.)
+    p.add_argument('--lambda', dest='strength', type=float, default=.5); p.add_argument('--relief-lambda', type=float, default=.5)
+    p.add_argument('--codec', choices=['uastc', 'basis-lz'], default='uastc', help='of the colour')
     o = p.parse_args()
     master, game = Glb(o.master), Glb(o.game)
     own, places, swap, said = master.pictures(), game.pictures(), {}, []
@@ -161,7 +164,7 @@ def main():
             levels.append(np.uint8(np.clip(level, 0, 1) * 255 + .5))
             at //= 2
         if o.keep: Image.fromarray(levels[0]).save(os.path.join(o.keep, f'{os.path.basename(o.game)[:-4]}-{role}-{size}.png'))
-        swap[places[role]] = encode(o.ktx, levels, role == 'colour', strength)
+        swap[places[role]] = encode(o.ktx, levels, role == 'colour', strength, o.codec if role == 'colour' else 'uastc')
         said.append(f'{role} {size} px {len(swap[places[role]]):,} bytes')
     game.write(o.out, swap)
     print(f'{os.path.basename(o.out)}: {", ".join(said)}; file {os.path.getsize(o.game):,} -> {os.path.getsize(o.out):,} bytes')
