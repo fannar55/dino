@@ -57,13 +57,13 @@ export function* createNoiseTextureSteps(seed, size = 128) {
 }
 
 // The painted leaves (leaf-picture.js) on crowns and bushes, for the shader: LEAF_LAY turns and scales a place on a crown to the picture's
-// own axes, LEAF_TONE is what the picture's first and last step multiply the crown's colour by, and where a surface faces two axes nearly
-// alike (the share of a unit normal between them under LEAF_SEAM) the leaves ease into their mean tone.
+// own axes, LEAF_TONE is what the picture's first and last step multiply the crown's colour by, LEAF_TEXELS its texels a metre, and where a
+// surface faces two axes nearly alike (a unit normal's parts along them within LEAF_SEAM) the leaves ease into their mean tone.
 const LEAF_TONE = LEAF_PICTURE.tone;
 const LEAF_GLSL = (() => {
   const turn = LEAF_PICTURE.turn * Math.PI / 180;
   const c = (Math.cos(turn) / LEAF_PICTURE.side).toFixed(6), s = (Math.sin(turn) / LEAF_PICTURE.side).toFixed(6);
-  return `const mat2 LEAF_LAY = mat2( ${c}, -${s}, ${s}, ${c} );\nconst vec2 LEAF_TONE = vec2( ${LEAF_TONE.map(t => t.toFixed(4)).join(', ')} );\nconst float LEAF_SEAM = 0.12;`;
+  return `const mat2 LEAF_LAY = mat2( ${c}, -${s}, ${s}, ${c} );\nconst vec2 LEAF_TONE = vec2( ${LEAF_TONE.map(t => t.toFixed(4)).join(', ')} );\nconst float LEAF_SEAM = 0.12;\nconst float LEAF_TEXELS = ${(LEAF_PICTURE.size / LEAF_PICTURE.side).toFixed(3)};`;
 })();
 
 /** The painted leaves' texture: one channel, a tone a texel. */
@@ -479,13 +479,14 @@ export function createVegetationMaterial(shared, { side = THREE.FrontSide, key, 
     float next = an.x + an.y + an.z - most - min( an.x, min( an.y, an.z ) );
     float leafShown = smoothstep( 0.0, LEAF_SEAM, most - next );
     vec2 luv = LEAF_LAY * ( an.y == most ? vForestPos.xz : ( an.x == most ? vForestPos.zy : vForestPos.xy ) );
+    // the mip level comes from the surface and not from luv, which jumps between the pixels of a thin facet that lie along two axes
+    float leafLevel = log2( LEAF_TEXELS * max( length( dFdx( vForestPos ) ), length( dFdy( vForestPos ) ) ) );
     #ifdef FOREST_LEAF_FADE
-    // far off as well, where the picture is not read (the gradients are taken out of the branch)
-    vec2 ldx = dFdx( luv ), ldy = dFdy( luv );
+    // far off they ease into it as well, and there the picture is not read
     leafShown *= 1.0 - smoothstep( LEAF_FADE_FROM, LEAF_FADE_TO, distance( vForestPos, cameraPosition ) );
-    float leafStep = leafShown > 0.0 ? textureGrad( uLeaf, luv, ldx, ldy ).r : 0.0;
+    float leafStep = leafShown > 0.0 ? textureLod( uLeaf, luv, leafLevel ).r : 0.0;
     #else
-    float leafStep = texture2D( uLeaf, luv ).r;
+    float leafStep = textureLod( uLeaf, luv, leafLevel ).r;
     #endif
     diffuseColor.rgb *= mix( LEAF_MEAN, mix( LEAF_TONE.x, LEAF_TONE.y, leafStep ), leafShown );
   }
