@@ -225,17 +225,22 @@ function ensureSkinAo(geometry) {
 }
 
 const ZERO3 = () => new THREE.Vector3();
+// The wet gloss and its glint cover the eye's outline, or only the eyeball where the model says where it shows between
+// the lids (`ball`: its middle, right and down from the eye's centre, and its size, in metres).
 function eyeUniformsOf(eyes, hasAo) {
   const list = Array.isArray(eyes) ? eyes.slice(0, 2) : [];
   const pad = (fn, def) => [0, 1].map(i => (list[i] ? fn(list[i]) : def()));
+  const vec = a => new THREE.Vector3().fromArray(a);
+  const middle = e => (e.ball ? vec(e.centre).addScaledVector(vec(e.right), e.ball.u).addScaledVector(vec(e.down), e.ball.v) : vec(e.centre));
+  const size = e => new THREE.Vector3(e.halfWidth, e.top, e.bottom);
   return {
     uHasSkinAo: { value: hasAo ? 1 : 0 },
     uEyeCount: { value: list.length },
-    uEyeCentre: { value: pad(e => new THREE.Vector3().fromArray(e.centre), ZERO3) },
+    uEyeCentre: { value: pad(middle, ZERO3) },
     uEyeRight: { value: pad(e => new THREE.Vector3().fromArray(e.right), () => new THREE.Vector3(1, 0, 0)) },
     uEyeDown: { value: pad(e => new THREE.Vector3().fromArray(e.down), () => new THREE.Vector3(0, -1, 0)) },
     uEyeNormal: { value: pad(e => new THREE.Vector3().fromArray(e.normal), () => new THREE.Vector3(0, 0, 1)) },
-    uEyeSize: { value: pad(e => new THREE.Vector3(e.halfWidth, e.top, e.bottom), () => new THREE.Vector3(1, 1, 1)) },
+    uEyeSize: { value: pad(e => size(e.ball ?? e), () => new THREE.Vector3(1, 1, 1)) },
   };
 }
 

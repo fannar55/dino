@@ -269,3 +269,29 @@ test('actors blink: the lids show only while they move, and a new look comes wit
     assert.equal(lids.mesh.parent, null, `${name}: dispose takes the lids away`);
   }
 });
+
+test('the wet gloss covers the outline of the lids, or the eyeball alone where a model says where it shows', async () => {
+  const uniforms = async (name, change) => {
+    const gltf = await loadCharacter(name);
+    const { eyes } = skinnedMeshOf(gltf.scene).userData.face;
+    eyes.forEach(change);
+    const actor = await createActor({ ...emptyWorld(), renderer: {} }, { name, gltf });
+    const shader = { uniforms: {}, vertexShader: '', fragmentShader: '' };
+    eyesOf(actor.model).mesh.material.onBeforeCompile(shader);
+    actor.dispose();
+    const { uEyeCentre, uEyeSize } = shader.uniforms;
+    return eyes.map((eye, i) => ({ eye, centre: uEyeCentre.value[i], size: uEyeSize.value[i].toArray() }));
+  };
+  for (const name of NAMES) {
+    for (const { eye, centre, size } of await uniforms(name, eye => { delete eye.ball; })) {
+      assert.deepEqual(centre.toArray(), eye.centre, name);
+      assert.deepEqual(size, [eye.halfWidth, eye.top, eye.bottom], name);
+    }
+  }
+  const ball = { u: 0.01, v: 0.02, halfWidth: 0.08, top: 0.07, bottom: 0.06 };
+  for (const { eye, centre, size } of await uniforms('kambedla', eye => { eye.ball = ball; })) {
+    const off = centre.clone().sub(new THREE.Vector3(...eye.centre));
+    assert.ok(Math.abs(off.dot(new THREE.Vector3(...eye.right)) - ball.u) < 1e-4 && Math.abs(off.dot(new THREE.Vector3(...eye.down)) - ball.v) < 1e-4);
+    assert.deepEqual(size, [ball.halfWidth, ball.top, ball.bottom]);
+  }
+});

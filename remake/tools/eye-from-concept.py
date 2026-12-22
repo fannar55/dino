@@ -1,13 +1,17 @@
 """Carries a character's eyes from the owner's own picture of it onto its skin: into the colour picture, and calms the relief there.
 
   python -I remake/tools/eye-from-concept.py <master.glb> <concept.png> <out folder>
+  python -I remake/tools/eye-from-concept.py <name>-face.json <game.glb> <out.glb>
 
 master.glb   the character with plain buffers and uncompressed pictures: git show 2ff6e812^:remake/assets/characters/<name>.glb
              (stegosaurus, Kambeðla, or spinosaurus, Uggeðla)
 concept.png  the owner's picture the model was made from: stegosaurus-purple-tripo-v1.png or spinosaurus-turquoise-coral-tripo-v1.png
 
 Writes <name>-colour.png and <name>-normal.png, the master's own pictures but for the eyes and the skin next to them;
-remake/tools/skin-ktx2.py puts them into the game's file. Needs numpy and Pillow, takes about two minutes.
+remake/tools/skin-ktx2.py puts them into the game's file. Needs numpy and Pillow, takes about two minutes. Also <name>-face.json, what
+the game is to know of each eye: `ball`, where the eyeball shows between the lids (the wet gloss and the glint keep to it, actor.js),
+and `lid` and `under`, the skin's colour above and below it (the shut lids', eyelids.js). The second command, run last, writes those
+into the game file's face.eyes and leaves every other byte as it is.
 
 Tripo smeared the eyes, though the pictures it was given have clear ones. Every new pixel is read from those pictures (EYES says where
 the eye lies in them): the lids' edge there is laid on the modelled lids' edge and the iris on the iris, the same for both eyes, so the
@@ -15,11 +19,11 @@ gaze is straight. The texels are then solved so that the graphics card's own ble
 most out of the 11 to 30 texels an eye is high.
 
 The relief under the eyes was noise, which the game's wet gloss (actor.js, STORYBOOK_*) turned into smears, and into a pale crust on
-the lids. Now eyeball and lids shine as if they leaned a little down: the sun's broad glare passes above them and the game's round
-highlight stands alone, with the picture's own highlight as its core. The relief is worked out at half the size, as skin-ktx2.py
-halves it for the game; the picture written here is the one that gives just that when it is halved.
+the lids. Now the lids are calm and dry, and the eyeball shines as if it leaned a little down: the sun's broad glare passes above it and
+the game's round highlight stands alone, with the picture's own highlight as its core. The relief is worked out at half the size, as
+skin-ktx2.py halves it for the game; the picture written here is the one that gives just that when it is halved.
 """
-import io, json, os, struct, sys
+import io, json, os, re, struct, sys
 import numpy as np
 from PIL import Image
 
@@ -27,28 +31,28 @@ from PIL import Image
 # radius) and how far its glow reaches (centre, radii). On the model, in shares of the opening's radii: put, the iris (forward, down,
 # width, height). turn: the eyeball is mirrored front to back, so that she looks ahead. lash: the thick end of the lash line (angle
 # from her front over the top, width, how much it is thinned). lids: the skin takes the picture's lid colour fully this far beyond the
-# opening, and none from there on (above, below). lean: no wet skin looks higher than this many degrees below level (eyeball, lids).
-# spot: something in the picture to leave out of it.
+# opening, and none from there on (above, below). spot: something in the picture to leave out of it.
 EYES = {
     'stegosaurus': {
         'opening': [(157.3, 450), (157.6, 455), (160, 460), (165, 462.8), (170, 464.6), (175, 465.3), (180, 465), (185, 464.3), (190, 463),
                     (195, 460.3), (200, 455.3), (202, 451), (203.2, 449), (201, 443), (198.5, 438), (195, 434), (190, 430.3), (185, 428),
                     (180, 426.9), (175, 427.2), (170, 429), (165, 433), (160.5, 439.5), (158.2, 445)],
         'iris': (175.8, 447.5, 15.1, 17.5), 'pupil': (175, 447, 9.1, 11), 'light': (182.9, 441, 3.2), 'glow': (182.6, 442.2, 8.4, 6.2),
-        'put': (.15, .03, .76, .9), 'turn': False, 'lash': (165, 25, .35), 'lids': ((.22, .5), (.3, .62)), 'lean': (22, 15), 'spot': None},
+        'put': (.15, .03, .76, .9), 'turn': False, 'lash': (165, 25, .35), 'lids': ((.22, .5), (.3, .62)), 'spot': None},
     'spinosaurus': {
         'opening': [(263.8, 233), (264.8, 238), (267.2, 241.8), (271.5, 243.7), (280, 244), (285, 243.7), (290, 243), (295, 241), (300, 237),
                     (303.3, 231), (304.8, 228.5), (304.3, 222), (302, 217), (299, 213.5), (295, 210.7), (290, 208.7), (285, 208),
                     (280, 208.7), (275, 210.7), (270, 215), (266.5, 221), (264.6, 227)],
         'iris': (286.5, 227.3, 14.7, 16), 'pupil': (286.6, 226.9, 9.2, 10.1), 'light': (291.6, 221, 3), 'glow': (291.6, 221, 5.6, 5.6),
-        'put': (.15, .06, .74, .98), 'turn': True, 'lash': (20, 32, 1.1), 'lids': ((.25, .5), (.5, .8)), 'lean': (22, 18),
+        'put': (.15, .06, .74, .98), 'turn': True, 'lash': (20, 32, 1.1), 'lids': ((.25, .5), (.5, .8)),
         'spot': (263.6, 241.2, 3.4)},
 }
-GLINT = (-.24, -.26)    # the game's highlight in the eye's frame (actor.js), and
+GLINT = (-.24, -.26)    # the game's highlight, in shares of what shows of the eyeball (actor.js), and
 CORE = .13              # how large the painted one under it is, in the same shares
 SOFTEN = .45            # the wanted eye is blurred this many texels first: sharper than the texels can show turns into teeth
+LEAN = 22               # the wet eyeball looks no higher than this many degrees below level, or the low sun would lie on it in patches
 SMOOTH = .2             # the relief: what a break in the light along an edge costs, against being off the wanted lean, and
-AGAIN = (25, 8)         # how much more that costs, the next time, where wet skin still looked up, and where it had turned aside
+AGAIN = 12              # how much more that costs, the next time, where the eyeball still looked up or had turned aside
 FINE = 5                # points tried per texel, each way
 
 linear = lambda c: np.where(c <= .04045, c / 12.92, ((np.maximum(c, 0) + .055) / 1.055) ** 2.4)
@@ -218,6 +222,9 @@ class Eye:
         self.edge = np.real(np.fft.ifft(np.fft.fft(raw) * np.fft.fft(bell / bell.sum())))
         self.half = np.array([self.edge[0] + self.edge[180], self.edge[90] + self.edge[270]]) / 2
         self.edge = np.r_[self.edge, self.edge[:1]]
+        aside = self.centre[0] + (self.edge[0] - self.edge[180]) / 2
+        self.shown = dict(zip(('u', 'v', 'halfWidth', 'top', 'bottom'), (float(round(v, 4)) for v in (
+            self.forward * aside, self.centre[1], self.half[0], self.edge[90], self.edge[270]))))
         q = model.x[np.unique(model.f[self.ball])]
         self.middle = np.linalg.lstsq(np.c_[2 * q, np.ones(len(q))], (q ** 2).sum(1), rcond=None)[0][:3]  # of the sphere through it
 
@@ -250,10 +257,11 @@ class Eye:
         angle = np.arctan2(-q[..., 1], q[..., 0])
         return angle, np.hypot(q[..., 0], q[..., 1]) / np.interp(np.degrees(angle) % 360, np.arange(361), self.edge)
 
-    def shares(self, p):
-        """A place in the frame the game's gloss uses: 1 on its outline."""
-        q, e = self.local(p), self.frame
-        return q[..., 0] / e['halfWidth'], q[..., 1] / np.where(q[..., 1] < 0, e['top'], e['bottom'])
+    def shares(self, p, of=None):
+        """A place in the outline of the lids, or of the eyeball that shows (self.shown): 1 on it."""
+        q, e = self.local(p), of or {**self.frame, 'u': 0, 'v': 0}
+        u, v = q[..., 0] - e['u'], q[..., 1] - e['v']
+        return u / e['halfWidth'], v / np.where(v < 0, e['top'], e['bottom'])
 
     def paint(self, p, ball):
         """The new colour at points of the skin, and how much of it there."""
@@ -269,7 +277,7 @@ class Eye:
         eye = pic.eye(ix + (ex - ix) * t, iy + (ey - iy) * t)
         if m < 0:  # but the lash line as it is
             eye = mix(eye, pic.eye(*pic.spot(angle, np.minimum(share, 1))), step(.84, .93, share) * step(-.05, .25, np.sin(angle)))
-        u, v = self.shares(p)
+        u, v = self.shares(p, self.shown)
         eye = mix(eye, *pic.light(-(u - GLINT[0]) / CORE, (v - GLINT[1]) / CORE))
         top, low = self.marks['lids']
         k = step(-.35, .35, -np.sin(angle))
@@ -279,16 +287,16 @@ class Eye:
 
     def lean(self, p, normal, old, ball):
         """The way the skin is to face the light at points of it, how much of that there, and how wet it is."""
-        e, (angle, share), (u, v) = self.frame, self.polar(p), self.shares(p)
-        out = np.hypot(u, v)
-        wet = np.where(ball, 1, (1 - step(.9, 1.2, out)) * step(.1, .4, normal @ e['normal']))
+        e, (angle, share) = self.frame, self.polar(p)
+        wet = (1 - step(.9, 1.05, np.hypot(*self.shares(p, self.shown)))) * step(.1, .4, normal @ e['normal'])
         # the eyeball is as round as it is, and by the lids both follow the mesh, so that nothing jumps at the edge between them
         way = unit(mix(normal, unit(p - self.middle), ball * (1 - step(.7, 1, share))))
-        rise, most = np.degrees(np.arcsin(np.clip(way[:, 1], -1, 1))), np.where(ball, *(-k for k in self.marks['lean']))
-        fall = np.radians(rise - wet * np.logaddexp(0, (rise - most) / 4) * 4)[:, None]  # what looks up is turned down to there
+        rise = np.degrees(np.arcsin(np.clip(way[:, 1], -1, 1)))
+        fall = np.radians(rise - wet * np.logaddexp(0, (rise + LEAN) / 4) * 4)[:, None]  # what looks up is turned down to there
         flat = unit(way * [1, 0, 1] + .15 * unit(e['normal'] * [1, 0, 1]))
         new = np.cos(fall) * flat + np.sin(fall) * [0, 1, 0]
-        return unit(mix(unit(mix(old, normal, .8)), new, wet)), np.where(ball, 1, 1 - step(1.3, 1.7, out)), wet
+        near = 1 - step(1.3, 1.7, np.hypot(*self.shares(p)))
+        return unit(mix(unit(mix(old, normal, .8)), new, np.where(ball, 1, wet))), np.where(ball, 1, near), wet
 
 
 def corners(cells, fine, size):
@@ -405,13 +413,13 @@ def reliefs(model, eye, near, cells, t, p, normal, ball, old, size):
     normal = unit(normal)
     weight = SMOOTH * fine * long * eye.lean(p, normal, normal, np.isin(s0, eye.ball) & np.isin(s1, eye.ball))[1]
     jump = model.tangents(s0, normal) - model.tangents(s1, normal)
-    # a texel serves more triangles than it can please, so it is done three times: wet skin that still looked up, and would shine in the
-    # sun, costs more the next time, and so does skin that turned aside instead, and would mirror the sky
+    # a texel serves more triangles than it can please, so it is done three times: eyeball that still looked up, and would shine in the
+    # sun, costs more the next time, and so does what turned aside instead, and would mirror the sky
     up, angle = unit([0, 1, 0] - aim * aim[:, 1:2]), lambda v: np.degrees(np.arcsin(np.clip(v, -1, 1)))
     aside, off = np.cross(aim, up), np.zeros((2, len(aim)))
     lines = [np.einsum('cji,cj->ci', ways, line) for line in (up, aside)]
     for _ in range(3):
-        dear = sum((more * wet * o)[:, None, None] * line[:, :, None] * line[:, None] for more, o, line in zip(AGAIN, off, lines))
+        dear = sum((AGAIN * wet * o)[:, None, None] * line[:, :, None] * line[:, None] for o, line in zip(off, lines))
         ids, texels, shown, got = solve(np.concatenate([cells, spots]), fine, size, np.concatenate([want, np.zeros((len(spots), 3))]),
                                         np.concatenate([cost + dear, square(jump) * weight[:, None, None]]), len(spots))
         way = unit(np.einsum('cij,cj->ci', ways, got[:len(ways)]))
@@ -432,7 +440,7 @@ def main(master, concept, folder, name=None):
         cells, t, _ = model.points(range(len(model.f)), len(v))
         whose[k] = -np.ones(v.shape[:2], int)
         whose[k][cells[:, 1], cells[:, 0]] = t
-    beside = np.zeros(len(model.f), bool)  # the triangles near an eye
+    beside, face = np.zeros(len(model.f), bool), []  # the triangles near an eye, and what the game is to know of each eye
     for k, frame in enumerate(model.eyes):
         eye, off = Eye(model, frame, picture), {}
         near = np.where(np.linalg.norm(model.x[model.f].mean(1) - eye.frame['centre'], axis=1) < 2.6 * eye.frame['halfWidth'])[0]
@@ -449,6 +457,12 @@ def main(master, concept, folder, name=None):
             others = (whose[role] >= 0) & ~np.isin(whose[role], near)
             keep = shown & ~others.flat[ids] & (np.abs(v - texels[ids]).max(1) > (1e-4 if role == 'colour' else 1e-3))
             now[role].reshape(-1, 3)[ids[keep]], new[role].reshape(-1)[ids[keep]] = v[keep], True
+        u, v = eye.shares(p)
+        ring = ~ball & (np.abs(np.hypot(u, v) - 1.12) < .18) & (normal @ eye.frame['normal'] > .25)  # there the shut lids fade into the skin
+        ids, w = corners(cells, FINE, size)
+        skin = (now['colour'].reshape(-1, 3)[ids] * w[..., None]).sum(1)
+        tone = lambda s: '#' + ''.join(f'{round(255 * c):02x}' for c in srgb(np.median(skin[ring & s], 0)))
+        face.append({'lid': tone(v < -.5), 'under': tone(v > .5), 'ball': eye.shown})
         print(f"{name}, eye {k + 1}: {np.isin(whose['colour'], eye.ball).sum()} texels on the eyeball, "
               f"off by {off['colour']:.3f} (colour) and {off['normal']:.3f} (relief)")
     for role, texels in now.items():
@@ -460,8 +474,32 @@ def main(master, concept, folder, name=None):
         picture[done] = np.uint8(np.clip(texels[done], 0, 1) * 255 + .5)
         Image.fromarray(picture).save(os.path.join(folder, f'{name}-{role}.png'))
         print(f'{name}-{role}.png: {done.sum()} of {done.size} texels are new')
+    with open(os.path.join(folder, f'{name}-face.json'), 'w') as f: json.dump(face, f, indent=1)
+
+
+def tell(notes, game, out):
+    """Writes the eyes' `lid`, `under` and `ball` (main's <name>-face.json) into a game file's face.eyes; every other byte stays."""
+    with open(notes) as f: notes = json.load(f)
+    with open(game, 'rb') as f: data = f.read()
+    n = struct.unpack('<I', data[12:16])[0]
+    text = data[20:20 + n].decode().rstrip(' ')
+    at = text.index('"eyes"', text.index('"face"'))
+    for new in notes:
+        at = text.index('{', at)
+        end = json.JSONDecoder().raw_decode(text, at)[1]
+        eye = re.sub(r',"ball":\{[^}]*\}', '', text[at:end])
+        for key in ('lid', 'under'):
+            eye, found = re.subn(f'("{key}": ?)"[^"]*"', rf'\g<1>"{new[key]}"', eye)
+            assert found == 1, f'{game}: an eye without {key}'
+        eye = eye[:-1] + ',"ball":' + json.dumps(new['ball'], separators=(',', ':')) + '}'
+        text, at = text[:at] + eye + text[end:], at + len(eye)
+    text = text.encode()
+    text += b' ' * (-len(text) % 4)
+    rest = data[20 + n:]
+    with open(out, 'wb') as f: f.write(data[:8] + struct.pack('<II', 20 + len(text) + len(rest), len(text)) + data[16:20] + text + rest)
+    print(f'{out}: {len(data):,} -> {20 + len(text) + len(rest):,} bytes')
 
 
 if __name__ == '__main__':
     if len(sys.argv) != 4: sys.exit(__doc__)
-    main(*sys.argv[1:])
+    (tell if sys.argv[1].endswith('.json') else main)(*sys.argv[1:])
