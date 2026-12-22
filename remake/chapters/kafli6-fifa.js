@@ -57,7 +57,7 @@ export function cottonStory(c,light,burst){
   const horn=onBone(mosi.raw,...POINTS.mosiHorn), nose=onBone(mosi.raw,...POINTS.mosiNose);
   const p=seed.position, start=new V(), end=new V(), v=new V();
   let pond,flowers,visitor,origScale;
-  let stage='',from=0,launch,blink=false,dip=false,departed=false;
+  let stage='',from=0,launch,blink=false,dip=false,departed=false,whisperAt=-Infinity;
   function change(name){
     stage=name;
     from=s.time;
@@ -173,12 +173,16 @@ export function cottonStory(c,light,burst){
     }else if(stage==='nose'){
       p.copy(c.her.points().snout);
       p.y+=.19;
+      // One seed lifts and settles on the moving nose again. Keep the
+      // original tickle clock so it can still fly away in the sneeze.
+      const u=ease(t-whisperAt,0,1.58), hover=sin(PI*u);
+      p.y+=hover*(reduced ? .14 : .74);
       if(!reduced){
-        const u=1-ease(a,0,2.43);
-        p.y+=u*1.63;
-        p.addScaledVector(v.set(-1,0,0).applyQuaternion(world.camera.quaternion),u*2.22);
+        const drift=1-ease(a,0,2.43);
+        p.y+=drift*1.63;
+        p.addScaledVector(v.set(-1,0,0).applyQuaternion(world.camera.quaternion),drift*2.22+.35*sin(2*PI*u)*hover);
       }
-      draw(t,1.28,ease(a,0,.35));
+      draw(t,1.28+.32*hover,ease(a,0,.35));
     }else if(stage==='sneeze' && a<1.34){
       const u=ease(a,0,1.34);
       p.copy(start);
@@ -221,6 +225,7 @@ export function cottonStory(c,light,burst){
     release(){change('wind');s.sfx('fifa',{pan:.2});},
     glance(point){start.copy(point);change('mist');},
     tickle(){change('nose');},
+    whisper(){if(stage==='nose')whisperAt=s.time;},
     sneeze(){start.copy(p);change('sneeze');},
     summit(){change('summit');},
     dispose(){

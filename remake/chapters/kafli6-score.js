@@ -16,6 +16,13 @@ export const tuneFor = (notes) => {
   return keys?.length ? keys : MELODY[3];
 };
 
+// The same low voice and bell answer the player on the mountain and in the book.
+export function mountainReply(sound, group, pan = 0) {
+  const frequency = toneHz(group);
+  sound.sfx('mountainVoice', { frequency: frequency * 0.5, duration: 0.73, level: 1.13, pan });
+  sound.sfx('starBell', { frequency, level: 0.34, pan: -pan });
+}
+
 export function mountainScore(c) {
   const { s } = c;
   const note = (n, voice = 'mountainStrings', level = 1, duration = 2.4, pan = 0, choir = false) =>
@@ -54,8 +61,7 @@ export function mountainScore(c) {
       phrase([-5, -8, -10], 1, (n) => note(n, 'mountainVoice', 0.44, 1.66));
     },
     respond(group, pan = 0) {
-      s.sfx('mountainVoice', { frequency: toneHz(group) * 0.5, duration: 0.73, level: 1.13, pan });
-      s.sfx('starBell', { frequency: toneHz(group), level: 0.34, pan: -pan });
+      mountainReply(s, group, pan);
     },
     star() {
       phrase([0, 2, 4, 7, 9, 12], 0.185, (n, i) => note(n + 12, 'starBell', 0.74, 1, (i - 2.5) * 0.16));

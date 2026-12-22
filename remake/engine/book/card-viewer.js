@@ -1,7 +1,7 @@
 import { pressable, reducedMotion, sparkle, TAP_SLOP_PX } from './fx.js';
 import { ICONS } from './icons.js';
 import { createSkeletonView } from './skeleton-view.js';
-import { bookState } from './cards.js';
+import { bookState, isUnlocked } from './cards.js';
 import { videoForCard, isVideoUnlocked } from './videos.js';
 
 // The card viewer (spec section 3.3): an animal's pages over the spread, one big picture and a sentence at a time.
@@ -57,7 +57,7 @@ function siteOf(source) {
  *   next(), prev()                          flip a page; false at the ends and while a flip is still going on
  *   page, card, isOpen                      the page's number (the first is 0), the card shown, and whether one is open
  */
-export function createCardViewer(doc, root, { media = new Map(), models: modelInfo = new Map(), videos = [], save = null, audio = null, zoom = null, onClose = null, onWatch = null, win = globalThis.window, skeleton = null } = {}) {
+export function createCardViewer(doc, root, { media = new Map(), models: modelInfo = new Map(), videos = [], save = null, audio = null, zoom = null, onClose = null, onWatch = null, onAsk = null, win = globalThis.window, skeleton = null } = {}) {
   const make = (tag, className) => {
     const element = doc.createElement(tag);
     element.className = className;
@@ -75,6 +75,9 @@ export function createCardViewer(doc, root, { media = new Map(), models: modelIn
   const back = control('card-back chunky', 'Aftur á dýrasíðuna', ICONS.back);
   const videoButton = control('card-video chunky', 'Horfa á myndband', ICONS.videos);
   videoButton.hidden = true;
+  const ask = control('card-ask', 'Spyrja vin', '<svg aria-hidden="true" viewBox="0 0 42 40"><path fill="#fffdf3" stroke="#173c36" stroke-width="2.5" stroke-linejoin="round" d="M7 25C-2 16 4 3 19 3 43 2 47 29 21 29L9 37Z"/><path d="M15 13a5 5 0 1 1 8 4l-3 2m0 4h.1" fill="none" stroke="#156055" stroke-width="3.5" stroke-linecap="round"/></svg><span>Spyrja vin</span>');
+  ask.hidden = true;
+  ask.setAttribute('aria-haspopup', 'dialog');
   const photo = control('card-photo', 'Stækka myndina');
   const info = control('card-info', 'Um myndina', ICONS.info);
   info.setAttribute('aria-expanded', 'false');
@@ -101,7 +104,7 @@ export function createCardViewer(doc, root, { media = new Map(), models: modelIn
   card.setAttribute('role', 'dialog');
   card.setAttribute('aria-modal', 'true');
   card.hidden = true;
-  card.append(back, videoButton, figure, prevButton, nextButton, done, words, dots);
+  card.append(back, videoButton, ask, figure, prevButton, nextButton, done, words, dots);
   root.append(card);
 
   let current = null; // the card shown
@@ -444,6 +447,7 @@ export function createCardViewer(doc, root, { media = new Map(), models: modelIn
     fingers.clear();
     drag = null;
     current = shown;
+    ask.hidden = !onAsk || shown.group !== 'dinosaur' || !isUnlocked(shown, bookState(save));
     const matched = videoForCard(current.id, videos);
     currentVideo = matched && (!save || isVideoUnlocked(matched, bookState(save))) ? matched : null;
     videoButton.hidden = !currentVideo;
@@ -490,6 +494,11 @@ export function createCardViewer(doc, root, { media = new Map(), models: modelIn
     close();
   });
   pressable(back, { audio, win, onTap: () => close() });
+  pressable(ask, { audio, sound: null, win, onTap: () => {
+    if (!isOpen || ask.hidden || zoom?.isOpen) return;
+    closeCredit();
+    onAsk(current, ask);
+  } });
   pressable(videoButton, { audio, sound: 'tile', win, onTap: () => { if (isOpen && currentVideo) onWatch?.(currentVideo, videoButton.getBoundingClientRect()); } });
   pressable(done, { audio, win, onTap: () => close() });
   pressable(prevButton, { audio, sound: null, win, onTap: () => prev() }); // a flip sounds `turn` itself

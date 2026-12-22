@@ -23,6 +23,7 @@
 // The trail's pieces live in kafli2-trail.js and the lake in kafli2-siki.js. The Fen continues in chapter 3.
 import * as THREE from 'three';
 import { inviteGame } from './game-invitations.js';
+import { askFriend, canAskFriend, friendLine, remembers } from '../engine/friends/story.js';
 import { FERRY, ferryCheckpoint } from '../engine/save.js';
 import { titleOf } from '../engine/book/story-titles.js';
 import { chapter as kafli1, onBone, POINTS } from './kafli1.js';
@@ -45,7 +46,7 @@ import { createBerryBushes } from '../world/props/berries.js'; // (the warm-up's
 import { addPlateGlow } from '../engine/plate-glow.js';
 import { mapMoment } from '../engine/scene/map-moment-scene.js';
 import { ringsFor } from '../engine/neck-ride.js';
-import { swimAcross, underWater, fishingGuest, passenger, wet, bigStep, revealGiant, aboveTheTrees } from './kafli2-swim.js';
+import { swimAcross, underWater, fishingGuest, passenger, wet, wave, bigStep, revealGiant, aboveTheTrees } from './kafli2-swim.js';
 import { lightSail, waterStar, goldTrail, dragonfly } from './kafli2-lights.js';
 import { fenTouch, shoal } from './kafli2-touch.js';
 import { printBanks } from './kafli2-banks.js';
@@ -340,10 +341,15 @@ function* fishingScene(s, c) {
   yield mosi.lookAt('uggedla.head', { weight: 0.7 });
   const down = floatDown(egill.raw, c.saddle, [EGILL_BANK.position[0], EGILL_BANK.position[2]], { duration: 1.8, heading: EGILL_BANK.heading });
   c.riding = null;
-  yield* say(s, c, 'uggedla', 'k2_uggedla_help');
-  yield down;
-  yield egill.lookAt('uggedla.head', { weight: 0.7, maxPitch: 40 });
   try {
+    const withQuestions = canAskFriend(s, c);
+    if (!withQuestions) yield* say(s, c, 'uggedla', 'k2_uggedla_help');
+    yield down;
+    yield egill.lookAt('uggedla.head', { weight: 0.7, maxPitch: 40 });
+    if (withQuestions) {
+      yield* askFriend(s, c, 'uggedla', { react: (id, phase) => askAtTheLake(s, c, id, phase) });
+      yield* say(s, c, 'uggedla', 'k2_uggedla_help');
+    }
     yield* fishing(s, c);
     c.shoal?.stop();
     c.shoal = null;
@@ -354,6 +360,45 @@ function* fishingScene(s, c) {
   }
   yield mosi.lookAt(null);
   yield egill.lookAt(null);
+}
+
+// Show the animal Egill is asking about. A hop or a ripple here leaves
+// the corresponding discovery for the child to make with a real tap.
+function* askAtTheLake(s, c, id, phase) {
+  const { guest, egill, uggedla, reduced } = c;
+  const little = id === 'uggedla_fish';
+  if (phase === 'ask') {
+    if (little) {
+      const fish = c.shoal?.fish.find(f => f.visible);
+      if (fish) egill.lookAt(fish.point, { weight: .85, maxPitch: 40 });
+    } else if (guest) {
+      const at = guest.frog.position;
+      egill.lookAt(at, { weight: .83, maxPitch: 40 });
+      if (!reduced) yield s.camera.cut({
+        label: 'Litli farþeginn', position: [at.x - 1.53, 1.02, at.z + 1.59],
+        target: [at.x, at.y + .32, at.z], fov: 36,
+      });
+      guest.hop();
+      s.sfx('frog');
+    }
+  } else if (phase === 'answer') {
+    if (!little && !reduced) yield s.camera.cut('siki_hello');
+    egill.lookAt('uggedla.head', { weight: .7, maxPitch: 40 });
+    uggedla.lookAt(id === 'uggedla_seat' ? 'mosi.head' : 'egill.head', { weight: .67, maxPitch: 33 });
+    if (id === 'uggedla_seat') uggedla.raw.blink?.();
+    // Keep the water in frame and follow a real fish through "Sjáðu".
+    if (little) s.after(2.42, () => {
+      const fish = c.shoal?.fish.find(f => f.visible);
+      if (!fish) return;
+      uggedla.lookAt(fish.point, { weight: .68, maxPitch: 34 });
+      fish.dart = s.time;
+      wave(c, fish.point, .66);
+      s.sfx('fish', { part: 'out' });
+    });
+  } else {
+    uggedla.lookAt(null);
+    if (!little && !reduced) yield s.camera.cut('siki_fishing');
+  }
 }
 
 // 5. The invitation and her star: Mosi asks her to the Star Festival in the evening, she says yes and will ferry all the guests over the
@@ -446,14 +491,19 @@ function* ferryChat(s, c) {
   yield saying;
   yield mosi.lookAt(null);
   yield s.camera.cut('ferry_guest');
-  const visitor = passenger(c);
+  const seat = canAskFriend(s, c) && remembers(s, 'uggedla_frog');
+  const visitor = passenger(c, { nose: seat });
   try {
     yield s.wait(0.38);
-    yield* say(s, c, 'mosi', 'k2_mosi_wetter');
+    if (seat) {
+      yield* friendLine(s, 'fq_egill_seat');
+      yield* friendLine(s, 'fq_mosi_seat');
+    } else yield* say(s, c, 'mosi', 'k2_mosi_wetter');
     yield s.wait(0.23);
     visitor.croak();
     yield s.wait(0.55);
-    yield* say(s, c, 'egill', 'k2_egill_splash', { hold: .1 });
+    if (seat) yield* friendLine(s, 'fq_mosi_nose');
+    else yield* say(s, c, 'egill', 'k2_egill_splash', { hold: .1 });
     yield s.wait(0.84);
     yield splash;
   } finally { visitor.stop(); }

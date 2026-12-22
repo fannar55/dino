@@ -6,6 +6,7 @@ import { sparkleBurst } from '../world/props/sparkles.js';
 import { flockBird, wave, wet } from './kafli2-swim.js';
 import { familyFrog, hidingLeaf, poseFrog, hornLeaf } from './kafli3-paint.js';
 import { lakeFish } from '../world/critters/lake-fish.js';
+import { canAskFriend, remembers } from '../engine/friends/story.js';
 import { awardLeaf, gust, leafStar, liftMagic } from './kafli3-island.js';
 import { makeFirefly, makeFlock, mist } from './kafli3-fireflies.js';
 import { attach, feet, kickLeaves, leafFan, makeBough, makePads, makeSurge, passTrees, steerNeck, VALLEY } from './kafli3-land.js';
@@ -561,6 +562,11 @@ function* reunion(c, flock, fog) {
   fly.signal = s.time;
   flock.signal = s.time + 1.15;
   c.thorsedla.raw.blink();
+  if (canAskFriend(s, c) && remembers(s, 'thorsedla_blink')) {
+    s.after(.56, () => { c.thorsedla.raw.blink(); });
+    s.after(1.15, () => { c.egill.raw.blink(); });
+    s.after(1.71, () => { c.egill.raw.blink(); });
+  }
   yield* animate(c, 6.3, (u, k) => {
     fly.weight = smoothstep(k, 0, .54);
     fly.free.copy(fly.from).add(new V(sin(PI * k * 3) * 1.29 - 2.65 * u, .81 + sin(k * PI) * .96, cos(k * PI * 4)));

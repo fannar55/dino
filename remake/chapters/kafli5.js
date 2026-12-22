@@ -25,6 +25,8 @@
 // Scene 6's set alone is the book's tile "Djamm skógarins" (`show`, at the end of this file; ?chapter=djamm).
 import { FAR_POOL } from './kafli4-route.js';
 import { inviteGame } from './game-invitations.js';
+import { askFriend, canAskFriend, askBack, courage, friendLine, birdName } from '../engine/friends/story.js';
+import { answerToName, onTheBank } from './kafli4-shore.js';
 import { titleOf } from '../engine/book/story-titles.js';
 import { lineQueue } from './kafli4-flight-play.js';
 import { CHOIR, GROUPS, STEPS, SPOTS, WADE, WEST, SHOTS, SHOWS, seatsOf, around, headingTo } from './kafli5-pool.js';
@@ -221,6 +223,18 @@ function* mapAndPool(s, c) {
   calm(c, true);
   yield mosi.lookAt(EGILL_HEAD, { weight: 0.6, maxAngle: 70, maxPitch: 35 });
   yield s.wait(2.2); // the pool as chapter 4 left it, before the map
+  const visitor=world.forest?.life?.pool?.visitor;
+  const name=visitor && canAskFriend(s,c) && birdName(s);
+  if (name) {
+    const p=visitor.gather.at;
+    yield egill.turnTo(headingTo(FAR_POOL.bank,[p.x,p.z]), {rate:135});
+    yield* onTheBank(c,visitor);
+    yield* friendLine(s,'fq_egill_hi_'+name);
+    yield* answerToName(c,visitor,name);
+    yield s.camera.cut('pool_open');
+    egill.lookAt(null);
+    yield egill.turnTo(headingTo(FAR_POOL.bank,FAR_POOL.farReed), {rate:105});
+  }
   yield* mapMoment(s, c, { pieces: ['e'], line: 'k5_mosi_map', speak: (speaker, id) => say(s, c, speaker, id) });
   yield s.wait(0.8);
   yield s.camera.cut('reed_close');
@@ -235,6 +249,86 @@ function* mapAndPool(s, c) {
   yield flugedla.lookAt(EGILL_HEAD, { weight: 0.6, maxAngle: 70, maxPitch: 45 });
   yield* say(s, c, 'flugedla', 'k5_flugedla_reed');
   yield s.wait(1.2);
+}
+
+// Only the first frog volunteers. Its real pad is already in place, long
+// before the choir assembles or any notes can count towards a phrase.
+function* firstCroak(s, c) {
+  const life = c.world.forest?.life, frog = life?.pool?.frogs?.[0];
+  if (frog) {
+    const {x,y,z} = frog.gather.at;
+    yield s.camera.cut({position:[x+3.33,y+1.23,z+.73],target:[x,y+.37,z],fov:33,label:'first_croak'}, {check:false});
+    yield s.wait(.46);
+    life.hop(frog, {height:c.reduced ? .11 : .48, seconds:.56});
+  }
+  s.sfx('frog', {pan:-.12});
+  yield s.wait(.57);
+  if (frog) {
+    const {x,z} = frog.gather.at;
+    c.world.forest.rippleAt?.(x,z,.57);
+  }
+  yield s.wait(.73);
+}
+
+// Keep these turns in the silence after Slóeðla loses her song. Her peek
+// has to finish before the reverse shot, or we see only an empty reed.
+function* talkAcrossThePool(s, c, face) {
+  const {egill,mosi,her,sloedla} = c;
+  const cut = shot => s.camera.cut(shot, {check:false});
+  let spoken = false;
+  function* react(id, phase) {
+    if (phase === 'ask') {
+      if (spoken) cut(id === 'mosi' ? 'bank_talk' : 'bank_offer');
+      spoken = true;
+      if (id === 'mosi') {
+        egill.lookAt(MOSI_HEAD, {weight:.84,maxAngle:80,maxPitch:34});
+        mosi.raw.nod();
+      } else if (id === 'up') {
+        egill.lookAt([SPOTS.egill[0]-5, LEVEL+14, SPOTS.egill[1]-5], {maxPitch:26});
+      } else {
+        egill.raw.nod();
+      }
+      if (!her.peeking) her.peek(true);
+    } else if (phase === 'answer') {
+      egill.lookAt(REED_POINT, {weight:.84,maxAngle:70,maxPitch:36});
+      cut(face);
+      sloedla.blink();
+      if (id === 'sloedla_quiet') sloedla.closeEyes(.36, {duration:.6});
+    } else if (phase === 'after') {
+      sloedla.openEyes({duration:.32});
+      if (id === 'mosi') {
+        cut('bank_talk');
+        mosi.lookAt(REED_POINT,{weight:.7,maxPitch:30});
+        yield s.wait(.46);
+        mosi.raw.nod();
+        yield s.wait(.92);
+      } else if (id === 'sloedla_frogs') {
+        yield* firstCroak(s,c);
+        cut(face);
+        sloedla.blink();
+        yield s.wait(.86);
+      } else if (id === 'sloedla_hum') {
+        cut('bank_hum');
+        yield* say(s,c,'egill','k5_egill_hum',{hold:.17,humming:true,listen:false});
+        cut('reed_close');
+        her.blow({seconds:.72});
+        c.sounds.horn(MELODY[1][0], {seconds:.73,level:.085});
+        yield s.wait(1.64);
+        cut(face);
+      }
+    }
+  }
+  try {
+    yield* askFriend(s,c,'sloedla',{react});
+    yield* askBack(s,c,{react});
+  } finally {
+    if (spoken) {
+      her.peek(false);
+      sloedla.openEyes({duration:.36});
+      egill.lookAt(REED_POINT,{weight:.84,maxAngle:70,maxPitch:36});
+      cut('bank_offer');
+    }
+  }
 }
 
 // 2. Egill and Mosi go down to the water across from the reed; her crest over it. The child taps the reed and she peeks out (by
@@ -283,7 +377,8 @@ function* shyInTheReed(s, c) {
   const eyes = c.her.points().eyes;
   const close = new c.world.THREE.Vector3(...SHOTS.reed_close.position).lerp(eyes, .56);
   close.y = eyes.y + .44;
-  yield s.camera.cut({ position: close.toArray(), target: eyes.toArray(), fov: 29 });
+  const face = {position:close.toArray(), target:eyes.toArray(), fov:29};
+  yield s.camera.cut(face);
   yield s.wait(1.45);
   c.sloedla.closeEyes(.55, { duration: .45 });
   const visitor=c.world.forest?.life?.pool?.visitor;
@@ -323,6 +418,7 @@ function* shyInTheReed(s, c) {
   mosi.lookAt(EGILL_HEAD, { weight: .72, maxPitch: 35 });
   egill.lookAt(REED_POINT, { weight: .84, maxPitch: 36 });
   yield s.wait(.4);
+  if (canAskFriend(s,c)) yield* talkAcrossThePool(s,c,face);
   yield* say(s, c, 'egill', 'k5_egill_together', { hold: .28 });
   yield s.camera.cut('bank_talk');
   mosi.raw.nod?.();
@@ -547,20 +643,32 @@ function* theWholeSong(s, c) {
   for (const part of Object.keys(BAND_WHOLE)) c.band.layer(part, 0, 1.5);
   c.sloedla.closeEyes(.85, { duration: 1 });
   yield s.wait(2.6);
-  yield s.camera.cut('bank_hum');
+  // Echo his answer from the bank, even when arriving via a phrase
+  // checkpoint. Keep the duet and the start of the set on their own clock.
+  const answer = canAskFriend(s,c) && courage(s);
+  yield s.camera.cut(answer === 'mosi' ? 'bank_talk' : 'bank_hum');
+  if (answer === 'mosi') {
+    mosi.lookAt(EGILL_HEAD, {weight:.85,maxAngle:75,maxPitch:35});
+    mosi.raw.nod();
+  }
+  if (answer) c.log({type:'duet',answer});
   const duet = s.after(.4, () => say(s, c, 'egill', 'k5_egill_hum', { hold: .17, humming: true, listen: false }));
   egill.blink();
   yield s.wait(.45);
-  yield egill.lookAt([SPOTS.egill[0] - 1, LEVEL - 2, SPOTS.egill[1] - 1], { maxPitch: 26 });
+  const glance = answer === 'mosi' ? MOSI_HEAD : [SPOTS.egill[0] - 1, LEVEL + (answer === 'up' ? 4 : -2), SPOTS.egill[1] - 1];
+  yield egill.lookAt(glance, { maxPitch: 26 });
   yield s.wait(.54);
   yield egill.lookAt(HER_HEAD, { maxPitch: 30 });
+  if (answer === 'mosi') mosi.lookAt(HER_HEAD, {weight:.8,maxAngle:80,maxPitch:35});
+  if (answer === 'sometimes') egill.raw.nod();
   c.sloedla.openEyes({ duration: .55 });
   yield s.all(s.wait(1.64), duet);
   yield s.camera.cut('set_her_close');
   c.her.blow({ seconds: 2.15 });
   c.pond.solo();
-  for (const group of MELODY[0]) {
-    c.sounds.horn(group,{seconds:.9});
+  for (const [i,group] of MELODY[0].entries()) {
+    const softly = answer === 'sometimes' && !i;
+    c.sounds.horn(group,{seconds:.9,...(softly ? {level:.086} : {})});
     yield s.wait(1.04);
   }
   yield s.wait(.62);

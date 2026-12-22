@@ -477,7 +477,9 @@ export async function createActor(world, { name, url, gltf: given, position = [0
     // A chapter can supply the entire step effect, including its own water budget.
     if (stepListener?.(pos, leg.foot.name) === true) return;
     const water = world.forest?.water;
-    if ((water?.depthAt?.(pos.x, pos.z) ?? 0) >= 0.03) {
+    const wet = (water?.depthAt?.(pos.x, pos.z) ?? 0) >= 0.03;
+    if (boy && walk) world.childStep?.(pos, wet);
+    if (wet) {
       water.rippleAt([pos.x, 0, pos.z], clamp(size.y * 0.28, 0.35, 1.1));
     } else {
       emitFootstepDust(world, pos, size.y);
@@ -980,9 +982,15 @@ export async function createActor(world, { name, url, gltf: given, position = [0
   // A jaw the mouth pass cut (Mosi's beak) says how far it opens when the character talks.
   const talk = createTalk(faceData?.mouth?.talk ? { jaw: faceData.mouth.talk } : {});
   let humming = false;
+  let brow = 0, grin = 0, curious = false, happy = false;
   function applyTalk(dt) {
     const pose = talk.update(dt);
-    lips?.update(humming ? talk.open * .09 : talk.open);
+    if (lips) {
+      const ease = 1 - Math.exp(-dt * 9);
+      brow += ((talk.speaking && curious ? .62 + .38 * talk.open : 0) - brow) * ease;
+      grin += ((talk.speaking && happy ? .69 + .31 * talk.open : 0) - grin) * ease;
+      lips.update(humming ? talk.open * .09 : talk.open, brow, grin);
+    }
     if (!pose) return false;
     const right = v1.set(0, 0, 1).applyQuaternion(root.quaternion);
     const forward = v2.set(1, 0, 0).applyQuaternion(root.quaternion);
@@ -1081,6 +1089,8 @@ export async function createActor(world, { name, url, gltf: given, position = [0
      */
     talk(line) {
       humming = Boolean(line?.humming);
+      curious = !calmMotion && Boolean(line?.curious);
+      happy = !calmMotion && Boolean(line?.happy);
       return talk.say(line);
     },
     stopTalking(token) { talk.stop(token); },
@@ -1170,6 +1180,7 @@ export async function createActor(world, { name, url, gltf: given, position = [0
       listen.primed = false;
       talk.reset();
       nodTime = easeIdle = 0;
+      brow = grin = 0;
       lips?.update(0);
       lids?.blink.rest(0);
     },

@@ -3,6 +3,7 @@ import * as T from 'three';
 import { mergeGeometries } from '../../dist/vendor/BufferGeometryUtils.js';
 import { MOSI_SWIM_LINE, HUMMOCK, GUEST_PAD } from './kafli2-siki.js';
 import { POINTS, onBone } from './kafli1.js';
+import { NOSE_SEAT } from './kafli2-frog-seat.js';
 import { BIRD, createModel } from '../world/critters/models.js';
 import { lakeFish } from '../world/critters/lake-fish.js';
 import { storyGeometry } from '../world/story-models.js';
@@ -580,9 +581,10 @@ export function fishingGuest(c) {
   };
 }
 
-export function passenger(c) {
+// A real tap can still send the frog up to a brow horn.
+export function passenger(c, { nose = false } = {}) {
   const { s, mosi, world } = c, a = mosi.raw;
-  const horns = [onBone(a, ...POINTS.mosiHorn), onBone(a, 'Head', [-0.113, 0.331, 0.889])];
+  const horns = [nose ? onBone(a, 'Head', NOSE_SEAT) : onBone(a, ...POINTS.mosiHorn), onBone(a, 'Head', [-0.113, 0.331, 0.889])];
   const frog = spottedFrog(world), start = new V(), dest = new V();
   const size = frog.scale.x;
   const eyes = expression(a, c.reduced);

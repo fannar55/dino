@@ -24,8 +24,30 @@ function mouthOf(model) {
   assert.match(shader.vertexShader, /transformed\.y -=/);
   assert.match(shader.fragmentShader, /diffuseColor\.rgb = mix/);
   assert.ok(shader.uniforms.uSpeech);
+  assert.ok(shader.uniforms.uExpression);
   return shader.uniforms.uSpeech;
 }
+
+test('a curious glance and a smile use Egill’s own skin and clear on a cut or with calm motion', async () => {
+  const gltf = await loadCharacter('egill');
+  for (const reduced of [false, true]) {
+    const actor = await createActor({ ...emptyWorld(), renderer: {}, reduced }, { name: 'egill', gltf });
+    const shader = { uniforms: {}, vertexShader: '#include <begin_vertex>', fragmentShader: '#include <roughnessmap_fragment>' };
+    skinnedMeshOf(actor.model).material.onBeforeCompile(shader);
+    const expression = shader.uniforms.uExpression.value;
+    actor.talk({ ...lines.fq_egill_wait, curious: true });
+    for (let i=0; i<10; i++) actor.update(.05);
+    assert.equal(expression[0] > .45, !reduced);
+    assert.equal(expression[1], 0);
+    actor.talk({ ...lines.k1_egill_giggle, happy: true });
+    for (let i=0; i<10; i++) actor.update(.05);
+    assert.equal(expression[1] > .45, !reduced);
+    assert.ok(expression[0] < .05);
+    actor.stop();
+    assert.deepEqual([...expression], [0,0]);
+    actor.dispose();
+  }
+});
 
 test('the boy speaks with his real track, closes his lips to hum and rests immediately after a cut', async () => {
   const gltf = await loadCharacter('egill');

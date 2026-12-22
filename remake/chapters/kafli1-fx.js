@@ -65,18 +65,61 @@ const CRESTS = [
   [[-1.42, 3.09, 0.13], [-1.76, 3.11, 0.1], [-2.2, 2.61, 0.12], [-2.61, 2.23, 0.12]],
 ];
 
+// The same three pockets that held the flowers now collect three notes.
+// A lower or higher note sits lower or higher on its stem.
+function musicCounter(c, remembered) {
+  const doc = c.world.page ?? globalThis.document;
+  const strip = doc.createElement('div');
+  strip.className = 'k1-flowers k1-notes';
+  strip.setAttribute('role', 'status');
+  const notes = CRESTS.map(() => {
+    const bud = doc.createElement('span');
+    bud.className = 'k1-bud';
+    bud.setAttribute('aria-hidden', 'true');
+    bud.innerHTML = '<svg viewBox="0 0 42 42" fill="#6b4385"><path d="M25 29V6c0 3 6 6 9 10" fill="none" stroke="#6b4385" stroke-width="3.6" stroke-linecap="round"/><ellipse cx="19" cy="30" rx="8" ry="5.6" transform="rotate(-20 19 30)"/></svg>';
+    return bud;
+  });
+  strip.append(...notes);
+  doc.body.append(strip);
+  function draw(tune) {
+    const last = tune.slice(-3);
+    strip.setAttribute('aria-label', 'Lagið mitt. ' + last.length + ' af 3');
+    notes.forEach((note, i) => {
+      note.classList.toggle('k1-bloom', i < last.length);
+      if (i < last.length) note.children[0]?.style.setProperty('transform', 'translateY(' + (1 - last[i]) * 8 + '%)');
+    });
+  }
+  // The first complete tune is a keepsake. On later visits leave its
+  // three notes up as a reminder while the child plays along freely.
+  draw(remembered);
+  return {
+    ring(index, demoStep) {
+      if (!remembered.length && demoStep < 0) draw(c.tune);
+      if (c.reduced) return;
+      notes.forEach((note, i) => {
+        const pulse = demoStep >= 0 ? remembered.length && i === demoStep
+          : remembered.length ? remembered[i] === index : i === Math.min(2, c.tune.length - 1);
+        if (pulse) note.animate?.([{ transform: 'scale(1.18)' }, { transform: 'none' }], { duration: 340, easing: 'ease-out' });
+      });
+    },
+    remove: () => strip.remove(),
+  };
+}
+
 // Down from each tip to the face of the plate, in the same frame as the flower glints.
 // The larger plates have a wider hit area. Taps follow the orbit through
 // the normal world picker, including on narrow screens. No extra wait in the script.
-export function playPlates(c) {
+export function playPlates(c, { composing = false, remembered = [] } = {}) {
   const { s, glow, world } = c;
+  const counter = composing || remembered.length ? musicCounter(c, remembered) : null;
   const touched = [0, 0, 0];
   const gold = new THREE.Color('#ffcb6e');
   const tint = new THREE.Color();
   let playing = true;
   let child = false;
   let last = -Infinity;
-  function ring(index, demo = false) {
+  function ring(index, demoStep = -1) {
+    const demo = demoStep >= 0;
     if (!playing || (!demo && s.time - last < 0.105)) return;
     if (!demo) {
       child = true;
@@ -84,6 +127,7 @@ export function playPlates(c) {
       (c.tune ??= []).push(index);
       if (c.tune.length > 5) c.tune.shift();
     }
+    counter?.ring(index, demoStep);
     touched[index] = 0.7;
     glow.setRowColour(index, gold);
     s.sfx('plateNote', { index, level: demo ? 0.46 : 1 });
@@ -121,7 +165,7 @@ export function playPlates(c) {
     invite() {
       echo = s.after(0.35, function* echoNotes() {
         for (let i = 0; i < CRESTS.length && !child; i++) {
-          ring(i, true);
+          ring(remembered[i] ?? i, i);
           yield s.wait(0.53);
         }
         demoEnd = s.time + .47;
@@ -129,6 +173,7 @@ export function playPlates(c) {
     },
     stop() {
       playing = false;
+      counter?.remove();
       echo?.cancel();
       for (const stop of stops) stop();
       for (let i = 0; i < CRESTS.length; i++) glow.setRowColour(i, null);

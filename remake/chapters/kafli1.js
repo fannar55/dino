@@ -20,6 +20,7 @@
 // opening over the clearing, the float, the ride); handheld sway is off whenever the child must tap or choose.
 import * as THREE from 'three';
 import { inviteGame } from './game-invitations.js';
+import { askFriend, canAskFriend, friendLine, remembers, rememberPlates, plateTune } from '../engine/friends/story.js';
 import { GLADE, gladeCheckpoint } from '../engine/save.js';
 import { titleOf } from '../engine/book/story-titles.js';
 import { createSaddle, floatTo, floatDown, ride } from '../engine/riding.js';
@@ -57,6 +58,9 @@ const WALK_IN_SPEED = 1.1;
 const MOSI_WALK_IN = [[-16, 4], [-9.9, 2.3], [-4.8, 1]];
 const MOSI_STOP = [0.5, 0.1];
 const EGILL_WAITS = { position: [7.9, 0, 2.3], heading: 209 };
+// The oak Mosi waited beside. Plant it in the gap east of the clearing,
+// off the riding path, in the same place for all three forest densities.
+const WAITING_OAK = { name: 'broadleaf', variant: 7, position: [23, 4], scale: 2.59, rot: .37, sink: .43 };
 // Scene 2: the camera cuts to Egill, who can then be tapped, once Mosi's middle is this many metres from his, and Egill calls up to
 // Mosi by himself once Mosi's head is EGILL_CALLS metres from him along the ground, about 3.4 s before Mosi stops (his middle then
 // 10.4 m away). So a child has about 5 s to make the call: 5.2 s in a capture's timeline, from 38.33 s to 43.53 s.
@@ -482,6 +486,35 @@ function* hello(s, c) {
   }
 }
 
+// The first sentence names the tree, the next needs sky above it. Keep the
+// two friends at the foot of the oak for scale, clear of the captions.
+function* showWaitingOak(s, { mosi, egill, reduced, world }) {
+  const [x, z] = WAITING_OAK.position;
+  const crown = [x, 30, z];
+  // The director widens a 16:10 frame in portrait. On a tall screen use
+  // that extra height for the tree instead of a large patch of grass.
+  const upright = world.camera.aspect < 1;
+  const wide = {
+    label: 'waitingOak', position: [-15.45, .81, 16.3],
+    target: [x, 15.5, z - (upright ? 8.7 : 10.1)], fov: upright ? 43 : 60,
+  };
+  yield s.camera.cut(reduced ? wide : {
+    label: 'waitingOak', position: [-14, .94, 15.6],
+    target: [x, 14.9, z - (upright ? 9 : 11.6)], fov: upright ? 43 : 58.5,
+  });
+  if (!reduced) s.camera.move(wide, { duration: 2.65 });
+  mosi.lookAt(crown, { weight: .92, maxAngle: 35, maxPitch: 31 });
+  const facing = egill.raw.heading;
+  egill.turnTo(crown, { rate: 118 });
+  egill.lookAt(crown, { weight: .93, maxAngle: 36, maxPitch: 46 });
+  return s.after(3.04, () => {
+    egill.lookAt('mosi.head', { weight: .8, maxPitch: 42 });
+    mosi.lookAt('egill.head', { weight: .85 });
+    mosi.raw.nod?.();
+    return egill.turnTo(facing, { rate: 118 });
+  });
+}
+
 // 4. The Star Festival: Mosi tells of it and asks for help; the camera looks up to the sun, which winks.
 function* festival(s, c) {
   mark(c, 4);
@@ -496,19 +529,50 @@ function* festival(s, c) {
   s.camera.push({ distance: 0.6, duration: 8 });
   yield s.say('mosi', 'k1_mosi_festival');
   yield mosi.lookAt('egill.head', { weight: 0.85 });
-  yield s.camera.cut('choice');
+  // Frame Egill high enough that his face and shoulders are clear of the
+  // picture buttons, including Áfram on the right of a tablet.
+  const live = canAskFriend(s, c);
+  const choice = {
+    label: 'choice', position: { actor: 'egill', part: 'feet', offset: [1.94, 1.34, 4.52] },
+    frame: { subject: FACE, screen: [.39, .26] }, fov: 50,
+  };
+  yield s.camera.cut(live ? choice : 'choice');
   yield s.say('mosi', 'k1_mosi_friends');
   yield s.say('mosi', 'k1_mosi_help');
-  // The camera settles completely before the child chooses (STYLE.md section 8). The second answer asks what the
-  // festival is; Mosi tells, and asks again. A child who does not choose hears Egill say yes after a while.
+  // Keep the choices in a still two-shot. During the answer they can look
+  // up at the tall tree together, then meet one another's eyes again.
   yield s.camera.handheld(0, { duration: 0.8 });
-  const ask = () => s.race(s.choose([
-    { label: 'Já, gerum það!', value: 'yes' },
-    { label: 'Hvað er stjörnuhátíð?', value: 'what' },
-  ]), s.wait(CHOICE_IDLE));
-  while ((yield ask()) === 'what') {
-    yield s.say('egill', 'k1_egill_what');
-    yield s.say('mosi', 'k1_mosi_explain');
+  // Playback can resume from a seek during Mosi's invitation.
+  if (!live && canAskFriend(s, c)) yield s.camera.cut(choice);
+  let returnToMosi;
+  const asked = yield* askFriend(s, c, 'mosi', {
+    *react(id, phase) {
+      if (phase === 'ask') {
+        c.egill.lookAt('mosi.head', { weight: .8, maxPitch: 42 });
+        if (!c.reduced) yield s.camera.cut('egillAnswer');
+      } else if (phase === 'answer') {
+        if (id === 'mosi_wait') returnToMosi = yield* showWaitingOak(s, c);
+        else {
+          if (!c.reduced) yield s.camera.cut('face');
+          mosi.raw.nod?.();
+        }
+      } else {
+        if (id === 'mosi_wait') yield returnToMosi;
+        mosi.lookAt('egill.head', { weight: .85 });
+        c.egill.lookAt('mosi.head', { weight: .8, maxPitch: 42 });
+        if (!c.reduced || id === 'mosi_wait') yield s.camera.cut(choice);
+      }
+    },
+  });
+  if (!asked) {
+    const ask = () => s.race(s.choose([
+      { label: 'Já, gerum það!', value: 'yes' },
+      { label: 'Hvað er stjörnuhátíð?', value: 'what' },
+    ]), s.wait(CHOICE_IDLE));
+    while ((yield ask()) === 'what') {
+      yield s.say('egill', 'k1_egill_what');
+      yield s.say('mosi', 'k1_mosi_explain');
+    }
   }
   yield s.camera.cut('egillAnswer');
   yield s.all(s.say('egill', 'k1_egill_yes'), s.wait(2.63));
@@ -825,10 +889,17 @@ function* onThePath(s, c) {
       yield s.until(() => found.length > said);
       const animal = found[said];
       c.egill.lookAt(spotOf(animal), { weight: .68, maxPitch: 38 });
-      yield speak(s, c, remarks[animal]);
-      if (animal === 'snail' && found.length === said + 1) {
-        yield speak(s, c, 'k1_egill_snail');
+      if (animal === 'snail' && canAskFriend(s, c) && remembers(s, 'mosi_alone')) {
+        // Keep all three turns together. The fade out of the clearing
+        // also waits for this claim on the ride's dialogue.
+        yield speak(s, c, 'fq_egill_snail', 'fq_mosi_snail', 'k1_egill_snail');
         mosi.raw.nod?.();
+      } else {
+        yield speak(s, c, remarks[animal]);
+        if (animal === 'snail' && found.length === said + 1) {
+          yield speak(s, c, 'k1_egill_snail');
+          mosi.raw.nod?.();
+        }
       }
       c.egill.lookAt(null);
     }
@@ -1067,19 +1138,49 @@ function* platesLight(s, c) {
   yield giving;
   // All her plates glow again: she hops for joy and the camera circles her slowly.
   yield kambedla.play('happy', { fade: 0.3 });
-  // Keep the plates separate in the picture as they become a little instrument.
-  const circling = s.camera.orbit({ around: 'kambedla', degrees: c.reduced ? -14 : -32, fov: 40, duration: 13 });
-  const instrument = playPlates(c);
-  try {
+  const withQuestions = canAskFriend(s, c);
+  if (withQuestions) {
     yield s.say('kambedla', 'k1_kambedla_glow');
-    yield kambedla.play('idle', { fade: 0.6 });
+    yield kambedla.play('idle', { fade: .6 });
+    yield* askFriend(s, c, 'kambedla', {
+      *react(id, phase) {
+        if (phase === 'ask') {
+          egill.lookAt(POINTS.kambedlaPlates, { weight: .76, maxPitch: 44 });
+          if (!c.reduced) yield s.camera.cut('plates');
+        } else if (phase === 'answer') {
+          if (id === 'kambedla_tickle') {
+            // Catch the pause before her laugh on the present take.
+            s.after(1.69, () => {
+              lightRow(c, 1);
+              s.sfx('plateNote', { index: 1, level: .54 });
+              kambedla.raw.blink?.();
+              kambedla.raw.nod?.();
+            });
+          } else if (!c.reduced) yield s.camera.cut('overEgill');
+          kambedla.lookAt('egill.head', { weight: .78, maxPitch: 40 });
+          egill.lookAt('kambedla.head', { weight: .79, maxPitch: 43 });
+        } else if (!c.reduced) yield s.camera.cut('feeding');
+      },
+    });
+  }
+  // Keep the plates separate in the picture as they become a little instrument.
+  const circling = s.camera.orbit({ around: 'kambedla', degrees: c.reduced ? -14 : -32, fov: 40, duration: withQuestions ? 10 : 13 });
+  const composing = withQuestions && remembers(s, 'kambedla_song');
+  const instrument = playPlates(c, { composing, remembered: withQuestions ? plateTune(s) : [] });
+  try {
+    if (!withQuestions) {
+      yield s.say('kambedla', 'k1_kambedla_glow');
+      yield kambedla.play('idle', { fade: 0.6 });
+    }
     instrument.invite();
-    yield s.race(s.until(() => instrument.resting()), s.wait(5.85));
+    yield s.race(s.until(() => instrument.resting() && (!composing || c.tune?.length >= 3)), s.wait(5.85));
     if (instrument.resting()) {
       egill.lookAt(POINTS.kambedlaPlates, { weight: .75, maxPitch: 44 });
       yield s.say('egill', 'k1_egill_piano', { hold: .12 });
     }
     yield circling;
+    // Only real taps count. The automatic invitation never writes a tune.
+    if (withQuestions && c.tune?.length >= 3) rememberPlates(s, c.tune.slice(-3));
   } finally {
     instrument.stop();
   }
@@ -1214,7 +1315,11 @@ function* speak(s, c, ...lines) {
   yield s.until(() => !c.talking);
   c.talking = true;
   try {
-    for (const line of lines) yield typeof line === 'number' ? s.wait(line) : s.say(line.startsWith('k1_egill_') ? 'egill' : 'mosi', line);
+    for (const line of lines) {
+      if (typeof line === 'number') yield s.wait(line);
+      else if (line.startsWith('fq_')) yield* friendLine(s, line);
+      else yield s.say(line.startsWith('k1_egill_') ? 'egill' : 'mosi', line);
+    }
   } finally {
     c.talking = false;
   }
@@ -1390,6 +1495,7 @@ export const chapter = {
         clearing: { center: [0, 0], radius: 15 },
         forestEdge: 21,
         path: [[-54, 16], [-32, 9.6], [-16, 4], [-4.8, 1], [6.4, -1.6], [22.4, -6.4], [48, -16]],
+        landmarkTrees: [WAITING_OAK],
         woodland: [
           { id: 'stubbur', position: [3.3, 6.55], rot: -1.38 },
           { id: 'raetur', position: [-11.4, -18.2], rot: .8 },

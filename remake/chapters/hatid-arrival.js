@@ -25,6 +25,7 @@ import { BODY_HEIGHT } from './kafli4-route.js';
 import { addPlateGlow } from '../engine/plate-glow.js';
 import { createChoirSounds, loadChoirRecordings } from '../engine/audio/choir-sounds.js';
 import { FJALL } from '../world/fjall/ground.js';
+import { arrivalMemories } from './hatid-minningar.js';
 
 const deg = Math.PI / 180;
 const smooth = k => { const x = Math.min(1, Math.max(0, k)); return x * x * (3 - 2 * x); };
@@ -179,6 +180,7 @@ export function* arrive(s, c, { friend, line }) {
     c.cut(`home_${friend}`);
   });
   s.after(ARRIVAL_LINE[friend], function* greeting() {
+    if (c.saying) yield s.until(() => !c.saying);
     yield* c.say(friend, line, friend === 'thorsedla' ? { hold: .27 } : undefined);
     if (friend === 'thorsedla') {
       c.egill.lookAt('thorsedla.head', { weight: .7, maxAngle: 56, maxPitch: 45 });
@@ -186,6 +188,7 @@ export function* arrive(s, c, { friend, line }) {
       c.egill.lookAt(null);
     }
   });
+  arrivalMemories(c, friend);
   yield* COMING[friend](s, c, start);
 }
 

@@ -408,7 +408,9 @@ export function createRide(c, hand, { doc = null, aspect = null, reduced = false
   // Egill: the festival's own float, taken over where he is (no new move, no clip begun: he is in `lifted` already)
   const seat = egill.root.position.clone();
   const traveller = createTraveller(egill, reduced);
-  const greetings = createGreetings(world, { egill, mosi: mosiActor, star, reduced, drawing: c.s.journal?.constellation });
+  const greetings = createGreetings(world, {
+    egill, mosi: mosiActor, star, reduced, drawing: c.s.journal?.constellation, memories: c.memories,
+  });
   const homecoming = c.rideWarm?.homecoming ?? (world.renderer?.isWebGLRenderer ? createHomecoming(world) : null);
   if (c.rideWarm?.homecoming) c.rideWarm.homecoming = null;
   else if (homecoming && world.renderer.compileAsync) homecoming.warm(moth).catch(() => {});

@@ -4,6 +4,7 @@ import { createKeepsakes } from './keepsakes.js';
 import { ICONS } from './icons.js';
 import { createZoom } from './zoom.js';
 import { createCardViewer } from './card-viewer.js';
+import { createBookFriends } from './book-friends.js';
 import { createAnimalsPage } from './animals-page.js';
 import { isUnlocked, bookState } from './cards.js';
 import { renderMap, MAP_PICTURES } from './map-page.js';
@@ -126,31 +127,31 @@ const SLOEDLA_SEEN = 'sloedla-play'; // 'sloedla' belongs to her dinosaur card, 
 const SLOEDLA_PICTURE = new URL('../../assets/eitt/parasaurolophus.webp', import.meta.url).href;
 const GAME_TILES = [
   {
-    id: 'eitt', name: 'Eitt!', seen: EITT_SEEN, hue: '#8f6aa3', picture: KAMBEDLA_PICTURE,
+    id: 'eitt', friend: 'kambedla', name: 'Eitt!', seen: EITT_SEEN, hue: '#8f6aa3', picture: KAMBEDLA_PICTURE,
     ariaOpen: 'Eitt!, spil við Kambeðlu', ariaLocked: 'Eitt! (opnast með stjörnu Kambeðlu)',
     isOpen: state => state.stars.includes(EITT_STAR), ribbonNew: true, lockable: true,
   },
   {
-    id: 'veiddu', name: 'Veiddu', seen: VEIDDU_SEEN, hue: '#47908a', picture: UGGEDLA_PICTURE,
+    id: 'veiddu', friend: 'uggedla', name: 'Veiddu', seen: VEIDDU_SEEN, hue: '#47908a', picture: UGGEDLA_PICTURE,
     ariaOpen: 'Veiddu, spil við Uggeðlu', ariaLocked: 'Veiddu (opnast með stjörnu Uggeðlu)',
     isOpen: state => state.stars.includes(VEIDDU_STAR), ribbonNew: true, lockable: true,
   },
   {
-    id: 'hals', name: 'Háls og hali', seen: HALS_SEEN, hue: '#e9b14d', picture: THORSEDLA_PICTURE,
+    id: 'hals', friend: 'thorsedla', name: 'Háls og hali', seen: HALS_SEEN, hue: '#e9b14d', picture: THORSEDLA_PICTURE,
     ariaOpen: 'Háls og hali, spil við Þórseðlu', ariaLocked: 'Háls og hali (opnast með stjörnu Þórseðlu)',
     isOpen: (state, save) => halsOpen(save), ribbonNew: true, lockable: true,
   },
   {
-    id: 'yatzy-junior', name: 'Litla Yatzy', seen: JUNIOR_SEEN, hue: '#868862', picture: MOSI_PICTURE,
+    id: 'yatzy-junior', friend: 'mosi', name: 'Litla Yatzy', seen: JUNIOR_SEEN, hue: '#868862', picture: MOSI_PICTURE,
     ariaOpen: 'Litla Yatzy við Mosa', isOpen: () => true, ribbonNew: false, lockable: false,
   },
   {
-    id: 'minnisspil', name: 'Saman getum við það!', seen: MINNISSPIL_SEEN, hue: '#dc8090', picture: FLUGEDLA_PICTURE,
+    id: 'minnisspil', friend: 'flugedla', name: 'Saman getum við það!', seen: MINNISSPIL_SEEN, hue: '#dc8090', picture: FLUGEDLA_PICTURE,
     ariaOpen: 'Saman getum við það!, minnisspil Flugeðlu',
     isOpen: state => state.stars.includes(MINNISSPIL_STAR), ribbonNew: true, lockable: false,
   },
   {
-    id: 'sloedla', name: 'Söngur Slóeðlu', seen: SLOEDLA_SEEN, hue: '#6793d0', picture: SLOEDLA_PICTURE,
+    id: 'sloedla', friend: 'sloedla', name: 'Söngur Slóeðlu', seen: SLOEDLA_SEEN, hue: '#6793d0', picture: SLOEDLA_PICTURE,
     ariaOpen: 'Söngur Slóeðlu, tónlistarleikur', ariaLocked: 'Söngur Slóeðlu (opnast með stjörnu Slóeðlu)',
     isOpen: state => state.stars.includes(SLOEDLA_STAR), ribbonNew: true, lockable: false,
   },
@@ -363,6 +364,11 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     root, spread, save, audio, claim,
     press: (button, onTap) => pressable(button, { audio, win, sound: null, onTap }),
   });
+  const friends = createBookFriends(doc, {
+    root, win, audio, save, media, cards: dinosaurCards,
+    reunionPage: animalLeaves[0].tiles[1],
+    birdPage: leaves.get('dinosaurs').tiles[1],
+  });
   root.hidden = true;
 
   // Registered before child players so Escape always closes the topmost active layer cleanly (zoom → show → video → card → book).
@@ -379,7 +385,8 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     if (tutorialTarget !== null && tutorialTarget !== 'close') return;
     event._bookHandled = true;
     event.preventDefault?.();
-    if (keepsakes.isOpen) keepsakes.close();
+    if (friends.front) friends.back();
+    else if (keepsakes.isOpen) keepsakes.close();
     else if (zoom?.isOpen) zoom.close();
     else if (mapAsk?.isOpen) mapAsk.close();
     else if (showPlayer?.isOpen) showPlayer.requestClose();
@@ -407,7 +414,8 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     zoom,
     win,
     onWatch: onWatchVideo,
-    onClose: () => { animals.render(); dinosaurs.render(); renderRibbonNew(); },
+    onAsk: friends.ask,
+    onClose: () => { friends.close(); animals.render(); dinosaurs.render(); renderRibbonNew(); },
   });
   videoPlayer = createVideoPlayer(doc, root, {
     audio, win,
@@ -420,7 +428,12 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     audio,
     win,
     onOpen: () => onShow?.(true),
-    onClose: () => { videosPage?.render(); renderRibbonNew(); onShow?.(false); },
+    onClose: entry => {
+      videosPage?.render();
+      renderRibbonNew();
+      onShow?.(false);
+      if (entry.play) returnFromGame();
+    },
   });
   const refound = new Set(); // the cards whose animals were found again in a new place, until each is next opened (foundAgain)
   const onOpenCard = (card, fromRect) => {
@@ -490,7 +503,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
       ? { picture: MAP_PICTURES[row.place], hue: placeHue(row.place) }
       : { picture: MOSI_RIBBON_PICTURE, hue: '#dd9836' }),
   });
-  const stateKey = () => JSON.stringify([bookState(save), save.getValley?.(), STICKER_KINDS.map(kind => kind.read(save)), halsOpen(save)]);
+  const stateKey = () => JSON.stringify([bookState(save), save.getValley?.(), STICKER_KINDS.map(kind => kind.read(save)), halsOpen(save), save.getLastGame?.()]);
   let renderedKey = null;
 
   /** Shows what the save holds: the dinosaurs met and the animals found and new, the games that are open and their stickers, the fossils, the videos. */
@@ -499,6 +512,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     keepsakes.render();
     dinosaurs.render();
     animals.render();
+    friends.render(state);
     renderCorners(state);
     renderGameTiles(state);
     map.render();
@@ -566,7 +580,8 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     for (const tile of leaf.fresh ?? []) {
       if (fresh.has(tile)) continue;
       freshSince.delete(tile);
-      tile.removeAttribute('aria-description');
+      if (tile.classList.contains('last-played')) tile.setAttribute('aria-description', 'Síðast spilað');
+      else tile.removeAttribute('aria-description');
     }
     leaf.fresh = fresh;
     if (leaf.latest !== best) {
@@ -613,10 +628,12 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
   /** Renders all Leikir game tiles, their badges and slot visibility/order (`data-open` / `data-place`). */
   function renderGameTiles(state) {
     const opened = new Set();
+    const last = save.getLastGame?.();
     for (const { spec, tile, badge, slot } of gameEntries) {
       const open = spec.isOpen(state, save);
       if (open) opened.add(spec.id);
       const fresh = open && spec.ribbonNew && !state.seen.includes(spec.seen);
+      friends.mark(tile, open && spec.id === last);
       tile.classList.toggle('found', open && !fresh);
       tile.classList.toggle('new', fresh);
       if (spec.lockable) tile.classList.toggle('unfound', !open);
@@ -647,6 +664,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     pondBadge.hidden = state.seen.includes('pond-play');
     gamesRight.classList.toggle('has-pond', !pond.hidden);
     festival.hidden = !festivalOpen(state);
+    for (const [id, { tile }] of Object.entries(extraGames)) friends.mark(tile, !tile.hidden && id === last);
     festivalBadge.hidden = state.seen.includes('festival-play');
     gamesRight.classList.toggle('has-festival', !festival.hidden);
   }
@@ -700,10 +718,12 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
 
   /** Tiles and story invitations use the same unlock, badge and game lifetime. */
   function playGame(game, options) {
-    if (showPlayer.isOpen || isGameOpen?.()) return null;
+    if (friends.front || showPlayer.isOpen || isGameOpen?.()) return null;
     const extra = Object.hasOwn(extraGames, game) ? extraGames[game] : null;
     if (extra) {
       if (!extra.unlocked()) return null;
+      friends.stop();
+      save.setLastGame?.(game);
       save.addSeen(extra.seen);
       render();
       showPlayer.open({ chapter: game, title: extra.title, play: true });
@@ -712,11 +732,30 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     const spec = GAME_TILES.find(entry => entry.id === game);
     const state = bookState(save);
     if (!spec?.isOpen(state, save)) return null;
+    friends.stop();
+    save.setLastGame?.(game);
     save.addSeen(spec.seen);
     render();
     // A replay must also open frame games without the forced lesson URL.
     // The game's own Kennsla button remains available.
     return onPlay?.(game, options?.tutorial && storyComplete(state) ? undefined : options) ?? null;
+  }
+
+  // Wins refresh the sticker sheet while the game is still in front. Only
+  // its close callback brings the friend back to the page for a greeting.
+  function returnFromGame() {
+    render();
+    greetLastGame(true);
+  }
+
+  function greetLastGame(returned = false) {
+    if (!isOpen || holder !== 'child' || tab !== 'games' || tutorialTarget !== null || isGameOpen?.()) return;
+    const id = save.getLastGame?.();
+    const entry = gameEntries.find(({ spec }) => spec.id === id);
+    const tile = entry?.tile ?? extraGames[id]?.tile;
+    if (!tile?.classList.contains('last-played')) return;
+    const friend = entry?.spec.friend ?? extraGames[id].friend;
+    friends.greetGame(id, friend, tile, returned);
   }
 
   /**
@@ -744,12 +783,14 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     zoom.close(true);
     videoPlayer.close(true);
     showPlayer.close();
+    friends.close();
     cardViewer.close(true);
   }
 
   /** The page an open book shows, told to onTab (a callback that fails must not stop the book). On the map the trail not yet seen
    *  draws itself in once the page has settled (the book's growing or turning); on any other page it is off view. */
   function tellTab() {
+    greetLastGame();
     if (tab === 'map') map.show(TURN_MS);
     else map.hide();
     try {
@@ -1040,6 +1081,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     if (found) animals.nod(found.id, reducedMotion(win) ? FADE_MS : OPEN_MS); // once the book has grown
     else if (nod) nodTile(nod, reducedMotion(win) ? FADE_MS : OPEN_MS);
     celebrateIfShown(canAnimate() ? (reducedMotion(win) ? FADE_MS : OPEN_MS) : 0); // once the book has grown
+    if (holder === 'child' && tab === 'animals' && !find && !nod && tutorialTarget === null) friends.greet();
     tellTab();
   }
 
@@ -1076,9 +1118,10 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
    */
   function openCard(id, page = 0) {
     const card = cards.find(c => c.id === id);
-    if (!card || !card.pages.length || !isOpen) return false;
+    if (!card || !card.pages.length || !isOpen || friends.front) return false;
     const dinosaur = card.group === 'dinosaur';
     if (tab !== (dinosaur ? 'dinosaurs' : 'animals') || (!dinosaur && (card.group ?? 'animal') !== 'animal')) return false;
+    friends.stop();
     const onSpread = dinosaur ? spreadIndex : spreadNumbers.indexOf(card.spread ?? 1);
     if (!dinosaur && onSpread !== spreadIndex) { // its tile's spread lies under the card
       finishTurn();
@@ -1094,7 +1137,8 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
   /** Opens a video by id in the video player (used by the lab and tests). */
   function openVideo(id) {
     const video = BOOK_VIDEOS.find(v => v.id === id);
-    if (!video || !isOpen || (video.bonus && !isVideoUnlocked(video, bookState(save)))) return false;
+    if (!video || !isOpen || friends.front || (video.bonus && !isVideoUnlocked(video, bookState(save)))) return false;
+    friends.stop();
     videoPlayer.close(true);
     save.addSeen(videoSeenId(video.id));
     videosPage.render();
@@ -1111,8 +1155,8 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
   });
   for (const entry of gameEntries) pressable(entry.tile, { audio, sound: null, win, onTap: () => tapGameTile(entry) });
   const extraGames = {
-    stjornusmidja: { tile: festival, title: 'Stjörnuhátíðin', seen: 'festival-play', unlocked: () => festivalOpen(bookState(save)) },
-    tjornin: { tile: pond, title: 'Tjörnin mín', seen: 'pond-play', unlocked: () => save.get().stars.includes(SLOEDLA_STAR) },
+    stjornusmidja: { tile: festival, friend: 'mosi', title: 'Stjörnuhátíðin', seen: 'festival-play', unlocked: () => festivalOpen(bookState(save)) },
+    tjornin: { tile: pond, friend: 'sloedla', title: 'Tjörnin mín', seen: 'pond-play', unlocked: () => save.get().stars.includes(SLOEDLA_STAR) },
   };
   for (const [game, { tile }] of Object.entries(extraGames)) {
     pressable(tile, { audio, win, onTap: () => playGame(game) });
@@ -1132,8 +1176,8 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
   // a card, film or question, nor activate the outgoing side of a page turn.
   root._keyboardAllow = el => {
     if (!isOpen || keepsakes.isOpen || isGameOpen?.() || el.disabled) return false;
-    const front = zoom.isOpen ? 'zoom' : mapAsk.isOpen ? 'map-ask' : showPlayer.isOpen ? 'show-player'
-      : videoPlayer.isOpen ? 'video-player' : cardViewer.isOpen ? 'card' : 'book-spread';
+    const front = friends.front ?? (zoom.isOpen ? 'zoom' : mapAsk.isOpen ? 'map-ask' : showPlayer.isOpen ? 'show-player'
+      : videoPlayer.isOpen ? 'video-player' : cardViewer.isOpen ? 'card' : 'book-spread');
     let node = el;
     while (node && node !== root) {
       if (node.hidden || node.inert || (node.classList.contains('book-leaf') && node !== leafOf(tab).el)) return false;
@@ -1161,6 +1205,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     lockTutorial,
     handToChild: () => claim(),
     playGame,
+    returnFromGame,
     refresh: render,
     pictureOf,
     openCard,

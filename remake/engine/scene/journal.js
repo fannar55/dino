@@ -478,6 +478,7 @@ export function createJournal(doc, save, { book = null, audio = null, win = glob
     get storyComplete() { return storyComplete(save.get()); },
     get findings() { return save.get().findings; },
     hasSeen: id => save.get().seen?.includes(id) ?? false,
+    get friendNotes() { return save.get().seen?.filter(id => id.startsWith('friend/')) ?? []; },
     get valley() { return save.getValley?.(); },
     get tune() { return save.getTune?.() ?? []; },
     get tuneBackup() { return save.getTuneBackup?.() ?? []; },

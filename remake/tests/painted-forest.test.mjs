@@ -56,13 +56,28 @@ test('the original, broadleaf, trees and full forest previews use the expected m
   assert.ok(createSpeciesLibrary(11, offline.forestModels).get('broadleaf', 0).solid.triangles > 0);
 });
 
-function opening(forestModels, q = PRESETS.tablet) {
+function opening(forestModels, q = PRESETS.tablet, layout = chapter.locations.rjodur.layout) {
   const world = { chapter, q, forestModels };
-  const { layout, shots } = chapter.locations.rjodur;
+  const { shots } = chapter.locations.rjodur;
   const ground = shapeGround(world, { ...layout, shots });
   const seed = layout.seed;
   return planForest({ world, q, seed, library: createSpeciesLibrary(seed, forestModels), ...ground });
 }
+
+test('Mosi’s oak towers over the other trees without moving the rest of the clearing', () => {
+  const { landmarkTrees: [oak], ...without } = chapter.locations.rjodur.layout;
+  const [x, z] = oak.position;
+  for (const q of Object.values(PRESETS)) {
+    const { placements } = opening(assets, q);
+    const tree = placements.find(p => p.x === x && p.z === z);
+    assert.equal(tree.model.forestAsset, 'eik');
+    const others = placements.filter(p => p !== tree);
+    const tallest = Math.max(...others.filter(p => p.model.trunk).map(p => p.y + p.model.height * p.scale));
+    assert.ok(tree.y + tree.model.height * tree.scale > tallest + 6, q.name);
+    const location = ({ name, x, z, rot, scale }) => [name, x, z, rot, scale];
+    assert.deepEqual(others.map(location), opening(assets, q, without).placements.map(location));
+  }
+});
 
 test('the opening preserves every original plant, actor clearance and tree anchor', () => {
   const original = opening(null), painted = opening(assets);

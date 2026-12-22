@@ -95,7 +95,12 @@ export function createScene({ world, director, ui, voice, lines = {}, cast = {},
       }
       const position = speaker === 'egill' && sound && voice.position && voice.started(sound)
         ? () => voice.position(sound) : null;
-      talking = actor?.talk?.({ mouth: recording?.mouth, duration: lineDuration(entry), text: entry.text, humming, position });
+      const expressive = speaker === 'egill' && !seeking && world.friendTalk;
+      const laugh = expressive && (entry.audio === 'k1_egill_giggle' || entry.audio === 'k4_egill_laugh2');
+      if (laugh) world.onEgillLaugh?.(actor);
+      talking = actor?.talk?.({ mouth: recording?.mouth, duration: lineDuration(entry), text: entry.text, humming, position,
+        curious: expressive && entry.text?.endsWith('?'),
+        happy: laugh || (expressive && entry.audio?.startsWith('fq_') && entry.text?.endsWith('!')) });
       const began = scheduler.now;
       // The line is over when its sound is: a sound that stalls is given SOUND_END_GRACE beyond the recording's length.
       // A sound that failed or was blocked before it ever played (done && !started) falls back to the recorded duration.
@@ -615,6 +620,7 @@ export function createScene({ world, director, ui, voice, lines = {}, cast = {},
       /** The animals the book has (their ids), for a scene that asks whether one is in it yet. */
       get findings() { return journal?.findings ?? []; },
       hasSeen: id => journal?.hasSeen?.(id) ?? false,
+      get friendNotes() { return journal?.friendNotes; },
       get valley() { return journal?.valley; },
       get tune() { return journal?.tune ?? []; },
       get tuneBackup() { return journal?.tuneBackup ?? []; },

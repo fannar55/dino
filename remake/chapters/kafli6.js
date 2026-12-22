@@ -27,6 +27,7 @@ import * as THREE from 'three';
 import { cloudShadow } from './kafli6-sky.js';
 import { wave as seatedGreeting } from './hatid-moments.js';
 import { titleOf } from '../engine/book/story-titles.js';
+import { askFriend, canAskFriend } from '../engine/friends/story.js';
 import { FAR_POOL } from './kafli4-route.js';
 import { SPOTS, WADE, WEST, headingTo, SHOTS as POOL_SHOTS } from './kafli5-pool.js';
 import { COURAGE, sloedlaLife } from './kafli5-sloedla.js';
@@ -330,11 +331,100 @@ function* touchHer(c, name, prompt, seconds) {
   c.fx.burst(point(),COLOURS[3],.65);
 }
 
+// The same tune is heard once. She can answer when he asks, or volunteer
+// it on her own after the sneeze, as she did before they could talk.
+function* herTune(c) {
+  const {s,her}=c;
+  const notes=tuneFor(s.journal.tune);
+  c.log({type:'herTune', notes});
+  for(const [i,group] of notes.entries()){
+    c.score.respond(group);
+    her.nuzzle(.68);
+    c.fx.burst(her.points().snout,COLOURS[i%5],.54,'song',.84);
+    yield s.wait(.57);
+  }
+  yield s.wait(.92);
+}
+
+function* whisper(c, softer) {
+  const {s, her, egill, gramedla, saddle, reduced}=c;
+  gramedla.closeEyes(.86, {duration:.36});
+  her.nuzzle(softer ? -.77 : -.42);
+  yield s.wait(softer ? 1.06 : .74); // All that effort for the tiniest puff.
+  gramedla.openEyes({duration:.26});
+  if (softer) {
+    her.nuzzle(.27);
+    s.sfx('blow',{level:.63,pan:.24});
+    c.fx.cotton.whisper();
+    s.sfx('fifa',{pan:.14});
+    yield s.wait(.64);
+    egill.blink();
+    yield s.wait(.98);
+    egill.raw.nod();
+    return;
+  }
+  her.nuzzle(.62);
+  s.sfx('gramedlaExhale',{level:.32,rate:.93});
+  s.sfx('mountainVoice',{frequency:116.82,duration:.81,level:.71,pan:.1});
+  const start=s.time, size=saddle.size;
+  c.fx.burst(saddle.seat,COLOURS[3],.29,'wave',.98);
+  try {
+    while (s.time-start<1.17) {
+      const u=(s.time-start)/1.17;
+      if (!reduced) saddle.size=size*(1+.022*Math.sin(u*12*Math.PI)*Math.sin(Math.PI*u)**2);
+      yield;
+    }
+  } finally { saddle.size=size; }
+  egill.blink();
+}
+
 function* hello(c) {
   const {s,gramedla,her,egill}=c;
   c.her.nuzzle();
   s.sfx('littleRoar',{level:.44});
   yield s.wait(1.12);
+  let sang=false;
+  if (canAskFriend(s,c)) {
+    // Keep the side of the line where we can see his face and her nose.
+    // Isolate the seed for the tiny puff, then his laugh. In quiet motion
+    // the original profile holds both of them throughout.
+    const profile={...meetFrame('sniff_close',c.meet.stand,c.meet.ground,tallScreen(c)),label:'sniff_close'};
+    let close=false;
+    function together() {
+      if (close) cut(s,c,profile,{check:false});
+      close=false;
+    }
+    yield* askFriend(s,c,'gramedla',{
+      *react(id,phase) {
+        if (phase==='ask') {
+          together();
+          gramedla.blink();
+        }
+        if (id==='gramedla_softer' && !c.reduced) {
+          if (phase==='answer') {
+            const nose=her.points().snout;
+            nose.y+=.31;
+            cut(s,c,{position:profile.position,target:nose.toArray(),fov:27,label:'tiny_roar'},{check:false});
+            close=true;
+          } else if (phase==='after') {
+            const boy=egill.raw.headPosition();
+            boy.y-=.19;
+            cut(s,c,{position:profile.position,target:boy.toArray(),fov:25,label:'laugh'},{check:false});
+          }
+        }
+        if (phase!=='answer') return;
+        if (id==='gramedla_song') {
+          her.nuzzle(.79);
+          yield s.wait(.86);
+          yield* herTune(c);
+          sang=true;
+        } else {
+          yield* whisper(c,id==='gramedla_softer');
+        }
+      },
+    });
+    together();
+  }
   yield* touchHer(c,'nef','Klappaðu Grameðlu á nefið',9);
   gramedla.closeEyes(1);
   her.nuzzle(1.26);
@@ -351,15 +441,7 @@ function* hello(c) {
   yield s.wait(1.26);
   gramedla.openEyes();
   yield s.wait(.62);
-  const notes=tuneFor(s.journal.tune);
-  c.log({type:'herTune', notes});
-  for(const [i,group] of notes.entries()){
-    c.score.respond(group);
-    her.nuzzle(.68);
-    c.fx.burst(her.points().snout,COLOURS[i%5],.54,'song',.84);
-    yield s.wait(.57);
-  }
-  yield s.wait(.92);
+  if (!sang) yield* herTune(c);
 }
 
 // The last wisp crosses their faces, then the light on the other side

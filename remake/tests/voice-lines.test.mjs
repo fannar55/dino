@@ -389,6 +389,7 @@ test('the command line refuses what it does not know', () => {
 test("parseArgs takes a line set and the narrator's audition", () => {
   assert.equal(parseArgs([]).set, 'kafli1', 'the chapter unless told otherwise');
   assert.equal(parseArgs(['--set', 'kafli1']).set, 'kafli1');
+  assert.equal(parseArgs(['--set', 'spyr']).set, 'spyr');
   assert.deepEqual(parseArgs(['--set', 'book']), { only: null, audition: null, set: 'book' });
   assert.deepEqual(parseArgs(['--set', 'kafli2']), { only: null, audition: null, set: 'kafli2' }, "chapter 2's lines");
   assert.deepEqual(parseArgs(['--only', 'book_find_me', '--set', 'book']), { only: ['book_find_me'], audition: null, set: 'book' }, 'in either order');
@@ -496,8 +497,9 @@ const BOOK_LINES = [
   { id: 'book_wait', speaker: 'narrator', text: 'Bíddu aðeins!' },
 ];
 
-test('the chapters, book, games, invitations, 3D shows and finale each have their own voice folders', () => {
+test('the chapters, book, games, conversations, invitations, 3D shows and finale each have their own voice folders', () => {
   assert.deepEqual(SETS, {
+    spyr: 'remake/assets/audio/spyr',
     kafli1: 'remake/assets/audio/kafli1', book: 'remake/assets/audio/book', eitt: 'remake/assets/audio/eitt', hals: 'remake/assets/audio/hals',
     kafli2: 'remake/assets/audio/kafli2', veiddu: 'remake/assets/audio/veiddu', kafli4: 'remake/assets/audio/kafli4',
     kafli5: 'remake/assets/audio/kafli5', kafli6: 'remake/assets/audio/kafli6', gramedla3d: 'remake/assets/audio/gramedla3d',

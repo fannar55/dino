@@ -23,7 +23,7 @@ const DIP_SECONDS = 0.08; // how quickly the effects dip under the narrator and 
  *   narrate(lineId)  plays the line's recording; its Handle is done when the recording ends and cancelled by stop(), by the next
  *                    narrate, or by muting. A line with no recording gives DONE (and stops what was playing).
  *   stop()           ends the narration
- *   sfx(name)        plays a sound in BOOK_SFX; says whether it did (not muted, sound allowed, not too soon after the last)
+ *   sfx(name, detail) plays a book or shared game sound; says whether it did (not muted, sound allowed, not too soon after the last)
  *   muted            silences both, and ends the narration
  */
 export function createBookAudio({ context = null, output = null, theme = null, lines = {}, onSpeaking = null } = {}) {
@@ -142,9 +142,9 @@ export function createBookAudio({ context = null, output = null, theme = null, l
   return {
     narrate,
     stop,
-    sfx(name) {
+    sfx(name, detail) {
       wake();
-      return effects.play(name);
+      return effects.play(name, detail);
     },
     get muted() { return muted; },
     set muted(value) {

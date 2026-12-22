@@ -63,6 +63,7 @@ export function forgetSave(storage = defaultStorage(), key = 'mosi-remake-v1') {
 const idsOf = value => (Array.isArray(value) ? [...new Set(value.filter(id => typeof id === 'string' && id))] : []);
 
 const count = value => (Number.isInteger(value) && value > 0 ? value : 0);
+const gameOf = id => ['eitt', 'veiddu', 'hals', 'yatzy-junior', 'minnisspil', 'sloedla', 'tjornin', 'stjornusmidja'].includes(id) ? id : null;
 
 /** A plain object as stored (not a list), or null. */
 const objectOf = value => (value && typeof value === 'object' && !Array.isArray(value) ? value : null);
@@ -180,6 +181,7 @@ export function createSave(storage = defaultStorage(), key = 'mosi-remake-v1') {
   let tuneBackup = []; // The last score cleared by the child, never played by the story.
   let constellation = [];
   let tickets = [];
+  let lastGame = null, reunionAt = 0;
   let lastRaw = null; // last JSON string read from or written to `storage`, to detect cross-tab/iframe writes
   let storageWritable = true; // cleared if storage refuses/ignores writes (quota full or read-only mock)
   let generation = null;
@@ -210,6 +212,8 @@ export function createSave(storage = defaultStorage(), key = 'mosi-remake-v1') {
       if (ext) stickers = ext;
     }
     if (preserve !== 'valley') valley = typeof stored.valley === 'string' ? stored.valley : null;
+    if (preserve !== 'lastGame') lastGame = gameOf(stored.lastGame);
+    if (preserve !== 'reunionAt') reunionAt = count(stored.reunionAt);
     if (preserve !== 'tune') {
       tune = pondTune(stored.tune);
       tuneBackup = pondTune(stored.tuneBackup);
@@ -251,6 +255,8 @@ export function createSave(storage = defaultStorage(), key = 'mosi-remake-v1') {
         hals = halsOf(stored.hals); // none in a save from before the fossils
         stickers = stickersOf(stored.stickers);
         valley = typeof stored.valley === 'string' ? stored.valley : null;
+        lastGame = gameOf(stored.lastGame);
+        reunionAt = count(stored.reunionAt);
         tune = pondTune(stored.tune);
         tuneBackup = pondTune(stored.tuneBackup);
         constellation = starPoints(stored.constellation);
@@ -267,6 +273,7 @@ export function createSave(storage = defaultStorage(), key = 'mosi-remake-v1') {
     if (!storageWritable) return;
     try {
       const nextRaw = JSON.stringify({ ...data, ...(tickets.length && { tickets }), ...(constellation.length && { constellation }),
+        ...(lastGame && { lastGame }), ...(reunionAt && { reunionAt }),
         ...(tune.length && { tune }), ...(tuneBackup.length && { tuneBackup }),
         ...(valley && { valley }), ...(eitt && { eitt }), ...(veiddu && { veiddu }), ...(hals && { hals }), ...(stickers && { stickers }) });
       if (generationOf(storage, key) !== generation) {
@@ -320,6 +327,20 @@ export function createSave(storage = defaultStorage(), key = 'mosi-remake-v1') {
     addFinding: id => add('findings', id),
     addSeen: id => add('seen', id),
     addPlace: id => add('places', id),
+    getLastGame() { sync(); return lastGame; },
+    setLastGame(id) {
+      sync();
+      if (!gameOf(id) || id === lastGame) return;
+      lastGame = id;
+      write('lastGame');
+    },
+    getReunionAt() { sync(); return reunionAt; },
+    setReunionAt(at) {
+      sync();
+      if (!count(at) || at === reunionAt) return;
+      reunionAt = at;
+      write('reunionAt');
+    },
     getValley() { sync(); return valley; },
     getTune() { sync(); return [...tune]; },
     getTuneBackup() { sync(); return [...tuneBackup]; },

@@ -6,6 +6,44 @@ import { removeArt } from './kafli4-breeze.js';
 
 const { sin, cos, exp, PI } = Math;
 
+// Match their last two-shot at the landing on the other side of the
+// chapter break, while Egill is still on the same spot near the little flier.
+export function* onTheBank(c, visitor) {
+  const p = visitor.gather.at;
+  yield c.s.camera.cut({
+    position:[p.x-1.6,p.y+1.18,p.z-2.13],
+    target:[p.x-.48,p.y+.54,p.z+.23],
+    fov:33, label:'pool_friends',
+  }, {check:false});
+  yield c.egill.lookAt([p.x,p.y+.62,p.z], {weight:.94,maxPitch:36,maxAngle:77});
+}
+
+// Repeat the name's little gesture on both sides of the chapter break.
+// The actor is already on the bank, so this never changes its seat in the choir.
+export function* answerToName(c, visitor, name) {
+  const {s,egill,reduced}=c;
+  const start=s.time, home=visitor.dance;
+  const drift=name==='fifa', sparks=name==='neisti';
+  const seconds=drift?1.52:sparks?1.17:.96;
+  s.sfx('littleFlier',{pan:.16,home:drift,unsure:sparks});
+  egill.raw.nod();
+  try {
+    while (s.time-start<seconds) {
+      const u=(s.time-start)/seconds;
+      const lift=sin(PI*u*(sparks?2:1))**2;
+      const sway=sin(2*PI*u)*lift;
+      const wings=reduced ? .28*lift : lift;
+      visitor.dance={
+        dx:reduced ? 0 : sway*(drift ? .18 : .08), dy:reduced ? 0 : lift*(drift ? .28 : .16),
+        turn:reduced?0:sway*(drift?12:26), roll:reduced?0:-.18*sway, pitch:.12*lift,
+        clips:[['flap',u*(drift?3:2),wings],['perch',u,1-wings]],
+        mix:Math.min(1,6*u,6*(1-u)),
+      };
+      yield;
+    }
+  } finally { visitor.dance=home; }
+}
+
 export function tiredMosi(c) {
   const {s, mosi, reduced} = c;
   const head = mosi.raw.model.getObjectByName('Head');

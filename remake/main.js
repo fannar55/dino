@@ -31,6 +31,7 @@ import { createBook, halsOpen } from './engine/book/book.js';
 import { createBookAudio } from './engine/book/book-audio.js';
 import { createGameExit } from './engine/book/game-exit.js';
 import { createGameInvite } from './engine/book/game-invite.js';
+import { createFriendTalk } from './engine/friends/ui.js';
 import { parseCards } from './engine/book/cards.js';
 import { parseManifest, parseModels } from './engine/book/media.js';
 import { createJuniorFrame } from './engine/yatzy-junior/frame.js';
@@ -429,7 +430,7 @@ const eitt = lazyGame(async () => {
       holdClock('eitt', paused);
       hold('eitt', paused);
     },
-    onClose: () => book.refresh(), // a sticker won is in the book now
+    onClose: () => book.returnFromGame(), // a sticker won is in the book now
   });
 });
 const veiddu = lazyGame(async () => {
@@ -441,7 +442,7 @@ const veiddu = lazyGame(async () => {
       holdClock('veiddu', paused);
       hold('veiddu', paused);
     },
-    onClose: () => book.refresh(), // a sticker won is in the book now
+    onClose: () => book.returnFromGame(), // a sticker won is in the book now
   });
 });
 // "Litla Yatzy við Mosa" (remake/yatzy-junior.html, a page of its own) in a frame over the book (engine/yatzy-junior/frame.js),
@@ -454,7 +455,7 @@ const junior = createJuniorFrame(document, {
     holdClock('yatzy-junior', paused);
     hold('yatzy-junior', paused);
   },
-  onClose: () => book.refresh(),
+  onClose: () => book.returnFromGame(),
 });
 // "Söngur Slóeðlu" (remake/sloedla-lab.html), available with her star in chapter 5.
 const sloedla = createJuniorFrame(document, {
@@ -468,7 +469,7 @@ const sloedla = createJuniorFrame(document, {
     holdClock('sloedla', paused);
     hold('sloedla', paused);
   },
-  onClose: () => book.refresh(),
+  onClose: () => book.returnFromGame(),
 });
 // "Saman getum við það!", the memory game (remake/minnisspil.html), Flugeðla's game in the book: the same kind of frame, its own page and label.
 const minnisspil = createJuniorFrame(document, {
@@ -482,7 +483,7 @@ const minnisspil = createJuniorFrame(document, {
     holdClock('minnisspil', paused);
     hold('minnisspil', paused);
   },
-  onClose: () => book.refresh(),
+  onClose: () => book.returnFromGame(),
 });
 // Þórseðla's snakes and ladders, "Háls og hali" (engine/hals/game.js), loaded lazily on first open.
 const hals = lazyGame(async () => {
@@ -496,12 +497,18 @@ const hals = lazyGame(async () => {
     },
     onClose: () => {
       canvasCleared = true; // the chapter's frame goes back on the canvas the game drew on
-      book.refresh(); // a fossil found is in the book now
+      book.returnFromGame(); // a fossil found is in the book now
     },
   });
 });
 const journal = createJournal(document, save, { book, audio: bookAudio });
 if (!syning) world.gameInvite = createGameInvite(document);
+if (playing && !syning) {
+  world.friendTalk = createFriendTalk(document, {
+    canChoose: () => !clock.paused && !document.hidden && !book.isOpen,
+    preload: ids => voice.preload(ids.map(id => lines[id]?.src).filter(Boolean), { atOnce: 2 }),
+  });
+}
 if (syning) window.addEventListener('message', e => {
   if (e.source !== parent || e.origin !== location.origin || e.data?.type !== 'book:confirm-exit') return;
   const paused = e.data.paused === true;
@@ -510,6 +517,34 @@ if (syning) window.addEventListener('message', e => {
 });
 if (syning) journal.show(false); // the book is the page round the frame
 const stage = createScene({ world, director, ui, voice, lines, cast: chapter.cast, locations, pointer, journal, sun: sunFace, sfx });
+if (world.friendTalk && /^kafli[1-6]$/.test(chapterId)) {
+  let stepSide = .09;
+  world.onEgillLaugh = actor => {
+    if (!actor || world.reduced || params.get('motion') === '0' || params.get('reduced') === '1' ||
+        matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const insects = world.forest?.butterflies;
+    const centre = actor.root.position;
+    let nearest, range = 64;
+    // The butterfly on Mosi's horn must stay for the invitation.
+    for (const t of insects?.targets ?? []) {
+      if (t.name === insects.hero?.name || !t.point?.isVector3) continue;
+      const d = centre.distanceToSquared(t.point);
+      if (d < range) { range = d; nearest = t.name; }
+    }
+    if (nearest) insects.flutter(nearest);
+    if (chapterId === 'kafli4') world.forest?.life?.cheer?.(stage.s.time + .23);
+  };
+  world.childStep = (pos, wet) => {
+    if (stage.seeking || clock.paused || !stage.started) return;
+    const distance = camera.position.distanceTo(pos);
+    if (distance > 23) return;
+    stepSide *= -1;
+    sfx.play('childStep', {
+      surface: wet ? 'water' : chapterId === 'kafli6' ? 'stone' : 'grass',
+      pan: stepSide, level: (lineSounding ? .33 : .79) * Math.min(1, 6 / Math.max(distance, .1)),
+    });
+  };
+}
 // The bug report tool (engine/villa/villa.js): F1, three fingers held or the ?villa=1 button holds the game as the book does, and
 // the owner draws boxes over the screen and writes what is wrong; the report goes to the dev server's qa/villur/ (tools/serve.mjs),
 // or downloads where no server answers. Each part of the game is handed as a thunk: it is read at the moment of the report, and
@@ -558,14 +593,15 @@ slicing.budget = () => (!stage.started ? 25 : ui.fadeLevel >= 0.999 ? 80 : 8);
 // A tab that is hidden draws no frames and the clock stands still: the sound holds with it, also when the page opens hidden.
 document.addEventListener('visibilitychange', () => {
   hold('hidden', document.hidden);
-  // Keep the live ascent and its lyrics on the song's clock in background tabs.
-  holdClock('ferdin-hidden', Boolean(world.chapterState?.ride && document.hidden));
+  // Keep speech, decision timers and the ascent aligned with the paused audio.
+  holdClock('hidden', document.hidden);
 });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) bookAudio.stop();
   else if (!showOpen && audio?.state === 'suspended') audio.resume?.().catch(() => {});
 });
 hold('hidden', document.hidden);
+holdClock('hidden', document.hidden);
 // The start button is the first touch. After it any touch wakes sound the system has put to sleep (a tablet that was locked), and
 // starts a chapter's own song a browser would start only from a touch (engine/audio/song.js: chapter 4's flight song).
 window.addEventListener('pointerdown', () => {

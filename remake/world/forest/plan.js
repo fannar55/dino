@@ -790,6 +790,15 @@ export function* planForestSteps({ world, layout, seed, terrain, library, q }) {
     });
   }
 
+  // Plant in known gaps after the scatter passes. Adding a landmark to
+  // layout.plants instead would move trees and undergrowth along the ride.
+  for (const { name, position: [x, z], scale, variant, rot, sink } of layout.landmarkTrees ?? []) {
+    yield* tryPlace(name, x, z, {
+      authored: true, skipShots: true, tall: true, sky: 1, scale, rot, variant, sink,
+      blocksGrass: true, grassRadius: .8, phase: .37,
+    });
+  }
+
   // Authored additions come last. They make room in the grass without
   // consuming any of the seeds that place the characters' landmarks.
   for (const { id, position: [x,z], rot } of layout.woodland ?? []) {

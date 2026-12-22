@@ -14,6 +14,7 @@
 import { bringClearingToLife } from './kafli1-touch.js';
 import { inviteGame } from './game-invitations.js';
 import { titleOf } from '../engine/book/story-titles.js';
+import { askFriend, canAskFriend, remembers } from '../engine/friends/story.js';
 import { VALLEY, visitValley, resumeValley, checkpoint, helpFirefly } from './kafli3-valley.js';
 import { lookoutBanks } from './kafli3-banks.js';
 import { islandTouch, landfall, stomp, breath, scent } from './kafli3-island.js';
@@ -26,7 +27,7 @@ import { BERRY_BUSHES, FEN_CRITTERS, fenAnimals, berryBushes, pickBerries, holdU
 import { farFriends, haze, hazeUp, lookDown, findFriends } from './kafli3-lookout.js';
 import { ringsFor } from '../engine/neck-ride.js';
 import {
-  thorsedlaLife, headDown, liftUp, slideDown, leafWarm, faceInView, tailSwish, tapOnHer, LOOKOUT_HEAD, HEAD_DOWN_CAMERA, LIFT_CAMERA, MOSI_HEAD,
+  thorsedlaLife, headDown, liftUp, slideDown, leafWarm, firstLeaf, faceInView, tailSwish, tapOnHer, LOOKOUT_HEAD, HEAD_DOWN_CAMERA, LIFT_CAMERA, MOSI_HEAD,
 } from './kafli3-thorsedla.js';
 
 export { LOOKOUT_HEAD }; // where Egill's head is at the top of the lift (kafli3-thorsedla.js)
@@ -413,12 +414,42 @@ function* theInvitation(s, c) {
   yield s.camera.cut('fen_shoulder');
   s.camera.follow('egill', { ...HEAD_DOWN_CAMERA, look: faceInView(c) }); // as her head came down, so the lift goes on from here
   yield* say(s, c, 'thorsedla', 'k2_thorsedla_see');
-  for (;;) {
-    const answer = yield s.race(s.choose([{ label: 'Já!', value: 'yes' }, { label: 'Er það hátt?', value: 'high' }]), s.wait(CHOICE_WAIT));
-    if (answer !== 'high') break;
-    yield* say(s, c, 'egill', 'k2_egill_high');
-    yield* say(s, c, 'thorsedla', 'k2_thorsedla_high');
+  const asked = yield* askFriend(s, c, 'thorsedla', {
+    *react(id, phase) {
+      if (phase === 'ask') {
+        c.egill.lookAt(id === 'thorsedla_blink' ? c.passenger.root.position : HER_HEAD, { weight: .84, maxPitch: 43 });
+      } else if (phase === 'answer') {
+        if (!c.reduced) yield s.camera.cut('fen_eyes');
+        if (id === 'thorsedla_slow' && !c.reduced) s.after(1.62, () => firstLeaf(c));
+      } else {
+        if (id === 'thorsedla_blink') {
+          // A double blink, answered on the snout in the very same rhythm
+          // as the firefly family above the fog. Hold the close-up for both.
+          c.thorsedla.raw.blink();
+          yield s.wait(.56);
+          c.thorsedla.raw.blink();
+          yield s.wait(.54);
+          c.passenger.signal = s.time;
+          s.sfx('littleLight');
+          yield s.wait(1.05);
+        }
+        c.egill.lookAt(HER_HEAD, { weight: .8, maxPitch: 45 });
+        if (!c.reduced) {
+          yield s.camera.cut('fen_shoulder');
+          s.camera.follow('egill', { ...HEAD_DOWN_CAMERA, look: faceInView(c) });
+        }
+      }
+    },
+  });
+  if (!asked) {
+    for (;;) {
+      const answer = yield s.race(s.choose([{ label: 'Já!', value: 'yes' }, { label: 'Er það hátt?', value: 'high' }]), s.wait(CHOICE_WAIT));
+      if (answer !== 'high') break;
+      yield* say(s, c, 'egill', 'k2_egill_high');
+      yield* say(s, c, 'thorsedla', 'k2_thorsedla_high');
+    }
   }
+  c.slowLift = canAskFriend(s, c) && remembers(s, 'thorsedla_slow');
   yield* say(s, c, 'egill', 'k2_egill_yes');
 }
 

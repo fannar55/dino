@@ -1,0 +1,255 @@
+/* Egill's illustrated questions. The stage sits below the book, stays usable
+   with a fingertip and never consumes taps meant for the landscape. */
+.fq-stage, .fq-replay {
+  --fq-ink:#59371e;
+  --fq-mint:#12625c;
+  --fq-round:28px 23px 26px 22px / 23px 27px 22px 26px;
+  --fq-line:clamp(2px,.38vmin,3px);
+  --fq-type:clamp(18px,2.95vmin,25px);
+  font-weight:900;
+  color:var(--fq-ink);
+  text-align:center;
+  user-select:none;
+  -webkit-tap-highlight-color:transparent;
+}
+.fq-stage {
+  position:fixed;
+  inset:auto 0 0;
+  pointer-events:none;
+  z-index:1;
+  background:linear-gradient(transparent, #20163765);
+  padding:0 max(12px,env(safe-area-inset-left)) max(24px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-right));
+}
+body:has(#book:not([hidden])) .fq-stage { visibility:hidden; }
+.fq-title {
+  color:#fff9e7;
+  text-shadow:0 2px 3px #372217,0 1px 9px #28132a;
+  paint-order:stroke fill;
+  -webkit-text-stroke:4px #513024;
+  margin:0 auto .32em;
+  font:inherit;
+  font-size:clamp(20px,3.8vmin,33px);
+  letter-spacing:-.02em;
+}
+.fq-choices,.fq-extra {
+  display:flex;
+  align-items:stretch;
+  justify-content:center;
+  flex-wrap:wrap;
+  gap:clamp(9px,1.9vmin,20px);
+}
+.fq-choice, .fq-close {
+  font:inherit;
+  font-size:var(--fq-type);
+  line-height:1.04;
+  color:var(--fq-ink);
+  border:var(--fq-line) solid var(--fq-ink);
+  background:linear-gradient(172deg,#fffefa,#ffefc1);
+  border-radius:var(--fq-round);
+  box-shadow:inset 0 3px #fff9,0 4px #b8773b,0 5px 0 1px #59371e,0 8px 13px #200f284a;
+  position:relative;
+  cursor:pointer;
+  padding:.42em .86em .42em .61em;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:.47em;
+  min-height:clamp(60px,10.5vmin,88px);
+  min-width:clamp(10rem,19vw,234px);
+  pointer-events:auto;
+  touch-action:manipulation;
+  transition:transform .15s,filter .15s;
+}
+.fq-label { max-width:9.5em; }
+.fq-art {
+  width:clamp(36px,6.6vmin,58px);
+  aspect-ratio:1;
+  display:inline-flex;
+  flex:none;
+}
+.fq-art svg {
+  display:block;
+  width:100%;
+  height:100%;
+  stroke:#573822;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  stroke-width:2.25;
+  overflow:visible;
+}
+.fq-choice[data-subject="continue"],.fq-extra .fq-choice {
+  background:linear-gradient(170deg,#248d81,#12665f);
+  border-color:#093e38;
+  color:#fffdf0;
+  min-width:auto;
+  box-shadow:inset 0 3px #ffffff42,0 4px #0e4b46,0 5px 0 1px #093e38,0 8px 13px #200f284a;
+  padding-inline:1em .74em;
+}
+.fq-choice:is([data-subject="continue"],[data-subject="back"]) .fq-art { order:1;width:1.45em; }
+.fq-choice[data-subject="back"] .fq-art { order:0; transform:scaleX(-1); }
+.fq-count {
+  position:absolute;
+  bottom:.22em;
+  left:15%;
+  width:70%;
+  height:4px;
+  border-radius:4px;
+  background:#ffe491;
+  transform-origin:left;
+}
+.fq-choice:focus-visible,.fq-close:focus-visible,.book .fq-choice:focus-visible,.book .fq-close:focus-visible {
+  outline:4px solid #ffd550;
+  outline-offset:4px;
+}
+.fq-choice:active, .fq-close:active { transform:translateY(4px) scale(.97); }
+.fq-heard::after {
+  content:'✓';
+  position:absolute;
+  right:-.24em;
+  top:-.52em;
+  display:grid;
+  place-items:center;
+  border:2px solid #fff8df;
+  border-radius:50%;
+  font-size:.8em;
+  color:white;
+  background:#12665f;
+  width:1.38em;
+  aspect-ratio:1;
+}
+.fq-replay {
+  position:absolute;
+  inset:0;
+  display:grid;
+  place-items:center;
+  background:#1b19377a;
+  overflow:auto;
+  overscroll-behavior:contain;
+  padding:12px;
+}
+.fq-sheet {
+  width:min(940px,100%);
+  box-sizing:border-box;
+  background:radial-gradient(ellipse at 42% 33%,#fffdf3 12%,#ffedc5 100%);
+  border-radius:37px 33px 40px 32px;
+  border:4px solid #694623;
+  padding:clamp(12px,3vmin,26px);
+  padding-bottom:clamp(18px,4.2vmin,38px);
+  box-shadow:inset 0 0 0 4px #fffdf195,inset 0 0 0 6px #dda45796,0 6px #915231,0 12px 40px #2c172da6;
+}
+.fq-heading,.fq-pair {
+  display:grid;
+  align-items:center;
+  gap:.5em;
+}
+.fq-heading {grid-template-columns:1fr auto 1fr;}
+.fq-heading h2 {margin:0;font:inherit;font-size:clamp(22px,5.25vmin,42px);letter-spacing:-.03em;}
+.fq-heading .fq-art {margin-left:.5em;}
+.fq-close {
+  justify-self:end;
+  min-width:48px;
+  min-height:48px;
+  aspect-ratio:1;
+  border-radius:50%;
+  font-size:32px;
+  padding:0;
+}
+.fq-pair {
+  margin:clamp(12px,3vmin,24px) auto clamp(16px,4.3vmin,36px);
+  grid-template-columns:23% 1fr 23%;
+}
+.fq-face {
+  display:block;
+  width:100%;
+  height:clamp(116px,25vmin,205px);
+  object-fit:contain;
+  transition:transform .22s;
+  transform-origin:center 85%;
+}
+.fq-face:nth-child(3) {scale:-1 1;}
+.fq-face.fq-speaking {transform:scale(1.075) rotate(-2deg);}
+.fq-oak,.fq-waiting .fq-face {display:none;}
+.fq-waiting {grid-template-columns:45% 1fr;}
+.fq-waiting .fq-oak {
+  display:block;
+  grid-area:1/1;
+  justify-self:center;
+  max-width:100%;
+  max-height:clamp(116px,25vmin,205px);
+  object-fit:contain;
+  border:3px solid #fffdf6;
+  border-radius:13px;
+  box-shadow:0 2px 6px #673a1957;
+  rotate:-1deg;
+}
+.fq-bubble {
+  position:relative;
+  box-sizing:border-box;
+  display:grid;
+  align-content:center;
+  gap:.32em;
+  margin:0;
+  padding:.72em;
+  min-height:6.4em;
+  font-size:var(--fq-type);
+  line-height:1.19;
+  background:#fffcf3;
+  border:var(--fq-line) solid #ba8352;
+  border-radius:var(--fq-round);
+  box-shadow:0 4px #dca0585c;
+}
+.fq-speaker {font-size:.77em;color:var(--fq-mint);}
+.fq-speaker:empty {display:none;}
+.fq-playing .fq-choice:not(.fq-current) {filter:grayscale(.45);opacity:.69;}
+.fq-playing .fq-current {outline:4px solid #f1ae2d;outline-offset:3px;}
+.fq-extra:not(:empty) {margin-top:clamp(18px,3.3vmin,26px);}
+.fq-extra .fq-choice {font-size:clamp(17px,2.55vmin,21px);min-height:54px;padding-inline:1em;}
+.fq-extra .fq-art {width:1.7em;}
+.fq-extra .fq-label {max-width:none;}
+@media (hover:hover) {
+  .fq-choice:hover:not(:active),.fq-close:hover:not(:active){filter:brightness(1.045);transform:translateY(-3px);}
+}
+@media (prefers-reduced-motion:no-preference) {
+  @keyframes fq-arrive {0%{opacity:0;transform:translateY(14px) scale(.94)}75%{transform:translateY(-2px) scale(1.01)}}
+  @keyframes fq-rumble {50%{transform:translateY(3px) rotate(3deg)}}
+  .fq-stage .fq-choice,.fq-sheet {animation:fq-arrive .31s ease-out backwards;}
+  .fq-stage .fq-choice:nth-child(2) {animation-delay:.06s;}
+  .fq-stage .fq-choice:nth-child(3) {animation-delay:.12s;}
+  .fq-pair[data-rumble] .fq-speaking {animation:fq-rumble .24s ease-in-out 4;}
+}
+@media (max-width:900px),(max-height:520px) {
+  .fq-choice {min-width:0;font-size:clamp(15px,2.55vw,20px);padding:.38em .6em;}
+  .fq-choices {gap:10px;}
+  .fq-label {max-width:7em;}
+  .fq-choice[data-subject="continue"] {padding-inline:.6em;gap:.22em;}
+  .fq-stage .fq-choices:has(:nth-child(4)) .fq-choice {flex-direction:column;gap:4px;}
+  .fq-pair {grid-template-columns:19% 1fr 19%;}
+  .fq-pair.fq-waiting {grid-template-columns:42% 1fr;}
+}
+@media (max-width:640px) {
+  .fq-stage .fq-choice,.fq-replay .fq-choices .fq-choice {flex-direction:column;flex:1;gap:4px;padding:.45em .2em;}
+  .fq-choice:is([data-subject="continue"],[data-subject="back"]) .fq-art {order:0;}
+  .fq-choice[data-subject="continue"] {padding-bottom:.8em;}
+  .fq-pair {grid-template-columns:1fr 1fr;}
+  .fq-waiting .fq-oak {grid-column:1/-1;max-height:clamp(75px,26vw,130px);}
+  .fq-bubble {grid-area:2/1/3/3;min-height:5.5em;}
+  .fq-face {height:clamp(75px,26vw,130px);}
+}
+@media (max-height:480px) and (orientation:landscape) {
+  .fq-replay {padding:6px;}
+  .fq-sheet {padding:6px 12px 14px;}
+  .fq-heading h2 {font-size:22px;}
+  .fq-heading .fq-art {width:32px;}
+  .fq-pair {grid-template-columns:17% 1fr 17%;margin:4px 0 12px;}
+  .fq-waiting .fq-oak {grid-area:1/1;max-height:86px;}
+  .fq-bubble {grid-area:auto;font-size:16px;min-height:5.15em;padding:.35em;}
+  .fq-face {height:80px;}
+  .fq-extra:not(:empty) {margin-top:14px;}
+  .fq-stage {padding-bottom:14px;}
+  .fq-choice,.fq-extra .fq-choice {min-height:48px;font-size:16px;}
+  .fq-choice .fq-art {width:29px;}
+}
+@media (prefers-reduced-motion:reduce) {
+  .fq-choice,.fq-close,.fq-face {transition:none;}
+  .fq-face.fq-speaking {transform:none;}
+}

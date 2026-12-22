@@ -269,8 +269,13 @@ export function* liftUp(s, c) {
   const held = c.held ?? her.raw.clips.get('lowerHead').duration;
   const lift = her.raw.play('liftUp', { fade: 0.6 });
   lift.time = clipTimeForEyes(her.raw, 'liftUp', eyeHeightIn(her.raw, 'lowerHead', held));
-  const rising = lift.getClip().duration - lift.time;
-  c.lift = { action: lift, from: lift.time, rising };
+  // The camera follows clip time. A requested gentle start lengthens the
+  // sound and the rain by the area under the linear speed ramp.
+  const remaining = lift.getClip().duration - lift.time;
+  const ease = c.slowLift ? Math.min(3.2, remaining) : 0;
+  if (ease) lift.warp(.4, 1, ease);
+  const rising = remaining + .3 * ease;
+  c.lift = { action: lift, from: lift.time, rising: remaining };
   s.sfx('liftTone', { seconds: rising }); // a tone rising two octaves all the way up
   liftMagic(c, rising);
   s.camera.cut('fen_lift');
@@ -505,6 +510,38 @@ function leafFall(c, from, seed = c.life.log.length) {
       return false;
     },
   });
+}
+
+// A single leaf drifts through the space between Egill and the snout at
+// his eye level during the gentle-start promise. Same warm shader as a bite.
+export function* firstLeaf(c) {
+  const { world, s } = c;
+  const leaf = leafWarm(world);
+  const mesh = leaf.object;
+  mesh.name = 'Fyrsta laufið';
+  const at = c.egill.raw.headPosition(new THREE.Vector3());
+  const pose = new THREE.Object3D();
+  const start = s.time;
+  mesh.setColorAt(0, new THREE.Color('#d7dc56'));
+  mesh.visible = true;
+  try {
+    s.sfx('treeRustle', { level: .31 });
+    for (;;) {
+      const age = s.time - start;
+      if (age >= 2.82) break;
+      const t = age / 2.82;
+      pose.position.copy(at);
+      pose.position.x -= .51 + .14 * Math.sin(t * Math.PI * 2);
+      pose.position.y += .76 * (1 - 2 * t);
+      pose.position.z -= .45;
+      pose.rotation.set(.36 * Math.sin(age * 5), .32, .5 * Math.cos(age * 4));
+      pose.scale.setScalar(1.1 * smoothstep01(age * 3) * smoothstep01((2.82 - age) * 2));
+      pose.updateMatrix();
+      mesh.setMatrixAt(0, pose.matrix);
+      mesh.instanceMatrix.needsUpdate = true;
+      yield;
+    }
+  } finally { leaf.dispose(); }
 }
 
 // A sprig of the swamp conifer's flat needles, 22 cm long: a pointed leaf in its own XY plane, and one plain material (each leaf's

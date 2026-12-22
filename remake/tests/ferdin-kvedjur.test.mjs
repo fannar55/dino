@@ -13,7 +13,7 @@ import { pitchOf } from '../chapters/hatid-pitches.js';
 
 const vec = (x, y, z) => new T.Vector3(x, y, z);
 const picture = [[.2, .8], [.37, .1], [.52, .6], [.75, .3]];
-function show(drawing, reduced = false) {
+function show(drawing, reduced = false, memories = null) {
   const root = new T.Group();
   const chest = new T.Bone();
   chest.name = 'Chest';
@@ -24,7 +24,7 @@ function show(drawing, reduced = false) {
   const egill = { root, model: root };
   const mosi = { root: new T.Group(), model: new T.Group() };
   const star = { point: vec(4, 9, 4) };
-  const guide = createGreetings({ scene }, { egill, mosi, star, reduced, drawing });
+  const guide = createGreetings({ scene }, { egill, mosi, star, reduced, drawing, memories });
   const { geometry } = scene.children[0];
   const frame = (t, veins) => {
     const places = Object.fromEntries(ORDER.map(id => [id, skyPlaceOf(id, t)]));
@@ -55,6 +55,25 @@ test('each friend gives one light on the wave and all six return on the sustaine
   assert.ok(show([], true).frame(peak).count < frame(peak).count);
   guide.dispose();
   assert.equal(scene.children.length, 0);
+});
+
+test('a remembered double blink and three notes return on the leaf without changing the melody or the sky', () => {
+  const memories = { blink: true, tune: [0, 2, 1] };
+  const base = show(picture);
+  const special = show(picture, false, memories);
+  const quiet = show(picture, true, memories);
+  const still = show(picture, true);
+  for (const gift of GIFTS) {
+    const ages = gift.id === 'thorsedla' ? [.16, .72] : gift.id === 'kambedla' ? [.15, .68, 1.21] : [];
+    for (const age of ages) {
+      const t = gift.start + age;
+      assert.ok(special.frame(t).count > base.frame(t).count);
+      assert.deepEqual(quiet.frame(t), still.frame(t));
+    }
+    assert.deepEqual(special.frame(gift.back + .22), base.frame(gift.back + .22));
+  }
+  assert.deepEqual(special.guide.notes, base.guide.notes);
+  for (const item of [base, special, quiet, still]) item.guide.dispose();
 });
 
 test('the lights land on the assigned vein and take off from it in the final chorus', () => {

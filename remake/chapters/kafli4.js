@@ -27,12 +27,13 @@
 // Actors are global: each is where the chapter's script puts it.
 import { chapter as kafli3 } from './kafli3.js';
 import { inviteGame } from './game-invitations.js';
+import { askFriend, canAskFriend, nameBird } from '../engine/friends/story.js';
 import { titleOf } from '../engine/book/story-titles.js';
 import { thorsedlaLife, leafWarm } from './kafli3-thorsedla.js';
 import { perch, holdHer, flyPath, watchHer, landingTime } from './kafli4-flugedla.js';
-import { theWind } from './kafli4-wind.js';
+import { theWind, leafPuff } from './kafli4-wind.js';
 import { breeze, windStar } from './kafli4-breeze.js';
-import { tiredMosi, hornEcho } from './kafli4-shore.js';
+import { tiredMosi, hornEcho, answerToName, onTheBank } from './kafli4-shore.js';
 import { lineQueue, panOf } from './kafli4-flight-play.js';
 import { theFlight, TAKE_OFF_FACE, FLIGHT_WORDS, createFlightSong, lushValley } from './kafli4-flight.js';
 import { createRoute, BEATS, FAR_POOL, BODY_HEIGHT } from './kafli4-route.js';
@@ -467,6 +468,80 @@ function* roundTheTree(s, c) {
   yield s.wait(0.8);
 }
 
+// The practice turn belongs to the saddle, before the flight clock starts.
+// On her example she leads. When he asks to try, she copies his lean.
+function* practiceTurn(s, c, egillFirst) {
+  const { root } = c.held, { wind } = c.riding, { THREE } = c.world;
+  const rest = root.quaternion.clone(), roll = new THREE.Quaternion();
+  const axis = new THREE.Vector3(1,0,0);
+  const at = s.time, delay = .39, duration = 1.65;
+  const lean = t => Math.sin(Math.PI * THREE.MathUtils.clamp(t / duration, 0, 1)) ** 2;
+  const amount = (egillFirst ? -1 : 1) * (c.reduced ? .22 : 1);
+  let answered = false;
+  try {
+    while (s.time - at < duration + delay) {
+      const t = s.time - at;
+      wind.bank = amount * 7 * lean(t - (egillFirst ? 0 : delay));
+      roll.setFromAxisAngle(axis, amount * .095 * lean(t - (egillFirst ? delay : 0)));
+      root.quaternion.copy(rest).multiply(roll);
+      if (!answered && t >= delay) {
+        answered = true;
+        s.sfx('windStroke', { index:egillFirst ? 4 : 2, pan:amount * .35 });
+      }
+      yield;
+    }
+  } finally {
+    root.quaternion.copy(rest);
+    wind.bank = 0;
+  }
+}
+
+function* flyingLesson(s, c) {
+  const { egill, flugedla } = c;
+  const close = { position:[5.5,3.55,-6.22], target:[3.65,2.14,-4.2], fov:36, label:'tre_lesson' };
+  const wide = { position:[9.6,4.6,-4.6], target:[3.4,1.53,-4.4], fov:49, label:'tre_wings' };
+  let shot;
+  function show(view) {
+    if (shot !== view) s.camera.cut(view, {check:false});
+    shot = view;
+  }
+  show(close);
+  flugedla.lookAt(EGILL_HEAD, {weight:.6,maxAngle:60,maxPitch:32});
+  egill.lookAt(FLUGEDLA_HEAD, {weight:.7,maxPitch:30});
+  try {
+    yield* askFriend(s, c, 'flugedla', {
+      *react(id, phase) {
+        if (phase === 'ask') {
+          show(close);
+          egill.blink();
+        } else if (phase === 'answer') {
+          flugedla.raw.nod();
+          if (id !== 'flugedla_wind') {
+            show(wide);
+            flugedla.raw.play('spread', {fade:.75});
+          }
+        } else if (phase === 'after') {
+          if (id === 'flugedla_wind') {
+            const cheek = egill.raw.headPosition();
+            if (!c.reduced) leafPuff(c.world, cheek, {way:[.9,.65,.76], share:.16, seed:'vindkinnar'});
+            s.sfx('windStroke', {index:1,pan:-.22});
+            egill.blink();
+            yield s.wait(.84);
+          } else {
+            yield* practiceTurn(s, c, id === 'flugedla_try');
+            flugedla.raw.play('idle', {fade:.7});
+            yield s.wait(.72);
+          }
+        }
+      },
+    });
+  } finally {
+    egill.lookAt(null);
+    flugedla.lookAt(null);
+  }
+  yield s.camera.cut('tre_above', {check:false});
+}
+
 // 5. On her back: she asks Egill along, comes down and sits low beside Mosi, a saddle pops onto her back between her wings with a
 // burst of sparkles (engine/flier-saddle.js, as Mosi's in chapter 1), and Egill floats from Mosi's saddle onto hers (engine/riding.js:
 // floatTo). Mosi will run. She flies up to the top again with him.
@@ -502,6 +577,7 @@ function* onHerBack(s, c) {
   c.riding = rideFlier(egill.raw, c.ridden, { settle: SETTLE, saddle: c.herSaddle }); // from upright under the seat onto her tipped back
   yield flugedla.lookAt(null);
   yield* say(s, c, 'egill', 'k4_egill_up'); // on her back (the juice review)
+  if (canAskFriend(s, c)) yield* flyingLesson(s, c);
   yield mosi.lookAt(EGILL_HEAD, { weight: 0.8, maxAngle: 70, maxPitch: 45 });
   yield* say(s, c, 'mosi', 'k4_mosi_run');
   // up to the top again with him, and round on it to face the way she will leap
@@ -637,6 +713,13 @@ function* atTheFarPool(s, c) {
   // goes to the reed, and they all turn to look
   c.song?.stop(1.2);
   yield s.wait(1.6);
+  // Both of them are on the ground, the record has finished and the
+  // reed hasn't sounded yet. This is safe even on a resumed landing.
+  if (visitor && canAskFriend(s, c)) {
+    yield* onTheBank(c, visitor);
+    const name = yield* nameBird(s, c);
+    if (name) yield* answerToName(c, visitor, name);
+  }
   yield s.camera.cut('pool_reed');
   const from = new world.THREE.Vector3(FAR_POOL.farReed[0], world.heightAt(...FAR_POOL.farReed) + 1.4, FAR_POOL.farReed[1]);
   s.sfx('sloedlaHorn', { pan: panOf(world, from) });

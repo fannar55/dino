@@ -257,7 +257,7 @@ test('main.js starts sound on touch and keeps the theme in the book until anothe
   assert.match(MAIN, /button\.addEventListener\('click', \(\) => \{[^}]*music\.start\(\)/, 'the start button is the first touch');
   assert.match(MAIN, /window\.addEventListener\('pointerup', \(\) => \{\s*if \(!stage\.started \|\| showOpen\) return;[^\n]*\s*music\.start\(\);\s*chapterSound\.touch\(\);/, 'any later touch wakes sound the system put to sleep, and a chapter\'s own song; not under a 3D show, whose opening touch would wake the sound just put to sleep');
   assert.match(MAIN, /onShow: open => \{\s*showOpen = open;\s*if \(open\) audio\?\.suspend\?\.\(\)/, 'a show over the book puts this page\'s sound to sleep');
-  assert.match(MAIN, /document\.addEventListener\('visibilitychange', \(\) => \{\s*hold\('hidden', document\.hidden\);[^}]*holdClock\('ferdin-hidden', Boolean\(world\.chapterState\?\.ride && document\.hidden\)\);/, 'a hidden tab holds the sound and the song clock');
+  assert.match(MAIN, /document\.addEventListener\('visibilitychange', \(\) => \{\s*hold\('hidden', document\.hidden\);[^}]*holdClock\('hidden', document\.hidden\);/, 'a hidden tab holds the sound, questions and the song clock through the ascent');
   assert.match(MAIN, /\nhold\('hidden', document\.hidden\);/, 'also one that opens hidden');
   assert.match(MAIN, /createStoryHold\(\[voice, sfx, chapterSound\], music\)/);
   assert.match(MAIN, /onVideo: open => hold\('video', open\)/);

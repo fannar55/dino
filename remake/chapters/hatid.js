@@ -52,6 +52,7 @@ import { easeLight, lightTo } from '../engine/light-blend.js';
 import { SUN_DISTANCE } from '../engine/sun-face.js';
 import { endCard, playStart } from '../engine/book/show-cards.js';
 import { arrive, hornOf } from './hatid-arrival.js';
+import { friendsAtTheTop, whisper } from './hatid-minningar.js';
 import { createGuests } from './hatid-guests.js';
 import { loadCritters } from '../world/ardalur/animals.js';
 import { SUNSET, lookAt, HATID_LOOKS } from './hatid-looks.js';
@@ -154,6 +155,7 @@ function checkpoint(s, scene) {
 
 function* story(s, c) {
   c.restAfter = true;
+  friendsAtTheTop(c);
   const resume = festivalCheckpoint(s.journal);
   if (resume) {
     c.log({ type: 'resume', section: resume });
@@ -256,6 +258,7 @@ function* arrival(s, c) {
   c.whereAt = s.time;
   closeView(c, 'where', { distance: 5.8, height: -.25, bearing: -120, fov: 25 });
   yield* say(s, c, 'egill', 'h_egill_where');
+  whisper(c);
   yield s.wait(OPEN.between);
   cut(s, c, 'top_empty');
   yield* say(s, c, 'mosi', 'h_mosi_wait');

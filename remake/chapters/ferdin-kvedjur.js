@@ -48,7 +48,7 @@ export const BOOK_MARK = `<svg viewBox="0 0 360 200" fill="none" stroke="current
 
 // Project the sky onto the plane through Egill's heart. Distances and the width
 // of the view change enormously between Mosi, the six friends and the last star.
-export function createGreetings(world, { egill, mosi, star, drawing, reduced }) {
+export function createGreetings(world, { egill, mosi, star, drawing, reduced, memories = null }) {
   const dots = createLightPoints(world, { capacity: 1152, name: 'Ferðin: kveðjur' });
   dots.object.material.depthTest = false;
   dots.object.renderOrder = 7;
@@ -102,6 +102,25 @@ export function createGreetings(world, { egill, mosi, star, drawing, reduced }) 
     const level = smooth((age + .35) / .56) * smooth(tail / .82);
     const hit = smooth((age - span + .28) / .34) * (1 - smooth((age - span - .08) / .72));
     const tint = g.colour;
+    // Let the passenger's two blinks and the three pitches blossom on
+    // their own leaf veins. The score and the child's sky stay untouched.
+    if (!returning && memories && !reduced) {
+      if (g.id === 'thorsedla' && memories.blink) {
+        const beat = x => envelope(x, 0, .16, .18, .43);
+        const reply = beat(age) + beat(age - .56);
+        dot(leaf, .11, gold, .68 * reply, .12);
+        dot(leaf, .023, cream, reply);
+      }
+      if (g.id === 'kambedla' && memories.tune.length === 3) {
+        memories.tune.forEach((note, i) => {
+          const pulse = envelope(age - i * .53, 0, .12, .18, .55);
+          if (!pulse) return;
+          offset(tip, leaf, (i - 1) * .028, .036 + note * .017);
+          dot(tip, .056, tint, .78 * pulse, .14);
+          dot(tip, .018, cream, pulse);
+        });
+      }
+    }
     if (returning) {
       const count = 116;
       const end = reduced ? count : u * count;

@@ -320,7 +320,8 @@
       "stem": "[Mm]und",
       "forms": [
         "Mundu",
-        "mundu"
+        "mundu",
+        "Mundirðu"
       ],
       "recipes": {
         "hratt": {
@@ -926,7 +927,8 @@
       "forms": [
         "Plöturnar",
         "plöturnar",
-        "plötur"
+        "plötur",
+        "plötu"
       ],
       "recipes": {
         "hratt": {
@@ -936,7 +938,8 @@
           "say": {
             "Plöturnar": "\"/ˈplœːtʏrnar/\"",
             "plöturnar": "\"/ˈplœːtʏrnar/\"",
-            "plötur": "\"/ˈplœːtʏr/\""
+            "plötur": "\"/ˈplœːtʏr/\"",
+            "plötu": "\"/ˈplœːtʏ/\""
           },
           "seed": 42,
           "note": "IPA /ˈplœːtʏrnar/: áhersla á fyrsta atkvæði, langt ö."
@@ -1017,7 +1020,8 @@
       "word": "Kitlar",
       "stem": "[Kk]itl",
       "forms": [
-        "kitlar"
+        "kitlar",
+        "Kitlar"
       ],
       "recipes": {
         "hratt": {
@@ -1025,28 +1029,32 @@
         },
         "stafsetning-i": {
           "say": {
-            "kitlar": "kítlar"
+            "kitlar": "kítlar",
+            "Kitlar": "Kítlar"
           },
           "seed": 42,
           "note": "„kítlar“ með í, eins og þú segir að orðið sé borið fram (fyrri tilraun sendi „ítlar“ fyrir mistök)."
         },
         "stafsetning-itt": {
           "say": {
-            "kitlar": "kíttlar"
+            "kitlar": "kíttlar",
+            "Kitlar": "Kíttlar"
           },
           "seed": 42,
           "note": "„kíttlar“: í og tvöfalt t svo lokhljóðið sé snöggt."
         },
         "ipa-langt": {
           "say": {
-            "kitlar": "\"/ˈcʰiːtlar/\""
+            "kitlar": "\"/ˈcʰiːtlar/\"",
+            "Kitlar": "\"/ˈcʰiːtlar/\""
           },
           "seed": 42,
           "note": "IPA með löngu í, /ˈcʰiːtlar/."
         },
         "ipa-frablastur": {
           "say": {
-            "kitlar": "\"/ˈcʰiʰtlar/\""
+            "kitlar": "\"/ˈcʰiʰtlar/\"",
+            "Kitlar": "\"/ˈcʰiʰtlar/\""
           },
           "seed": 42,
           "note": "IPA með í og fráblæstri á undan tl, /ˈcʰiʰtlar/."
@@ -1095,7 +1103,8 @@
       "word": "Laufblað",
       "stem": "[Ll]aufblað",
       "forms": [
-        "laufblað"
+        "laufblað",
+        "laufblaðið"
       ],
       "recipes": {
         "hratt": {
@@ -1103,14 +1112,16 @@
         },
         "ipa": {
           "say": {
-            "laufblað": "\"/ˈlœyːvˌplaːð/\""
+            "laufblað": "\"/ˈlœyːvˌplaːð/\"",
+            "laufblaðið": "\"/ˈlœyːvˌplaːðɪð/\""
           },
           "seed": 42,
           "note": "IPA /ˈlœyːvˌplaːð/: au sem öy, f sem v á undan b."
         },
         "stafsetning": {
           "say": {
-            "laufblað": "lauf-blað"
+            "laufblað": "lauf-blað",
+            "laufblaðið": "lauf-blaðið"
           },
           "seed": 42,
           "note": "„lauf-blað“: bandstrik milli orðhlutanna."

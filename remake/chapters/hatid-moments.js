@@ -114,7 +114,7 @@ export function greet(c, who) {
     uggedla: [4, 'frogSplash', { level: 0.72 }],
     thorsedla: [4.4, 'littleLight', { level: 0.58 }],
   };
-  if (cues[who]) {
+  if (cues[who] && !(who === 'kambedla' && c.memories?.tune.length === 3)) {
     const [delay, name, options] = cues[who];
     s.after(delay, () => {
       c.sound(name, options);

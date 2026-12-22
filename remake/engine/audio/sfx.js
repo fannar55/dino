@@ -77,7 +77,8 @@ export const SAMPLES = {
 const SAMPLE_VARY = 0.06; // a recorded sample plays up to 6 % higher or lower each time (a play's detail.rate sets it instead)
 const DEFAULT_KEY = [523.25, 587.33, 659.25, 783.99, 880]; // C major pentatonic, for a page with no theme.json
 // The least time, in audio seconds, between two plays of the same sound, for the ones a child can tap again and again.
-const GAPS = { frog: 0.45, snail: 0.4, beetle: 0.4, birds: 0.5, butterfly: 0.25, flower: 0.15, thorsedlaCall: 1.4 };
+const GAPS = { frog: 0.45, snail: 0.4, beetle: 0.4, birds: 0.5, butterfly: 0.25, flower: 0.15, thorsedlaCall: 1.4,
+  childStep: .17, friendHello: .6, friendReply: .22 };
 const BEDS = ['forest', 'fen'];
 const CROSS_FADE = 0.8; // the time constant (s) of a bed fading out as the other comes in: about three seconds
 // Slóeðla's horn (the horn sound): its note (D3, Hz), how long it lasts, where it slips to (of the note: flatter than a semitone, short
@@ -420,6 +421,48 @@ export function createSfx({ context = null, theme = null, output, random = Math.
     // the beds, laid by play and update, which treat them apart from the one-shots; they are here so that the names are known
     forest: () => startBed('forest'),
     fen: () => startBed('fen'),
+    // Each friend has a little signature in this chapter's key. The book
+    // plays the same intervals when the child comes back to visit.
+    friendHello({ friend }) {
+      const phrase = {
+        mosi: [0, 2, 1], kambedla: [2, 3, 4], uggedla: [3, 1, 3],
+        thorsedla: [0, 1, 4], flugedla: [4, 2, 4], sloedla: [1, 2, 0], gramedla: [2, 0, 0],
+      }[friend];
+      if (!phrase) return;
+      const low = friend === 'gramedla' || friend === 'thorsedla';
+      phrase.forEach((note, i) => {
+        const frequency = key[note] * (low ? .5 : 1);
+        const delay = [0, .114, .31][i];
+        bell(frequency, { delay, level: .024, duration: .47 });
+        tone({ frequency: frequency / 2, delay, level: .021, duration: .38, attack: .02 });
+      });
+    },
+    // Little replies in the book which are acted out on the 3D stage.
+    friendReply({ id }) {
+      if (id === 'sloedla_frogs') return SOUNDS.frog();
+      if (id === 'sloedla_hum') return bell(key[2], { duration: .65, level: .042 });
+      if (id === 'gramedla_whisper') {
+        noise({ frequency: 540, end: 100, duration: 1.14, attack: .16, level: .16 });
+        for (const frequency of [106, 109]) tone({ frequency, end: 54, type: 'triangle', attack: .18, duration: 1.12, level: .052 });
+      } else if (id === 'gramedla_softer') {
+        noise({ frequency: 1200, end: 2700, duration: .52, attack: .1, level: .046, type: 'bandpass' });
+        bell(key[3] * 2, { delay: .26, level: .017, duration: .55 });
+      } else if (id === 'thorsedla_blink') {
+        for (const delay of [0, .32]) bell(key[4] * 2, { delay, level: .029, duration: .36 });
+      } else if (['pila','fifa','neisti'].includes(id)) SOUNDS.birds();
+    },
+    childBreath() {
+      noise({ type: 'bandpass', frequency: 1350, end: 1940, q: .68, duration: .29, attack: .13, level: .026 });
+    },
+    // Egill's shorter, lighter tread, anchored to actual foot contacts.
+    childStep({ surface, pan = 0, level = 1 }) {
+      const soft = surface === 'grass', wet = surface === 'water';
+      tone({ frequency: between(170, 192), end: soft ? 102 : 123, attack: .004, duration: .077, level: .034 * level, pan });
+      noise({ frequency: soft ? 1580 : wet ? 2150 : 880, end: wet ? 3200 : 470, attack: .006,
+        duration: soft || wet ? .14 : .086, level: .082 * level, pan });
+      if (wet) tone({ frequency: 390, end: 820, delay: .053, level: .016 * level, duration: .076, pan });
+      if (surface === 'stone') tone({ type: 'triangle', frequency: 590, end: 240, duration: .043, level: .013 * level, pan });
+    },
     // Mosi's footfall: a low thump and a puff of earth, from the left and the right in turn (the old game's footstep). `level`
     // scales it: chapter 1 plays his steps softly while he trots in from far down the path, and full once he is near.
     step({ level = 1 } = {}) {
