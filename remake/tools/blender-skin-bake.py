@@ -514,56 +514,50 @@ def painted(game, picture):
     return out
 
 
-def mouth_edge(game, s, colour, relief, relief_small):
+def mouth_edge(game, s, colour, *reliefs):
     """The pocket's outer edge is sewn to the lips and shows as a thread between them when the mouth is shut: painted like the palate it was pink.
-    It takes the lips' own colour, at the two corners the colour of the skin one sees round them, and its relief leans out of the mouth, so that
-    the light falls on it as on the skin. A few centimetres in it goes over into the painted palate and tongue."""
+    Its outermost centimetres take the lips' own colour, and at the two corners, where the pocket comes out onto the cheek, the colour of the skin
+    one sees there; at the corners its relief leans out of the mouth too, so that the light falls on it as on the cheek."""
     f, x, uv = game['f'], game['x'], game['uv'] * SIZE
-    own = game['part'] >= 0
+    own, high = game['part'] >= 0, np.ptp(game['x'][:, 1])
     pocket = np.unique(f[~own])
-    column = uv[pocket][:, 0].min()
-    lips = pocket[np.abs(uv[pocket][:, 0] - column) < .01]
-    middle = (uv[lips][:, 1].min() + uv[lips][:, 1].max()) / 2
-    skin = f[own]
-    at_lips = [k for k in np.unique(game['part'][own]) if len(np.intersect1d(x[np.unique(f[game['part'] == k])].round(5) @ (1, 1e3, 1e6), x[lips].round(5) @ (1, 1e3, 1e6)))]
-    jaw = min(at_lips, key=lambda k: x[f[game['part'] == k]][..., 1].mean())
-    tree = BVHTree.FromPolygons(x.tolist(), skin.tolist(), all_triangles=True)
-    high = np.ptp(x[:, 1])
-    seen_as = read(colour, 2).reshape(-1, 3)
+    columns = np.unique(uv[pocket][:, 0].round(1))
+    lips, inner = (pocket[np.abs(uv[pocket][:, 0] - c) < .06] for c in columns[:2])
+    first, last = uv[lips][:, 1].min(), uv[lips][:, 1].max()
+    touching = [k for k in np.unique(game['part'][own]) if np.isin(x[np.unique(f[game['part'] == k])] @ (1, 1e3, 1e6), x[lips] @ (1, 1e3, 1e6)).any()]
+    jaw = min(touching, key=lambda k: x[f[game['part'] == k]][..., 1].mean())
+    tree = BVHTree.FromPolygons(x.tolist(), f[own].tolist(), all_triangles=True)
+    seen_as, was = read(colour, 2).reshape(-1, 3), colour.copy()
 
-    def round_corner(places):
+    def cheek(places):
+        """What one sees round the corner: the skin close by from which most ways out to the side are free."""
         near = np.nonzero((s['past'] == 0) & (np.linalg.norm(s['p'] - places.mean(0), axis=1) < .12 * high))[0]
         near = near[np.min([np.linalg.norm(s['p'][near] - p, axis=1) for p in places], axis=0) < .006 * high]
-        out = np.array([0, 0, np.sign(places[:, 2].mean())])
-        ways = [Vector(out + v).normalized() for v in ((0, 0, 0), (0, .5, 0), (0, -.5, 0), (.6, 0, 0), (-.6, 0, 0))]
+        ways = [Vector((a, b, np.sign(places[:, 2].mean()))).normalized() for a, b in ((0, 0), (0, .5), (0, -.5), (.6, 0), (-.6, 0))]
         free = [sum(tree.ray_cast(Vector(p + n * .002), w, .12 * high)[2] is None for w in ways) >= 3 for p, n in zip(s['p'][near], s['n'][near])]
         return seen_as[s['cell'][near[free]]].mean(0)
 
-    was = colour.copy()
-    for upper in (True, False):
-        e = lips[(uv[lips][:, 1] < middle) == upper]
-        rows = uv[e][:, 1]
-        part = np.unique(f[own & ((game['part'] == jaw) != upper)])
+    for upper in (True, False):  # the palate's half and the tongue's
+        half = [i[(uv[i][:, 1] < (first + last) / 2) == upper] for i in (lips, inner)]
+        rows, skin = uv[half[0]][:, 1], np.unique(f[own & ((game['part'] == jaw) != upper)])
         tone = []
-        for p in x[e]:
-            far = np.linalg.norm(x[part] - p, axis=1)
-            c = uv[part[far < far.min() + 1e-4]] / SIZE * SAMPLES
-            tone.append(seen_as[np.minimum(c[:, 1].astype(int), SAMPLES - 1) * SAMPLES + np.minimum(c[:, 0].astype(int), SAMPLES - 1)].mean(0))
-        tone, first, last = np.array(tone), rows.min(), rows.max()
-        corner = [round_corner(x[e[np.abs(rows - end) < .75]]) for end in (first, last)]
-        for r in range(int(first) - 3, int(last) + 3):
-            end = 0 if r < first + 1 else 1 if r >= last - 1 else None
-            near = np.maximum(0, 1 - np.abs(np.clip(r + .5, first, last) - rows))
-            c = (tone * near[:, None]).sum(0) / near.sum() if end is None else corner[end]
-            for q in range(int(column) - 4, int(column) + 10):
-                k = smooth(0, 4.5, q + .5 - column - (1.6 if end is None else 4))
-                colour[r, q] = c * (1 - k) + was[r, q] * k
-    for m in (relief, relief_small):
-        step = SIZE // len(m)
-        for r in range((int(uv[lips][:, 1].min()) - 3) // step, (int(uv[lips][:, 1].max()) + 3) // step):
-            for q in range((int(column) - 4) // step, (int(column) + 10) // step):
-                lean = .8 * (1 - smooth(0, 4.5, (q + .5) * step - column - 1.6))
-                m[r, q] = -lean, 0, np.sqrt(1 - lean * lean)
+        for p in x[half[0]]:
+            far = np.linalg.norm(x[skin] - p, axis=1)
+            at = (uv[skin[far < far.min() + 1e-4]] * SAMPLES / SIZE).astype(int)
+            tone.append(seen_as[np.minimum(at[:, 1], SAMPLES - 1) * SAMPLES + np.minimum(at[:, 0], SAMPLES - 1)].mean(0))
+        ends = [cheek(x[half[0][np.abs(rows - end) < .75]]) for end in (rows.min(), rows.max())]
+        for r in range(int(rows.min()) - 3, int(rows.max()) + 3):
+            end = 0 if r < rows.min() + 1 else 1 if r >= rows.max() - 1 else None
+            near = np.maximum(0, 1 - np.abs(np.clip(r + .5, rows.min(), rows.max()) - rows))
+            c = (np.array(tone) * near[:, None]).sum(0) / near.sum() if end is None else ends[end]
+            lip, back = (i[np.argmin(np.abs(uv[i][:, 1] - r - .5))] for i in half)
+            texel = max(np.linalg.norm(x[back] - x[lip]) / (columns[1] - columns[0]), .002 * high)
+            for q in range(int(columns[0]) - 4, int(columns[0]) + 10):
+                k = 1 - smooth(.004 * high, .0115 * high, (q + .5 - columns[0]) * texel)
+                colour[r, q] = c * k + was[r, q] * (1 - k)
+                for m in reliefs if end is not None else ():
+                    step = SIZE // len(m)
+                    m[r // step, q // step] = -.8 * k, 0, np.sqrt(1 - .64 * k * k)
 
 
 # --- The run --------------------------------------------------------------------------------------------------------------------------------
