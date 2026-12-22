@@ -2,7 +2,7 @@
 // few and eight too many, half a child, a head longer than a father is tall, horns as high as Egill's chin, how horns grow, his
 // photograph, and Egill who has no record. Shots as in hluti1.js.
 import * as T from 'three';
-import { V, E, bend, chance, clamp, drift, hump, keys, lens, mix, ramp, way } from './leikur.js';
+import { V, E, bend, chance, clamp, cross, drift, gait, hump, keys, lens, mix, ramp, way } from './leikur.js';
 import { topAt } from '../gamli.js';
 import { EGILL, company } from './hluti1.js';
 import { flyer } from './flugedla.js';
@@ -59,10 +59,14 @@ export function mosi(film, say, us = company(film, say)) {
     friends.pose('kambedla', { x: 0.9, z: -1.5, yaw: 168, clip: 'idle', time: t, turn: -20, look: 4 + 5 * hump(t, 224.5, 225, 230, 231) });
     she.stand(0, { x: -3.9, z: -1.7, yaw: 66, idle: t, look: 3 + 6 * hump(t, 224.5, 225, 230, 231), turn: 16 });
     const his = [2.2, 2.2, 5.6];
-    // three run up and look round the edge of his frill
-    for (const [n, [i, x, y1, z]] of [[0, -1.02, 0, 5.15], [9, -1.2, 0.42, 4.75], [3, -1.12, 0.86, 4.4]].entries()) if (t > 224.6) { const c = ramp(t, 225.0 + 0.45 * n, 225.55 + 0.45 * n, E.out), hop = [0, 0.8, 1.6, 2.4, 3.2, 4.0, 4.8].reduce((sum, d) => sum + us.leap(t, 226.6 + d + 0.27 * n, { high: 0.09, long: 0.36 }), 0); kid(i, t, { x: x - 0.9 * (1 - c), y: y1 * c + hop, z, yaw: 90, tilt: 12 * c, at: eye, hands: n === 1 ? { right: { up: 0.9 * c, open: c } } : null }); }
+    // one runs round him and looks in at the edge of the picture
+    const RUN = 224.05, comes = 225.3, peeks = ramp(t, comes, comes + 0.5, E.out);
+    if (t > RUN) {
+      const spot = ROW.get(0), hop = [226.6, 227.4, 228.2, 229.0].reduce((sum, at) => sum + us.leap(t, at, { high: 0.1, long: 0.36 }), 0);
+      if (t < comes) go(0, t, [[RUN - 0.02, spot.x, spot.z], [comes - 0.05, -2.2, 5.15]], { faces: 60, begin: 90, at: eye }); else kid(0, t, { x: -2.2 + 0.76 * peeks, y: hop, z: 5.15, yaw: mix(60, 84, peeks), tilt: 13 * peeks, at: eye, hands: { right: { up: 0.9 * hump(t, 227.2, 227.5, 229.4, 229.8), open: 1 } } });
+    }
     for (const i of ALL) {
-      if (t > 224.6 && [0, 9, 3].includes(i)) continue;
+      if (t > RUN && i === 0) continue;
       const spot = ROW.get(i), notice = ramp(t, 221.55 + 0.25 * chance(i), 221.85 + 0.25 * chance(i)), peep = hump(t, 224.4 + 0.5 * chance(i + 2), 224.8 + 0.5 * chance(i + 2), 230.8, 231.2), aside = spot.x < 0 ? -0.16 : 0;
       const hop = [0, 0.75, 1.5, 2.25, 3.0, 3.75, 4.5, 5.25].reduce((sum, d) => sum + us.leap(t, 225.0 + d + 0.5 * chance(i + 5), { high: 0.3 }), 0);
       if (t > 222.3 && spot.x > 0.5) continue; // behind him
@@ -139,6 +143,8 @@ export function mosi(film, say, us = company(film, say)) {
   // ---- 37: his head and a father ---------------------------------------------------------------------------------------------------------------------------------
   /** Lying down with his face to us. */
   const LAID = { x: -2.35, z: -1.7, yaw: 74, y: -LIES };
+  /** Walking with something held up: `go` of the class swings its arms, these keep theirs. */
+  const bears = (i, t, points, { faces, ...how }) => { const p = way(t, points, { faces, begin: faces }), g = gait(p.far, p.speed, { pace: p.pace }), at = { x: p.x, z: p.z, yaw: p.yaw, ...how }; return cross(E.io(clamp(p.speed / 1.2)), () => kid(i, t, at), () => kid(i, t, { ...at, clip: 'walk', time: g.time, y: g.y, sway: 0 })); };
   const laid = (t, o = {}) => him({ ...LAID, time: 0.6 + 0.35 * sin(t * 0.8), ...o });
   function pabbi(t, s, long) {
     const k = s / long, set = 256.3, stands = 256.95, his = w('hausinn', 0), dads = w('hausinn', 6), up = ramp(t, set, stands, E.io), bows = ramp(t, 254.2, 255.0, E.io);
@@ -147,11 +153,11 @@ export function mosi(film, say, us = company(film, say)) {
     laid(t, { look: mix(4, -33, bows) + 0.8 * drift(t, 3), turn: 26, tilt: -13 * bows, blink: [255.2, 257.4, 259.2].reduce((sum, b) => sum + hump(t, b, b + 0.07, b + 0.13, b + 0.25), 0) });
     onHorn(t, { yaw: 80 });
     // stiff as a board on four pairs of hands, and then on his feet beside the beak
-    const come = ramp(t, 252.7, 256.1, E.out), x = mix(4.9, 0.72, come), z = 2.05, high = 1.42 + 0.025 * sin(t * 11) * (1 - come), sees = ramp(t, stands + 0.1, stands + 0.5, E.io), lens3 = hump(t, dads + 0.2, dads + 0.6, 261, 262);
+    const z = 2.05, FROM = 5.6, TO = 0.72, walk = way(t, [[251.6, FROM, z], [256.1, TO, z]], { faces: 180 }), x = walk.x, high = 1.42 + 0.025 * sin(t * 11) * clamp(walk.speed), sees = ramp(t, stands + 0.1, stands + 0.5, E.io), lens3 = hump(t, dads + 0.2, dads + 0.6, 261, 262);
     props.dad.place(x, mix(high, 0, up), z, { yaw: mix(180, 128, sees), pitch: 90 * (1 - up) }); props.dad.arms(-20 * (1 - up), -20 * (1 - up)); props.dad.head(sees * mix(42, -30, lens3), sees * mix(26, 2, lens3), 0); props.dad.settle();
     for (const [n, [i, along, side]] of [[4, 0.35, 0.34], [8, 0.4, -0.36], [1, 1.35, 0.34], [13, 1.4, -0.36]].entries()) {
-      const walks = t < 256.1, lets = n < 2 ? ramp(t, set, set + 0.4) : ramp(t, stands - 0.1, stands + 0.3), [ex, ez] = [[1.45, 2.5], [1.3, 1.35], [1.95, 2.3], [1.85, 1.5]][n], off = ramp(t, set + 0.1, stands + 0.3, E.io);
-      kid(i, t, { x: mix(x + along, ex, off), z: mix(z + side, ez, off), yaw: 180, clip: walks ? 'walk' : 'idle', ...(walks ? { time: t * 1.1 + 0.2 * n } : {}), sway: 0.3, at: [x - 0.9, 2.9, 1.7], hands: both({ up: 0.94 * (1 - lets) }) });
+      const lets = n < 2 ? ramp(t, set, set + 0.65) : ramp(t, stands - 0.15, stands + 0.45), [ex, ez] = [[1.45, 2.5], [1.3, 1.35], [1.95, 2.3], [1.85, 1.5]][n], how = { faces: 180, sway: 0.3, at: [x - 0.9, 2.9, 1.7], hands: both({ up: 0.94 * (1 - lets) }) };
+      bears(i, t, t < set + 0.05 ? [[251.6, FROM + along, z + side], [256.1, TO + along, z + side]] : [[set + 0.1, TO + along, z + side], [stands + 0.35, ex, ez]], how);
     }
     const boy = my.cheer(EGILL, t, w('hausinn', 4), 259.6, { high: 0.12 }); kid(EGILL, t, { x: 2.35, z: 2.75, yaw: 168, at: [-1, 2.7, 1.8], ...boy });
     friends.face(0.3, 0.7, 0.9);
