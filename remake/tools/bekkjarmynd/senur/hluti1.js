@@ -182,7 +182,7 @@ export function hluti1(film, say, us = company(film, say)) {
   const peeking = (t, k, { blink } = {}) => friends.pose('thorsedla', { x: mix(-24.5, -14.6, k), z: -24.6, yaw: 4, clip: 'idle', time: t * 0.8, turn: 46 * ramp(k, 0.55, 1), look: -8 + 3 * drift(t, 8), tilt: 7 * drift(t * 0.7, 9) + 8 * ramp(k, 0.8, 1), ...(blink === undefined ? {} : { blink }) });
   const SIDE = { from: [2.25, 1.08, 7.45], to: [-6.35, 2.02, -10.2], fov: 35 }, HERE = { x: 0.86, z: 5.62, yaw: 56 };
   function atSchool(t, { gap, seven = 0, k = 1, blink }) {
-    const eye = [SIDE.from[0], SIDE.from[1] + 0.08, SIDE.from[2]], small = { at: [0.21, 0.79, mix(0.2, 0.055, gap)], k: gap, elbow: [-0.2, -0.75, 0.6] };
+    const eye = [SIDE.from[0], SIDE.from[1] + 0.08, SIDE.from[2]], small = { at: [0.29, 0.67, mix(0.2, 0.05, gap)], k: gap, elbow: [-0.2, -0.75, 0.6] };
     peeking(t, k, { blink });
     kid(EGILL, t, { ...HERE, at: eye, tilt: 6 * gap, touch: gap > 0 ? { right: small, left: small } : null, hands: seven > 0 ? both({ up: 0.82 * seven }) : null });
   }

@@ -10,6 +10,8 @@ import { ball, bench, bough, bus, cart, goal } from './props.js';
 import { goldcrest } from './fugl.js';
 import { chalk } from './krit.js';
 import { air } from './loft.js';
+import { OLD_LOOK, oldWorld } from './gamli.js';
+import { hollowBone } from './bein.js';
 
 const params = new URLSearchParams(location.search);
 /** Where a point of the yard is in the picture, as parts of its width and height (0, 0 is the top left corner). */
@@ -25,28 +27,33 @@ try {
   const stage = createStage(canvas, { width, height });
   const { scene } = stage;
   const film = { T, stage, boxOf, heightAt };
-  ground(scene, marks(), PUDDLE);
-  const waves = sea(scene);
-  const far = mountains(scene);
-  town(scene);
-  const things = yard(scene);
+  const now = new T.Group(); now.name = 'the school and its yard'; scene.add(now); // hidden while the film is in the old world
+  ground(now, marks(), PUDDLE);
+  const waves = sea(now);
+  const far = mountains(now);
+  town(now);
+  const things = yard(now);
   const [friends] = await Promise.all([
     params.has('empty') ? null : createFriends({ renderer: stage.renderer, scene, sun: stage.sun }),
-    plants(scene, [[SCHOOL.x0 - 0.4, SCHOOL.x1 + 0.4, SCHOOL.z0 - 0.4, SCHOOL.z1 + 0.4], [11, 22.2, -16.4, -12.2]]),
+    plants(now, [[SCHOOL.x0 - 0.4, SCHOOL.x1 + 0.4, SCHOOL.z0 - 0.4, SCHOOL.z1 + 0.4], [11, 22.2, -16.4, -12.2]]),
   ]);
   const pupils = friends && params.get('class') !== '0' && await createClass({ world: friends.world, scene, height: friends.heights.egill });
-  const props = { bus: bus(scene), goal: goal(scene), bird: await goldcrest(scene), bench: bench(scene), bough: bough(scene), cart: cart(scene), ball: ball(scene) };
-  const wind = air(scene), drawn = chalk(scene);
+  const props = { bus: bus(now), goal: goal(now), bird: await goldcrest(scene), bench: bench(now), bough: bough(scene), cart: cart(now), ball: ball(now), bone: hollowBone(scene) };
+  const wind = air(scene), drawn = chalk(now);
+  stage.addWeather('old', OLD_LOOK);
+  const old = friends && await oldWorld({ scene, friends });
+  /** Which world is seen: 'now', the school, or 'old', the cliff by the sea. */
+  film.world = name => { stage.weather(name); now.visible = name === 'now'; if (old) old.group.visible = name === 'old'; };
   /** Everything put away: nobody on the yard, no chalk, the goal and the seesaw in their places. */
   const clear = () => {
     friends?.begin(); if (pupils) pupils.begin();
-    drawn.clear(); wind.clear(); props.bird.hide(); props.bough.hide(); props.cart.hide();
+    drawn.clear(); wind.clear(); props.bird.hide(); props.bough.hide(); props.cart.hide(); props.bone.hide(); old?.begin();
     props.bus.visible = props.bench.visible = props.ball.visible = false; props.goal.visible = true; props.goal.position.set(-3, 0, 17.4);
-    things.seesaw.position.set(0, 0, 0); things.plank.rotation.z = 0.2; film.world?.('now');
+    things.seesaw.position.set(0, 0, 0); things.plank.rotation.z = 0.2; film.world('now');
   };
   /** Where the shadows are drawn: a ball round what the shot shows. */
   const light = (x, y, z, r) => { stage.focus.centre.set(x, y, z); stage.focus.radius = r; };
-  Object.assign(film, { friends, pupils, lying, things, props, project, far, chalk: drawn, wind, clear, light, seesaw: things.seesaw, HOOP, SEESAW, air(t) { waves(t); things.update(t); } });
+  Object.assign(film, { friends, pupils, old, lying, things, props, project, far, chalk: drawn, wind, clear, light, seesaw: things.seesaw, HOOP, SEESAW, air(t) { waves(t); old?.waves(t); things.update(t); } });
   clear();
   window.__film = film;
   window.__shot = (type = 'image/jpeg', quality = 0.94) => canvas.toDataURL(type, quality).split(',')[1];

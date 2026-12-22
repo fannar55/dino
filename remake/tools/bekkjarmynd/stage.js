@@ -57,6 +57,24 @@ export function createStage(canvas, { width = 1280, height = 720, look = LOOK, s
   scene.fog = new T.FogExp2(look.fog.color, look.fog.density);
   const dome = createSky({ renderer, scene, look, sunDir: direction });
   scene.environmentIntensity = 0.42;
+  // Another world's light and sky, made once and then only switched to: weather('old') and back with weather('now').
+  const skies = new Map([['now', { look, dome, environment: scene.environment, direction: direction.clone() }]]);
+  let today = skies.get('now');
+  function addWeather(name, own) {
+    const kept = [scene.environment, scene.environmentIntensity], its = sunDirection(own), sphere = createSky({ renderer, scene, look: own, sunDir: its });
+    skies.set(name, { look: own, dome: sphere, environment: scene.environment, direction: its });
+    sphere.dome.visible = false; [scene.environment, scene.environmentIntensity] = kept;
+  }
+  function weather(name) {
+    const next = skies.get(name); if (next === today) return; today = next;
+    for (const one of skies.values()) one.dome.dome.visible = one === today;
+    const { look: own } = today, first = name === 'now';
+    scene.environment = today.environment; scene.environmentIntensity = first ? 0.42 : own.envIntensity;
+    sun.color.set(own.sun.color); sun.intensity = own.sun.intensity; sky.color.set(first ? '#cfe0f5' : own.shade);
+    fill.color.set(own.hemi.sky); fill.groundColor.set(own.hemi.ground); fill.intensity = first ? 0.42 : own.hemi.intensity;
+    scene.fog.color.set(own.fog.color); scene.fog.density = own.fog.density;
+    direction.copy(today.direction); turnSun();
+  }
 
   // Where the shadow maps look: a ball round what the shot shows.
   const focus = { centre: new T.Vector3(), radius: 20 };
@@ -116,8 +134,8 @@ export function createStage(canvas, { width = 1280, height = 720, look = LOOK, s
   });
 
   const from = new T.Vector3(), side = new T.Vector3(), over = new T.Vector3(), eye = new T.Vector3(), look3 = new T.Vector3();
-  side.crossVectors(direction, new T.Vector3(0, 1, 0)).normalize();
-  over.crossVectors(side, direction).normalize();
+  const turnSun = () => { side.crossVectors(direction, new T.Vector3(0, 1, 0)).normalize(); over.crossVectors(side, direction).normalize(); };
+  turnSun();
 
   /**
    * One frame: `samples` pictures averaged. `aperture` (metres) and `sharp` (metres from the camera) put the rest out of focus. `at(k)`,
@@ -138,7 +156,7 @@ export function createStage(canvas, { width = 1280, height = 720, look = LOOK, s
       camera.getWorldDirection(look3);
       right.setFromMatrixColumn(camera.matrixWorld, 0); top.setFromMatrixColumn(camera.matrixWorld, 1);
       home.copy(camera.quaternion); point.copy(eye).addScaledVector(look3, sharp);
-      if (i === 1 || at) dome.update(time, camera);
+      if (i === 1 || at) today.dome.update(time, camera);
       // the sun: a disc 1.2 degrees wide each way
       const a = 2 * PI * halton(i, 2), r = sqrt(halton(i, 3)) * 0.021;
       from.copy(direction).addScaledVector(side, r * cos(a)).addScaledVector(over, r * sin(a)).normalize();
@@ -185,5 +203,5 @@ export function createStage(canvas, { width = 1280, height = 720, look = LOOK, s
     camera.aspect = w / h; camera.updateProjectionMatrix();
   }
 
-  return { renderer, scene, camera, sun, sky, fill, look, dome, focus, direction, render, resize, get width() { return width; }, get height() { return height; } };
+  return { renderer, scene, camera, sun, sky, fill, look, dome, focus, direction, render, resize, weather, addWeather, get width() { return width; }, get height() { return height; } };
 }
