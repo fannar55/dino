@@ -28,7 +28,9 @@ try {
   const { scene } = stage;
   const film = { T, stage, boxOf, heightAt };
   const now = new T.Group(); now.name = 'the school and its yard'; scene.add(now); // hidden while the film is in the old world
-  ground(now, marks(), PUDDLE);
+  const puddle = ground(now, marks(), PUDDLE).uniforms.uPuddle.value;
+  /** Without its puddle the yard is one dry field: for a shot that would only see a corner of it. */
+  film.dry = (dry = true) => { puddle.set(...PUDDLE); if (dry) puddle.set(9999, 9999, 1, 1); };
   const waves = sea(now);
   const far = mountains(now);
   town(now);
@@ -49,7 +51,7 @@ try {
     friends?.begin(); if (pupils) pupils.begin();
     drawn.clear(); wind.clear(); props.bird.hide(); props.bough.hide(); props.cart.hide(); props.bone.hide(); old?.begin();
     props.bus.visible = props.bench.visible = props.ball.visible = false; props.goal.visible = true; props.goal.position.set(-3, 0, 17.4);
-    things.seesaw.position.set(0, 0, 0); things.plank.rotation.z = 0.2; film.world('now');
+    things.seesaw.position.set(0, 0, 0); things.plank.rotation.z = 0.2; film.dry(false); film.world('now');
   };
   /** Where the shadows are drawn: a ball round what the shot shows. */
   const light = (x, y, z, r) => { stage.focus.centre.set(x, y, z); stage.focus.radius = r; };

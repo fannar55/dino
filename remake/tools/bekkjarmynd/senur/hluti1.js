@@ -261,6 +261,7 @@ export function hluti1(film, say, us = company(film, say)) {
   const TONES = ['#2f6fd0', '#d23a3c', '#2f9147', '#e07a1f', '#7f46b5', '#d2408c'];
   function radir(t, s, long) {
     const k = ramp(s, 0, long * 0.96, E.io);
+    film.dry();
     lens(film, t, { from: [mix(0.1, 7.9, k), mix(2.65, 7.4, k), mix(6.15, 14.2, k)], to: [mix(0.02, 6.7, k), mix(0.3, 0.05, k), mix(1.9, 1.5, k)], fov: mix(32.5, 38, k), shake: 1 });
     light(mix(0, 6, k), 0.4, 2, mix(6.5, 14, k));
     chalk.line(-9, LINEZ, 22, LINEZ, 0.11, { tone: RED }); chalk.line(HEADX, LINEZ + 0.12, HEADX, ROWZ - 0.62, 0.11, { tone: RED }); chalk.line(HEADX + 1.2, LINEZ + 0.12, HEADX + 1.2, ROWZ - 0.62, 0.11, { tone: RED });
