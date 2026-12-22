@@ -24,12 +24,12 @@ export function sloedla(film, say, us = company(film, say)) {
   const BELL = V(-16.2, 4.14, -9.8), BELLS = [-16.2, 3.75, -9.6], DOOR = [-21.6, -8.75], TONE = 302.0, HIDE = { x: -8.4, z: -14.2, yaw: 90 };
   /** The ground before the door: two steps. */
   const step = (x, z) => (0.1 * clamp((-7.7 - z) / 0.2) + 0.08 * clamp((-8.1 - z) / 0.2)) * clamp((2.3 - abs(x + 21.6)) / 0.2);
-  const runs = (i, t, points, o = {}) => { const p = way(t, points, { faces: o.faces ?? 90, begin: o.begin ?? null }); return go(i, t, points, { ...o, y: (o.y ?? 0) + step(p.x, p.z) }); };
+  const runs = (i, t, points, o = {}) => { const p = way(t, points, { faces: o.faces ?? 90, begin: o.begin ?? null, ...(o.soft ? { soft: o.soft } : {}) }); return go(i, t, points, { ...o, y: (o.y ?? 0) + step(p.x, p.z) }); };
   // the five with the ball and when it is at whose feet; the others by where they are when the tone comes, some of them running until then
   const TEAM = [[3, -12.6, -2.0], [EGILL, -15.3, -0.5], [7, -18.0, -2.4], [12, -16.9, -5.0], [5, -13.5, -4.8]], HUB = [-15.3, -2.9], PASS = [[298.05, 0], [298.8, 2], [299.6, 4], [300.4, 1], [301.2, 3], [302.0, 0]];
   const SPOTS = new Map([...TEAM.map(([i, x, z]) => [i, [x, z]]), [1, [-19.6, -7.0]], [2, [-19.0, -7.1]], [0, [-11.4, -0.4]], [4, [-10.7, -1.3]], [6, [-14.6, -8.7]], [8, [-13.9, -8.8]], [9, [-13.1, -8.6]], [10, [-24.4, -6.0]], [11, [-23.8, -5.6]], [13, [-20.6, -4.2]], [14, [-21.4, -4.7]], [15, [-17.4, -8.6]], [16, [-16.8, -8.4]]]);
   const RUN = { 0: [[297.0, -19.4, 1.0], [299.6, -13.8, 1.6], [301.9, -11.4, -0.4]], 4: [[296.7, -20.2, 0.2], [299.4, -14.6, 1.0], [301.8, -10.7, -1.3]], 13: [[298.2, -26.0, -3.2], [301.6, -20.6, -4.2]], 14: [[298.6, -27.2, -3.6], [302.0, -21.4, -4.7]] };
-  const farOff = ([x, z]) => hypot(x - DOOR[0], z - DOOR[1]), ORDER = [...SPOTS.keys()].sort((a, b) => farOff(SPOTS.get(a)) - farOff(SPOTS.get(b)));
+  const OFF = 0.36, farOff = ([x, z]) => hypot(x - DOOR[0], z - DOOR[1]), ORDER = [...SPOTS.keys()].sort((a, b) => farOff(SPOTS.get(a)) - farOff(SPOTS.get(b)));
   const GOES = new Map(ORDER.map((i, n) => { const far = farOff(SPOTS.get(i)), arrives = max(303.75 + 0.15 * n, 302.85 + 0.3 * chance(i) + far / 4.9); return [i, { arrives, leaves: arrives - far / 4.9, side: n % 2 ? 0.45 : -0.45 }]; }));
   function bolti(t) {
     const pans = keys(t, [[298.1, [-16.2, 1.5, -7.0]], [298.7, [-15.2, 1.2, -7.4], E.io], [299.4, [-16.4, 1.75, -7.4], E.io], [303.2, [-16.6, 1.75, -7.6]], [305.6, [-17.6, 1.7, -8.0], E.io], [307.0, [-15.6, 1.4, -7.0], E.io], [307.3, [-15.6, 1.4, -7.0]], [308.7, BELLS, E.io5], [309.75, BELLS], [311.5, [-1.2, 2.0, -11.0], E.io], [312.35, [-0.2, 1.9, -11.0]], [312.95, [-8.3, 2.55, -11.4], E.io5]]);
@@ -49,8 +49,8 @@ export function sloedla(film, say, us = company(film, say)) {
     for (const i of ALL) {
       const spot = SPOTS.get(i), { arrives, leaves, side } = GOES.get(i), hub = deg(atan2(HUB[1] - spot[1], HUB[0] - spot[0])), team = TEAM.findIndex(([who]) => who === i), k = hears(i), out = [[leaves, ...spot], [arrives, DOOR[0] + side, DOOR[1]], [arrives + 0.5, DOOR[0] + side * 0.8, DOOR[1] - 2.4]];
       if (t > arrives + 0.42) continue;
-      if (t > leaves - 0.17) { runs(i, t, out, { begin: team >= 0 ? hub : t0yaw(i), faces: -90, at: [DOOR[0], 1.4, -10], running: i % 3 === 0 ? { hands: both({ up: 0.7 }) } : null }); continue; }
-      const eyes = [[bell, k], [team >= 0 || [6, 8, 9].includes(i) ? now.slice(0, 3) : [spot[0] + cos(rad(t0yaw(i))), 1, spot[1] + sin(rad(t0yaw(i)))], 1 - k]], points = i === 6 || i === 13 ? hump(t, 302.65, 302.95, 303.5, 303.7) : 0;
+      if (t > leaves - OFF) { runs(i, t, out, { soft: OFF, begin: team >= 0 ? hub : t0yaw(i), faces: -90, at: [DOOR[0], 1.4, -10], running: i % 3 === 0 ? { hands: both({ up: 0.7 }) } : null }); continue; }
+      const eyes = [[bell, k], [team >= 0 || [6, 8, 9].includes(i) ? now.slice(0, 3) : [spot[0] + cos(rad(t0yaw(i))), 1, spot[1] + sin(rad(t0yaw(i)))], 1 - k]], points = i === 6 ? hump(t, 302.65, 302.95, leaves - OFF - 0.3, leaves - OFF) : 0;
       if (RUN[i]) { go(i, t, RUN[i], { faces: t0yaw(i), at: eyes, running: { hands: i === 4 || i === 14 ? { right: { up: 0.8 } } : null } }); continue; }
       const root = kid(i, t, { x: spot[0], z: spot[1], y: step(...spot) + (team >= 0 ? 0 : [6, 8, 9].includes(i) ? leap(t, 299.0 + 0.15 * (i % 3), { high: 0.14 }) + leap(t, 300.9 + 0.2 * (i % 3), { high: 0.16 }) : 0), yaw: team >= 0 ? hub : t0yaw(i), at: eyes, touch: points ? { right: { world: bell, k: 0.85 * points } } : null, hands: i === 1 || i === 2 ? both({ clap: (1 - k) * (0.5 + 0.5 * sin(t * 9)), open: 0.5 }) : [6, 8, 9].includes(i) ? both({ up: 0.85 * (hump(t, 299.0, 299.2, 299.5, 299.9) + hump(t, 300.9, 301.1, 301.4, 301.8)) }) : null });
       if (team >= 0) for (const [at, who] of PASS.slice(0, -1)) if (who === team) { const back = hump(t, at - 0.26, at - 0.08, at - 0.05, at + 0.02), fore = hump(t, at - 0.05, at + 0.05, at + 0.12, at + 0.4); if (back || fore) { bend(root, 'RightUpperLeg', 0, 0, 52 * fore - 34 * back); bend(root, 'RightLowerLeg', 0, 0, -46 * back); } }
@@ -166,10 +166,10 @@ export function sloedla(film, say, us = company(film, say)) {
 
   // ---- everybody laughs ----------------------------------------------------------------------------------------------------------------------------------------------------
   function hlatur(t, s, long) {
-    const k = s / long, GROUP = [[EGILL, 0.05, 2.75, 1], [5, -0.68, 2.45, 0], [12, 0.78, 2.4, 2], [3, -1.42, 2.75, 2], [9, 1.5, 2.8, 1], [1, -0.35, 1.7, 1], [7, -2.05, 2.1, 0], [14, 2.2, 2.2, 0]];
-    lens(film, t, { from: [mix(0.45, 0.3, k), 1.3, mix(7.4, 6.9, k)], to: [0.12, 1.56, 0], fov: 33, shake: 1 });
+    const k = s / long, GROUP = [[EGILL, 0.05, 2.75, 2], [5, -0.68, 2.45, 0], [12, 0.78, 2.4, 1], [3, -1.42, 2.75, 2], [9, 1.5, 2.8, 1], [1, -0.35, 1.7, 1], [7, -2.05, 2.1, 0], [14, 2.2, 2.2, 0]];
+    lens(film, t, { from: [mix(0.45, 0.3, k), 1.3, mix(8.3, 7.8, k)], to: [0.3, 1.86, 0], fov: 33.5, shake: 1 });
     light(0, 1.8, 0.4, 7);
-    const ha = sin(t * 21), big = hump(t, 362.15, 362.5, 364.2, 364.8); her({ x: 3.3, z: -1.5, yaw: 156, time: 0.6 + 0.4 * sin(t * 1.2), look: -24 + 15 * big + 5 * big * ha, turn: -14, tilt: 6 * sin(t * 5), jaw: big * (0.6 + 0.3 * ha), blink: 0.8 * big });
+    const ha = sin(t * 21), big = hump(t, 362.15, 362.5, 364.2, 364.8); her({ x: 3.7, z: -1.7, yaw: 156, time: 0.6 + 0.4 * sin(t * 1.2), look: -24 + 15 * big + 5 * big * ha, turn: -14, tilt: 6 * sin(t * 5), jaw: big * (0.95 + 0.35 * ha), blink: big });
     my.bird.on(t, crest.now(), { yaw: 80, size: 2.6 });
     // they rock back and forth with it: some hold their bellies, some clap their thighs, some lean back
     for (const [i, x, z, kind] of GROUP) {
@@ -177,7 +177,7 @@ export function sloedla(film, say, us = company(film, say)) {
       kid(i, t, { x, z, y: 0.03 * on * (0.5 + 0.5 * h), yaw: 90 + 9 * sway * on, pitch: on * (kind === 1 ? -11 + 7 * sway : kind === 2 ? 7 + 12 * low : 6 + 8 * sway) + 2.4 * on * h, look: on * (kind === 1 ? 20 : -4 + 14 * sway) + 5 * h * on, tilt: on * (11 * sin(t * 2.7 + i * 1.3)), sway: 0.3,
         touch: kind === 2 ? both({ at: [0.2, mix(0.62, 0.42, low * (0.5 + 0.5 * h)), 0.1], k: on, elbow: [-0.2, -0.2, 1] }) : kind === 1 ? both({ at: [0.16, 0.6, 0.05], k: on, elbow: [-0.3, -0.2, 1] }) : { left: { at: [0.16, 0.6, 0.04], k: on, elbow: [-0.3, -0.2, 1] } }, hands: kind === 0 ? { right: { up: on * (0.45 + 0.3 * h * 0.4), open: on } } : null });
     }
-    friends.face(0.6 + 0.35 * ha, 0.3, 1);
+    friends.face(0.7 + 0.25 * ha, 0.3, 1);
     return { sharp: 4.5, aperture: 0.006, track: { meters: away([0, 1.5, 1.5]), focus: faceOf(EGILL) } };
   }
 
@@ -207,7 +207,7 @@ export function sloedla(film, say, us = company(film, say)) {
     friends.pose('sloedla', { x: -1.2, z: -6.0, yaw: 66, clip: 'idle', time: t * 0.8, look: -4, turn: 12, blink: blinks(t, 380.2, 383.9) });
     friends.pose('mosi', { x: 5.9, z: -2.6, yaw: 122, clip: 'idle', time: 0.6 + 0.4 * sin(t * 0.7), look: 0, turn: -6, blink: blinks(t, 379.4, 384.4) });
     friends.pose('kambedla', { x: -6.6, z: -1.9, yaw: 52, clip: 'idle', time: t, turn: 20, look: 2, blink: blinks(t, 381.6) }); she.stand(0.35 * hump(t, 381.9, 382.4, 383.4, 384), { x: 8.6, z: 1.6, yaw: 128, idle: t, turn: 6 });
-    for (const i of ALL) { const spot = ROW.get(i), wave = i % 4 === 1 ? hump(t, 380.8 + 0.6 * chance(i), 381.2 + 0.6 * chance(i), 384.6, 385) : 0; kid(i, t, { ...spot, at: eye, hands: jolt ? { left: { at: null }, ...both({ up: 0 }) } : wave ? { right: { up: 0.9 * wave, open: 1, pump: 0 } } : null, touch: jolt && i % 2 ? both({ at: [0.2, 1.0, 0.07], k: jolt, elbow: [0, -0.8, 0.8] }) : null }); }
+    for (const i of ALL) { const spot = ROW.get(i), wave = i % 4 === 1 ? hump(t, 380.7 + 0.6 * chance(i), 381.4 + 0.6 * chance(i), 384.3, 385) : 0; kid(i, t, { ...spot, at: eye, hands: jolt ? { left: { at: null }, ...both({ up: 0 }) } : wave ? { right: { up: 0.9 * wave, open: 1, pump: 0 } } : null, touch: jolt && i % 2 ? both({ at: [0.2, 1.0, 0.07], k: jolt, elbow: [0, -0.8, 0.8] }) : null }); }
     friends.face(0.7 * jolt, 0.8, 0.8 - 0.6 * jolt);
     // the bird flies over him to the goal
     const f = clamp((t - 382.2) / 1.9); if (f > 0 && f < 1) props.bird.set(mix(-6.5, GOAL + 0.9, f), 3.1 + 1.0 * sin(PI * f) - 0.35 * f + 0.12 * sin(t * 26), mix(-3.0, 15.8, f), 72, { size: 2.6, tail: 10, tilt: 10 * sin(t * 26) }); else if (f <= 0) my.bird.on(t, crest.now(), { yaw: 70, size: 2.6 });
@@ -224,7 +224,7 @@ export function sloedla(film, say, us = company(film, say)) {
     if (round < 0.6) { setBench(); friends.pose('sloedla', { x: -1.2, z: -6.0, yaw: 66, clip: 'idle', time: t * 0.8, look: -4, turn: 12 }); friends.pose('mosi', { x: 5.9, z: -2.6, yaw: 122, clip: 'idle', time: 0.6 }); friends.pose('kambedla', { x: -6.6, z: -1.9, yaw: 52, clip: 'idle', time: t, turn: 20, look: 2 }); for (const i of ALL) kid(i, t, { ...ROW.get(i), at: eye }); }
     // it comes down on the bar right before the lens, tweets, looks in, and tweets again
     const f = clamp((t - LANDS + 0.75) / 0.75), tweets = hump(t, 390.2, 390.28, 390.6, 390.7) + hump(t, 390.75, 390.82, 391.0, 391.1) + hump(t, 394.75, 394.83, 395.15, 395.25) + hump(t, 395.3, 395.37, 395.6, 395.7), at = V(GOAL + 0.03, 2.05, BAR), look = ramp(t, 391.8, 392.0), hop = 0.035 * leap(t, 393.0, { long: 0.16, high: 1 });
-    if (f > 0) { const c = 1 - E.out(f), quiver = tweets * sin(t * 90); props.bird.set(at.x - 0.9 * c, at.y + hop + 0.55 * c * c + 0.02 * c * sin(t * 40), at.z + 0.5 * c, keys(t, [[LANDS, -38], [390.0, -50, E.io], [391.7, -50], [391.85, -86, E.io], [393.0, -86], [393.16, -96, E.io]]), { size: 1.7, tilt: 9 * tweets + 14 * c * sin(t * 40), look: keys(t, [[390.1, 0], [390.25, 16, E.io], [391.1, 14], [391.3, 0, E.io], [394.7, 0], [394.8, 15, E.io]]) + 3 * quiver, turn: look * keys(t, [[392.0, 0], [392.5, 0], [392.6, 24, E.io], [393.4, 24], [393.5, -22, E.io], [394.4, -22], [394.5, 0, E.io]]), tail: 14 * max(0, sin(t * 7)) ** 6 + 6 * tweets, roll: 12 * hump(t, 395.9, 396.1, 396.9, 397.2) }); }
+    if (f > 0) { const c = 1 - E.out(f), quiver = tweets * sin(t * 90); props.bird.set(at.x - 0.9 * c, at.y + hop + 0.55 * c * c + 0.02 * c * sin(t * 40), at.z + 0.5 * c, keys(t, [[LANDS, -38], [390.0, -50, E.io], [391.7, -50], [391.85, -86, E.io], [393.0, -86], [393.16, -96, E.io]]), { size: 2.3, tilt: 9 * tweets + 14 * c * sin(t * 40), look: keys(t, [[390.1, 0], [390.25, 16, E.io], [391.1, 14], [391.3, 0, E.io], [394.7, 0], [394.8, 15, E.io]]) + 3 * quiver, turn: look * keys(t, [[392.0, 0], [392.5, 0], [392.6, 24, E.io], [393.4, 24], [393.5, -22, E.io], [394.4, -22], [394.5, 0, E.io]]), tail: 14 * max(0, sin(t * 7)) ** 6 + 6 * tweets, roll: 12 * hump(t, 395.9, 396.1, 396.9, 397.2) }); }
     return { sharp: mix(1.2, 6, ramp(t, 389.9, 390.6)), aperture: 0.0018, track: { meters: mix(16, 3, round), hunts: round > 0.9 ? 1 : 0 } };
   }
 

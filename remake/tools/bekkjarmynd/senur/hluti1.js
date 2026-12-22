@@ -26,10 +26,10 @@ export function company(film, say) {
   }
   /**
    * Stands, runs or walks along [[time, x, z], …] (from SOFT before the first time) and stands there after. `begin` and `faces`: which
-   * way before and after. `running`: what the arms and eyes do on the way.
+   * way before and after. `running`: what the arms and eyes do on the way. `soft`: seconds to start and stop in.
    */
-  function go(i, t, points, { faces = 90, begin = null, running = null, ...o } = {}) {
-    const p = way(t, points, { faces, begin }), k = clamp(p.speed / 1.5), stand = () => kid(i, t, { x: p.x, z: p.z, yaw: p.yaw, ...o });
+  function go(i, t, points, { faces = 90, begin = null, running = null, soft = SOFT, ...o } = {}) {
+    const p = way(t, points, { faces, begin, soft }), k = clamp(p.speed / 1.5), stand = () => kid(i, t, { x: p.x, z: p.z, yaw: p.yaw, ...o });
     if (k <= 0.01) return stand();
     const g = gait(p.far, p.speed, { pace: p.pace }), root = cross(E.io(k), stand, () => kid(i, t, { x: p.x, z: p.z, yaw: p.yaw, clip: 'walk', time: g.time, y: (o.y ?? 0) + g.y, pitch: g.pitch, sway: 0, at: o.at, ...running }));
     if (i !== EGILL) pupils.dress(i);
