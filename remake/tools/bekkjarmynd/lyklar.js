@@ -70,7 +70,7 @@ if (want('b-flugedla')) {
   things.plank.rotation.z = 0;
   for (let i = 0; i < 5; i++) numbers.push([i + 1, ...under(x0 + (i + 0.5) * H, kids)]);
   const s = film.seesaw, at = [5.3, -4.4]; s.position.set(at[0] - film.SEESAW.x, 0, at[1] - film.SEESAW.z);
-  props.bird.set(at[0], 0.765, at[1], 130, { turn: -20, size: 2.4 });
+  props.bird.set(at[0], 0.765, at[1], 130, { turn: -20, size: 2.9 });
   finish('b-flugedla', { sharp: 19.5 }, { meters: away([0, 1.4, z]), numbers, ends: [project([x0, 0, kids + 0.3]), project([x0 + 5 * H, 0, kids + 0.3])] });
   s.position.set(0, 0, 0);
 }
@@ -86,7 +86,7 @@ if (want('c-gramedla')) {
   film.chalk.line(x0, 3.1, x0, -5.2); film.chalk.line(x0 + 12, 3.1, x0 + 12, -5.2);
   light(0, 2, -2, 13); look([0.1, 6.6, 62], [0.1, 2.16, 0], 8.56, { near: 40, far: 0.29 });
   const mirror = props.bus.userData.mirror.clone().add(props.bus.position);
-  props.bird.set(mirror.x, mirror.y, mirror.z, 70, { turn: 10, size: 2.6 });
+  props.bird.set(mirror.x, mirror.y, mirror.z, 64, { turn: 14, size: 3.3 });
   for (let i = 0; i < 10; i++) numbers.push([i + 1, ...under(x0 + (i + 0.5) * H, kids)]);
   finish('c-gramedla', { sharp: 62 }, { meters: away([0, 2, 0]), numbers });
 }
@@ -109,7 +109,7 @@ if (want('e-allir')) {
 
 // ---- D: the photographs on the board of records, line 64 -----------------------------------------------------------------------------
 const portrait = (name, set) => { if (!want(name)) return; clear(); const at = set(); finish(name, { sharp: at, aperture: at * 0.004 }); };
-portrait('d-gramedla', () => { friends.pose('gramedla', { x: 0, z: 0, yaw: 40, clip: 'idle', time: 0.4, jaw: 0.62, turn: 12, look: -6 }); props.bird.set(3.35, 0, 1.7, 128, { turn: 24, tilt: 6, size: 2.6 }); light(0, 2, 0, 9); look([5.2, 3.0, 12.6], [0.9, 2.75, 0], 32); return 12.5; });
+portrait('d-gramedla', () => { friends.pose('gramedla', { x: 0, z: 0, yaw: 40, clip: 'idle', time: 0.4, jaw: 0.62, turn: 12, look: -6 }); props.bird.set(5.79, 0, 0.07, 126, { turn: 16, tilt: 4, size: 3 }); light(0, 2, 0, 9); look([5.2, 3.0, 12.6], [0.9, 2.75, 0], 32); return 12.5; });
 portrait('d-flugedla', () => { friends.pose('flugedla', { x: 0, z: 0, yaw: 66, clip: 'happy', time: 0.75, look: -6 }); light(0, 1, 0, 5); look([0.9, 1.9, 9.6], [0.1, 1.75, 0], 27); return 9.6; });
 portrait('d-kambedla', () => { friends.pose('kambedla', { x: 0, z: 0, yaw: 158, clip: 'idle', time: 0.3, turn: -24 }); { const p = peak(friends.cast.pose('kambedla', { x: 0, z: 0, yaw: 158, clip: 'idle', time: 0.3, turn: -24, rim: 0, h: friends.heights.kambedla })); props.bird.set(p.x, p.y - 0.01, p.z, 60, { size: 2 }); } light(0, 1, 0, 6); look([-0.6, 2.2, 13], [0.1, 1.75, 0], 27); return 13; });
 portrait('d-mosi', () => { friends.pose('mosi', { x: 0, z: 0, yaw: 58, clip: 'idle', time: 0.6 }); light(0, 1, 0, 7); look([1.6, 2.4, 13.6], [0.5, 2.1, 0], 27); return 13.6; });
