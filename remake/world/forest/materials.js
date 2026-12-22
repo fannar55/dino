@@ -63,7 +63,7 @@ const LEAF_TONE = LEAF_PICTURE.tone;
 const LEAF_GLSL = (() => {
   const turn = LEAF_PICTURE.turn * Math.PI / 180;
   const c = (Math.cos(turn) / LEAF_PICTURE.side).toFixed(6), s = (Math.sin(turn) / LEAF_PICTURE.side).toFixed(6);
-  return `const mat2 LEAF_LAY = mat2( ${c}, -${s}, ${s}, ${c} );\nconst vec2 LEAF_TONE = vec2( ${LEAF_TONE.map(t => t.toFixed(4)).join(', ')} );\nconst float LEAF_SEAM = 0.2;`;
+  return `const mat2 LEAF_LAY = mat2( ${c}, -${s}, ${s}, ${c} );\nconst vec2 LEAF_TONE = vec2( ${LEAF_TONE.map(t => t.toFixed(4)).join(', ')} );\nconst float LEAF_SEAM = 0.12;`;
 })();
 
 /** The painted leaves' texture: one channel, a tone a texel. */
