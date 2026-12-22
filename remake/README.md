@@ -13,8 +13,9 @@ node remake/tools/serve.mjs --port 4218
 Then open http://127.0.0.1:4218/remake/ (add `--lan` to reach it from a tablet on the same Wi-Fi).
 
 The book opens at the saved chapter. Press **Byrja** or tap the star on the door to enter the prologue on
-a first visit. **Halda áfram** returns to the game after the prologue. If the browser blocks autoplay,
-tap the music note to hear the cover theme. To regenerate the music and door effects, run
+a first visit. **Halda áfram** returns to the game after the prologue. The cover theme plays at once in the
+installed app. A browser tab, and every iPad, first wants a touch: the first tap, swipe or key anywhere wakes it,
+on the loading star too. To regenerate the music and door effects, run
 `node remake/tools/formali/byrjun-mix.mjs` with FFmpeg on the path (or set `FFMPEG`).
 
 | Parameter | Effect |

@@ -11,7 +11,7 @@ export async function soundAwake(context, ms = 500) {
 
 /**
  * A new audio context, or null where the browser has none or will not make one: the game then goes on without sound.
- * The browser keeps it asleep until the player touches the page (music.start wakes it).
+ * A browser may keep it asleep until the player touches the page (wakeOnTouch, and after the start button music.start, wake it).
  */
 export function createAudioContext() {
   const Context = globalThis.AudioContext || globalThis.webkitAudioContext; // webkit: Safari before 14.1
