@@ -391,7 +391,7 @@ export function createVegetationMaterial(shared, { side = THREE.FrontSide, key, 
   material.name = cardFade ? `${key}-card` : key;
   if (low) material.defines = { FOREST_LOW: '' };
   // `leafFade` ({ from, to }, metres): the painted leaves fade to their mean tone between the two, and past `to` their texture is not read
-  if (leafFade && !low) material.defines = { FOREST_LEAF_FADE: '', LEAF_FADE_FROM: leafFade.from.toFixed(1), LEAF_FADE_TO: leafFade.to.toFixed(1) };
+  else if (leafFade) material.defines = { FOREST_LEAF_FADE: '', LEAF_FADE_FROM: leafFade.from.toFixed(1), LEAF_FADE_TO: leafFade.to.toFixed(1) };
   key = low ? `${key}-low` : leafFade ? `${key}-fade` : key;
   if (cardFade) key = `${key}-card${coverage ? '-a2c' : ''}`;
   if (cardFade && coverage) material.alphaToCoverage = true;
