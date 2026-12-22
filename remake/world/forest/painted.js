@@ -250,11 +250,11 @@ function hang(strand, crowns) {
 
 // The same strands for every level of a tree: placed once.
 const hung = new WeakMap();
-function mossOn(levels, id, kind, variant, model) {
+function mossOn(levels, lod, solid, id, kind, variant, model) {
   if (!hung.has(levels)) hung.set(levels, new Map());
   const trees = hung.get(levels), key = model.moss.map(s => s.p).join();
   if (!trees.has(key)) {
-    const crowns = levels.map(level => foliage(geometry(level, id, kind, model, variant), model.height));
+    const crowns = levels.map((level, i) => foliage(i === lod ? solid : geometry(level, id, kind, model, variant), model.height));
     trees.set(key, model.moss.map(s => hang(s, crowns)).filter(Boolean));
   }
   return trees.get(key);
@@ -283,7 +283,7 @@ export function paintedModel(assets, kind, variant, lod, model) {
   if (!src) return model;
   const solid = geometry(src, id, kind, model, variant);
   const painted = { ...model, forestAsset: id, solid, thin: null };
-  if (model.moss) painted.moss = mossOn(assets.get(id), id, kind, variant, model);
+  if (model.moss) painted.moss = mossOn(assets.get(id), lod, solid, id, kind, variant, model);
   return painted;
 }
 

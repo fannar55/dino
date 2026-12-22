@@ -30,11 +30,11 @@ art, out = Path(args[0]), Path(args[1])
 # mean brightness in the game's light does not change with the level.
 TREES = {
     'lind': dict(mid=(756, 294), far=254, voxel=56, tone=(1, 1),
-                 wood=[(5, 8, (-.01, -.01, .60)), (3, 2, (.24, -.05, .55)), (3, 2, (-.26, -.05, .56))]),
-    'eik': dict(mid=(802, 378), far=288, voxel=90, tone=(1, 1),
+                 wood=[(4, 10, (-.01, -.01, .60)), (3, 2, (.24, -.05, .55)), (3, 2, (-.26, -.05, .56))]),
+    'eik': dict(mid=(802, 378), far=288, voxel=56, tone=(1, 1),
                 wood=[(5, 6, (0, 0, .75)), (3, 4, (-.40, -.05, .63)), (3, 3, (.29, 0, .72))]),
-    'almur': dict(mid=(736, 198), far=238, voxel=56, tone=(1, 1), twigs=[(3, 4, (.09, .02, .34)), (3, 3, (.07, 0, .25))],
-                  wood=[(4, 8, (0, -.02, .60)), (3, 2, (.09, .02, .34))]),
+    'almur': dict(mid=(676, 258), far=238, voxel=56, tone=(1, 1), twigs=[(3, 4, (.09, .02, .34)), (3, 3, (.07, 0, .25))],
+                  wood=[(3, 12, (0, -.02, .69)), (3, 2, (.09, .02, .34))]),
     # its trunk has a slot right through: slices of it count as one ring up to `hollow`
     'apaskott': dict(mid=(790, 409), far=308, voxel=56, tone=(1, 1), hollow=.43,
                      wood=[(5, 4, (0, -.01, .82)), (3, 3, (-.17, .01, .59)), (3, 3, (.18, -.02, .59)),
