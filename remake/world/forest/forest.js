@@ -55,7 +55,7 @@ import { createAtmosphere } from './atmosphere.js';
 import { createForestLife } from './life.js';
 import { createHangingMoss } from './moss.js';
 import { smoothstep, clamp } from './random.js';
-import { createNoiseTextureSteps, createLeafTextureSteps, createSharedUniforms, createVegetationMaterial, createWindDepthMaterial, leafMeanOf } from './materials.js';
+import { createNoiseTextureSteps, createLeafTexture, createSharedUniforms, createVegetationMaterial, createWindDepthMaterial, LEAF_MEAN } from './materials.js';
 import { CARDED, createCardAtlas, createCardMaterial } from './cards.js';
 import { runSync, runSliced, FRESH } from './slices.js';
 import { waterShape, createWaterSteps } from '../props/water.js';
@@ -217,7 +217,7 @@ function tipOf({ model, x, z, rot, scale }) {
  * with the forest's wind; each such placement gets its `card` and `cardOnly`, so the batcher bakes its card and no mesh (batch.js).
  * Returns { atlas, material, count } or null when no tree stands that far.
  */
-function farCardsOf(world, placements, [cx, cz], { from }, { leafTexture, shared, low, q }) {
+function farCardsOf(world, placements, [cx, cz], { from }, { shared, low, q }) {
   const far = placements.filter(p => CARDED.includes(p.name) && Math.hypot(p.x - cx, p.z - cz) >= from);
   if (!far.length) return null;
   const modelOf = p => (p.models || [{ model: p.model }]).at(-1).model;
@@ -228,7 +228,7 @@ function farCardsOf(world, placements, [cx, cz], { from }, { leafTexture, shared
     known.add(model);
     entries.push({ name: p.name, variant: p.variant, model });
   }
-  const atlas = createCardAtlas(world.renderer ?? null, entries, { leafTone: low ? 1 : leafMeanOf(leafTexture), cell: FAR_CARD_CELL, columns: Math.min(8, Math.ceil(Math.sqrt(entries.length))) });
+  const atlas = createCardAtlas(world.renderer ?? null, entries, { leafTone: low ? 1 : LEAF_MEAN, cell: FAR_CARD_CELL, columns: Math.min(8, Math.ceil(Math.sqrt(entries.length))) });
   for (const p of far) {
     p.card = atlas.cardOf(modelOf(p));
     p.cardOnly = true;
@@ -294,8 +294,7 @@ function* forestSteps(world, layout) {
   const noiseTexture = yield* createNoiseTextureSteps(seed);
   if (aniso > 1) noiseTexture.anisotropy = aniso;
   yield 'noise';
-  const leafTexture = yield* createLeafTextureSteps(seed);
-  if (aniso > 1) leafTexture.anisotropy = aniso;
+  const leafTexture = createLeafTexture();
   yield 'leaf';
   const shared = createSharedUniforms(world, noiseTexture, leafTexture, leafShadowsOf(layout) ? FOREST.leafShadow.strength : 0);
   if (layout.reedOpening) {
@@ -355,7 +354,7 @@ function* forestSteps(world, layout) {
   // the trees past all the place's cameras as cards of themselves (layout.farCards; some ms for their pictures: a slice of its own)
   const [ccx, ccz] = layout.clearing.center;
   if (layout.farCards) yield FRESH;
-  const farCards = layout.farCards ? farCardsOf(world, plan.placements, [ccx, ccz], layout.farCards, { leafTexture, shared, low, q }) : null;
+  const farCards = layout.farCards ? farCardsOf(world, plan.placements, [ccx, ccz], layout.farCards, { shared, low, q }) : null;
   if (layout.farCards) yield 'far cards';
   const batcher = createBatcher();
   let perch;

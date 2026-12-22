@@ -23,7 +23,7 @@ import { FJALL, groundMesh, linear, mixRGB, patchAt, seeded, smooth } from './gr
 import { createStageLook, plantMeshes, createCloudCards } from './look.js';
 import { viewForest } from './view.js';
 import { createViewHaze } from './view-haze.js';
-import { leafMeanOf } from '../forest/materials.js';
+import { LEAF_MEAN } from '../forest/materials.js';
 
 const LEDGE = { east: 180, shelf: 12, up: 1, over: 0.6, radius: 70, rim: 20 }; // m: east of the ridge, the shelf's half width, ...
 // The brink: east of the ledge the shelf ends BRINK m from its middle (a few metres in front of Mosi as he stands looking east), and
@@ -198,7 +198,7 @@ export function createSlope(world, { grey = false, route = createRoute(), seed =
     river.renderOrder = 6;
     halo = gladeHalo(far);
     group.add(deck.mesh, wisps.mesh, spray.mesh, pool, river, halo.mesh);
-    forest = viewForest(world, { far, terrain, route, haze: view.cards, library, from: ledge, seed, leafTone: world.q?.name === 'low' ? 1 : leafMeanOf(look.leaf), river: WATER });
+    forest = viewForest(world, { far, terrain, route, haze: view.cards, library, from: ledge, seed, leafTone: world.q?.name === 'low' ? 1 : LEAF_MEAN, river: WATER });
     group.add(forest.mesh);
   }
 

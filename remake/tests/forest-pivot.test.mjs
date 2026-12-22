@@ -327,6 +327,20 @@ test('a vegetation material needs the actors it bends ferns away from, and says 
   assert.equal(shader.uniforms.uActors, actors.uniforms.uActors);
 });
 
+test('the painted leaves are a whole picture, as light on average as the pattern before them, and one mean serves both shaders', () => {
+  const { LEAF_MEAN, createLeafTexture } = materials;
+  const { image, format } = createLeafTexture();
+  assert.equal(format, THREE.RedFormat);
+  assert.equal(image.data.length, image.width * image.height);
+  assert.ok(Math.min(...image.data) === 0 && Math.max(...image.data) === 255, 'every letter is a step, from the first to the last');
+  assert.ok(Math.abs(LEAF_MEAN - 0.9254) < 0.001, `the crowns' mean tone is ${LEAF_MEAN}`);
+  const actors = { glsl: ACTOR_GLSL, uniforms: {} };
+  for (const leafFade of [null, { from: 60, to: 90 }]) {
+    const { fragmentShader } = compiled(createVegetationMaterial(createSharedUniforms({ wind: createWind() }, null, null), { key: 'x', actors, leafFade }));
+    assert.ok(fragmentShader.includes(`const float LEAF_MEAN = ${LEAF_MEAN.toFixed(5)};`));
+  }
+});
+
 test('setDance feeds one shared uDance uniform that the vegetation reads, held to what the shader can use', () => {
   const wind = createWind();
   assert.deepEqual(wind.uniforms.uDance.value.toArray(), [0, 0, 0], 'it starts still');

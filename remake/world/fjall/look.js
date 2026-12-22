@@ -24,8 +24,7 @@ import { createWind } from '../../engine/wind.js';
 
 const SWAY = FOREST.wind.swayScale;
 
-// seed -> { noise, leaf, library, users }: what the stages of one seed share while any of them is alive (the leaf texture alone is
-// some 200 ms of a frame)
+// seed -> { noise, leaf, library, users }: what the stages of one seed share while any of them is alive
 const SHARED = new Map();
 const PAINTED = new WeakMap();
 
@@ -36,7 +35,7 @@ export function createStageLook(world, { seed = 6 } = {}) {
   const cache = assets ? PAINTED.get(assets) : SHARED;
   let shared = cache.get(seed);
   if (!shared) {
-    shared = { noise: createNoiseTexture((seed * 7919) >>> 0), leaf: createLeafTexture((seed * 104729) >>> 0), library: null, users: 0 };
+    shared = { noise: createNoiseTexture((seed * 7919) >>> 0), leaf: createLeafTexture(), library: null, users: 0 };
     cache.set(seed, shared);
   }
   shared.users++;

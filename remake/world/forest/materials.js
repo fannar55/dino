@@ -9,6 +9,7 @@ import { FOREST, BEAT_SHARE, PIVOT, WIND_PEAK } from './config.js';
 import { createRng } from './random.js';
 import { runSync } from './slices.js';
 import { GROW, cardBand } from './batch.js';
+import { LEAF_PICTURE } from './leaf-picture.js';
 
 /** Tileable 128x128 noise: R dapple blobs, G medium fbm, B coarse fbm, A fine grain. */
 export function createNoiseTexture(seed, size = 128) {
@@ -55,61 +56,28 @@ export function* createNoiseTextureSteps(seed, size = 128) {
   return tex;
 }
 
-/**
- * Tileable leaf-clump pattern (cellular noise): R is a soft dome in each cell, G is 1 inside a
- * cell and falls to 0 along the cell borders. Projected on foliage it reads as painted clusters
- * of leaves and hides the facets of the low-poly lobes.
- */
-export function createLeafTexture(seed, size = 128, cells = 6) {
-  return runSync(createLeafTextureSteps(seed, size, cells));
-}
+// The painted leaves (leaf-picture.js) on crowns and bushes: a step a texel (0 to 255), and their mean tone, which they have far off (the
+// far cards, createVegetationMaterial's leafFade) and where a surface faces two axes nearly alike.
+const LEAF_STEPS = Uint8Array.from(LEAF_PICTURE.steps.replaceAll('\n', ''),
+  letter => Math.round('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'.indexOf(letter) * 255 / 63));
+const LEAF_TONE = LEAF_PICTURE.tone;
+export const LEAF_MEAN = LEAF_TONE[0] + (LEAF_TONE[1] - LEAF_TONE[0]) * LEAF_STEPS.reduce((sum, step) => sum + step, 0) / (LEAF_STEPS.length * 255);
+// The same for the shader. LEAF_LAY turns and scales a place on a crown to the picture's own axes, LEAF_TONE is what the first and the last
+// step multiply the crown's colour by, LEAF_SEAM how near alike two parts of a unit normal are when the leaves begin to ease into their mean,
+// LEAF_TEXELS the picture's texels a metre.
+const LEAF_GLSL = (() => {
+  const turn = LEAF_PICTURE.turn * Math.PI / 180;
+  const c = (Math.cos(turn) / LEAF_PICTURE.side).toFixed(6), s = (Math.sin(turn) / LEAF_PICTURE.side).toFixed(6);
+  return `const mat2 LEAF_LAY = mat2( ${c}, -${s}, ${s}, ${c} );
+const vec2 LEAF_TONE = vec2( ${LEAF_TONE.map(t => t.toFixed(4)).join(', ')} );
+const float LEAF_MEAN = ${LEAF_MEAN.toFixed(5)};
+const float LEAF_SEAM = 0.12;
+const float LEAF_TEXELS = ${(LEAF_PICTURE.size / LEAF_PICTURE.side).toFixed(3)};`;
+})();
 
-/** createLeafTexture as steps (slices.js): a row at a time. */
-export function* createLeafTextureSteps(seed, size = 128, cells = 6) {
-  const rng = createRng(seed, 'leaf-texture');
-  const pts = [];
-  for (let j = 0; j < cells; j++) for (let i = 0; i < cells; i++) pts.push([(i + 0.15 + 0.7 * rng.next()) / cells, (j + 0.15 + 0.7 * rng.next()) / cells]);
-  const data = new Uint8Array(size * size * 4);
-  const cell = 1 / cells;
-  for (let y = 0; y < size; y++) {
-    const v = (y + 0.5) / size;
-    const cj = Math.floor(v * cells);
-    for (let x = 0; x < size; x++) {
-      const u = (x + 0.5) / size;
-      let f1 = 9, f2 = 9;
-      if (cells >= 3) {
-        const ci = Math.floor(u * cells);
-        for (let dj = -1; dj <= 1; dj++) {
-          const nj = cj + dj;
-          const oy = nj < 0 ? -1 : nj >= cells ? 1 : 0;
-          const row = (nj - oy * cells) * cells;
-          for (let di = -1; di <= 1; di++) {
-            const ni = ci + di;
-            const ox = ni < 0 ? -1 : ni >= cells ? 1 : 0;
-            const [px, py] = pts[row + (ni - ox * cells)];
-            const d = Math.hypot(u - (px + ox), v - (py + oy));
-            if (d < f1) { f2 = f1; f1 = d; } else if (d < f2) f2 = d;
-          }
-        }
-      } else {
-        for (const [px, py] of pts) {
-          for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) {
-            const d = Math.hypot(u - (px + ox), v - (py + oy));
-            if (d < f1) { f2 = f1; f1 = d; } else if (d < f2) f2 = d;
-          }
-        }
-      }
-      const dome = Math.max(0, 1 - f1 / (cell * 0.75));
-      const edge = Math.min(1, (f2 - f1) / (cell * 0.22));
-      const i = (y * size + x) * 4;
-      data[i] = Math.round(dome * 255);
-      data[i + 1] = Math.round(edge * 255);
-      data[i + 2] = Math.round(rng.next() * 255);
-      data[i + 3] = 255;
-    }
-    yield;
-  }
-  const tex = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
+/** The painted leaves' texture: one channel, a step a texel. */
+export function createLeafTexture() {
+  const tex = new THREE.DataTexture(LEAF_STEPS, LEAF_PICTURE.size, LEAF_PICTURE.size, THREE.RedFormat);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.magFilter = THREE.LinearFilter;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
@@ -422,11 +390,8 @@ export function createVegetationMaterial(shared, { side = THREE.FrontSide, key, 
   const material = new THREE.MeshLambertMaterial({ vertexColors: true, side });
   material.name = cardFade ? `${key}-card` : key;
   if (low) material.defines = { FOREST_LOW: '' };
-  // `leafFade` ({ from, to, mean }: metres, and leafTone's mean, leafFadeOf): the painted leaves fade to their mean tone between
-  // from and to metres, where their texture's mip levels have all but blurred them out, and past `to` the texture is not read
-  else if (leafFade) {
-    material.defines = { FOREST_LEAF_FADE: '', LEAF_FADE_FROM: leafFade.from.toFixed(1), LEAF_FADE_TO: leafFade.to.toFixed(1), LEAF_MEAN: leafFade.mean.toFixed(5) };
-  }
+  // `leafFade` ({ from, to }, metres): the painted leaves fade to their mean tone between the two, and past `to` their texture is not read
+  else if (leafFade) material.defines = { FOREST_LEAF_FADE: '', LEAF_FADE_FROM: leafFade.from.toFixed(1), LEAF_FADE_TO: leafFade.to.toFixed(1) };
   key = low ? `${key}-low` : leafFade ? `${key}-fade` : key;
   if (cardFade) key = `${key}-card${coverage ? '-a2c' : ''}`;
   if (cardFade && coverage) material.alphaToCoverage = true;
@@ -481,7 +446,7 @@ export function createVegetationMaterial(shared, { side = THREE.FrontSide, key, 
       // last of all that moves it (a place's own pushes after the dance too: world/ardalur/look.js, her downwash), before it is drawn
       ['#include <project_vertex>', `${GROW_LINE}\n${fadeLine}#include <project_vertex>`],
     ],
-    fragmentHead: `uniform sampler2D uNoise;\nuniform sampler2D uLeaf;\nuniform float uDapple;\nuniform float uWindTime;\nvarying float vSun;\nvarying float vLeaf;\nvarying vec3 vForestPos;\n#if !defined( DOUBLE_SIDED ) && !defined( FOREST_LOW )\nvarying vec3 vForestNormal;\n#endif\n${LIGHT_GLOBALS}${cardFade ? `\nvarying float vCardFade;\n${DITHER_GLSL}` : ''}`,
+    fragmentHead: `uniform sampler2D uNoise;\nuniform sampler2D uLeaf;\nuniform float uDapple;\nuniform float uWindTime;\nvarying float vSun;\nvarying float vLeaf;\nvarying vec3 vForestPos;\n#if !defined( DOUBLE_SIDED ) && !defined( FOREST_LOW )\nvarying vec3 vForestNormal;\n${LEAF_GLSL}\n#endif\n${LIGHT_GLOBALS}${cardFade ? `\nvarying float vCardFade;\n${DITHER_GLSL}` : ''}`,
     fragmentAfter: [
       ...fadeAfter,
       ['#include <color_fragment>', `
@@ -505,45 +470,29 @@ export function createVegetationMaterial(shared, { side = THREE.FrontSide, key, 
     if (vLeaf > .674 && vLeaf < .687) totalEmissiveRadiance += vec3(.32,.33,.28)*diffuseColor.rgb;
   #endif
   diffuseColor.a = 1.0;
-  #if !defined( DOUBLE_SIDED ) && !defined( FOREST_LOW ) && !defined( FOREST_LEAF_FADE )
+  #if !defined( DOUBLE_SIDED ) && !defined( FOREST_LOW )
   if ( vLeaf > 0.5 ) {
-    // painted leaf clusters, projected on the plane the surface faces most
+    // painted leaves, laid along the axis the surface faces most; where two axes meet they ease into their mean, so the line does not
+    // cut them off
     vec3 an = abs( vForestNormal );
-    vec2 luv = an.y > max( an.x, an.z ) ? vForestPos.xz : ( an.x > an.z ? vForestPos.zy : vForestPos.xy );
-    vec4 lc = texture2D( uLeaf, luv * 0.7 );
-    diffuseColor.rgb *= mix( 0.84, 1.06, lc.r ) * mix( 0.93, 1.0, lc.g );
-  }
-  #endif
-  #if !defined( DOUBLE_SIDED ) && defined( FOREST_LEAF_FADE )
-  if ( vLeaf > 0.5 ) {
-    // the same, faded to its mean tone far off, read with the gradients the plain read takes (taken out of the branch below)
-    vec3 an = abs( vForestNormal );
-    vec2 luv = ( an.y > max( an.x, an.z ) ? vForestPos.xz : ( an.x > an.z ? vForestPos.zy : vForestPos.xy ) ) * 0.7;
-    vec2 ldx = dFdx( luv ), ldy = dFdy( luv );
-    float leafAway = smoothstep( LEAF_FADE_FROM, LEAF_FADE_TO, distance( vForestPos, cameraPosition ) );
-    float leafTone = LEAF_MEAN;
-    if ( leafAway < 1.0 ) {
-      vec4 lc = textureGrad( uLeaf, luv, ldx, ldy );
-      leafTone = mix( mix( 0.84, 1.06, lc.r ) * mix( 0.93, 1.0, lc.g ), LEAF_MEAN, leafAway );
-    }
-    diffuseColor.rgb *= leafTone;
+    float most = max( an.x, max( an.y, an.z ) );
+    float next = an.x + an.y + an.z - most - min( an.x, min( an.y, an.z ) );
+    float leafShown = smoothstep( 0.0, LEAF_SEAM, most - next );
+    vec2 luv = LEAF_LAY * ( an.y == most ? vForestPos.xz : ( an.x == most ? vForestPos.zy : vForestPos.xy ) );
+    // the mip level comes from the surface and not from luv, which jumps between the pixels of a thin facet that lie along two axes
+    float leafLevel = log2( LEAF_TEXELS * max( length( dFdx( vForestPos ) ), length( dFdy( vForestPos ) ) ) );
+    #ifdef FOREST_LEAF_FADE
+    // far off they ease into it as well, and there the picture is not read
+    leafShown *= 1.0 - smoothstep( LEAF_FADE_FROM, LEAF_FADE_TO, distance( vForestPos, cameraPosition ) );
+    float leafStep = leafShown > 0.0 ? textureLod( uLeaf, luv, leafLevel ).r : 0.0;
+    #else
+    float leafStep = textureLod( uLeaf, luv, leafLevel ).r;
+    #endif
+    diffuseColor.rgb *= mix( LEAF_MEAN, mix( LEAF_TONE.x, LEAF_TONE.y, leafStep ), leafShown );
   }
   #endif`],
     ],
   });
-}
-
-/**
- * The painted leaves' tone far off, for createVegetationMaterial's leafFade: what the leaf texture's last mip level gives, its red
- * and green each averaged over it, through the same mix as the shader's.
- */
-export function leafMeanOf(leafTexture) {
-  const data = leafTexture.image.data;
-  let r = 0, g = 0;
-  for (let i = 0; i < data.length; i += 4) { r += data[i]; g += data[i + 1]; }
-  const n = (data.length / 4) * 255;
-  const mix = (a, b, k) => a + (b - a) * k;
-  return mix(0.84, 1.06, r / n) * mix(0.93, 1.0, g / n);
 }
 
 /** Shadow-pass material that sways with the same wind and the same beat, so shadows match the moving crowns. */

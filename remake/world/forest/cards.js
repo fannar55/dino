@@ -119,7 +119,7 @@ export function bakeGeometry(model, scale, dx, dy) {
  * coarse level). With a WebGL renderer each is drawn once from the side into its cell of two atlases (with mip levels): `texture`
  * (sRGB) its colour, unlit, and its outline in alpha; `data` (linear) for each pixel the normal toward the viewer (x, y in red and
  * green, as 0.5 + 0.5 n), the sky share (blue) and the leaves (alpha). Without one (the tests) each cell is its model's mean colour,
- * a normal toward the viewer, its mean sky share and leaves. `leafTone`: the painted leaves' far tone (materials.js leafMeanOf), by
+ * a normal toward the viewer, its mean sky share and leaves. `leafTone`: the painted leaves' far tone (materials.js LEAF_MEAN), by
  * which the closed parts' leaves are darker far off, as the plants' material draws them (1 where it has no leaf texture: the low
  * preset). Returns { texture, data, card(name, variant), cardOf(model), dispose() }: card gives the cell's picture { uv: [u0, v0, u1,
  * v1], width, height, bottom } at scale 1, the width twice the model's reach round its foot (so the foot stands in the middle of the

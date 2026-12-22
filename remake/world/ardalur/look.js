@@ -11,7 +11,7 @@
 //                                                                    and how far round it the air pushes the plants away; w 0 is none)
 import * as THREE from 'three';
 import { PALETTE, FEN, FOREST } from '../forest/config.js';
-import { createSharedUniforms, createVegetationMaterial, leafMeanOf, createCardFade } from '../forest/materials.js';
+import { createSharedUniforms, createVegetationMaterial, createCardFade } from '../forest/materials.js';
 import { ACTOR_GLSL } from '../forest/terrain.js';
 import { RAPIDS } from './river.js';
 
@@ -129,8 +129,7 @@ function withDownwash(material, key, downwash) {
   return material;
 }
 
-// metres over which the plants' painted leaves fade to their mean tone (world/forest/materials.js leafFade): from 60 m the leaf
-// texture is read at its third mip level or coarser (a cell about two texels), so the fade shows as little as the mip levels do
+// metres over which the plants' painted leaves fade to their mean tone (world/forest/materials.js leafFade), the haze closing over them
 export const LEAF_FADE = [60, 90];
 
 /**
@@ -155,7 +154,7 @@ export function createPlantMaterials(world, { noise, leaf, cardFade = createCard
   const low = world.q?.name === 'low';
   // far off the painted leaves fade to their mean tone, and past LEAF_FADE[1] their texture is not read (most of a crown seen from the
   // flight is that far)
-  const leafFade = low ? null : { from: LEAF_FADE[0], to: LEAF_FADE[1], mean: leafMeanOf(leaf) };
+  const leafFade = low ? null : { from: LEAF_FADE[0], to: LEAF_FADE[1] };
   const solid = withDownwash(createVegetationMaterial(shared, { side: THREE.FrontSide, key: 'ardalur-solid', low, actors, leafFade }), `ardalur-solid${low ? '-low' : leafFade ? '-fade' : ''}`, downwash);
   const thin = withDownwash(createVegetationMaterial(shared, { side: THREE.DoubleSide, key: 'ardalur-thin', low, actors }), `ardalur-thin${low ? '-low' : ''}`, downwash);
   // with MSAA (the preset's antialias: the canvas and the glasses' eye targets) the band shares each pixel's samples out, not its pixels
