@@ -1,6 +1,6 @@
 {
   "file": "gorge-trunk.glb",
-  "bytes": 257548,
+  "bytes": 564836,
   "triangles": 6000,
   "vertices": 4348,
   "meshes": [
@@ -8,10 +8,10 @@
   ],
   "skin": false,
   "clips": [],
-  "maps": "1024 px + 1024 px WebP maps (EXT_texture_webp, quality 80), plain metal-rough material",
+  "maps": "1024 px colour map (ETC1S) and 512 px normal map (UASTC), both KTX2 (KHR_texture_basisu), plain metal-rough material",
   "extensions": [
-    "EXT_texture_webp",
-    "KHR_mesh_quantization"
+    "KHR_mesh_quantization",
+    "KHR_texture_basisu"
   ],
   "author": "the game owner (generated with Tripo3D)",
   "title": "tree stump (the big dead trunk)",
@@ -49,5 +49,6 @@
   "modifications": "blender-gift.py: the vertices closer than 0.15 % of the model welded (11,573), 31 flaps dropped, no pinholes to fill (14 open edges left, tiny slivers in the bark); decimated by collapse from 99,590 to 6,000 triangles; custom normals from the welded whole; scaled by its height to 7.0 m (size=2.8313: the side the script measures is the root flare, 0.4045 of the height), set on y = 0; the material rebuilt as plain metal-rough (colour map and normal map shrunk from 2048 to 1024, WebP at quality 80, roughness 0.9). quantize-glb.mjs: positions 16-bit, normals 8-bit, texture coordinates 16-bit.",
   "blenderCommand": "\"C:/Program Files/Blender Foundation/Blender 5.2/blender.exe\" -b --factory-startup --python remake/tools/blender-gift.py -- \"qa/memory/bord2/src/tripo-trunk-2/tree stump 3d model.glb\" gorge-trunk-blender.glb name=GorgeTrunk size=2.8313 front=0 tris=6000 tex=1024 normal=1 roughness=0.9 fill=6 weld=0.0015 flaps=1 (absolute paths: Blender writes a relative output path under C:)",
   "quantizeCommand": "node remake/tools/quantize-glb.mjs gorge-trunk-blender.glb remake/assets/memory/bord2/gorge-trunk.glb",
-  "passes": "blenderCommand (Blender 5.2; 335568 bytes), then quantizeCommand (257548 bytes)."
+  "passes": "blenderCommand (Blender 5.2; 335568 bytes), then quantizeCommand (257548 bytes).",
+  "compressed": "The two maps were encoded for the graphics card on 2026-12-22 (remake/tools/skin-ktx2.py --codec basis-lz, KTX-Software 4.4.2; the 257548-byte file is its own master, git show d90bfb50:): the colour map ETC1S at 1024 px, the normal map UASTC at 512 with Zstandard. The file grew and the graphics memory shrank: WebP maps are unpacked to 10.7 MB, these take 1 MB on the tablet. Everything but the maps is the old file's."
 }

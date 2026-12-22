@@ -76,18 +76,19 @@ test('she is 12 m long, stands on the ground and fits the dinosaur budget', asyn
   assert.ok(box.max.y - box.min.y > 4.8 && box.max.y - box.min.y < 5.6, `height ${box.max.y - box.min.y}`);
   assert.ok(Math.abs(box.min.y) < 0.005, 'stands on the ground');
   assert.ok(mesh.geometry.index.count / 3 <= 40000, `${mesh.geometry.index.count / 3} triangles`);
-  // One single-sided matte material with two 1024 px KTX2 maps (colour and normal).
+  // One single-sided matte material with two KTX2 maps (colour 1024 px, normal 512).
   assert.equal(json.materials.length, 1);
   const material = json.materials[0];
   assert.ok(!material.doubleSided, 'single-sided');
   assert.ok(Math.abs(material.pbrMetallicRoughness.roughnessFactor - 0.62) < 0.005);
   assert.equal(material.pbrMetallicRoughness.metallicFactor, 0);
   assert.equal(json.images.length, 2);
-  for (const image of json.images) {
+  for (const [i, image] of json.images.entries()) {
+    const side = [1024, 512][i]; // the colour, and the relief at half its size (tools/skin-ktx2.py)
     assert.equal(image.mimeType, 'image/ktx2');
     const view = json.bufferViews[image.bufferView];
     const size = ktx2Size(binary.subarray(view.byteOffset || 0, (view.byteOffset || 0) + view.byteLength));
-    assert.deepEqual(size, [1024, 1024]);
+    assert.deepEqual(size, [side, side]);
   }
 });
 

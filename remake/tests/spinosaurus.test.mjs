@@ -85,7 +85,7 @@ test('she is 14 m long, 7.3 m to the top of her sail, stands on the ground and f
   assert.ok(box.max.y > 7.1 && box.max.y < 7.5, `the top of her sail is ${box.max.y.toFixed(2)} m up`);
   assert.ok(Math.abs(box.min.y) < 0.005, 'stands on the ground');
   assert.ok(mesh.geometry.index.count / 3 <= 40000, `${mesh.geometry.index.count / 3} triangles`);
-  // One single-sided matte material with two 1024 px JPEG maps (colour and normal); the sail is a closed
+  // One single-sided matte material with two KTX2 maps (colour 1024 px, normal 512); the sail is a closed
   // shell in the one closed skin, so it shows from both sides.
   const { glb, jsonLength, json } = readGlb('uggedla');
   assert.equal(json.meshes.length, 1, 'one skinned mesh');
@@ -97,10 +97,11 @@ test('she is 14 m long, 7.3 m to the top of her sail, stands on the ground and f
   assert.equal(material.pbrMetallicRoughness.metallicRoughnessTexture, undefined);
   const bin = glb.subarray(20 + jsonLength + 8);
   assert.equal(json.images.length, 2, 'two maps: base colour and normal');
-  for (const image of json.images) {
+  for (const [i, image] of json.images.entries()) {
+    const side = [1024, 512][i]; // the colour, and the relief at half its size (tools/skin-ktx2.py)
     const view = json.bufferViews[image.bufferView];
     assert.equal(image.mimeType, 'image/ktx2');
-    assert.deepEqual(ktx2Size(bin.subarray(view.byteOffset ?? 0, (view.byteOffset ?? 0) + view.byteLength)), { width: 1024, height: 1024 });
+    assert.deepEqual(ktx2Size(bin.subarray(view.byteOffset ?? 0, (view.byteOffset ?? 0) + view.byteLength)), { width: side, height: side });
   }
 });
 

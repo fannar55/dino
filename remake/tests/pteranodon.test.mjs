@@ -137,10 +137,11 @@ test('Flugeðla has her winged skeleton, her clips and fits the budget', async (
   assert.equal(material.pbrMetallicRoughness.metallicRoughnessTexture, undefined);
   const bin = glb.subarray(20 + jsonLength + 8);
   assert.equal(json.images.length, 2, 'two maps: base colour and normal');
-  for (const image of json.images) {
+  for (const [i, image] of json.images.entries()) {
+    const side = [1024, 512][i]; // the colour, and the relief at half its size (tools/skin-ktx2.py)
     const view = json.bufferViews[image.bufferView];
     assert.equal(image.mimeType, 'image/ktx2');
-    assert.deepEqual(ktx2Size(bin.subarray(view.byteOffset ?? 0, (view.byteOffset ?? 0) + view.byteLength)), { width: 1024, height: 1024 });
+    assert.deepEqual(ktx2Size(bin.subarray(view.byteOffset ?? 0, (view.byteOffset ?? 0) + view.byteLength)), { width: side, height: side });
   }
 });
 

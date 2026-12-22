@@ -1,6 +1,6 @@
 {
   "file": "mosi.glb",
-  "bytes": 1449536,
+  "bytes": 1330244,
   "triangles": 25222,
   "bones": 19,
   "clips": [
@@ -32,5 +32,6 @@
   "faceCommand": "node remake/tools/bake/bake-character.mjs --page face --out remake/assets/characters/mosi.glb --query \"src=../../assets/characters/mosi.glb&out=mosi.glb\"",
   "mouthPass": "A jaw cut by remake/tools/bake/mouth.js (2026-10-15, the owner: his beak opens a little when he talks, no teeth). His beak is one Tripo part and his lower jaw belongs to the head part, so the pass splits the triangles along his mouth line (given in the head frame, read off a side view: the top of the khaki jaw band, then between the upper and lower beak to the hook) in front of f = 0.2 m, gives the jaw side its own vertices there, adds a Jaw bone under the Head at the hinge, blends the jaw in from the hinge to the cut with six rounds of smoothing, fills the mouth with a pocket (palate and tongue painted into a free corner of the colour map; 1,176 triangles) and writes face.mouth.talk = 7 (degrees the beak opens at the loudest syllable). Re-exported with GLTFExporter (textures 1024 JPEG), node names kept. The game's dist triceratops.glb is untouched.",
   "mouthCommand": "node remake/tools/bake/bake-character.mjs --page mouth --out remake/assets/characters/mosi.glb --query \"src=../../assets/characters/mosi.glb&out=mosi.glb&line=-0.25,-0.33;-0.05,-0.375;0.05,-0.42;0.15,-0.48;0.24,-0.55;0.32,-0.60;0.40,-0.65;0.47,-0.69;0.515,-0.71&front=0.515&cut=0.2&hinge=-0.12,-0.45&talk=7\"",
-  "passes": "bakeCommand, then faceCommand, then mouthCommand (the face pass finds the eyes the mouth pass takes its frame from)."
+  "passes": "bakeCommand, then faceCommand, then mouthCommand (the face pass finds the eyes the mouth pass takes its frame from).",
+  "compressed": "The two pictures in the game's file were encoded on 2026-12-22 (remake/tools/skin-ktx2.py, KTX-Software 4.4.2) from the bake's own, uncompressed in git show 2ff6e812^:remake/assets/characters/mosi.glb: UASTC and Zstandard, the colour map 1024 px and the normal map 512, 1.67 MB of graphics memory on the tablet instead of 2.0. From 2026-11-22 (main 2ff6e812) the colour map had been ETC1S, which left blotches on the smooth skin. Everything but the pictures is that file's, byte for byte. A new bake writes plain buffers and pictures: re-encode it as on 2026-11-22 (docs/2026-11-22-audit-fixes-and-optimizations.md section 5B), then give the tool the bake's file as the master."
 }
