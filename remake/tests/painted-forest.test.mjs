@@ -134,14 +134,16 @@ test('swamp moss hangs from the painted tree and the original movement hooks sur
       if (model.forestAsset) names.add(model.forestAsset);
       if (kind !== 'swampConifer') continue;
       assert.ok(model.moss.length > 0);
-      // Placed once: at every distance its top is inside the crown, right over the underside of the leaves.
-      for (const lod of [0, 1, 2]) {
-        const { moss, solid } = library.get(kind, variant, lod);
-        assert.deepEqual(moss, model.moss);
-        for (const { p: [x, y, z] } of moss) {
+      // Placed once: at every distance the top is hidden in the crown, at one of them just over the underside of its leaves.
+      const levels = [0, 1, 2].map(lod => library.get(kind, variant, lod));
+      for (const { moss } of levels) assert.deepEqual(moss, model.moss);
+      for (const { p: [x, y, z] } of model.moss) {
+        const under = levels.map(({ solid }, lod) => {
           const over = heightsAt(solid, x, z).map(h => h - y);
-          assert.ok(over.some(h => h > 0) && over.some(h => h < 0 && h > -1), `${model.forestAsset} ${lod}`);
-        }
+          assert.ok(over.some(h => h > 0) && over.some(h => h < 0), `${model.forestAsset} ${lod}`);
+          return Math.max(...over.filter(h => h < 0));
+        });
+        assert.ok(Math.max(...under) > -.5, `${model.forestAsset} ${under}`);
       }
     }
   }

@@ -29,20 +29,21 @@ art, out = Path(args[0]), Path(args[1])
 # The tips are places in the original (z up, one unit tall). tone: what the colours of mid and far are multiplied by, so that the
 # mean brightness in the game's light does not change with the level.
 TREES = {
-    'lind': dict(mid=(756, 294), far=254, voxel=56, tone=(1, 1),
+    'lind': dict(mid=(756, 294), far=254, voxel=56, tone=(0.93, 0.853),
                  wood=[(4, 10, (-.01, -.01, .60)), (3, 2, (.24, -.05, .55)), (3, 2, (-.26, -.05, .56))]),
-    'eik': dict(mid=(802, 378), far=288, voxel=56, tone=(1, 1),
+    'eik': dict(mid=(802, 378), far=288, voxel=56, tone=(0.936, 0.854),
                 wood=[(5, 6, (0, 0, .75)), (3, 4, (-.40, -.05, .63)), (3, 3, (.29, 0, .72))]),
-    'almur': dict(mid=(676, 258), far=238, voxel=56, tone=(1, 1), twigs=[(3, 4, (.09, .02, .34)), (3, 3, (.07, 0, .25))],
+    'almur': dict(mid=(676, 258), far=238, voxel=56, tone=(0.962, 0.905), twigs=[(3, 4, (.09, .02, .34)), (3, 3, (.07, 0, .25))],
                   wood=[(3, 12, (0, -.02, .69)), (3, 2, (.09, .02, .34))]),
-    # its trunk has a slot right through: slices of it count as one ring up to `hollow`
-    'apaskott': dict(mid=(790, 409), far=308, voxel=56, tone=(1, 1), hollow=.43,
+    # hollow: its trunk has a slot right through, so slices of it count as one ring up to here
+    # rise: its trunk and branches split just under the leaves, so the tubes go on this far up into them
+    'apaskott': dict(mid=(790, 409), far=308, voxel=56, tone=(0.993, 0.959), hollow=.43, rise=.04,
                      wood=[(5, 4, (0, -.01, .82)), (3, 3, (-.17, .01, .59)), (3, 3, (.18, -.02, .59)),
                            (3, 3, (.15, .04, .74)), (3, 3, (.01, -.14, .75)), (3, 3, (-.14, .04, .74))]),
-    'barr': dict(mid=(946, 237), far=296, voxel=90, tone=(1, 1), wood=[(5, 4, (-.01, 0, .83)), (3, 3, (-.12, -.03, .44))]),
-    'fen': dict(mid=(884, 346), far=337, voxel=56, tone=(1, 1), pale=.01,
+    'barr': dict(mid=(946, 237), far=296, voxel=90, tone=(0.943, 0.905), wood=[(5, 4, (-.01, 0, .83)), (3, 3, (-.12, -.03, .44))]),
+    'fen': dict(mid=(884, 346), far=337, voxel=56, tone=(0.949, 0.89), pale=.01,
                 wood=[(6, 6, (.01, -.02, .94)), (3, 3, (.32, .04, .74)), (3, 3, (-.22, .01, .77)), (3, 3, (.22, .02, .81))]),
-    'myri': dict(mid=(888, 282), far=292, voxel=56, tone=(1, 1), wood=[(6, 5, (0, 0, .81))]),
+    'myri': dict(mid=(888, 282), far=292, voxel=56, tone=(0.988, 0.915), wood=[(6, 5, (0, 0, .81))]),
 }
 
 
@@ -97,13 +98,16 @@ def original(name, pale):
     obj = bpy.data.objects[f'{name}-source']
     P, T = arrays(obj)
     loops = column(obj.data.loop_triangles, 'loops', 3, np.int32)
-    uv = column(obj.data.uv_layers.active.data, 'uv', 2)[loops].mean(1) % 1
+    uv = column(obj.data.uv_layers.active.data, 'uv', 2)[loops]
     shader = next(n for n in obj.active_material.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
     image = shader.inputs['Base Color'].links[0].from_node.image
     w, h = image.size[:]
     pixels = np.empty(w * h * 4, np.float32)
     image.pixels.foreach_get(pixels)
-    paint = pixels.reshape(h, w, 4)[(uv[:, 1] * (h - 1)).astype(int), (uv[:, 0] * (w - 1)).astype(int)]
+    pixels, paint = pixels.reshape(h, w, 4), np.zeros((len(T), 4))
+    for at in ((1, 1, 1), (3, 1, 1), (1, 3, 1), (1, 1, 3), (9, 9, 2), (2, 9, 9), (9, 2, 9)):  # the mean of seven points in it
+        x, y = ((uv * np.array(at)[:, None]).sum(1) / sum(at) % 1).T
+        paint += pixels[(y * h).astype(int) % h, (x * w).astype(int) % w] / 7
     area = np.linalg.norm(np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]), axis=1)
     weld = np.unique(np.round(P / 1e-4).astype(np.int64), axis=0, return_inverse=True)[1].reshape(-1)[T]
     vote = (paint[:, 1] - paint[:, 0] > -pale).astype(float)
@@ -188,13 +192,12 @@ def collapse(skin, count, least):
     """To this many triangles, then without loose pieces of fewer than `least`."""
     obj = copy(skin)
     select(obj)
-    for _ in range(8):
+    for goal in [4 * count] + [count] * 7:
         have = len(arrays(obj)[1])
-        if have <= count:
-            break
-        m = obj.modifiers.new('collapse', 'DECIMATE')
-        m.ratio, m.use_collapse_triangulate = max(.02, count / have), True
-        bpy.ops.object.modifier_apply(modifier=m.name)
+        if have > goal:
+            m = obj.modifiers.new('collapse', 'DECIMATE')
+            m.ratio, m.use_collapse_triangulate = goal / have, True
+            bpy.ops.object.modifier_apply(modifier=m.name)
     return crumbs(*arrays(obj), least)
 
 
@@ -345,9 +348,10 @@ def tube(C, R, sides, first=None):
     return np.concatenate(P + [[C[-1] + T[-1] * R[-1] * .8]]), np.array(F)
 
 
-def trunk(nodes, V, sides, rings, tip):
+def trunk(nodes, V, rise, sides, rings, tip):
     """The trunk as a tube on a wide foot whose corners lie along the roots. Also its plain axis and the rings it used."""
     line, C, R = way(nodes, tip)
+    C[-1, 2] += rise
     low, step = V[V[:, 2] < .02], math.pi / 36
     foot = low.mean(0)[:2]
     d = low[:, :2] - foot
@@ -365,7 +369,7 @@ def trunk(nodes, V, sides, rings, tip):
     return np.concatenate([P, ground]), F, axis, set(line)
 
 
-def branches(nodes, P, F, axis, used, limbs):
+def branches(nodes, P, F, axis, used, limbs, rise=0):
     """Tubes that begin on the axis of the trunk. ties: each corner of a branch's first ring and the
     corners of the trunk it must follow."""
     body, ties = P, []
@@ -375,6 +379,7 @@ def branches(nodes, P, F, axis, used, limbs):
         run = axis[1:] - axis[:-1]
         t = np.clip(((C[1] - axis[:-1]) * run).sum(1) / (run ** 2).sum(1), 0, 1)[:, None]
         on = axis[:-1] + run * t
+        C[-1, 2] += rise
         C[0], R[0] = on[((on - C[1]) ** 2).sum(1).argmin()], R[1]
         p, f = tube(*thin(C, R, rings), sides)
         ties += [(len(P) + i, ((body - p[i]) ** 2).sum(1).argsort()[:3]) for i in range(sides)]
@@ -503,11 +508,11 @@ def mould(P, F, kind, sight, rounds, ties=(), stiff=.6, even=.05, deep=.6):
             tri, bary = shoot(P, F, M)
             at, out = rim((tri >= 0).reshape(RES, RES))
             ours, theirs = spot(at), spot(v['at'])
-            # each edge pixel and the nearest one of the other outline that faces the same way
+            # each edge pixel and the nearest one of the other outline that faces the same way and is of the same kind
             D = np.sqrt((ours ** 2).sum(1)[:, None] + (theirs ** 2).sum(1)[None] - 2 * ours @ theirs.T + 1e-12) + .06 * (1 - out @ v['out'].T)
             a = np.concatenate([np.arange(len(at)), D.argmin(0)])
             b = np.concatenate([D.argmin(1), np.arange(len(theirs))])
-            ok = (D[a, b] < .09) & ((out[a] * v['out'][b]).sum(1) > .2)
+            ok = (D[a, b] < .09) & ((out[a] * v['out'][b]).sum(1) > .2) & (kind[tri[at[a]]] == v['kind'][v['at'][b]])
             a, b = a[ok], b[ok]
             aim = v['out'][b]
             gap = ((theirs[b] - ours[a]) * aim).sum(1)
@@ -616,7 +621,7 @@ def level(name, i, leaves, wood, sight, rounds, ties, tone):
     return obj
 
 
-def remake(name, mid, far, voxel, wood, tone, twigs=(), hollow=0, pale=0):
+def remake(name, mid, far, voxel, wood, tone, twigs=(), hollow=0, rise=0, pale=0):
     bpy.ops.wm.open_mainfile(filepath=str(art / name / 'worked.blend'))
     P, T, leaf = original(name, pale)
     close = bpy.data.objects[f'{name}-0']
@@ -638,8 +643,8 @@ def remake(name, mid, far, voxel, wood, tone, twigs=(), hollow=0, pale=0):
         *trunk_mid, ties = branches(nodes, *trunk_mid, axis, set(line), twigs)
     done = [level(name, 1, leaves, trunk_mid, sight, 6, ties, tone[0])]
     # the far level: a smoother skin and tubes
-    *stem, axis, used = trunk(nodes, V, *wood[0])
-    *stem, ties = branches(nodes, *stem, axis, used, wood[1:])
+    *stem, axis, used = trunk(nodes, V, rise, *wood[0])
+    *stem, ties = branches(nodes, *stem, axis, used, wood[1:], rise)
     leaves = collapse(voxels(copy(crown), 1 / voxel, 3 if voxel > 60 else 5), far - len(stem[1]), 8)
     done.append(level(name, 2, leaves, stem, sight, 10, ties, tone[1]))
     out.mkdir(parents=True, exist_ok=True)
