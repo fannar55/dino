@@ -56,22 +56,28 @@ export function* createNoiseTextureSteps(seed, size = 128) {
   return tex;
 }
 
-// The painted leaves (leaf-picture.js) on crowns and bushes, for the shader: LEAF_LAY turns and scales a place on a crown to the picture's
-// own axes, LEAF_TONE is what the picture's first and last step multiply the crown's colour by, LEAF_TEXELS its texels a metre, and where a
-// surface faces two axes nearly alike (a unit normal's parts along them within LEAF_SEAM) the leaves ease into their mean tone.
+// The painted leaves (leaf-picture.js) on crowns and bushes: a step a texel (0 to 255), and their mean tone, which they have far off (the
+// far cards, createVegetationMaterial's leafFade) and where a surface faces two axes nearly alike.
+const LEAF_STEPS = Uint8Array.from(LEAF_PICTURE.steps.replaceAll('\n', ''),
+  letter => Math.round('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'.indexOf(letter) * 255 / 63));
 const LEAF_TONE = LEAF_PICTURE.tone;
+export const LEAF_MEAN = LEAF_TONE[0] + (LEAF_TONE[1] - LEAF_TONE[0]) * LEAF_STEPS.reduce((sum, step) => sum + step, 0) / (LEAF_STEPS.length * 255);
+// The same for the shader. LEAF_LAY turns and scales a place on a crown to the picture's own axes, LEAF_TONE is what the first and the last
+// step multiply the crown's colour by, LEAF_SEAM how near alike two parts of a unit normal are when the leaves begin to ease into their mean,
+// LEAF_TEXELS the picture's texels a metre.
 const LEAF_GLSL = (() => {
   const turn = LEAF_PICTURE.turn * Math.PI / 180;
   const c = (Math.cos(turn) / LEAF_PICTURE.side).toFixed(6), s = (Math.sin(turn) / LEAF_PICTURE.side).toFixed(6);
-  return `const mat2 LEAF_LAY = mat2( ${c}, -${s}, ${s}, ${c} );\nconst vec2 LEAF_TONE = vec2( ${LEAF_TONE.map(t => t.toFixed(4)).join(', ')} );\nconst float LEAF_SEAM = 0.12;\nconst float LEAF_TEXELS = ${(LEAF_PICTURE.size / LEAF_PICTURE.side).toFixed(3)};`;
+  return `const mat2 LEAF_LAY = mat2( ${c}, -${s}, ${s}, ${c} );
+const vec2 LEAF_TONE = vec2( ${LEAF_TONE.map(t => t.toFixed(4)).join(', ')} );
+const float LEAF_MEAN = ${LEAF_MEAN.toFixed(5)};
+const float LEAF_SEAM = 0.12;
+const float LEAF_TEXELS = ${(LEAF_PICTURE.size / LEAF_PICTURE.side).toFixed(3)};`;
 })();
 
-/** The painted leaves' texture: one channel, a tone a texel. */
+/** The painted leaves' texture: one channel, a step a texel. */
 export function createLeafTexture() {
-  const { size, steps } = LEAF_PICTURE;
-  const digits = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-  const data = Uint8Array.from(steps.replaceAll('\n', ''), step => Math.round(digits.indexOf(step) * 255 / 63));
-  const tex = new THREE.DataTexture(data, size, size, THREE.RedFormat);
+  const tex = new THREE.DataTexture(LEAF_STEPS, LEAF_PICTURE.size, LEAF_PICTURE.size, THREE.RedFormat);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.magFilter = THREE.LinearFilter;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
@@ -79,12 +85,6 @@ export function createLeafTexture() {
   tex.colorSpace = THREE.NoColorSpace;
   tex.needsUpdate = true;
   return tex;
-}
-
-/** The painted leaves' mean tone, which they have far off (the far cards', createVegetationMaterial's leafFade) and where axes meet. */
-export function leafMeanOf(leafTexture) {
-  const { data } = leafTexture.image;
-  return LEAF_TONE[0] + (LEAF_TONE[1] - LEAF_TONE[0]) * data.reduce((sum, step) => sum + step, 0) / (data.length * 255);
 }
 
 // The theme's beat, smooth and in time with the music: uBeats is the forest's beat count, folded into [0, 4), which follows the music's
@@ -389,9 +389,9 @@ export function createVegetationMaterial(shared, { side = THREE.FrontSide, key, 
   if (!actors) throw new Error('createVegetationMaterial needs `actors`, { glsl, uniforms }: the footprints the ferns lean away from');
   const material = new THREE.MeshLambertMaterial({ vertexColors: true, side });
   material.name = cardFade ? `${key}-card` : key;
-  material.defines = low ? { FOREST_LOW: '' } : { LEAF_MEAN: leafMeanOf(shared.uLeaf.value).toFixed(5) };
+  if (low) material.defines = { FOREST_LOW: '' };
   // `leafFade` ({ from, to }, metres): the painted leaves fade to their mean tone between the two, and past `to` their texture is not read
-  if (leafFade && !low) Object.assign(material.defines, { FOREST_LEAF_FADE: '', LEAF_FADE_FROM: leafFade.from.toFixed(1), LEAF_FADE_TO: leafFade.to.toFixed(1) });
+  if (leafFade && !low) material.defines = { FOREST_LEAF_FADE: '', LEAF_FADE_FROM: leafFade.from.toFixed(1), LEAF_FADE_TO: leafFade.to.toFixed(1) };
   key = low ? `${key}-low` : leafFade ? `${key}-fade` : key;
   if (cardFade) key = `${key}-card${coverage ? '-a2c' : ''}`;
   if (cardFade && coverage) material.alphaToCoverage = true;

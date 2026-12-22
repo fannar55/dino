@@ -23,7 +23,7 @@ import { stillViews } from '../../engine/camera/flight-camera.js';
 import { createCrowds } from '../critters/crowd.js';
 import { createSpeciesLibrary } from '../forest/species.js';
 import { cullBatches, cardReach, mergeCardMeshes, cullLayer } from '../forest/batch.js';
-import { createNoiseTexture, createLeafTexture, leafMeanOf, createCardFade, setCardFade } from '../forest/materials.js';
+import { createNoiseTexture, createLeafTexture, LEAF_MEAN, createCardFade, setCardFade } from '../forest/materials.js';
 import { createWaterMaterial, ringsUntil } from '../props/water.js';
 import { createWaterfall } from '../props/waterfall.js';
 import { createFarLand, createFarHaze, FAR } from './far-land.js';
@@ -131,7 +131,7 @@ export function createArdalur(world, { grey = false, seed = 4, route = createRou
       known.add(e.model);
       entries.push(e);
     }
-    real.atlas = createCardAtlas(world.renderer ?? null, entries, { leafTone: world.q?.name === 'low' ? 1 : leafMeanOf(real.leaf) });
+    real.atlas = createCardAtlas(world.renderer ?? null, entries, { leafTone: world.q?.name === 'low' ? 1 : LEAF_MEAN });
     real.cards = createCardMaterial(real.atlas, { coverage: Boolean(world.q?.antialias), fade: real.cardFade, haze: real.haze });
   }
   const crest = Math.floor(route.progressAt(FAR.from) * index.count); // her path's sample at the crest of E, where the far land shows
