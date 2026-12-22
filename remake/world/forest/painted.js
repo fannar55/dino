@@ -188,18 +188,76 @@ function geometry(src, id, kind, model, variant) {
   return b;
 }
 
-// The old moss hangs from procedural branches. Fasten its top to the nearest
-// leaf on the new crown, preserving each strand's seeded width, yaw and length.
-function hang(strand, solid, h) {
-  const [x,y,z] = strand.p;
-  let best = Infinity, at = -1;
-  const v = solid.pos;
-  for (let i = 0; i < v.length; i += 3) {
-    if (v[i+1] < .38*h || solid.wind[i+2] < .15) continue;
-    const d = (v[i]-x)**2 + (v[i+1]-y)**2 + (v[i+2]-z)**2;
-    if (d < best) { best = d; at = i; }
+// The leaves of a crown by the square of ground they lie over (half a metre), nine numbers a triangle.
+const SQUARE = .5, square = (x, z) => Math.floor(x/SQUARE)*4096 + Math.floor(z/SQUARE);
+function foliage({ pos, wind, idx }, h) {
+  const squares = new Map();
+  for (let i = 0; i < idx.length; i += 3) {
+    const a = 3*idx[i], b = 3*idx[i+1], c = 3*idx[i+2];
+    if (Math.min(wind[a+2], wind[b+2], wind[c+2]) < .15 || Math.min(pos[a+1], pos[b+1], pos[c+1]) < .38*h) continue;
+    const tri = [pos[a], pos[a+1], pos[a+2], pos[b], pos[b+1], pos[b+2], pos[c], pos[c+1], pos[c+2]];
+    const x1 = Math.max(tri[0], tri[3], tri[6]) + SQUARE, z0 = Math.min(tri[2], tri[5], tri[8]), z1 = Math.max(tri[2], tri[5], tri[8]) + SQUARE;
+    for (let x = Math.min(tri[0], tri[3], tri[6]); x < x1; x += SQUARE) for (let z = z0; z < z1; z += SQUARE) {
+      const key = square(x, z), list = squares.get(key);
+      if (list) list.push(tri); else squares.set(key, [tri]);
+    }
   }
-  return at < 0 ? null : { ...strand, p: v.slice(at, at+3) };
+  return squares;
+}
+
+// The layer of leaves over a spot whose underside is nearest to y: [underside, top].
+function layerAt(leaves, x, z, y) {
+  const under = [], over = [];
+  for (const t of leaves.get(square(x, z)) ?? []) {
+    const ax = t[0]-x, az = t[2]-z, bx = t[3]-x, bz = t[5]-z, cx = t[6]-x, cz = t[8]-z;
+    const u = bz*cx - bx*cz, v = cz*ax - cx*az, w = az*bx - ax*bz, area = u + v + w;
+    if (area && u*area >= 0 && v*area >= 0 && w*area >= 0) (area > 0 ? over : under).push((u*t[1] + v*t[4] + w*t[7]) / area);
+  }
+  let best = null;
+  for (const lo of under) {
+    let hi = Infinity;
+    for (const top of over) if (top > lo && top < hi) hi = top;
+    if (hi < Infinity && (!best || Math.abs(lo-y) < Math.abs(best[0]-y))) best = [lo, hi];
+  }
+  return best;
+}
+
+// The old moss hangs from procedural branches. Hang it from the underside of the nearest leaves of the new crown that cover the
+// whole top of its two crossed cards, at every distance the tree is drawn at. Each strand keeps its seeded width, yaw and length.
+const SPOTS = [[0, 0, 0]];
+for (let r = .4; r < 3; r += .4) for (let k = 0; k < 9; k++) SPOTS.push([r*Math.cos(k*Math.PI/4.5 + r), r*Math.sin(k*Math.PI/4.5 + r), r]);
+function hang(strand, crowns) {
+  const [x, y, z] = strand.p, c = Math.cos(strand.yaw)*strand.width/2, s = Math.sin(strand.yaw)*strand.width/2;
+  // the far levels have the fewest leaves: ask them first
+  const tops = [[2, 0, 0], [1, 0, 0], [0, 0, 0], [0, c, s], [0, -c, -s], [0, -s, c], [0, s, -c]];
+  for (const reach of [1, .6, .3, 0]) {
+    let best = null, far = Infinity;
+    for (const [dx, dz, r] of SPOTS) {
+      if (r >= far) break;
+      let lo = -Infinity, hi = Infinity;
+      for (const [level, ex, ez] of tops) {
+        const layer = layerAt(crowns[level], x + dx + ex*reach, z + dz + ez*reach, y);
+        lo = Math.max(lo, layer ? layer[0] + .05 : Infinity);
+        hi = Math.min(hi, layer ? layer[1] - .05 : -Infinity);
+        if (lo >= hi) break;
+      }
+      if (lo < hi && r + Math.abs(lo-y) < far) { far = r + Math.abs(lo-y); best = [x + dx, lo, z + dz]; }
+    }
+    if (best) return { ...strand, p: best };
+  }
+  return null;
+}
+
+// The same strands for every level of a tree: placed once.
+const hung = new WeakMap();
+function mossOn(levels, lod, solid, id, kind, variant, model) {
+  if (!hung.has(levels)) hung.set(levels, new Map());
+  const trees = hung.get(levels), key = model.moss.map(s => s.p).join();
+  if (!trees.has(key)) {
+    const crowns = levels.map((level, i) => foliage(i === lod ? solid : geometry(level, id, kind, model, variant), model.height));
+    trees.set(key, model.moss.map(s => hang(s, crowns)).filter(Boolean));
+  }
+  return trees.get(key);
 }
 
 export function paintedModel(assets, kind, variant, lod, model) {
@@ -225,7 +283,7 @@ export function paintedModel(assets, kind, variant, lod, model) {
   if (!src) return model;
   const solid = geometry(src, id, kind, model, variant);
   const painted = { ...model, forestAsset: id, solid, thin: null };
-  if (model.moss) painted.moss = model.moss.map(s => hang(s, solid, model.height)).filter(Boolean);
+  if (model.moss) painted.moss = mossOn(assets.get(id), lod, solid, id, kind, variant, model);
   return painted;
 }
 

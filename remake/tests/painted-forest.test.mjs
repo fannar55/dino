@@ -114,6 +114,17 @@ test('a tree draws once per view at the right level, with the low preset skippin
   for (const t of low.placements.filter(t => t.model.forestAsset)) assert.ok(t.models.every(l => l.level > 0));
 });
 
+// Where the vertical line through a spot meets a model.
+function heightsAt({ pos, idx }, x, z) {
+  const heights = [];
+  for (let i = 0; i < idx.length; i += 3) {
+    const [a, b, c] = [idx[i], idx[i+1], idx[i+2]].map(v => [pos[3*v] - x, pos[3*v+1], pos[3*v+2] - z]);
+    const u = b[2]*c[0] - b[0]*c[2], v = c[2]*a[0] - c[0]*a[2], w = a[2]*b[0] - a[0]*b[2], area = u + v + w;
+    if (area && u*area >= 0 && v*area >= 0 && w*area >= 0) heights.push((u*a[1] + v*b[1] + w*c[1]) / area);
+  }
+  return heights;
+}
+
 test('swamp moss hangs from the painted tree and the original movement hooks survive', () => {
   const library = createSpeciesLibrary(11, assets);
   const names = new Set();
@@ -123,9 +134,16 @@ test('swamp moss hangs from the painted tree and the original movement hooks sur
       if (model.forestAsset) names.add(model.forestAsset);
       if (kind !== 'swampConifer') continue;
       assert.ok(model.moss.length > 0);
-      const points = model.solid.pos;
-      for (const {p:[x,y,z]} of model.moss) {
-        assert.ok(points.some((v,i) => i%3 === 0 && v === x && points[i+1] === y && points[i+2] === z));
+      // Placed once: at every distance the top is hidden in the crown, at one of them just over the underside of its leaves.
+      const levels = [0, 1, 2].map(lod => library.get(kind, variant, lod));
+      for (const { moss } of levels) assert.deepEqual(moss, model.moss);
+      for (const { p: [x, y, z] } of model.moss) {
+        const under = levels.map(({ solid }, lod) => {
+          const over = heightsAt(solid, x, z).map(h => h - y);
+          assert.ok(over.some(h => h > 0) && over.some(h => h < 0), `${model.forestAsset} ${lod}`);
+          return Math.max(...over.filter(h => h < 0));
+        });
+        assert.ok(Math.max(...under) > -.5, `${model.forestAsset} ${under}`);
       }
     }
   }
