@@ -350,21 +350,36 @@ def tube(C, R, sides, first=None):
     return np.concatenate(P + [[C[-1] + T[-1] * R[-1] * .8]]), np.array(F)
 
 
+def foot(d, sides):
+    """Corners on a band round the roots, so that it is as wide as they are from any side: evenly spaced, then they slide."""
+    turn = np.arange(72) * math.pi / 36
+    aim = np.stack([np.cos(turn), np.sin(turn)], 1)
+    wide, face, slack = (d @ aim.T).max(0), aim @ aim.T, 36 // sides - 2
+    band = aim * np.where(face > .1, wide / np.maximum(face, .1), np.inf).min(1)[:, None]
+
+    def miss(c):
+        return ((wide - (band[c] @ aim.T).max(0)) ** 2).sum()
+    even = min(([round(t + 72 * j / sides) % 72 for j in range(sides)] for t in range(72 // sides)), key=miss)
+    best, last = even, np.inf
+    while miss(best) < last:
+        last = miss(best)
+        best = min(([(even[j] + s) % 72 if j == k else c for j, c in enumerate(best)]
+                    for k in range(sides) for s in range(-slack, slack + 1)), key=miss)
+    return band[best]
+
+
 def trunk(nodes, V, sides, rings, tip, rise=0):
     """The trunk as a tube on a wide foot whose corners lie along the roots. Also its plain axis and the rings it used."""
     line, C, R = way(nodes, tip)
     C[-1, 2] += rise
-    low, step = V[V[:, 2] < .02], math.pi / 36
-    foot = low.mean(0)[:2]
-    d = low[:, :2] - foot
-    far, turned = np.linalg.norm(d, axis=1), np.arctan2(d[:, 1], d[:, 0])
-    reach = np.array([far[np.abs((turned - i * step + math.pi) % (2 * math.pi) - math.pi) < .16].max(initial=0) for i in range(72)])
-    corners = [[int(round(t + 72 * j / sides)) % 72 for j in range(sides)] for t in range(72 // sides)]
-    at = np.array(max(corners, key=lambda c: reach[c].sum()))
-    ground = np.stack([foot[0] + np.cos(at * step) * .85 * reach[at], foot[1] + np.sin(at * step) * .85 * reach[at], np.zeros(sides)], 1)
+    low = V[V[:, 2] < .02, :2]
+    corners = foot(low - low.mean(0), sides)
+    ground = np.pad(low.mean(0) + .85 * corners, ((0, 0), (0, 1)))
+    turned = corners @ [1, 1j] * np.exp(-2j * math.pi * np.arange(sides) / sides)
+    first = (turned / np.abs(turned)).sum()  # the rings above stand as nearly over the corners as they can
     up = C[:, 2] > .045
     axis, R = thin(C[up], R[up], rings - 1)
-    P, F = tube(axis, R, sides, (math.cos(at[0] * step), math.sin(at[0] * step), 0))
+    P, F = tube(axis, R, sides, (first.real, first.imag, 0))
     n = len(P)
     F = np.concatenate([F, [(n + j, n + (j + 1) % sides, (j + 1) % sides) for j in range(sides)],
                         [(n + j, (j + 1) % sides, j) for j in range(sides)]])
@@ -497,8 +512,8 @@ def mould(P, F, kind, sight, rounds, ties=(), stiff=.6, even=.05, deep=.6):
     """Move the corners until the outlines and the depths match. stiff: how alike neighbours move; even: triangles of like size."""
     n, m, rng = len(P), len(F), np.random.default_rng(3)
     L, T = laplace(n, F), np.zeros((n, n))
-    for a, b in ties:
-        T[a, a], T[a, b] = 1, -1 / len(b)
+    for a, b in ties:  # a corner goes with these others, or stays if there are none
+        T[a, a], T[a, b] = 1, -1 / max(len(b), 1)
     alike = stiff * L.T @ L + 36 * T.T @ T
     corner = (F[:, :, None] * 3 + np.arange(3)).reshape(-1, 9)
     box = [(a, s, (sight.P[:, a] * s).max() * s) for a in range(3) for s in (-1, 1)]
@@ -646,7 +661,9 @@ def remake(name, mid, far, voxel, wood, tone, twigs=(), hollow=0, pale=0):
     done = [level(name, 1, leaves, trunk_mid, sight, 6, ties, tone[0])]
     # the far level: a smoother skin and tubes
     *stem, axis, used = trunk(nodes, V, *wood[0])
+    ground = np.arange(len(stem[0]))[-wood[0][0]:]
     *stem, ties = branches(nodes, *stem, axis, used, wood[1:])
+    ties += [(i, ground[:0]) for i in ground]
     leaves = collapse(voxels(copy(crown), 1 / voxel, 3 if voxel > 60 else 5), far - len(stem[1]), 8)
     done.append(level(name, 2, leaves, stem, sight, 10, ties, tone[1]))
     out.mkdir(parents=True, exist_ok=True)
