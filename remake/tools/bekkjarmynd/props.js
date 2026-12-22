@@ -1,5 +1,5 @@
-// The things that come and go in the yard: the yellow bus, the goal the photographer walks into, a plum, and the bird that hides in
-// every scene. In metres. The bird stands in for the owner's own model of a goldcrest until it comes.
+// The things that come and go in the yard: the yellow bus, the goal the photographer walks into, a bough and a bench. In metres. (The
+// chalk is krit.js, the bird that hides in every scene fugl.js.)
 import * as T from 'three';
 import { seededRandom } from '../../engine/random.js';
 import { builder, paint, painted, pipe, roundBox, slab, v3 } from './kit.js';
@@ -145,63 +145,28 @@ export function bench(scene) {
   return mesh;
 }
 
-/** Chalk lines on the asphalt: chalk.line(x0, z0, x1, z1) draws one, chalk.clear() rubs them all out. */
-export function chalk(scene) {
-  const map = painted(1024, 64, (g, w, h) => {
-    g.clearRect(0, 0, w, h);
-    for (let i = 0; i < 5200; i++) { const x = Math.random() * w, y = h / 2 + (Math.random() + Math.random() - 1) * h * 0.36; g.fillStyle = `rgba(255,253,245,${0.25 + Math.random() * 0.6})`; g.fillRect(x, y, 2 + Math.random() * 7, 1.5 + Math.random() * 2); }
-  }, { repeat: true });
-  const lines = [];
+/** The cart that draws white lines on a sports field: it is pushed by its bar, faces +x, and its line comes out at the origin. */
+export function cart(scene) {
+  const group = new T.Group(), b = builder(paint({ roughness: 0.5 })), wheels = new T.Group(), w = builder(paint({ roughness: 0.8 }));
+  b.box('#e4484d', 0.02, 0.27, 0, 0.36, 0.2, 0.22, 0.03); b.box('#fffdf6', 0.02, 0.375, 0, 0.31, 0.03, 0.17, 0.01); b.box('#c93a40', 0.02, 0.15, 0, 0.16, 0.08, 0.08, 0.02);
+  for (const s of [-1, 1]) b.stick('#48525c', [-0.14, 0.26, s * 0.1], [-0.42, 0.66, s * 0.13], 0.013);
+  b.stick('#f2b233', [-0.42, 0.66, -0.17], [-0.42, 0.66, 0.17], 0.017);
+  b.mesh('cart', group);
+  for (const [x, s] of [[0.2, 1], [0.2, -1], [-0.12, 1], [-0.12, -1]]) { const one = new T.Group(); one.position.set(x, 0.075, s * 0.125); w.add(new T.TorusGeometry(0.058, 0.018, 8, 22), '#2a2e33', 0, 0, 0); w.add(new T.CylinderGeometry(0.045, 0.045, 0.012, 16).rotateX(PI / 2), '#f2b233', 0, 0, 0); w.box('#fffdf6', 0, 0.02, 0, 0.014, 0.05, 0.016, 0.004); w.mesh('wheel', one); wheels.add(one); }
+  group.add(wheels); group.visible = false; scene.add(group);
   return {
-    line(x0, z0, x1, z1, wide = 0.11) {
-      const long = Math.hypot(x1 - x0, z1 - z0), g = new T.PlaneGeometry(long, wide).rotateX(-PI / 2), uv = g.attributes.uv;
-      for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * long / 1.8);
-      const m = new T.Mesh(g, new T.MeshStandardMaterial({ map, transparent: true, roughness: 1, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
-      m.position.set((x0 + x1) / 2, 0.012, (z0 + z1) / 2); m.rotation.y = -Math.atan2(z1 - z0, x1 - x0); m.receiveShadow = true;
-      scene.add(m); lines.push(m);
-    },
-    clear() { for (const m of lines.splice(0)) { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); } },
+    /** Its line's place, which way it is pushed (as the friends' yaw) and how far it has come (its wheels turn). */
+    set(x, z, yaw = 0, far = 0) { group.visible = true; group.position.set(x, 0, z); group.rotation.y = -yaw * PI / 180; for (const one of wheels.children) one.rotation.z = -far / 0.076; group.updateMatrixWorld(true); return group; },
+    /** Where the hands go, on the bar. */
+    grip(s) { return group.localToWorld(v3(-0.42, 0.67, s * 0.1)).toArray(); },
+    hide() { group.visible = false; },
   };
 }
 
-/** A goldcrest, 9 cm from beak to tail. It faces +x and stands on the origin; `bird.set(x, y, z, yaw, { tilt, turn })` puts it somewhere. */
-export function goldcrest(scene) {
-  const group = new T.Group(), bodyPart = new T.Group(), headPart = new T.Group();
-  const soft = paint({ roughness: 0.95 }), wet = paint({ roughness: 0.12 });
-  const b = builder(soft), h = builder(soft), e = builder(wet);
-  const olive = '#8d9a45', back = '#7c8a3e', pale = '#e6dfc4', wing = '#5d5f3a', bar = '#f6f2df';
-  const puff = (one, tone, x, y, z, r, o) => one.add(new T.IcosahedronGeometry(r, 4), tone, x, y, z, o);
-  puff(b, olive, -0.002, 0.036, 0, 0.0235, { scale: [1.16, 1, 0.98], rz: 0.32 }); // the round body
-  puff(b, pale, 0.0065, 0.0315, 0, 0.0215, { scale: [1.0, 0.98, 0.93], rz: 0.3 }); // its belly
-  puff(b, back, -0.012, 0.0385, 0, 0.0185, { scale: [1.2, 0.78, 0.85], rz: 0.35 });
-  for (const s of [-1, 1]) { // folded wings with two pale bars
-    puff(b, wing, -0.0125, 0.0345, s * 0.0195, 0.0165, { scale: [1.45, 0.72, 0.36], rz: 0.36 });
-    puff(b, bar, -0.0035, 0.0385, s * 0.0222, 0.0052, { scale: [0.45, 1.35, 0.5], rz: 0.36 }); puff(b, bar, -0.0105, 0.0352, s * 0.0238, 0.005, { scale: [0.42, 1.3, 0.42], rz: 0.36 });
-    b.box('#4a4b30', -0.0315, 0.0245, s * 0.0085, 0.026, 0.0032, 0.005, 0.0012, { rz: 0.42 });
-    b.stick('#8a6a4a', [0.001, 0.016, s * 0.008], [0.004, 0.0, s * 0.009], 0.0011); for (const k of [-0.5, 0, 0.5]) b.stick('#8a6a4a', [0.004, 0.0006, s * 0.009], [0.0125, 0.0006, s * 0.009 + k * 0.007], 0.0009);
-  }
-  b.box('#55572f', -0.0335, 0.0245, 0, 0.03, 0.0035, 0.0125, 0.0015, { rz: 0.42 }); // the short tail
-  // the head, on its own so it can turn: olive, a pale face, a big black eye, and the gold crest between two black lines
-  puff(h, olive, 0, 0.0085, 0, 0.0172, { scale: [1, 0.96, 0.98] });
-  puff(h, pale, 0.0045, 0.0045, 0, 0.0142, { scale: [0.98, 0.86, 1.0] });
-  for (const s of [-1, 1]) { puff(h, '#f4efdc', 0.0068, 0.0098, s * 0.0118, 0.0062, { scale: [1, 1, 0.5] }); puff(e, '#120f0f', 0.0082, 0.0098, s * 0.0138, 0.0038); puff(e, '#ffffff', 0.0104, 0.0115, s * 0.0164, 0.0009); puff(h, '#26231d', -0.0005, 0.0212, s * 0.0052, 0.0052, { scale: [2.3, 0.62, 0.42], rz: -0.12 }); }
-  puff(h, '#ffc61a', 0.0002, 0.0228, 0, 0.0058, { scale: [2.35, 0.72, 0.72], rz: -0.12 }); puff(h, '#ff8a1e', -0.005, 0.0243, 0, 0.0034, { scale: [2.1, 0.6, 0.6] });
-  h.add(new T.ConeGeometry(0.0022, 0.0115, 10).rotateZ(-PI / 2), '#2b2622', 0.0215, 0.0072, 0);
-  b.mesh('goldcrest', bodyPart); h.mesh('goldcrest head', headPart); e.mesh('goldcrest eyes', headPart);
-  headPart.position.set(0.0135, 0.0535, 0);
-  group.add(bodyPart, headPart);
-  group.traverse(o => { o.frustumCulled = false; });
-  group.visible = false;
-  scene.add(group);
-  return {
-    group,
-    set(x, y, z, yaw = 60, { tilt = 0, turn = 0, size = 1 } = {}) {
-      group.visible = true;
-      group.position.set(x, y, z); group.scale.setScalar(size);
-      group.rotation.set(0, -yaw * PI / 180, tilt * PI / 180, 'YXZ');
-      headPart.rotation.set(0, -turn * PI / 180, 0);
-      return group;
-    },
-    hide() { group.visible = false; },
-  };
+/** A football. */
+export function ball(scene) {
+  const map = painted(512, 256, (g, w, h) => { g.fillStyle = '#fbfaf4'; g.fillRect(0, 0, w, h); g.fillStyle = '#e4484d'; for (let i = 0; i < 5; i++) for (const [v, off] of [[0.3, 0], [0.7, 0.5]]) { g.beginPath(); g.ellipse((i + off) * w / 5 + 30, v * h, 27, 32, 0, 0, 7); g.fill(); } g.fillRect(0, 0, w, 16); g.fillRect(0, h - 16, w, 16); });
+  const mesh = new T.Mesh(new T.SphereGeometry(0.11, 32, 20), new T.MeshStandardMaterial({ map, roughness: 0.55 }));
+  mesh.castShadow = mesh.receiveShadow = true; mesh.visible = false; scene.add(mesh);
+  return mesh;
 }

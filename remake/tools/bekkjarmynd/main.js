@@ -6,7 +6,10 @@ import { createFriends, boxOf } from './friends.js';
 import { ground, sea, mountains, town, plants, heightAt } from './land.js';
 import { yard, marks, HOOP, PUDDLE, SCHOOL, SEESAW } from './yard.js';
 import { createClass, lying } from './class.js';
-import { bench, bough, bus, chalk, goal, goldcrest } from './props.js';
+import { ball, bench, bough, bus, cart, goal } from './props.js';
+import { goldcrest } from './fugl.js';
+import { chalk } from './krit.js';
+import { air } from './loft.js';
 
 const params = new URLSearchParams(location.search);
 /** Where a point of the yard is in the picture, as parts of its width and height (0, 0 is the top left corner). */
@@ -32,10 +35,19 @@ try {
     plants(scene, [[SCHOOL.x0 - 0.4, SCHOOL.x1 + 0.4, SCHOOL.z0 - 0.4, SCHOOL.z1 + 0.4], [11, 22.2, -16.4, -12.2]]),
   ]);
   const pupils = friends && params.get('class') !== '0' && await createClass({ world: friends.world, scene, height: friends.heights.egill });
-  const props = { bus: bus(scene), goal: goal(scene), bird: goldcrest(scene), bench: bench(scene), bough: bough(scene) };
-  props.bus.visible = false;
-  props.goal.position.set(-3, 0, 17.4);
-  Object.assign(film, { friends, pupils, lying, things, props, project, far, chalk: chalk(scene), seesaw: things.seesaw, HOOP, SEESAW, air(t) { waves(t); things.update(t); } });
+  const props = { bus: bus(scene), goal: goal(scene), bird: await goldcrest(scene), bench: bench(scene), bough: bough(scene), cart: cart(scene), ball: ball(scene) };
+  const wind = air(scene), drawn = chalk(scene);
+  /** Everything put away: nobody on the yard, no chalk, the goal and the seesaw in their places. */
+  const clear = () => {
+    friends?.begin(); if (pupils) pupils.begin();
+    drawn.clear(); wind.clear(); props.bird.hide(); props.bough.hide(); props.cart.hide();
+    props.bus.visible = props.bench.visible = props.ball.visible = false; props.goal.visible = true; props.goal.position.set(-3, 0, 17.4);
+    things.seesaw.position.set(0, 0, 0); things.plank.rotation.z = 0.2; film.world?.('now');
+  };
+  /** Where the shadows are drawn: a ball round what the shot shows. */
+  const light = (x, y, z, r) => { stage.focus.centre.set(x, y, z); stage.focus.radius = r; };
+  Object.assign(film, { friends, pupils, lying, things, props, project, far, chalk: drawn, wind, clear, light, seesaw: things.seesaw, HOOP, SEESAW, air(t) { waves(t); things.update(t); } });
+  clear();
   window.__film = film;
   window.__shot = (type = 'image/jpeg', quality = 0.94) => canvas.toDataURL(type, quality).split(',')[1];
   window.__ready = true;

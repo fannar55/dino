@@ -22,6 +22,7 @@ const LOOK = {
 };
 
 export function createStage(canvas, { width = 1280, height = 720, look = LOOK, sunMap = 4096, skyMap = 2048 } = {}) {
+  const SKY_RADIUS = 80;
   const renderer = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: true });
   initKTX2Renderer(renderer);
   renderer.outputColorSpace = T.SRGBColorSpace;
@@ -63,10 +64,10 @@ export function createStage(canvas, { width = 1280, height = 720, look = LOOK, s
     const { centre, radius } = focus;
     const cam = light.shadow.camera;
     cam.left = cam.bottom = -radius; cam.right = cam.top = radius;
-    cam.near = 1; cam.far = radius * 2 + 160;
+    cam.near = 1; cam.far = radius * 2 + 2 * SKY_RADIUS;
     cam.updateProjectionMatrix();
     light.target.position.copy(centre);
-    light.position.copy(centre).addScaledVector(from, radius + 80);
+    light.position.copy(centre).addScaledVector(from, radius + SKY_RADIUS);
     light.target.updateMatrixWorld();
     light.updateMatrixWorld();
   };
@@ -85,9 +86,9 @@ export function createStage(canvas, { width = 1280, height = 720, look = LOOK, s
   });
   // The picture: Khronos Neutral (the game's tone mapping), a little more colour and a soft fall-off to the corners.
   const show = new T.ShaderMaterial({
-    uniforms: { map: { value: sum.texture }, exposure: { value: 1.12 }, vignette: { value: 0.16 }, dark: { value: 0 } }, vertexShader, depthTest: false, depthWrite: false,
+    uniforms: { map: { value: sum.texture }, exposure: { value: 1.12 }, vignette: { value: 0.16 }, dark: { value: 0 }, glare: { value: 0 } }, vertexShader, depthTest: false, depthWrite: false,
     fragmentShader: `
-      uniform sampler2D map; uniform float exposure, vignette, dark; varying vec2 vUv;
+      uniform sampler2D map; uniform float exposure, vignette, dark, glare; varying vec2 vUv;
       vec3 neutral(vec3 c) {
         const float start = 0.8 - 0.04, desaturation = 0.15;
         float x = min(c.r, min(c.g, c.b));
@@ -105,6 +106,7 @@ export function createStage(canvas, { width = 1280, height = 720, look = LOOK, s
         vec2 p = vUv * 2.0 - 1.0;
         c *= 1.0 - vignette * smoothstep(0.35, 1.9, dot(p, p));
         c *= 1.0 - dark;
+        c = c * (1.0 + 1.6 * glare) + vec3(1.0, 0.93, 0.78) * glare * 0.55;
         c = neutral(c);
         float grey = dot(c, vec3(0.2126, 0.7152, 0.0722));
         c = clamp(mix(vec3(grey), c, 1.07), 0.0, 1.0);
@@ -117,19 +119,26 @@ export function createStage(canvas, { width = 1280, height = 720, look = LOOK, s
   side.crossVectors(direction, new T.Vector3(0, 1, 0)).normalize();
   over.crossVectors(side, direction).normalize();
 
-  /** One frame: `samples` pictures averaged. `aperture` (metres) and `sharp` (metres from the camera) put the rest out of focus. */
-  function render({ samples = 16, aperture = 0, sharp = 10, time = 0, dark = 0 } = {}) {
-    dome.update(time, camera);
-    camera.updateMatrixWorld(true);
-    eye.copy(camera.position);
-    camera.getWorldDirection(look3);
-    const right = new T.Vector3().setFromMatrixColumn(camera.matrixWorld, 0), top = new T.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
-    const home = camera.quaternion.clone(), point = eye.clone().addScaledVector(look3, sharp);
+  /**
+   * One frame: `samples` pictures averaged. `aperture` (metres) and `sharp` (metres from the camera) put the rest out of focus. `at(k)`,
+   * if given, puts everything (the camera too) where it is at the share k (0 to 1) of the time the shutter is open, so that what moves
+   * fast is blurred the way it moves; it may answer with { aperture, sharp } of its own. `dark` darkens the picture, `glare` (0 to 1)
+   * is light in the lens, `out` a share of the picture's own width that everything is out of focus by.
+   */
+  function render({ samples = 16, aperture = 0, sharp = 10, time = 0, dark = 0, glare = 0, out = 0, at = null } = {}) {
     renderer.setRenderTarget(sum);
     renderer.setClearColor(0x000000, 0);
     renderer.clear();
     add.uniforms.share.value = 1 / samples;
+    const right = new T.Vector3(), top = new T.Vector3(), home = new T.Quaternion(), point = new T.Vector3(), m = new T.Matrix4();
     for (let i = 1; i <= samples; i++) {
+      if (at) { const own = at((i - 0.5) / samples); if (own) ({ aperture = aperture, sharp = sharp } = own); }
+      camera.updateMatrixWorld(true);
+      eye.copy(camera.position);
+      camera.getWorldDirection(look3);
+      right.setFromMatrixColumn(camera.matrixWorld, 0); top.setFromMatrixColumn(camera.matrixWorld, 1);
+      home.copy(camera.quaternion); point.copy(eye).addScaledVector(look3, sharp);
+      if (i === 1 || at) dome.update(time, camera);
       // the sun: a disc 1.2 degrees wide each way
       const a = 2 * PI * halton(i, 2), r = sqrt(halton(i, 3)) * 0.021;
       from.copy(direction).addScaledVector(side, r * cos(a)).addScaledVector(over, r * sin(a)).normalize();
@@ -138,15 +147,13 @@ export function createStage(canvas, { width = 1280, height = 720, look = LOOK, s
       const b = 2 * PI * halton(i, 5), u = halton(i, 7), s = sqrt(u * 0.93);
       from.set(s * cos(b), sqrt(max(0.0, 1 - s * s)), s * sin(b)).normalize();
       aim(sky, from);
-      camera.position.copy(eye);
-      camera.quaternion.copy(home);
       if (aperture > 0) {
         const c = 2 * PI * halton(i, 11), d = sqrt(halton(i, 13)) * aperture;
         camera.position.addScaledVector(right, d * cos(c)).addScaledVector(top, d * sin(c));
-        const m = new T.Matrix4().lookAt(camera.position, point, top);
-        camera.quaternion.setFromRotationMatrix(m);
+        camera.quaternion.setFromRotationMatrix(m.lookAt(camera.position, point, top));
       }
-      camera.setViewOffset(width, height, halton(i, 2) - 0.5, halton(i, 3) - 0.5, width, height);
+      const c = 2 * PI * halton(i, 11), d = sqrt(halton(i, 13)) * out * width;
+      camera.setViewOffset(width, height, halton(i, 2) - 0.5 + d * cos(c), halton(i, 3) - 0.5 + d * sin(c), width, height);
       camera.updateMatrixWorld(true);
       renderer.setRenderTarget(sample);
       renderer.autoClear = true;
@@ -157,16 +164,26 @@ export function createStage(canvas, { width = 1280, height = 720, look = LOOK, s
       renderer.shadowMap.autoUpdate = false;
       renderer.render(quad, flat);
       renderer.shadowMap.autoUpdate = true;
+      camera.position.copy(eye);
+      camera.quaternion.copy(home);
     }
-    camera.position.copy(eye);
-    camera.quaternion.copy(home);
     camera.clearViewOffset();
     renderer.setRenderTarget(null);
     renderer.autoClear = true;
     show.uniforms.dark.value = dark;
+    show.uniforms.glare.value = glare;
     quad.material = show;
     renderer.render(quad, flat);
   }
 
-  return { renderer, scene, camera, sun, sky, fill, look, dome, focus, direction, render, width, height };
+  /** Another size of picture (small ones to look a shot over). */
+  function resize(w, h) {
+    if (w === width && h === height) return;
+    width = w; height = h;
+    renderer.setSize(w, h, false);
+    sample.setSize(w, h); sum.setSize(w, h);
+    camera.aspect = w / h; camera.updateProjectionMatrix();
+  }
+
+  return { renderer, scene, camera, sun, sky, fill, look, dome, focus, direction, render, resize, get width() { return width; }, get height() { return height; } };
 }

@@ -112,6 +112,10 @@ export async function createClass({ world, scene, height }) {
     /** The place of a cap on this one's head just now (a world matrix), and the cap itself put anywhere. */
     headgear: i => place.clone().multiplyMatrices(pupils[i].head.matrixWorld, pupils[i].onHead),
     cap(i, matrix, press = 0) { const p = pupils[i]; p.cap.visible = true; p.cap.matrix.copy(matrix); p.press.value = press; },
+    /** Lays this one's hair flat, as under a cap (somebody else's cap on its head). */
+    press(i, amount) { pupils[i].press.value = amount; },
+    /** After its bones were moved on: the cap follows the head. */
+    dress(i) { const p = pupils[i]; if (p.cap?.visible) p.cap.matrix.multiplyMatrices(p.head.matrixWorld, p.onHead); },
     capped: pupils.flatMap((p, i) => (p.cap ? [i] : [])),
     who: i => pupils[i].who,
   };
