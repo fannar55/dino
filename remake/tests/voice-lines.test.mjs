@@ -510,7 +510,7 @@ test('the chapters, book, games, conversations, invitations, 3D shows and finale
   assert.equal(REMAKE_AUDIO, SETS.kafli1, 'the chapter stays the default');
 });
 
-test("the book's lines-source.json holds the narrator, Mosi's prompts and Þórseðla's invitations and reminders", () => {
+test("the book's lines-source.json holds the narrator, Mosi's prompts, Þórseðla's invitations and reminders, and the friends' own words in the class photo", () => {
   const lines = readLines(REAL.repo, 'book');
   const byId = new Map(lines.map(line => [line.id, line]));
   assert.ok(byId.has('book_kalligrammatid_1'), "the Kalligrammatid card's first page, which the narrator's candidates read");
@@ -523,9 +523,13 @@ test("the book's lines-source.json holds the narrator, Mosi's prompts and Þórs
     ...Object.fromEntries(['eitt', 'tvö', 'þrjú', 'fjögur', 'fimm', 'sex'].map((word, i) => [`book_mosi_kafli_${i + 1}`, `Viltu fara í kafla ${word}?`])),
   };
   const giant = new Set(['afthrykk','reeds','frogs','forest','branch','vatn','lookout'].map(suffix => 'book_thorsedla_' + suffix));
+  // "Stærsta bekkjarmynd í heimi": Egill and his friends speak for themselves; the narrator is the photographer.
+  const PHOTO = Object.fromEntries(Object.entries({ egill: [4, 6, 29, 41, 79, 101], flugedla: [13], kambedla: [26], mosi: [33], sloedla: [44], uggedla: [66, 72], thorsedla: [78, 91, 109] })
+    .flatMap(([who, numbers]) => numbers.map(n => [`book_myndband_bekkjarmynd_${n}`, who])));
+  for (const id of Object.keys(PHOTO)) assert.ok(byId.has(id), id);
   for (const line of lines) {
     assert.match(line.id, /^book_[a-z0-9_]+$/, 'book_<card>_<page> or book_<what>');
-    assert.equal(line.speaker, line.id in MOSI ? 'mosi' : giant.has(line.id) ? 'thorsedla' : 'narrator', line.id);
+    assert.equal(line.speaker, PHOTO[line.id] ?? (line.id in MOSI ? 'mosi' : giant.has(line.id) ? 'thorsedla' : 'narrator'), line.id);
   }
   for (const id of giant) assert.ok(byId.get(id)?.text, id);
   for (const [id, text] of Object.entries(MOSI)) assert.equal(byId.get(id)?.text, text, `${id} says exactly this`);

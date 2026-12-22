@@ -8276,8 +8276,8 @@
  },
  "book_myndband_bekkjarmynd_12": {
   "src": "assets/audio/book/book_myndband_bekkjarmynd_12.mp3",
-  "duration": 1.29,
-  "mouth": "00afeffebda976420000000000"
+  "duration": 1.37,
+  "mouth": "00aeeffebdb96750000000000000"
  },
  "book_myndband_bekkjarmynd_13": {
   "src": "assets/audio/book/book_myndband_bekkjarmynd_13.mp3",
@@ -8286,8 +8286,8 @@
  },
  "book_myndband_bekkjarmynd_14": {
   "src": "assets/audio/book/book_myndband_bekkjarmynd_14.mp3",
-  "duration": 5.77,
-  "mouth": "000de40bc000dec84030d800def0000cabeb8dc8056430000000000007fd20ea00000009cf00bb06fe9aeefe6009ea8b7bb90675300000000000"
+  "duration": 6.81,
+  "mouth": "000af800cc000ded600000bc600efe0000adabddaeed507865200000000000000afc20c800000000000009bfb700cd00000cdb8ceeff7000bd97cadcb0766400000000000"
  },
  "book_myndband_bekkjarmynd_15": {
   "src": "assets/audio/book/book_myndband_bekkjarmynd_15.mp3",
@@ -8396,8 +8396,8 @@
  },
  "book_myndband_bekkjarmynd_34": {
   "src": "assets/audio/book/book_myndband_bekkjarmynd_34.mp3",
-  "duration": 5.77,
-  "mouth": "5acb9a6abbeeb0000a7400000aec00adbcb00adffc00effeffb000cbca40000000000000000000e800a906de36a0b800ac704540000000000000"
+  "duration": 6.01,
+  "mouth": "08b964000098bde900039600000000ac900ddcdb006dfff00ceffefc0007bbb8000000000000000000ca007b05ce60a0a7008b9036400000000000000"
  },
  "book_myndband_bekkjarmynd_35": {
   "src": "assets/audio/book/book_myndband_bekkjarmynd_35.mp3",
@@ -8411,13 +8411,13 @@
  },
  "book_myndband_bekkjarmynd_37": {
   "src": "assets/audio/book/book_myndband_bekkjarmynd_37.mp3",
-  "duration": 3.93,
-  "mouth": "00afd900bfdeffdeb000566504ca9bbdfffa009984de004b6000bcaa3300bdc8000000000000000"
+  "duration": 4.25,
+  "mouth": "009fb0000bdeda00cfeffec700078720bc9dddfffa00aa96be003ab0006c9a5544abd8000000000000000"
  },
  "book_myndband_bekkjarmynd_38": {
   "src": "assets/audio/book/book_myndband_bekkjarmynd_38.mp3",
   "duration": 3.77,
-  "mouth": "0b608fd908fefaceafa8effbbba99a70009dcddd78b0000aba47300850099000000000000000"
+  "mouth": "9c40cfb30dfedaeae97dffaabbaa9006cddeec0c90008aa6970038203b900000000000000000"
  },
  "book_myndband_bekkjarmynd_39": {
   "src": "assets/audio/book/book_myndband_bekkjarmynd_39.mp3",
@@ -8436,8 +8436,8 @@
  },
  "book_myndband_bekkjarmynd_41": {
   "src": "assets/audio/book/book_myndband_bekkjarmynd_41.mp3",
-  "duration": 2.97,
-  "mouth": "6b8844dffa3000000000000ef7208bdb05e6400b0067bb40000000000000"
+  "duration": 3.05,
+  "mouth": "7b99639ffc400000000000fe8005bdd40dc500b005b899000000000000000"
  },
  "book_myndband_bekkjarmynd_42": {
   "src": "assets/audio/book/book_myndband_bekkjarmynd_42.mp3",
@@ -8531,8 +8531,8 @@
  },
  "book_myndband_bekkjarmynd_59": {
   "src": "assets/audio/book/book_myndband_bekkjarmynd_59.mp3",
-  "duration": 7.93,
-  "mouth": "9eadffbfdaa6300b8b90000b80009a9300aa500000000000000000000000bffc00cd009c600276000000009800ca8b6009ba4000bdec009a985adccddfc006a709d80cdddfda7433000000000000000"
+  "duration": 7.85,
+  "mouth": "7ecdffbfda40098b6000b6009a95003b8300000000000000000000000cffb03ec00ac50009700000004b600d9ca009cc7000bdfe00a9a80addcdefd000dd900ab40b9dddfc8644400000000000000"
  },
  "book_myndband_bekkjarmynd_60": {
   "src": "assets/audio/book/book_myndband_bekkjarmynd_60.mp3",
@@ -8546,8 +8546,8 @@
  },
  "book_myndband_bekkjarmynd_62": {
   "src": "assets/audio/book/book_myndband_bekkjarmynd_62.mp3",
-  "duration": 3.29,
-  "mouth": "6cffedc9300089aa875430000000000008d93000cfd90038000363000000000000"
+  "duration": 3.21,
+  "mouth": "9efffca700007abb97755300000000004de4000bffd006c000552430000000000"
  },
  "book_myndband_bekkjarmynd_63": {
   "src": "assets/audio/book/book_myndband_bekkjarmynd_63.mp3",
@@ -8592,7 +8592,7 @@
  "book_myndband_bekkjarmynd_70": {
   "src": "assets/audio/book/book_myndband_bekkjarmynd_70.mp3",
   "duration": 7.77,
-  "mouth": "00cf5000cc0cffffffcada8da000cb958984000afe3bb009cfeedeff8cd9ad700afe708a8289a64430000000000000009c300ef20ef90009dfb870000000960cc48dea8966540300000000000000"
+  "mouth": "00ef0000e50fffeedeb8ca4c9000aa8569740006fea09c000bbeeddded9dc7d8006ed908a73aa944530000000000000007a305ffa28fc0000cba770000004806cc66dfba97640000000000000000"
  },
  "book_myndband_bekkjarmynd_71": {
   "src": "assets/audio/book/book_myndband_bekkjarmynd_71.mp3",
@@ -8611,8 +8611,8 @@
  },
  "book_myndband_bekkjarmynd_73b": {
   "src": "assets/audio/book/book_myndband_bekkjarmynd_73b.mp3",
-  "duration": 2.01,
-  "mouth": "4acfffd0000c70005ccc000670040000000000000"
+  "duration": 2.41,
+  "mouth": "049acefff70000c700003addd500785002000000000000000"
  },
  "book_myndband_bekkjarmynd_74": {
   "src": "assets/audio/book/book_myndband_bekkjarmynd_74.mp3",
@@ -8671,8 +8671,8 @@
  },
  "book_myndband_bekkjarmynd_85": {
   "src": "assets/audio/book/book_myndband_bekkjarmynd_85.mp3",
-  "duration": 4.33,
-  "mouth": "0aa0dffffa0de60003a799a840babfeefd000bc900000daa409ca66970000acda0006333000000000000000"
+  "duration": 4.49,
+  "mouth": "6980dffffe00cd6000099676400595cdcdec0009c80000898400abc98b90005acc800006022000000000000000"
  },
  "book_myndband_bekkjarmynd_86": {
   "src": "assets/audio/book/book_myndband_bekkjarmynd_86.mp3",
@@ -8741,13 +8741,13 @@
  },
  "book_myndband_bekkjarmynd_98b": {
   "src": "assets/audio/book/book_myndband_bekkjarmynd_98b.mp3",
-  "duration": 2.17,
-  "mouth": "08dfffd40005dc89cb80007640300000000000000000"
+  "duration": 1.93,
+  "mouth": "7cefffe00008977de7028577533000000000000"
  },
  "book_myndband_bekkjarmynd_99": {
   "src": "assets/audio/book/book_myndband_bekkjarmynd_99.mp3",
-  "duration": 2.81,
-  "mouth": "5aedffefedccccab305dcda68900005900cffb0043003000000000000"
+  "duration": 2.89,
+  "mouth": "5cedfffdccbccabe9000aefda797000007706fee007004400000000000"
  },
  "book_myndband_bekkjarmynd_100": {
   "src": "assets/audio/book/book_myndband_bekkjarmynd_100.mp3",
@@ -8791,8 +8791,8 @@
  },
  "book_myndband_bekkjarmynd_107": {
   "src": "assets/audio/book/book_myndband_bekkjarmynd_107.mp3",
-  "duration": 3.05,
-  "mouth": "000000e900000ac000e930000b9ab9a90009a5000befffa86000000000000"
+  "duration": 2.73,
+  "mouth": "0000cd700000d60ac5400aabdab600995000aefffb9630000000000"
  },
  "book_myndband_bekkjarmynd_108": {
   "src": "assets/audio/book/book_myndband_bekkjarmynd_108.mp3",

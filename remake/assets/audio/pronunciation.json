@@ -440,7 +440,8 @@
       "forms": [
         "Uggeðla",
         "Uggeðlu",
-        "uggeðla"
+        "uggeðla",
+        "uggeðlu"
       ],
       "recipes": {
         "hratt": {
@@ -450,7 +451,8 @@
           "say": {
             "Uggeðla": "\"/ˈʏkːˌɛðla/\"",
             "Uggeðlu": "\"/ˈʏkːˌɛðlʏ/\"",
-            "uggeðla": "\"/ˈʏkːˌɛðla/\""
+            "uggeðla": "\"/ˈʏkːˌɛðla/\"",
+            "uggeðlu": "\"/ˈʏkːˌɛðlʏ/\""
           },
           "note": "IPA /ˈʏkːˌɛðla/ (óheyrt)."
         },
@@ -535,7 +537,9 @@
       "stem": "Egil|Agl",
       "forms": [
         "Egill",
-        "Egils"
+        "Egils",
+        "Egil",
+        "Agli"
       ],
       "recipes": {
         "hratt": {
@@ -544,14 +548,18 @@
         "ipa": {
           "say": {
             "Egill": "\"/ˈeiːjɪtl̥/\"",
-            "Egils": "\"/ˈeiːjɪls/\""
+            "Egils": "\"/ˈeiːjɪls/\"",
+            "Egil": "\"/ˈeiːjɪl/\"",
+            "Agli": "\"/ˈakːlɪ/\""
           },
           "note": "IPA /ˈeiːjɪtl̥/, venjulegur framburður, sama regla og vann fyrir Snigil (óheyrt)."
         },
         "stafsetning": {
           "say": {
             "Egill": "Eijitl",
-            "Egils": "Eijils"
+            "Egils": "Eijils",
+            "Egil": "Eijil",
+            "Agli": "Aggli"
           },
           "note": "Stafsett eins og það hljómar, „Eijitl“, sama bragð og „Sníjitl“ (óheyrt)."
         },
