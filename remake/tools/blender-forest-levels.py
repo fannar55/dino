@@ -27,24 +27,25 @@ art, out = Path(args[0]), Path(args[1])
 
 # mid: triangles of the leaves and of the wood. far: triangles of all, voxels a tree's height of the leaves' skin.
 # wood (far): sides, rings and tip of the trunk, then of each branch; twigs: branches too thin for the mid level's voxels.
-# The tips are places in the original (z up, one unit tall). tone: what the colours of mid and far are multiplied by, so that the
-# mean brightness in the game's light does not change with the level.
+# The tips are places in the original (z up, one unit tall); a fourth number is how far the tube goes on up from there, into
+# leaves in which the original's wood is too thin or split to follow. tone: what the colours of mid and far are multiplied by,
+# so that the mean brightness in the game's light does not change with the level.
 TREES = {
     'lind': dict(mid=(756, 294), far=254, voxel=56, tone=(0.93, 0.853),
-                 wood=[(4, 10, (-.01, -.01, .60)), (3, 2, (.24, -.05, .55)), (3, 2, (-.26, -.05, .56))]),
+                 wood=[(4, 10, (-.01, -.01, .60), .09), (3, 2, (.24, -.05, .55), .02), (3, 2, (-.26, -.05, .56), .03)]),
     'eik': dict(mid=(802, 378), far=288, voxel=56, tone=(0.936, 0.854),
-                wood=[(5, 6, (0, 0, .75)), (3, 4, (-.40, -.05, .63)), (3, 3, (.29, 0, .72))]),
+                wood=[(5, 6, (0, 0, .75), .12), (3, 4, (-.40, -.05, .63), .06), (3, 3, (.29, 0, .72), .03)]),
     'almur': dict(mid=(676, 258), far=238, voxel=56, tone=(0.962, 0.905), twigs=[(3, 4, (.09, .02, .34)), (3, 3, (.07, 0, .25))],
-                  wood=[(3, 12, (0, -.02, .69)), (3, 2, (.09, .02, .34))]),
+                  wood=[(3, 12, (0, -.02, .69), .09), (3, 2, (.09, .02, .34))]),
     # hollow: its trunk has a slot right through, so slices of it count as one ring up to here
-    # rise: its trunk and branches split just under the leaves, so the tubes go on this far up into them
-    'apaskott': dict(mid=(790, 409), far=308, voxel=56, tone=(0.993, 0.959), hollow=.43, rise=.04,
-                     wood=[(5, 4, (0, -.01, .82)), (3, 3, (-.17, .01, .59)), (3, 3, (.18, -.02, .59)),
-                           (3, 3, (.15, .04, .74)), (3, 3, (.01, -.14, .75)), (3, 3, (-.14, .04, .74))]),
-    'barr': dict(mid=(946, 237), far=296, voxel=90, tone=(0.943, 0.905), wood=[(5, 4, (-.01, 0, .83)), (3, 3, (-.12, -.03, .44))]),
+    'apaskott': dict(mid=(790, 409), far=308, voxel=56, tone=(0.993, 0.959), hollow=.43,
+                     wood=[(5, 4, (0, -.01, .82), .04), (3, 3, (-.17, .01, .59), .04), (3, 3, (.18, -.02, .59), .04),
+                           (3, 3, (.15, .04, .74), .04), (3, 3, (.01, -.14, .75), .04), (3, 3, (-.14, .04, .74), .04)]),
+    'barr': dict(mid=(946, 237), far=296, voxel=90, tone=(0.943, 0.905),
+                 wood=[(5, 4, (-.01, 0, .83), .07), (3, 3, (-.12, -.03, .44))]),
     'fen': dict(mid=(884, 346), far=337, voxel=56, tone=(0.949, 0.89), pale=.01,
-                wood=[(6, 6, (.01, -.02, .94)), (3, 3, (.32, .04, .74)), (3, 3, (-.22, .01, .77)), (3, 3, (.22, .02, .81))]),
-    'myri': dict(mid=(888, 282), far=292, voxel=56, tone=(0.988, 0.915), wood=[(6, 5, (0, 0, .81))]),
+                wood=[(6, 6, (.01, -.02, .94), .08), (3, 3, (.32, .04, .74)), (3, 3, (-.22, .01, .77)), (3, 3, (.22, .02, .81), .04)]),
+    'myri': dict(mid=(888, 282), far=292, voxel=56, tone=(0.988, 0.915), wood=[(6, 5, (0, 0, .81), .09)]),
 }
 
 
@@ -349,7 +350,7 @@ def tube(C, R, sides, first=None):
     return np.concatenate(P + [[C[-1] + T[-1] * R[-1] * .8]]), np.array(F)
 
 
-def trunk(nodes, V, rise, sides, rings, tip):
+def trunk(nodes, V, sides, rings, tip, rise=0):
     """The trunk as a tube on a wide foot whose corners lie along the roots. Also its plain axis and the rings it used."""
     line, C, R = way(nodes, tip)
     C[-1, 2] += rise
@@ -370,17 +371,17 @@ def trunk(nodes, V, rise, sides, rings, tip):
     return np.concatenate([P, ground]), F, axis, set(line)
 
 
-def branches(nodes, P, F, axis, used, limbs, rise=0):
+def branches(nodes, P, F, axis, used, limbs):
     """Tubes that begin on the axis of the trunk. ties: each corner of a branch's first ring and the
     corners of the trunk it must follow."""
     body, ties = P, []
-    for sides, rings, tip in limbs:
+    for sides, rings, tip, *rise in limbs:
         line, C, R = way(nodes, tip, used)
         used |= set(line)
         run = axis[1:] - axis[:-1]
         t = np.clip(((C[1] - axis[:-1]) * run).sum(1) / (run ** 2).sum(1), 0, 1)[:, None]
         on = axis[:-1] + run * t
-        C[-1, 2] += rise
+        C[-1, 2] += sum(rise)
         C[0], R[0] = on[((on - C[1]) ** 2).sum(1).argmin()], R[1]
         p, f = tube(*thin(C, R, rings), sides)
         ties += [(len(P) + i, ((body - p[i]) ** 2).sum(1).argsort()[:3]) for i in range(sides)]
@@ -622,7 +623,7 @@ def level(name, i, leaves, wood, sight, rounds, ties, tone):
     return obj
 
 
-def remake(name, mid, far, voxel, wood, tone, twigs=(), hollow=0, rise=0, pale=0):
+def remake(name, mid, far, voxel, wood, tone, twigs=(), hollow=0, pale=0):
     bpy.ops.wm.open_mainfile(filepath=str(art / name / 'worked.blend'))
     P, T, leaf = original(name, pale)
     close = bpy.data.objects[f'{name}-0']
@@ -644,8 +645,8 @@ def remake(name, mid, far, voxel, wood, tone, twigs=(), hollow=0, rise=0, pale=0
         *trunk_mid, ties = branches(nodes, *trunk_mid, axis, set(line), twigs)
     done = [level(name, 1, leaves, trunk_mid, sight, 6, ties, tone[0])]
     # the far level: a smoother skin and tubes
-    *stem, axis, used = trunk(nodes, V, rise, *wood[0])
-    *stem, ties = branches(nodes, *stem, axis, used, wood[1:], rise)
+    *stem, axis, used = trunk(nodes, V, *wood[0])
+    *stem, ties = branches(nodes, *stem, axis, used, wood[1:])
     leaves = collapse(voxels(copy(crown), 1 / voxel, 3 if voxel > 60 else 5), far - len(stem[1]), 8)
     done.append(level(name, 2, leaves, stem, sight, 10, ties, tone[1]))
     out.mkdir(parents=True, exist_ok=True)
