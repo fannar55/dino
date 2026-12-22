@@ -15,6 +15,13 @@ export const REACH = { kambedla: [4.26, 2.74], mosi: [4.31, 4.69], sloedla: [5.4
 /** The lens of the measuring shots, 40 m away: from close by the row, which lies in front of the friend, would look a child longer than it is. `KIDS` is where the row lies, `behind` where the friend stands and how big it is drawn there, so that a metre of it is a metre of the row. */
 export const LONG_LENS = { from: [0, 2.7, 40], near: 22, far: 0.34, KIDS: 1.95, behind: { z: -0.35, yaw: 0 } };
 
+/** The old world in its evening sun, with deeper shadows; the tall trees behind the camera do not shade the meadow. */
+export function evening(film, { fill = 0.45, sun = 1.25 } = {}) {
+  const { stage } = film; film.world('old'); stage.fillTo(fill);
+  const sunny = stage.sun.intensity; stage.sun.intensity = sunny * sun; film.later(() => { stage.sun.intensity = sunny; });
+  film.old.group.traverse(o => { if (o.isInstancedMesh && (o.count === 9 || o.count === 6) && o.castShadow) { o.castShadow = false; film.later(() => { o.castShadow = true; }); } });
+}
+
 const LEAF = ['#7da23c', '#93b347', '#a9b84e', '#6b9136', '#c2b35a'];
 export function gusts({ wind }) {
   return {

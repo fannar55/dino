@@ -3,9 +3,11 @@
 // photograph, and Egill who has no record. Shots as in hluti1.js.
 import * as T from 'three';
 import { V, E, bend, chance, clamp, drift, hump, keys, lens, mix, ramp, way } from './leikur.js';
+import { topAt } from '../gamli.js';
 import { EGILL, company } from './hluti1.js';
 import { flyer } from './flugedla.js';
-import { LONG_LENS, crew } from './vinir.js';
+import { LONG_LENS, crew, evening } from './vinir.js';
+import { ferns, youngMosi } from './ungar.js';
 
 const { sin, cos, PI, max } = Math, rad = d => d * PI / 180;
 
@@ -171,6 +173,24 @@ export function mosi(film, say, us = company(film, say)) {
     return { sharp: 7.4, aperture: 0.012, stands: root, track: { meters: away([-1.7, 3, 1.4]), levels: show ? [[...project(at3(tips[1])), ...project(at3(tips[0])), show]] : [], focus: faceOf(EGILL) } };
   }
 
+  // ---- 39: once they were only stubs --------------------------------------------------------------------------------------------------------------------------------
+  /** He grows from a baby in three bounds, and his horns with him: longer, bent back, and last of all forward. */
+  function stubbar(t) {
+    evening(film, { fill: 0.95, sun: 1.3 });
+    ferns(film, [[0.62, 1.3, 0.5, 1], [-1.15, 1.25, 0.62, 2.4], [1.6, 0.95, 0.42, 4], [-3.0, 0.8, 0.6, 0.4], [1.35, -1.55, 0.55, 5.2], [-0.75, -2.1, 0.62, 3], [2.0, -0.45, 0.36, 2], [-0.35, 1.75, 0.4, 5], [0.2, -1.75, 0.45, 0.2], [-1.9, 1.7, 0.5, 3.6]], topAt);
+    const young = youngMosi(film), stubs = w('stubbar', 7), grows = w('stubbar', 9), bends = w('stubbar', 12), ahead = w('stubbar', 16), GROW = [[grows - 0.12, grows + 0.5], [bends - 0.1, bends + 0.5], [ahead - 0.42, ahead + 0.22]];
+    const size = keys(t, [[GROW[0][0], 0.26], [GROW[0][1], 0.44, E.back], [GROW[1][0], 0.44], [GROW[1][1], 0.62, E.back], [GROW[2][0], 0.62], [GROW[2][1], 1, E.back]]), slow = keys(t, [[GROW[0][0] - 0.25, 0.3], [GROW[0][1] + 0.1, 0.46, E.io], [GROW[1][0] - 0.1, 0.46], [GROW[1][1] + 0.1, 0.64, E.io], [GROW[2][0] - 0.1, 0.64], [GROW[2][1] + 0.25, 1, E.io]]);
+    young.horns({ long: keys(t, [[GROW[0][0], 0.2], [GROW[0][1], 0.62, E.io], [GROW[1][0], 0.62], [GROW[1][1], 0.86, E.io], [GROW[2][0], 0.86], [GROW[2][1], 1, E.io]]), bend: keys(t, [[GROW[0][0], 6], [GROW[0][1], 26, E.io], [GROW[1][0] + 0.05, 26], [GROW[1][1] + 0.1, 92, E.back], [GROW[2][0], 92], [GROW[2][1] + 0.12, 0, E.back]]) });
+    const yaw = 24, c = cos(rad(yaw)), sn = sin(rad(yaw)), root = size * 3.3, x = 1.0 - root * c, z = 0.25 - root * sn, face = V(1.0 + 0.25 * slow * c, 2.72 * slow, 0.25 + 0.25 * slow * sn), far = 9.4 * slow ** 0.93;
+    lens(film, t, { from: [face.x - 0.13 * far, face.y + 0.07 * far, face.z + 0.985 * far], to: at3(face.clone().add(V(-0.35 * slow, 0.28 * slow, 0))), fov: 30, shake: 0.7 * slow + 0.15 });
+    light(x + 0.9 * root * 0.5, 1.4 * slow, z, 2.4 + 5.2 * slow);
+    const shows = hump(t, stubs - 0.25, stubs + 0.1, stubs + 0.8, stubs + 1.2), proud = ramp(t, ahead + 0.25, ahead + 0.6), nose = hump(t, 265.1, 265.5, 266.7, 267.1);
+    young.pose({ x, z, y: topAt(x, z) - 0.01, yaw, scale: size, time: t * mix(1.7, 0.9, ramp(size, 0.3, 1)), look: 9 * nose - 9 * shows + 5 * proud + 1.5 * drift(t, 3), turn: 26 + 20 * nose + 30 * shows + 14 * proud, tilt: 9 * nose - 11 * shows, blink: [265.0, 266.95, 268.6, 270.9, 272.45].reduce((sum, b) => sum + hump(t, b, b + 0.07, b + 0.13, b + 0.25), 0) });
+    my.bird.on(t, young.nose(), { yaw: 150, size: 1.5 });
+    for (const [at, k] of [[GROW[0][1], 0.44], [GROW[1][1], 0.62], [GROW[2][1], 1]]) my.dust(t, at - 0.12, { x, z, far: 2.6 * k, long: 0.9, n: 14, size: 0.9 * k, alpha: 0.26, tone: '#d8bd8c' });
+    return { sharp: far, aperture: 0.004 * slow + 0.001, track: { old: 1 } };
+  }
+
   // ---- 40: his photograph -------------------------------------------------------------------------------------------------------------------------------------------------
   const CLICK = say.click.mosi, CLASS = [[EGILL, -0.75, 2.75], [5, -1.55, 2.35], [9, -2.35, 2.0], [14, 3.3, 2.75], [3, 4.05, 2.25], [7, -3.1, 1.55], [12, 4.75, 1.6]];
   function smellurM(t, s, long) {
@@ -203,5 +223,5 @@ export function mosi(film, say, us = company(film, say)) {
     return { sharp: camera.position.z - me.z, aperture: 0.016, track: { meters: away([0.1, 1, 4.35]), focus: faceOf(EGILL) } };
   }
 
-  return { hornin, fremst, gongutur, sjoAtta, halfur, pabbi, hornid, smellurM, enEg };
+  return { hornin, fremst, gongutur, sjoAtta, halfur, pabbi, hornid, stubbar, smellurM, enEg };
 }
