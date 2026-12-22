@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { createRng } from '../world/forest/random.js';
 import { shedLeaves } from './kafli1-touch.js';
 import { HERO } from '../world/forest/butterflies.js';
+import { groupInstances } from '../world/forest/instances.js';
 
 // Ground detail in a single draw. Place clover and daisies in small drifts
 // either side of the walk, leaving the story path and the hidden blooms clear.
@@ -72,7 +73,9 @@ export function undergrowth(c, meadow = false) {
     mesh.setMatrixAt(i, pose.matrix);
     mesh.setColorAt(i, tint.set(colour));
   });
+  mesh.userData.close = true; // too small to be missed where a soft background begins (engine/soft-focus.js)
   group.add(mesh);
+  const uncull = world.forest.addInstances?.(groupInstances(mesh));
 
   const canvas = world.renderer?.domElement;
   const p = new THREE.Vector3();
@@ -118,6 +121,7 @@ export function undergrowth(c, meadow = false) {
   });
   return () => {
     alive = false;
+    uncull?.();
     canvas?.removeEventListener?.('pointermove', approach);
     mesh.removeFromParent();
     mesh.material.dispose();

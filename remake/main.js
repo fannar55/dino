@@ -274,6 +274,11 @@ const gler = params.get('gler') !== null || chapter.gler
   : null;
 if (gler && chapter.gler) gler.enable(params.get('gler') !== '0');
 world.gler = gler;
+// Close shots with a soft background (engine/soft-focus.js), for a chapter that has them (chapter.softFocus); ?soft=0 draws them sharp.
+const softFocus = chapter.softFocus && !gler && params.get('soft') !== '0'
+  ? (await import('./engine/soft-focus.js')).createSoftFocus({ renderer, scene, camera, director, world })
+  : null;
+world.softFocus = softFocus;
 
 let lines = {};
 try {
@@ -887,6 +892,7 @@ async function getReady() {
     const entry = { label: name, built: Math.round(performance.now() - began), slices: slicing.stats.slices, longest: Math.round(slicing.stats.longest) };
     warmed.push(Object.assign(entry, await warmPrepared(name, forest)));
   }
+  softFocus?.warm();
   if (!hals.isOpen) drawNow();
   world.warmUps = warmed; // for a probe: { label, draws, ms, programs } of each warm-up (prepareLater adds the places')
   console.info('[warm-up]', warmed.map(describeWarm).join('; '));
@@ -949,6 +955,7 @@ function update(dt) {
   world.effects.update(dt); // after the actors, so a trail follows where a rider is now
   if (controls) controls.update();
   else director.update(dt);
+  softFocus?.update(dt); // after the camera and before the forest, which sorts its triangles by it
   if (shadowFollowsCamera) {
     director.shadowFocus(shadowFocus);
     lighting.focus(shadowFocus.centre, shadowFocus.radius);
@@ -1236,7 +1243,7 @@ function drawNow() {
   else if (cover) cover.draw();
   else if (card) card.draw();
   else if (gler?.on) gler.draw();
-  else {
+  else if (!softFocus?.draw()) {
     renderer.render(scene, camera);
     world.chapterState?.ride?.drawHome?.();
   }

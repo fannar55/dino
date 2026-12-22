@@ -486,15 +486,23 @@ function topSwayOf(p) {
   return { sway: Math.round(Math.min(1, (most * p.scale) / SWAY) * 255), tree: Math.round(tree * 255) };
 }
 
-function rebuildIndex(mesh, keep, signature) {
+function rebuildIndex(mesh, keep, signature, split = null) {
   const data = mesh.userData.cull;
+  if (split) {
+    for (const r of keep) r.side = sideOf(r.sphere, split);
+    keep.sort((a, b) => a.side - b.side);
+    for (const r of keep) signature = (Math.imul(signature, 31) + r.side + 2) | 0;
+  }
   if (signature === data.signature) return data.submitted;
   const index = mesh.geometry.index;
-  let offset = 0;
+  let offset = 0, nearEnd = 0, farStart = 0;
   for (const r of keep) {
     index.array.set(data.master.subarray(r.start, r.start + r.count), offset);
     offset += r.count;
+    if (split && r.side <= 0) nearEnd = offset;
+    if (split && r.side < 0) farStart = offset;
   }
+  mesh.userData.split = split ? { nearEnd, farStart, end: offset } : null;
   mesh.geometry.setDrawRange(0, offset);
   if (offset > 0) {
     index.clearUpdateRanges();
@@ -659,11 +667,22 @@ export function lushLevels(crowns, { size, room }) {
   return left;
 }
 
+/** Which side of a split view (cullBatches `split`) a sphere is on: -1 wholly nearer, 1 wholly farther, 0 across it. */
+function sideOf({ center, radius }, { position, forward, depth, slack }) {
+  const z = (center.x - position.x) * forward.x + (center.y - position.y) * forward.y + (center.z - position.z) * forward.z;
+  return z + radius < depth - slack ? -1 : z - radius > depth + slack ? 1 : 0;
+}
+
 /**
  * `lush` ({ size, room }): the crowns' levels by the room the frame has (lushLevels) and not by a fixed number of fine ones; `lush.drawn`
  * is then the triangles of the crowns submitted.
+ *
+ * `split` ({ position, forward, depth, slack, blurred }): a view drawn in two parts, what is nearer than `depth` metres along `forward` and what is
+ * farther (engine/soft-focus.js). Each mesh's index then holds the triangles of the near part first and those of the far one last, those
+ * near the cut (within `slack` metres of it: the camera moves between two culls) between them for both; mesh.userData.split
+ * ({ nearEnd, farStart, end }) says where each ends and begins. With `blurred` a crown in the far part is out of focus: it stays at its coarsest.
  */
-export function cullBatches(meshes, camera, margin = 1.5, hide = null, cardFrom = CARD_FROM, turn = 0, lush = null) {
+export function cullBatches(meshes, camera, margin = 1.5, hide = null, cardFrom = CARD_FROM, turn = 0, lush = null, split = null) {
   const lean = Math.sin(Math.min(turn, Math.PI / 2)); // metres of slack a metre away
   _m4.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
   _frustum.setFromProjectionMatrix(_m4);
@@ -708,7 +727,12 @@ export function cullBatches(meshes, camera, margin = 1.5, hide = null, cardFrom 
         else if (lush && !c.trunk) c.trunk = c.painted && trunkInFrame(c.foot);
       }
     }
-    if (lush) for (const c of _crowns) c.weight = c.shown ? c.rank : c.trunk ? c.rank * TRUNK_ONLY : 0;
+    if (lush) {
+      for (const c of _crowns) {
+        const blurred = split?.blurred && sideOf({ center: c.centre, radius: c.size }, split) > 0;
+        c.weight = blurred ? 0 : c.shown ? c.rank : c.trunk ? c.rank * TRUNK_ONLY : 0;
+      }
+    }
     if (!lush) _crowns.sort((a, b) => b.shown - a.shown || b.rank - a.rank);
     const past = (prev, finer) => (prev !== null && prev <= finer ? 1 - HYSTERESIS : 1); // finer at the threshold, coarser past it
     if (lush) lushLevels(_crowns, lush);
@@ -768,11 +792,11 @@ export function cullBatches(meshes, camera, margin = 1.5, hide = null, cardFrom 
       if (r.crown) crownIndices += r.count;
       signature = (Math.imul(signature, 31) + i + 1) | 0;
     }
-    const n = rebuildIndex(mesh, keep, signature);
+    const n = rebuildIndex(mesh, keep, signature, split);
     mesh.visible = n > 0 && !mesh.userData.hidden;
     total += n;
     if (twin) {
-      const m = rebuildIndex(twin, fade, fading);
+      const m = rebuildIndex(twin, fade, fading, split);
       twin.visible = m > 0 && !mesh.userData.hidden;
       total += m;
     }

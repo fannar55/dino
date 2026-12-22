@@ -51,6 +51,7 @@ import { createTerrain, ACTOR_GLSL } from './terrain.js';
 import { createSpeciesLibrary } from './species.js';
 import { planForestSteps } from './plan.js';
 import { createBatcher, cullBatches, cullCasters } from './batch.js';
+import { cullInstances } from './instances.js';
 import { createGrassSteps } from './grass.js';
 import { createFarForestSteps } from './far.js';
 import { createFarTreesSteps } from './far-trees.js';
@@ -512,13 +513,24 @@ function* forestSteps(world, layout) {
   const lastCam = new THREE.Vector3(Infinity, 0, 0), lastTurn = new THREE.Quaternion(), lastFocus = new THREE.Vector3(Infinity, 0, 0);
   const camNow = new THREE.Vector3(), turnNow = new THREE.Quaternion(), focusNow = new THREE.Vector3();
   const activePieces = [];
+  const small = new Set(), view = new THREE.Frustum(), viewMatrix = new THREE.Matrix4(); // a chapter's small things (addInstances)
   let lastFov = 0, lastAspect = 0, lastRadius = 0;
   let submitted = 0, casterTris = 0;
   // The triangles this frame has for a lush place's crowns: the tablet's, less all else the last frame drew (ground, grass, characters,
   // shadows). It is new after a cut and when somebody comes in, and then the crowns are chosen again though the camera stands.
   function crownRoom() {
     const drawn = world.renderer?.info?.render?.triangles ?? 0;
-    return FOREST.lush.triangles - (drawn > lush.drawn ? drawn - lush.drawn : FOREST.lush.others);
+    const twice = split && !split.blurred ? FOREST.lush.pull : 0; // a focus pull draws what crosses its cut twice, for under a second
+    return FOREST.lush.triangles - (drawn > lush.drawn ? drawn - lush.drawn : FOREST.lush.others) + twice;
+  }
+  // A shot whose background is out of focus is drawn in two parts, near and far (engine/soft-focus.js): the culls then sort each mesh's
+  // triangles by the part they belong to (batch.js cullBatches `split`). 0 is a view drawn whole.
+  let split = null;
+  function setSoft(depth, blurred = true) {
+    if (!split && !depth) return;
+    if (split && depth && split.blurred === blurred && Math.abs(split.depth - depth) < 0.25) return;
+    split = depth ? { position: new THREE.Vector3(), forward: new THREE.Vector3(), depth, blurred, slack: 1.2 } : null;
+    lastCam.x = Infinity; // cull again
   }
   function cullIfMoved() {
     const cam = world.camera;
@@ -528,11 +540,19 @@ function* forestSteps(world, layout) {
     if (camNow.distanceTo(lastCam) > RECULL.move || turnNow.angleTo(lastTurn) > RECULL.turn || cam.fov !== lastFov || cam.aspect !== lastAspect
       || (lush && Math.abs(room - lush.room) > FOREST.lush.settle)) {
       if (lush) lush.room = room;
-      submitted = cullBatches(meshes, cam, undefined, null, undefined, RECULL.turn, lush);
+      if (split) {
+        split.position.copy(camNow);
+        split.forward.set(0, 0, -1).applyQuaternion(turnNow);
+      }
+      submitted = cullBatches(meshes, cam, undefined, null, undefined, RECULL.turn, lush, split);
       // the moss a tree at a time, the ground in pieces (while each is the geometry it cut: a place may swap its ground's for its own)
       activePieces.length = 0;
       for (const m of pieces) if (m.geometry === m.userData.cull.geometry) activePieces.push(m);
-      cullBatches(activePieces, cam, undefined, null, undefined, RECULL.turn);
+      cullBatches(activePieces, cam, undefined, null, undefined, RECULL.turn, null, split);
+      if (small.size) {
+        view.setFromProjectionMatrix(viewMatrix.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+        for (const m of small) cullInstances(m, view, camNow, undefined, RECULL.turn);
+      }
       lastCam.copy(camNow); lastTurn.copy(turnNow); lastFov = cam.fov; lastAspect = cam.aspect;
     }
     if (sun && sun.castShadow && casterMeshes.length) {
@@ -561,7 +581,7 @@ function* forestSteps(world, layout) {
     hideCasters();
     world.camera.updateMatrixWorld();
     cullIfMoved();
-    grass.update(world.camera);
+    grass.update(world.camera, split);
     air.update(world.camera);
     life.update(dt, time ?? 0);
     water?.update(time ?? 0);
@@ -580,6 +600,14 @@ function* forestSteps(world, layout) {
       grass: shared.uGrassTap.value, hasGrass: grass.hasGrass,
     },
     update,
+    /** Metres from the camera where a view drawn in two parts is cut (engine/soft-focus.js), 0 for one drawn whole; `blurred`: the far part's crowns may be coarse. */
+    setSoft,
+    /** Culls a chapter's instanced mesh with the plants (instances.js groupInstances); the returned function stops it. */
+    addInstances(mesh) {
+      small.add(mesh);
+      lastCam.x = Infinity;
+      return () => small.delete(mesh);
+    },
     get stats() { return { submitted, casterTris, ...(lush ? { crowns: lush.drawn, crownRoom: lush.room } : {}) }; },
     /** Strength of the warm light round characters (tools compare frames with it off). */
     get actorWarm() { return actorUniforms.uActorWarm.value; },

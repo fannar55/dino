@@ -220,7 +220,7 @@ function lodGeometries(geometry, eyes, levels = LEVELS) {
 // character far below the one the shadow follows cost a few thousand triangles for nothing). A skin whose userData.noShadow is
 // set casts none while it is (a chapter's budget: chapters/hatid.js, the party's far friends).
 const castersOf = new WeakMap(); // light -> Set of casters
-const entryOf = new WeakMap(); // caster -> its entry, for its bones
+const entryOf = new WeakMap(); // a caster, or a mesh with levels -> its entry, for its bones
 const casterMaterial = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
 casterMaterial.shadowSide = THREE.FrontSide; // as the characters' own skins (actor.js)
 
@@ -275,6 +275,7 @@ export function prepareCharacter(model, light, { levels = LEVELS, casterLevel = 
       roots: mesh.skeleton.bones.filter(bone => !bone.parent?.isBone), // brought up to date before the bones are read
     };
     entries.add(entry);
+    entryOf.set(mesh, entry);
     if (light?.castShadow && mesh.castShadow) {
       const caster = new THREE.SkinnedMesh(quarter, casterMaterial);
       caster.name = `${mesh.name} shadow`;
@@ -326,6 +327,26 @@ function touches(e, box) {
     if (box.intersectsSphere(sphere)) return true;
   }
   return false;
+}
+
+/**
+ * How far off a character's mesh is as it stands now: the nearest and farthest metres from `position` along `forward`, by its bones
+ * (engine/soft-focus.js). Null for a mesh without levels, whose bones' reaches are not known.
+ */
+export function depthsOf(mesh, position, forward, out = { min: 0, max: 0 }) {
+  const e = entryOf.get(mesh);
+  if (!e) return null;
+  const { bones } = mesh.skeleton;
+  out.min = Infinity;
+  out.max = -Infinity;
+  for (let b = 0; b < bones.length; b++) {
+    if (!(e.reaches[b] > 0)) continue;
+    const m = bones[b].matrixWorld, reach = e.reaches[b] * m.getMaxScaleOnAxis() * BONE_REACH + BONE_MARGIN;
+    const z = centre.setFromMatrixPosition(m).sub(position).dot(forward);
+    out.min = Math.min(out.min, z - reach);
+    out.max = Math.max(out.max, z + reach);
+  }
+  return out;
 }
 
 /**

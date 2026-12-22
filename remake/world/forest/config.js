@@ -227,13 +227,13 @@ export const FOREST = {
   //   triangles            what a whole frame may come to with them, shadows included: under the tablet's 250k (STYLE.md section 11), with
   //                        room for a character who comes in between two culls
   //   others, settle       what all but the crowns is taken to be before a frame has been drawn; and how far that may be off before the
-  //                        crowns are chosen again with the camera standing still
+  //                        crowns are chosen again with the camera standing still; `pull` more for the moment a focus pull lasts (engine/soft-focus.js)
   //   palette              the ground's and the grass's own colours there (over PALETTE): fresher, darker at the root and lighter at the tip
   //   dapple               the patches of sun on the shaded ground, over shade.dapple
   //   far                  the far forest (far-trees.js): pictures of the finest trees in rows round the clearing, each row of its own kinds,
   //                        size and sky share, no nearer the path than `clear` m, `cell` pixels a picture; behind them one ring of silhouettes
   lush: {
-    chroma: { leaf: 1.32, bark: 1.06 }, shade: [0.74, 1], lift: 1.2, crownSize: [0.16, 0.06], triangles: 240000, others: 130000, settle: 5000,
+    chroma: { leaf: 1.32, bark: 1.06 }, shade: [0.74, 1], lift: 1.2, crownSize: [0.16, 0.06], triangles: 240000, others: 130000, settle: 5000, pull: 30000,
     palette: { grassSun: '#a3c247', grassTip: '#dfe07a', grassBase: '#456b31', clover: '#77a843' }, dapple: 0.62,
     far: {
       kinds: {

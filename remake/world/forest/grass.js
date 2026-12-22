@@ -371,6 +371,7 @@ ${LEAF_SHADOW_GLSL}`,
   const MARGIN = 1.6; // metres the camera may move before the next rebuild without blades popping
   const visibleCells = [];
   let submitted = 0;
+  let split = null; // a view drawn in two parts (batch.js cullBatches): the cells of the near one first, those of the far one last
 
   function rebuild(camera) {
     m4.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
@@ -389,11 +390,21 @@ ${LEAF_SHADOW_GLSL}`,
     }
     // Draw near-to-far so early-Z rejects hidden grass blades behind foreground tufts
     visibleCells.sort((a, b) => a.dist - b.dist);
+    if (split) {
+      for (const c of visibleCells) {
+        const { min, max } = c.box, { forward: f, depth } = split, reach = CELL * 0.75 + 2; // (the camera moves between two rebuilds)
+        const z = ((min.x + max.x) / 2 - camPos.x) * f.x + ((min.y + max.y) / 2 - camPos.y) * f.y + ((min.z + max.z) / 2 - camPos.z) * f.z;
+        c.side = z + reach < depth ? -1 : z - reach > depth ? 1 : 0;
+      }
+      visibleCells.sort((a, b) => a.side - b.side || a.dist - b.dist);
+    }
+    let nearEnd = 0, farStart = 0;
     const out = dynamic.array;
     let offset = 0;
     for (let i = 0; i < visibleCells.length; i++) {
       const c = visibleCells[i];
-      const dens = 1 + (fade.min - 1) * smoothstep(fade.near, fade.far, Math.max(0, c.dist - MARGIN));
+      let dens = 1 + (fade.min - 1) * smoothstep(fade.near, fade.far, Math.max(0, c.dist - MARGIN));
+      if (split?.blurred && c.side > 0) dens *= 1 - 0.65 * smoothstep(split.depth, split.depth * 1.7, c.dist); // out of focus: a third says as much
       const k = Math.min(c.count, Math.ceil(dens * c.count + 0.5));
       // Distant reeds keep their position, colour, density, wind and tip.
       // Skip the middle pair of vertices once the bend is barely visible.
@@ -403,11 +414,14 @@ ${LEAF_SHADOW_GLSL}`,
           out[offset++] = b * VERTS + 1;
           out[offset++] = b * VERTS + 4;
         }
-        continue;
+      } else {
+        out.set(master.subarray(c.start * 9, (c.start + k) * 9), offset);
+        offset += k * 9;
       }
-      out.set(master.subarray(c.start * 9, (c.start + k) * 9), offset);
-      offset += k * 9;
+      if (split && c.side <= 0) nearEnd = offset;
+      if (split && c.side < 0) farStart = offset;
     }
+    mesh.userData.split = split ? { nearEnd, farStart, end: offset } : null;
     g.setDrawRange(0, offset);
     // (a place that grows no grass at all, level 2's gorge, has an empty index: nothing to upload)
     if (out.length) {
@@ -418,7 +432,11 @@ ${LEAF_SHADOW_GLSL}`,
     submitted = offset / 3;
   }
 
-  function update(camera) {
+  function update(camera, cut = null) {
+    if (cut !== split) {
+      split = cut;
+      lastPos.x = Infinity;
+    }
     camPos.setFromMatrixPosition(camera.matrixWorld);
     camDir.set(0, 0, -1).transformDirection(camera.matrixWorld);
     if (camPos.distanceTo(lastPos) > 0.6 || camDir.dot(lastDir) < 0.9986 || camera.fov !== lastFov) {

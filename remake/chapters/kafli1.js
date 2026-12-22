@@ -236,7 +236,9 @@ export const POINTS = {
 
 // ---------------------------------------------------------------------------------------------
 // Shots. Metres; vertical field of view in degrees. Each place keeps its own shots clear of plants
-// (world/forest/plan.js), so every shot is listed with the place it is taken in.
+// (world/forest/plan.js), so every shot is listed with the place it is taken in. A close shot's `soft` is where the
+// forest behind goes out of focus (engine/soft-focus.js): past everybody in the shot, tail and all, and never in one
+// that shows the sun's face or something to look for far off.
 
 const FACE = { actor: 'mosi', part: 'head', offset: [0, 0.75, 0] }; // above the head bone: horns and frill in
 const KAMBEDLA_FACE = { actor: 'kambedla', part: 'head', offset: [0.3, 0.2, 0] };
@@ -244,7 +246,7 @@ const KAMBEDLA_FACE = { actor: 'kambedla', part: 'head', offset: [0.3, 0.2, 0] }
 const TRACK = { offset: [8.4, 1.5, 11.4], lookOffset: [1.9, 0.5, 0] };
 // Close on Egill in the saddle, a metre ahead of him and three out on Mosi's right (in Egill's own frame), clear of the
 // frill: a stiff follow that looks a little ahead of him, so he stays in the middle of the frame while Mosi walks.
-const RIDE_CLOSE = { offset: [0.98, 0.75, 3.01], local: true, look: 'head', lookOffset: [0.3, 0, -0.1], stiffness: 4, fov: 34 };
+const RIDE_CLOSE = { offset: [0.98, 0.75, 3.01], local: true, look: 'head', lookOffset: [0.3, 0, -0.1], stiffness: 4, fov: 34, soft: 9 };
 
 const RJODUR_SHOTS = {
   // Scene 1: over the clearing toward the sunrise, the smiling sun and the cloud shaped like Mosi, then
@@ -258,22 +260,22 @@ const RJODUR_SHOTS = {
   egillWaves: { position: [9.5, 1.15, 6.5], target: [-0.5, 1.6, -4.6], fov: 44 },
   egillAnswer: {
     position: { actor: 'egill', part: 'feet', offset: [1.46, 1.24, -1.22], local: true },
-    frame: { subject: 'egill.head', screen: [0.5, 0.4] }, fov: 35,
+    frame: { subject: 'egill.head', screen: [0.5, 0.4] }, fov: 35, soft: 7,
   },
   // Scene 3: over Egill's left shoulder, his head low right, Mosi's face clear of it (STYLE.md section 8).
   intro: {
-    position: { actor: 'egill', part: 'feet', offset: [1.0, 1.3, 2.9] }, frame: { subject: FACE, screen: [0.38, 0.3] }, fov: 46,
+    position: { actor: 'egill', part: 'feet', offset: [1.0, 1.3, 2.9] }, frame: { subject: FACE, screen: [0.38, 0.3] }, fov: 46, soft: 13,
   },
   // Scene 4: Mosi close; the choice over Egill's shoulder; low under Mosi's head, with the sun smiling up beside
   // it, so the camera has only to look up a little.
-  face: { position: [7.6, 0.8, 4.4], frame: { subject: FACE, screen: [0.5, 0.42] }, fov: 38 },
+  face: { position: [7.6, 0.8, 4.4], frame: { subject: FACE, screen: [0.5, 0.42] }, fov: 38, soft: 12.5 },
   choice: {
-    position: { actor: 'egill', part: 'feet', offset: [1.5, 1.35, 3.4] }, frame: { subject: FACE, screen: [0.4, 0.32] }, fov: 44,
+    position: { actor: 'egill', part: 'feet', offset: [1.5, 1.35, 3.4] }, frame: { subject: FACE, screen: [0.4, 0.32] }, fov: 44, soft: 13.5,
   },
   sunLow: { position: [8.46, 0.6, -1.79], frame: { subject: FACE, screen: [0.56, 0.58] }, fov: 46 },
   // Scene 5: Mosi from his right side as he turns to go, the saddle pops on and Egill floats up; then up beside
   // the saddle over the clearing.
-  mount: { position: [10.6, 1.3, 3.1], target: [3.8, 1.9, 0.2], fov: 46 },
+  mount: { position: [10.6, 1.3, 3.1], target: [3.8, 1.9, 0.2], fov: 46, soft: 15 },
   mountHigh: { position: [8.6, 4.4, 2.2], target: [1.6, 3.0, -0.6], fov: 44 },
   // Scene 6: the ride. Ahead in the forest looking back along the path through the light; Egill close in the
   // saddle (a follow); by the path at a child's eye height, looking down at the soft soil, the beetle near and Mosi's
@@ -282,7 +284,7 @@ const RJODUR_SHOTS = {
   rideWide: { position: [27.6, 1.75, -6.6], target: [12, 2.3, -2.6], fov: 50 },
   // The ride close-up, where the follow begins (a shot in Egill's frame, so the forest's planner leaves it alone).
   rideClose: {
-    position: { actor: 'egill', part: 'feet', offset: RIDE_CLOSE.offset, local: true }, target: 'egill.head', fov: RIDE_CLOSE.fov,
+    position: { actor: 'egill', part: 'feet', offset: RIDE_CLOSE.offset, local: true }, target: 'egill.head', fov: RIDE_CLOSE.fov, soft: RIDE_CLOSE.soft,
   },
   rideFeet: { position: [23.0, 1.1, -3.2], target: [16.5, -0.24, -4.9], fov: 52 },
   rideFrog: { position: [32.62, 1.08, -7.14], target: [24.5, 0.7, -7.4], fov: 50 },
@@ -294,16 +296,16 @@ const BURKNALAUT_SHOTS = {
   // floats down; a low angle as she lifts her head out of the ferns; over Egill's shoulder to her; her grey
   // plates; Mosi.
   gladeArrive: { position: [11.5, 1.35, -1.5], target: [-4.3, 2.2, 4.3], fov: 52 },
-  floatDown: { position: [9.4, 1.3, 1.4], target: [4.5, 1.8, -1.95], fov: 50 },
-  kambedlaLow: { position: [0.6, 0.5, 7.2], target: [-4.6, 2.1, 4.2], fov: 50 },
+  floatDown: { position: [9.4, 1.3, 1.4], target: [4.5, 1.8, -1.95], fov: 50, soft: 13 },
+  kambedlaLow: { position: [0.6, 0.5, 7.2], target: [-4.6, 2.1, 4.2], fov: 50, soft: 11 },
   approach: { position: [5.0, 1.25, 3.4], target: [-3.0, 1.9, 3.0], fov: 48 },
-  overEgill: { position: [1.98, 0.95, 5.64], frame: { subject: KAMBEDLA_FACE, screen: [0.38, 0.36] }, fov: 40 },
-  plates: { position: [1.4, 1.4, 8.4], target: [-4.6, 2.8, 4.6], fov: 46 },
-  mosiGlade: { position: [3.6, 1.3, 3.0], frame: { subject: FACE, screen: [0.56, 0.36] }, fov: 40 },
+  overEgill: { position: [1.98, 0.95, 5.64], frame: { subject: KAMBEDLA_FACE, screen: [0.38, 0.36] }, fov: 40, soft: 11 },
+  plates: { position: [1.4, 1.4, 8.4], target: [-4.6, 2.8, 4.6], fov: 46, soft: 12.5 },
+  mosiGlade: { position: [3.6, 1.3, 3.0], frame: { subject: FACE, screen: [0.56, 0.36] }, fov: 40, soft: 12 },
   // Scene 8: the search, from just behind Egill looking across the glade (the free look turns from here).
   search: { position: [1.94, 1.45, 3.04], target: [12.3, 1.0, 9.0], fov: 50 },
   // Scene 9: Egill and Kambeðla as she bends to his hands, her plates in view (the slow circle round her is an orbit).
-  feeding: { position: [4.0, 1.3, 9.0], target: [-3.0, 1.6, 3.2], fov: 44 },
+  feeding: { position: [4.0, 1.3, 9.0], target: [-3.0, 1.6, 3.2], fov: 44, soft: 14 },
   // Scene 10: the two of them and Egill between; the star rising from her plates into the sun's sky.
   invite: { position: [7.6, 1.3, 7.8], target: [0, 1.8, 0.15], fov: 55 },
   star: { position: [3.86, 1.3, 0.5], target: [-4.85, 4.06, 4.56], fov: 50 },
@@ -427,7 +429,7 @@ function* hello(s, c) {
   // Hold on the listener through his own name. Return to the nose before the pollen appears.
   const listener = !c.reduced && s.after(3.55, () => {
     s.camera.handheld(0, { duration: .4 });
-    const boy = { label: 'Fannar', position: [4.38, 1.27, 2.59], target: [6.38, .86, 1.3], fov: 29 };
+    const boy = { label: 'Fannar', position: [4.38, 1.27, 2.59], target: [6.38, .86, 1.3], fov: 29, soft: 6 };
     s.camera.cut({ ...boy, fov: 33 });
     s.camera.move(boy, { duration: 4.65 });
   });
@@ -545,7 +547,7 @@ function* festival(s, c) {
   const live = canAskFriend(s, c);
   const choice = {
     label: 'choice', position: { actor: 'egill', part: 'feet', offset: [1.94, 1.34, 4.52] },
-    frame: { subject: FACE, screen: [.39, .26] }, fov: 50,
+    frame: { subject: FACE, screen: [.39, .26] }, fov: 50, soft: 14.5,
   };
   yield s.camera.cut(live ? choice : 'choice');
   yield s.say('mosi', 'k1_mosi_friends');
@@ -682,7 +684,7 @@ const ON_HORN = 0.35;
 // Seconds the butterfly's picture takes to fly into the book's button, and a moment to land (engine/scene/journal.js FLIGHT_SECONDS).
 const INTO_THE_BOOK = 1.8;
 // Close over Egill's right shoulder, from the saddle, toward the butterfly on the right brow horn.
-const BUTTERFLY_CLOSE = { position: { actor: 'egill', part: 'head', offset: [-0.2, 0.3, 0.42], local: true }, fov: 34 };
+const BUTTERFLY_CLOSE = { position: { actor: 'egill', part: 'head', offset: [-0.2, 0.3, 0.42], local: true }, fov: 34, soft: 9 };
 
 /**
  * The butterfly that came to rest on his horn in the festival scene glitters and pulses on his horn, and the child must tap it to
@@ -705,7 +707,7 @@ function* butterflyIntoTheBook(s, c) {
   if (butterflies?.hero?.group && !onHorn()) {
     butterflies.land(horn, { name: HERO, duration: 0.25 });
   }
-  yield s.camera.cut({ position: BUTTERFLY_CLOSE.position, target: horn, fov: BUTTERFLY_CLOSE.fov });
+  yield s.camera.cut({ ...BUTTERFLY_CLOSE, target: horn });
   s.camera.handheld(0, { duration: 0.3 });
   const glitter = s.after(0, () => glitterHeroButterfly(s, c, out => world.resolvePoint(horn, out)));
 
@@ -1009,7 +1011,7 @@ function* kambedlaInTheFerns(s, c) {
   yield mosi.lookAt('egill.head', { weight: 0.8 });
   yield s.say('mosi', 'k1_mosi_worry');
   egill.lookAt('mosi.head', { weight: .85, maxPitch: 43 });
-  yield s.camera.cut({ label: 'Sex ára', position: [-.86, 1.06, 6.62], target: [.77, 1.06, 4.3], fov: 33 });
+  yield s.camera.cut({ label: 'Sex ára', position: [-.86, 1.06, 6.62], target: [.77, 1.06, 4.3], fov: 33, soft: 14 });
   s.after(1.7, () => { mosi.raw.nod?.(); });
   yield s.say('egill', 'k1_egill_six', { hold: .24 });
   egill.lookAt(null);
@@ -1018,10 +1020,10 @@ function* kambedlaInTheFerns(s, c) {
 // Match the unlit and lit passes exactly. The final pose also keeps all
 // three rows apart for small fingers, without a moving target during play.
 // Leave Egill in frame on the right as he recognises the piano.
-const PLATES = { label: 'plates', position: [1.4, 1.4, 8.4], target: [-4.08, 2.39, 3.75], fov: 37 };
+const PLATES = { label: 'plates', position: [1.4, 1.4, 8.4], target: [-4.08, 2.39, 3.75], fov: 37, soft: 12.5 };
 function revealPlates(s, c, duration) {
   if (c.reduced) return s.camera.cut(PLATES);
-  s.camera.cut({ label: 'plates', position: [1.65, 1.57, 8.48], target: [-4.86, 2.45, 4.57], fov: 40 });
+  s.camera.cut({ label: 'plates', position: [1.65, 1.57, 8.48], target: [-4.86, 2.45, 4.57], fov: 40, soft: 12.5 });
   s.camera.move(PLATES, { duration });
 }
 
@@ -1185,7 +1187,7 @@ function* platesLight(s, c) {
         } else if (phase === 'answer') {
           const smile = () => {
             if (!c.reduced) s.camera.move({
-              label: 'Bros Kambeðlu', position: [1.33, 1.38, 8.15], target: [-3.13, 2.13, 3.42], fov: 29,
+              label: 'Bros Kambeðlu', position: [1.33, 1.38, 8.15], target: [-3.13, 2.13, 3.42], fov: 29, soft: 12.5,
             }, { duration: 2.33 });
           };
           if (id === 'kambedla_tickle') {
@@ -1523,12 +1525,14 @@ export const chapter = {
   title: titleOf('kafli1'),
   next: 'kafli2', // when its script ends, the book shows an "Áfram" into chapter 2 (main.js)
   look: 'clearMorning',
+  softFocus: true, // the forest behind a close shot is out of focus (RJODUR_SHOTS' `soft`)
   start: 'rjodur',
   locations: {
     rjodur: {
       layout: {
         seed: 11,
         lush: true,
+        groundPieces: true,
         breeze: true,
         clearing: { center: [0, 0], radius: 15 },
         forestEdge: 21,
@@ -1561,6 +1565,7 @@ export const chapter = {
       layout: {
         seed: 7,
         lush: true,
+        groundPieces: true,
         breeze: true,
         clearing: { center: [0, 0], radius: 9 },
         forestEdge: 14,
