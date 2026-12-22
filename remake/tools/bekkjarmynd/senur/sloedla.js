@@ -190,7 +190,8 @@ export function sloedla(film, say, us = company(film, say)) {
     const eye = at3(camera.position);
     her({ x: 0, z: 0, yaw: 28, time: 1.2 + 0.3 * sin((t - CLICK) * 0.8), turn: mix(12, 24, snap), look: 3 * snap, blink: blinks(t, 365.7) });
     my.bird.on(t, crest.now(), { yaw: 70, size: 2.4 });
-    friends.pose('mosi', { x: 6.6, z: -5.4, yaw: 118, clip: 'idle', time: 0.6 + 0.3 * sin(t * 0.8), look: 2 }); friends.pose('kambedla', { x: -6.8, z: -4.6, yaw: 46, clip: 'idle', time: t, turn: 24, look: 2 }); she.stand(0.35 * snap, { x: -3.6, z: -8.4, yaw: 74, idle: t, turn: 6, look: 4 });
+    friends.pose('mosi', { x: 6.6, z: -5.4, yaw: 118, clip: 'idle', time: 0.6 + 0.3 * sin(t * 0.8), look: 2 }); friends.pose('kambedla', { x: -6.8, z: -4.6, yaw: 46, clip: 'idle', time: t, turn: 24, look: 2 });
+    const g = t - CLICK; she.pose({ x: -3.55 + 0.75 * g, y: 4.6 - 0.22 * g + 0.05 * sin(t * 1.7), z: -11 + 1.5 * g, yaw: 66, roll: 7 + 3 * sin(t * 0.9), clip: 'glide', time: t * 0.8, look: -4, turn: -4 }); // over the flag, where nobody hides her
     CLASS.forEach(([i, x, z], n) => { const c = on + 0.045 * n; kid(i, t, { x, z, yaw: 90 - x * 3, at: eye, tilt: 5 * snap * (n % 2 ? 1 : -1), ...my.strike(n + 1, ramp(t, c - 0.05, c + 0.28)) }); });
     friends.face(0.12 * snap, 0.4, 1);
     return { sharp: 15, aperture: 0.004, glare: hump(t, CLICK - 0.02, CLICK + 0.02, CLICK + 0.05, CLICK + 0.4), track: { meters: away([0, 1.4, 0]), focus: project(at3(point('sloedla', 'rightEye'))), lock: snap } };
