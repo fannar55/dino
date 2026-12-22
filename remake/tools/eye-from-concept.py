@@ -48,7 +48,7 @@ EYES = {
         'spot': (263.6, 241.2, 3.4)},
 }
 GLINT = (-.24, -.26)    # the game's highlight, in shares of what shows of the eyeball (actor.js), and
-CORE = .13              # how large the painted one under it is, in the same shares
+CORE = .08              # how large the painted one under it is, in the same shares
 SOFTEN = .45            # the wanted eye is blurred this many texels first: sharper than the texels can show turns into teeth
 LEAN = 22               # the wet eyeball looks no higher than this many degrees below level, or the low sun would lie on it in patches
 SMOOTH = .2             # the relief: what a break in the light along an edge costs, against being off the wanted lean, and
