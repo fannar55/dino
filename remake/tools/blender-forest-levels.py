@@ -30,11 +30,11 @@ art, out = Path(args[0]), Path(args[1])
 # mean brightness in the game's light does not change with the level.
 TREES = {
     'lind': dict(mid=(756, 294), far=254, voxel=56, tone=(1, 1),
-                 wood=[(5, 7, (-.01, -.01, .60)), (3, 2, (.24, -.05, .55)), (3, 2, (-.26, -.05, .56))]),
+                 wood=[(5, 8, (-.01, -.01, .60)), (3, 2, (.24, -.05, .55)), (3, 2, (-.26, -.05, .56))]),
     'eik': dict(mid=(802, 378), far=288, voxel=90, tone=(1, 1),
                 wood=[(5, 6, (0, 0, .75)), (3, 4, (-.40, -.05, .63)), (3, 3, (.29, 0, .72))]),
     'almur': dict(mid=(736, 198), far=238, voxel=56, tone=(1, 1), twigs=[(3, 4, (.09, .02, .34)), (3, 3, (.07, 0, .25))],
-                  wood=[(5, 6, (0, -.02, .71)), (3, 2, (.09, .02, .34))]),
+                  wood=[(4, 8, (0, -.02, .60)), (3, 2, (.09, .02, .34))]),
     # its trunk has a slot right through: slices of it count as one ring up to `hollow`
     'apaskott': dict(mid=(790, 409), far=308, voxel=56, tone=(1, 1), hollow=.43,
                      wood=[(5, 4, (0, -.01, .82)), (3, 3, (-.17, .01, .59)), (3, 3, (.18, -.02, .59)),
@@ -184,8 +184,8 @@ def skins(P, T, leaf, hollow):
     return parts
 
 
-def collapse(skin, count):
-    """To this many triangles, then without loose crumbs."""
+def collapse(skin, count, least):
+    """To this many triangles, then without loose pieces of fewer than `least`."""
     obj = copy(skin)
     select(obj)
     for _ in range(8):
@@ -195,10 +195,10 @@ def collapse(skin, count):
         m = obj.modifiers.new('collapse', 'DECIMATE')
         m.ratio, m.use_collapse_triangulate = max(.02, count / have), True
         bpy.ops.object.modifier_apply(modifier=m.name)
-    return crumbs(*arrays(obj))
+    return crumbs(*arrays(obj), least)
 
 
-def crumbs(P, F, least=30):
+def crumbs(P, F, least):
     root = np.arange(len(P))
     while True:
         new = root.copy()
@@ -299,28 +299,30 @@ def way(nodes, tip, used=()):
         line.append(k)
     line = line[::-1]
     r = [nodes[k]['r'] for k in line]  # without rings that are a torn piece of the bark
-    line = [k for i, k in enumerate(line) if i in (0, len(line) - 1) or r[i] > .55 * np.median(r[max(0, i - 2):i + 3])]
+    line = [k for i, k in enumerate(line) if i == 0 or r[i] > .55 * np.median(r[max(0, i - 2):i + 3])]
     return line, np.array([nodes[k]['c'] for k in line]), np.array([nodes[k]['r'] for k in line])
 
 
-def thin(C, R, count):
-    """The rings that keep the bends and the thickness of a line best."""
+def thin(C, R, count, turn=1.5e-3):
+    """The rings that keep the way and the thickness of a line best, with many small turns rather than one sharp one."""
     n, X = len(C), np.concatenate([C, R[:, None]], 1)
     count, s = min(count, n), np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))])
-    error = np.full((n, n), np.inf)
+    error, run = np.full((n, n), np.inf), np.zeros((n, n, 3))
     for i in range(n):
         for j in range(i + 1, n):
             t = ((s[i:j + 1] - s[i]) / max(s[j] - s[i], 1e-9))[:, None]
             error[i, j] = ((X[i:j + 1] - X[i] * (1 - t) - X[j] * t) ** 2).sum()
-    best, back = np.full((count, n), np.inf), np.zeros((count, n), int)
-    best[0, 0] = 0
-    for m in range(1, count):
-        for j in range(1, n):
-            c = best[m - 1, :j] + error[:j, j]
-            back[m, j], best[m, j] = c.argmin(), c.min()
-    keep = [n - 1]
-    for m in range(count - 1, 0, -1):
-        keep.append(back[m, keep[-1]])
+            run[i, j] = (C[j] - C[i]) / max(np.linalg.norm(C[j] - C[i]), 1e-9)
+    bend = turn * np.arccos(np.clip(np.einsum('ijx,jkx->ijk', run, run), -1, 1)) ** 2
+    best, back = np.full((n, n), np.inf), []  # the cheapest line whose last two rings are these
+    best[0] = error[0]
+    for _ in range(2, count):
+        cost = best[:, :, None] + bend + error[None]
+        back.append(cost.argmin(0))
+        best = cost.min(0)
+    keep = [n - 1, int(best[:, n - 1].argmin())]
+    for b in back[::-1]:
+        keep.append(int(b[keep[-1], keep[-2]]))
     return C[keep[::-1]], R[keep[::-1]]
 
 
@@ -359,12 +361,13 @@ def trunk(nodes, V, sides, rings, tip):
     P, F = tube(axis, R, sides, (math.cos(at[0] * step), math.sin(at[0] * step), 0))
     n = len(P)
     F = np.concatenate([F, [(n + j, n + (j + 1) % sides, (j + 1) % sides) for j in range(sides)],
-                        [(n + j, (j + 1) % sides, j) for j in range(sides)], [(n, n + j + 1, n + j) for j in range(1, sides - 1)]])
+                        [(n + j, (j + 1) % sides, j) for j in range(sides)]])
     return np.concatenate([P, ground]), F, axis, set(line)
 
 
 def branches(nodes, P, F, axis, used, limbs):
-    """Tubes that begin on the axis of the trunk. ties: corners that must move together (a branch's first ring and the trunk)."""
+    """Tubes that begin on the axis of the trunk. ties: each corner of a branch's first ring and the
+    corners of the trunk it must follow."""
     body, ties = P, []
     for sides, rings, tip in limbs:
         line, C, R = way(nodes, tip, used)
@@ -374,7 +377,7 @@ def branches(nodes, P, F, axis, used, limbs):
         on = axis[:-1] + run * t
         C[0], R[0] = on[((on - C[1]) ** 2).sum(1).argmin()], R[1]
         p, f = tube(*thin(C, R, rings), sides)
-        ties += [(len(P) + i, int(j)) for i in range(sides) for j in ((body - p[i]) ** 2).sum(1).argsort()[:3]]
+        ties += [(len(P) + i, ((body - p[i]) ** 2).sum(1).argsort()[:3]) for i in range(sides)]
         P, F = np.concatenate([P, p]), np.concatenate([F, f + len(P)])
     return P, F, ties
 
@@ -468,8 +471,8 @@ class Sight:
 
 # ---- least squares ----
 
-def laplace(n, F, ties=()):
-    e = np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]], np.array(ties, int).reshape(-1, 2)])
+def laplace(n, F):
+    e = np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]])
     L = np.zeros((n, n))
     L[e[:, 0], e[:, 1]] = L[e[:, 1], e[:, 0]] = -1
     d = -L.sum(1)
@@ -486,7 +489,10 @@ def facing(P, F):
 def mould(P, F, kind, sight, rounds, ties=(), stiff=.6, even=.05, deep=.6):
     """Move the corners until the outlines and the depths match. stiff: how alike neighbours move; even: triangles of like size."""
     n, m, rng = len(P), len(F), np.random.default_rng(3)
-    L, H = laplace(n, F), laplace(n, F, ties)
+    L, T = laplace(n, F), np.zeros((n, n))
+    for a, b in ties:
+        T[a, a], T[a, b] = 1, -1 / len(b)
+    alike = stiff * L.T @ L + 36 * T.T @ T
     corner = (F[:, :, None] * 3 + np.arange(3)).reshape(-1, 9)
     box = [(a, s, (sight.P[:, a] * s).max() * s) for a in range(3) for s in (-1, 1)]
     best = (sight.overlap(P, F), P)
@@ -525,7 +531,7 @@ def mould(P, F, kind, sight, rounds, ties=(), stiff=.6, even=.05, deep=.6):
         unit, pull = np.trace(A) / (3 * n), -(L @ P)
         for a in range(3):
             s = np.arange(n) * 3 + a
-            A[np.ix_(s, s)] += unit * (stiff * H.T @ H + (even + 1e-3) * np.eye(n))
+            A[np.ix_(s, s)] += unit * (alike + (even + 1e-3) * np.eye(n))
             B[s] += unit * even * .5 * pull[:, a]
         for a, sign, goal in box:
             i = (P[:, a] * sign).argmax()
@@ -624,8 +630,8 @@ def remake(name, mid, far, voxel, wood, tone, twigs=(), hollow=0, pale=0):
     V, B = arrays(fine)
     nodes = skeleton(V, B, hollow)
     # the middle level: both skins
-    leaves = collapse(voxels(copy(crown), 1 / 90, 3), mid[0])
-    trunk_mid = collapse(voxels(copy(bark), 1 / 120, 2, .4) if hollow else fine, mid[1])
+    leaves = collapse(voxels(copy(crown), 1 / 90, 3), mid[0], 8)
+    trunk_mid = collapse(voxels(copy(bark), 1 / 120, 2, .4) if hollow else fine, mid[1], 40)
     ties = []
     if twigs:
         line, axis, _ = way(nodes, wood[0][2])
@@ -634,7 +640,7 @@ def remake(name, mid, far, voxel, wood, tone, twigs=(), hollow=0, pale=0):
     # the far level: a smoother skin and tubes
     *stem, axis, used = trunk(nodes, V, *wood[0])
     *stem, ties = branches(nodes, *stem, axis, used, wood[1:])
-    leaves = collapse(voxels(copy(crown), 1 / voxel, 3 if voxel > 60 else 5), (far - len(stem[1])) // 2 * 2)
+    leaves = collapse(voxels(copy(crown), 1 / voxel, 3 if voxel > 60 else 5), far - len(stem[1]), 8)
     done.append(level(name, 2, leaves, stem, sight, 10, ties, tone[1]))
     out.mkdir(parents=True, exist_ok=True)
     bpy.data.libraries.write(str(out / f'{name}.blend'), set(done), fake_user=True)
