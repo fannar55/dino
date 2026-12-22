@@ -7,10 +7,27 @@ import { createOneTap, createStars, createSkyStars, starTone, TAP_HELP, TONE_GAP
 import { SKY } from '../chapters/hatid-route.js';
 import { skyDirection } from '../engine/night-sky.js';
 import { FRIENDS } from '../engine/scene/journal-data.js';
+import { skyOrder, skyColours, rememberSky } from '../engine/friends/sky.js';
 import { SONG } from '../chapters/hatid-song.js';
 
 const near = (a, b, what) => assert.ok(Math.abs(a - b) < 1e-6, `${what}: ${a} is not ${b}`);
 const keys = FRIENDS.map(f => f.key);
+
+test('only the first complete, distinct live order survives for the family letter', () => {
+  const seen = ['friend/sky/bad','friend/sky/' + keys.map(() => keys[0]).join(',')];
+  const save = { get: () => ({ seen }) };
+  const s = { journal: { friendNotes: seen, seen: id => seen.push(id) } };
+  assert.deepEqual(skyColours(save), []);
+  rememberSky(s, keys.slice(0, 5));
+  rememberSky({ ...s, seeking: true }, keys);
+  rememberSky({ journal: { ...s.journal, screening: true } }, keys);
+  assert.equal(seen.length, 2);
+  rememberSky(s, keys.toReversed());
+  rememberSky(s, keys);
+  assert.equal(seen.length, 3);
+  assert.deepEqual(skyOrder(save), keys.toReversed());
+  assert.deepEqual(skyColours(s), FRIENDS.map(f => f.colour).reverse());
+});
 
 test('the constants are the plan\'s', () => {
   assert.deepEqual(TAP_HELP, { sun: { hint: 6, auto: 12 }, roar: { hint: 6, auto: 12 }, stars: { hint: 5, auto: 12 } });

@@ -184,6 +184,8 @@ export function createShow(c, { doc = c.world?.page ?? globalThis.document ?? nu
     if (count) number.show(String(count.n), count);
     else if (word) number.show(word.text, word);
     else number.hide();
+    // Keep the speaker and text in the accessible caption. Only its duplicate ink is hidden.
+    number.element?.classList?.toggle('pond-hop', word?.text === 'HOPP!');
   }
 
   return {

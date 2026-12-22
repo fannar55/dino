@@ -199,7 +199,8 @@ test('the effects follow the words\' meaning: the heart beats on the song\'s bea
     const high = placeOf('pre1-4', aspect);
     assert.ok(wordAt('pre1-4', 3, high.end).y < -2.5 && wordAt('pre1-4', 3, high.words[3].at + 0.5).y > wordAt('pre1-4', 3, high.end).y + 1);
     const lands = placeOf('chorus1-2', aspect).words[5].at;
-    assert.ok(wordAt('chorus1-2', 5, lands + 0.03).y < -0.5 && wordAt('chorus1-2', 5, lands + 0.22).sy < 0.8);
+    const landing = wordAt('chorus1-2', 5, lands + 0.03);
+    assert.ok(landing.y < 0 && landing.y > -0.22 && landing.sx < 0.65 && wordAt('chorus1-2', 5, lands + 0.22).sy < 0.8);
     // "Við stöðvumst": the whole line glides and has stopped dead when the word is sung
     const stops = placeOf('pre1-3', aspect);
     const line = t => textAt(t, aspect).find(one => one.id === 'pre1-3');
@@ -482,6 +483,25 @@ test('the same second gives the same picture, in any order and after a seek; fro
       fresh.dispose();
     }
     text.dispose();
+  }
+});
+
+test('the sung words in one block never cover each other as they arrive, in either orientation', () => {
+  for (const aspect of [1.667, .625]) for (const reduced of [true, false]) {
+    for (let frame = 0; frame < SECONDS * 60; frame++) {
+      const t = frame / 60;
+      for (const state of textAt(t, aspect, { reduced })) {
+        const place = placeOf(state.id, aspect);
+        const boxes = state.words.map((w, i) => w.o * state.opacity > .6 ? wordBoxAt(place, state, i) : null).filter(Boolean);
+        for (let i = 0; i < boxes.length; i++) for (let j = 0; j < i; j++) {
+          const a = boxes[i], b = boxes[j];
+          const x = Math.min(a[2], b[2]) - Math.max(a[0], b[0]);
+          const y = Math.min(a[3], b[3]) - Math.max(a[1], b[1]);
+          assert.ok(x <= .25 * Math.min(a[2]-a[0], b[2]-b[0]) || y <= .4 * Math.min(a[3]-a[1], b[3]-b[1]),
+            state.id + ' at ' + t + ', ' + aspect);
+        }
+      }
+    }
   }
 });
 

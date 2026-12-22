@@ -887,7 +887,8 @@ function onSet(s, c, event) {
     case 'line':
       // her words on the screen as she calls them (her voice is in the set)
       c.log({ type: 'djLine', id: event.line.id });
-      s.say('flugedla', { text: event.line.text }, { hold: 0.15 });
+      // The single-word caption ends before its matching concert lettering fades away.
+      s.say('flugedla', { text: event.line.text }, { hold: event.line.id.startsWith('hopp') ? 0 : 0.15 });
       break;
     case 'call':
       // a group that sings is seen in its dance (kafli5-dances.js marks every call on the dance beat) and in the show's light

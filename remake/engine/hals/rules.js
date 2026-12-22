@@ -6,6 +6,7 @@
 export const TIERS = 10;
 export const COLS = 10;
 export const GOAL = TIERS * COLS; // 100
+export const SHORT_START = 51; // the top five tiers, same summit and camera as the full climb
 export const DIE_SIDES = 6;
 
 export const DINO_CAST = Object.freeze([
@@ -110,16 +111,18 @@ export function turnStairs() {
  * - 5 3D Fossil squares (spread across 5 height zones, 5 distinct kinds from the 8 book FOSSIL_KINDS).
  * Guarantees ZERO overlaps across all jumps, special spans, Star Shards, Fossils, Square 1, and Square 100!
  */
-export function generateBoardLayout(random = Math.random) {
+export function generateBoardLayout(random = Math.random, { short = false } = {}) {
   if (typeof random !== 'function') throw new TypeError('random must be a function.');
 
-  const reserved = new Set([1, GOAL]);
+  const first = short ? SHORT_START : 1;
+  const firstTier = tileCoords(first).tier;
+  const reserved = new Set([first, GOAL]);
 
   // 1. Pick 7 tiers out of 0..8 for our 7 Þórseðlur (always keep Tier 0 & Tier 8, leave 2 scenic tiers open!)
   const openLow = 2 + Math.floor(random() * 3);  // 2, 3, or 4
   const openHigh = 5 + Math.floor(random() * 3); // 5, 6, or 7
   const dinoTiers = [];
-  for (let t = 0; t <= 8; t++) {
+  for (let t = firstTier; t <= 8; t++) {
     if (t !== openLow && t !== openHigh) dinoTiers.push(t);
   }
 
@@ -147,7 +150,7 @@ export function generateBoardLayout(random = Math.random) {
         const neckTo = squareAt(tier + 1, neckToCol);
         if (neckTo <= neckFrom || neckTo >= GOAL || reserved.has(neckTo)) continue;
 
-        if (tier === 0) {
+        if (tier === firstTier) {
           chosen = {
             neck: { id: `neck-${neckCount + 1}`, from: neckFrom, to: neckTo },
             tail: null,
@@ -162,7 +165,7 @@ export function generateBoardLayout(random = Math.random) {
         for (const tShift of tailShifts) {
           const tailToCol = Math.max(0, Math.min(COLS - 1, tailFromCol + facing * tShift));
           const tailTo = squareAt(tier - 1, tailToCol);
-          if (tailTo >= tailFrom || tailTo <= 1 || reserved.has(tailTo)) continue;
+          if (tailTo >= tailFrom || tailTo <= first || reserved.has(tailTo)) continue;
           if (tailTo === neckFrom || tailTo === neckTo) continue;
           chosen = {
             neck: { id: `neck-${neckCount + 1}`, from: neckFrom, to: neckTo },
@@ -213,7 +216,7 @@ export function generateBoardLayout(random = Math.random) {
   const specialTiles = [];
   const usedSpecial = new Set();
 
-  for (let tier = 0; tier < TIERS; tier++) {
+  for (let tier = firstTier; tier < TIERS; tier++) {
     const spec = deck[tier];
     const tierMin = tier * COLS + 1;
     const tierMax = Math.min(GOAL - 1, (tier + 1) * COLS);
@@ -227,7 +230,7 @@ export function generateBoardLayout(random = Math.random) {
     for (const tryBoost of boostsToTry) {
       for (const from of tierSquares) {
         const to = from + tryBoost;
-        if (from <= 1 || to > tierMax) continue;
+        if (from <= first || to > tierMax) continue;
         let ok = true;
         for (let s = from; s <= to; s++) {
           if (reserved.has(s) || usedSpecial.has(s)) { ok = false; break; }
@@ -254,7 +257,7 @@ export function generateBoardLayout(random = Math.random) {
     if (!placed) {
       for (const from of tierSquares) {
         const to = from + 1;
-        if (from <= 1 || to > tierMax) continue;
+        if (from <= first || to > tierMax) continue;
         if (reserved.has(from) || reserved.has(to) || usedSpecial.has(from) || usedSpecial.has(to)) continue;
         usedSpecial.add(from);
         usedSpecial.add(to);
@@ -277,7 +280,7 @@ export function generateBoardLayout(random = Math.random) {
   const blockedForCollectibles = new Set([...reserved, ...usedSpecial]);
 
   // 3. Place 3 randomized Star Shards across lower, middle, and upper mountain bands
-  const shardBands = [[12, 35], [36, 66], [67, 94]];
+  const shardBands = short ? [[52, 67], [68, 83], [84, 99]] : [[12, 35], [36, 66], [67, 94]];
   const starShards = [];
   for (const [lo, hi] of shardBands) {
     const candidates = shuffle(
@@ -293,7 +296,7 @@ export function generateBoardLayout(random = Math.random) {
   starShards.sort((a, b) => a - b);
 
   // 4. Place 5 randomized Fossil Squares across 5 height bands, paired with 5 distinct kinds of the 8 book FOSSIL_KINDS
-  const fossilBands = [[2, 19], [20, 39], [40, 59], [60, 79], [80, 98]];
+  const fossilBands = short ? [[52, 67], [68, 83], [84, 99]] : [[2, 19], [20, 39], [40, 59], [60, 79], [80, 98]];
   const fossilSquares = [];
   for (const [lo, hi] of fossilBands) {
     const candidates = shuffle(
@@ -430,18 +433,19 @@ export function resolveTurn(fromSquare, roll, {
 }
 
 /** Creates a fresh 1–4 player 100-square game state with a freshly randomized mountain layout. */
-export function createGame({ players = 2, seats = null, random = Math.random, layout = null } = {}) {
+export function createGame({ players = 2, seats = null, random = Math.random, layout = null, short = false } = {}) {
   const count = seats?.length
     ? Math.max(2, Math.min(4, seats.length))
     : Math.max(2, Math.min(4, Math.round(players)));
-  const boardLayout = layout ?? generateBoardLayout(random);
+  const boardLayout = layout ?? generateBoardLayout(random, { short });
   return {
     version: 3,
     variant: 'dalur',
     goal: GOAL,
     players: count,
-    positions: Array.from({ length: count }, () => 1),
-    shields: Array.from({ length: count }, () => false),
+    ...(short && { short: true }),
+    positions: Array.from({ length: count }, () => short ? SHORT_START : 1),
+    shields: Array.from({ length: count }, () => short),
     collectedShards: [],
     layout: boardLayout,
     fossils: boardLayout.fossils,
@@ -509,7 +513,8 @@ export function validateGame(saved) {
   if (!saved || typeof saved !== 'object' || saved.variant !== 'dalur' || saved.goal !== GOAL) return false;
   if (!Number.isInteger(saved.players) || saved.players < 2 || saved.players > 4) return false;
   if (!Array.isArray(saved.positions) || saved.positions.length !== saved.players) return false;
-  if (!saved.positions.every(p => Number.isInteger(p) && p >= 1 && p <= GOAL)) return false;
+  const first = saved.short === true ? SHORT_START : 1;
+  if (!saved.positions.every(p => Number.isInteger(p) && p >= first && p <= GOAL)) return false;
   if (!Number.isInteger(saved.turn) || saved.turn < 0 || saved.turn >= saved.players) return false;
   if (saved.winner !== null && (!Number.isInteger(saved.winner) || saved.winner < 0 || saved.winner >= saved.players)) return false;
   if (saved.shields && (!Array.isArray(saved.shields) || saved.shields.length !== saved.players)) return false;
@@ -523,14 +528,14 @@ export function validateGame(saved) {
   for (const d of L.dinos) {
     if (!d || typeof d !== 'object') return false;
     if (!d.neck && !d.tail) return false;
-    if (d.neck && (!Number.isInteger(d.neck.from) || !Number.isInteger(d.neck.to) || d.neck.from < 2 || d.neck.to >= GOAL || d.neck.to <= d.neck.from)) return false;
-    if (d.tail && (!Number.isInteger(d.tail.from) || !Number.isInteger(d.tail.to) || d.tail.from >= GOAL || d.tail.to < 2 || d.tail.to >= d.tail.from)) return false;
+    if (d.neck && (!Number.isInteger(d.neck.from) || !Number.isInteger(d.neck.to) || d.neck.from <= first || d.neck.to >= GOAL || d.neck.to <= d.neck.from)) return false;
+    if (d.tail && (!Number.isInteger(d.tail.from) || !Number.isInteger(d.tail.to) || d.tail.from >= GOAL || d.tail.to <= first || d.tail.to >= d.tail.from)) return false;
   }
   for (const s of L.specialTiles) {
-    if (!s || typeof s !== 'object' || !Number.isInteger(s.from) || !Number.isInteger(s.to) || s.from < 2 || s.to >= GOAL || s.to <= s.from) return false;
+    if (!s || typeof s !== 'object' || !Number.isInteger(s.from) || !Number.isInteger(s.to) || s.from <= first || s.to >= GOAL || s.to <= s.from) return false;
   }
   for (const sq of L.fossilSquares) {
-    if (!Number.isInteger(sq) || sq < 2 || sq >= GOAL || !FOSSIL_KIND_IDS.has(L.fossils[sq])) return false;
+    if (!Number.isInteger(sq) || sq <= first || sq >= GOAL || !FOSSIL_KIND_IDS.has(L.fossils[sq])) return false;
   }
   return true;
 }

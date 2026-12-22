@@ -10,9 +10,37 @@ import { LENGTH, LINES, CUE, TITLE, TITLE_VOICE, captionAt, wantsOpening, FIRST_
 import { titleShot } from '../chapters/formali-title.js';
 import { GATE_Z, REVERSE, STEP, guide, passageAt, starGate } from '../chapters/formali-gate.js';
 import { openingClock } from '../chapters/formali.js';
+import { rememberOpening, offerOpeningAgain } from '../chapters/formali-score.js';
+import { createSave, defaultChapter } from '../engine/save.js';
 import { trail } from '../chapters/formali-garden.js';
 
 const audio = file => new URL('../assets/audio/' + file, import.meta.url);
+
+test('skipping the opening offers a second way in, with no new milestone or automatic replay', () => {
+  const save = createSave(null);
+  const offer = (chapter = 'kafli1', visited = false, option = null) =>
+    offerOpeningAgain(chapter, visited, save.get(), option);
+  assert.equal(offer(), false);
+  rememberOpening(save, true);
+  assert.equal(offer(), true);
+  assert.equal(defaultChapter(save), 'kafli1');
+  assert.equal(wantsOpening('kafli1', false, false, save.get().seen, null), false);
+  assert.equal(offer('kafli2'), false);
+  assert.equal(offer('kafli1', true), false);
+  for (const option of ['0', '1']) assert.equal(offer('kafli1', false, option), false);
+  const before = save.get();
+  rememberOpening(save, true);
+  assert.deepEqual(save.get(), before);
+  rememberOpening(save, false);
+  assert.equal(offer(), false);
+  assert.deepEqual(save.get().stars, []);
+  assert.deepEqual(save.get().places, []);
+  const later = createSave(null);
+  rememberOpening(later, true);
+  later.addStar('k1_kambedla');
+  assert.equal(offerOpeningAgain('kafli1', false, later.get(), null), false);
+  assert.equal(defaultChapter(later), 'kafli2');
+});
 
 test('the first visit to the clearing has a prologue, with an explicit replay and bypass', () => {
   const wants = (option, seen = [], replay = false) => wantsOpening('kafli1', false, replay, seen, option);

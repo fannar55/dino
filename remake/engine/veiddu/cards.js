@@ -30,9 +30,13 @@ export const KINDS = Object.freeze([
 
 const KIND_IDS = new Set(KINDS.map(k => k.id));
 
-/** The 52 cards, in a fixed order: four of the first kind, then four of the next. */
-export function makeDeck() {
-  return KINDS.flatMap(k => Array.from({ length: COPIES }, (_, i) => Object.freeze({ id: `${k.id}-${i + 1}`, kind: k.id })));
+// Familiar animals with distinct silhouettes, and three contrasting colours of fish.
+export const SHORT_KINDS = Object.freeze(['froskur', 'skjaldbaka', 'drekafluga', 'fiskur-raudur', 'fiskur-gulur', 'fiskur-blar']);
+
+/** Four cards of each kind, six kinds in a short round and all thirteen by default. */
+export function makeDeck({ short = false } = {}) {
+  const kinds = short ? KINDS.filter(k => SHORT_KINDS.includes(k.id)) : KINDS;
+  return kinds.flatMap(k => Array.from({ length: COPIES }, (_, i) => Object.freeze({ id: `${k.id}-${i + 1}`, kind: k.id })));
 }
 
 /** The kind of a card id: 'fiskur-raudur-2' is 'fiskur-raudur' (a RangeError for an id that is not a card of the deck). */

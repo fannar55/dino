@@ -442,7 +442,16 @@ export function createJournal(doc, save, { book = null, audio = null, win = glob
     book?.lockTutorial?.(target);
   }
 
-  button.addEventListener('click', () => {
+  // The book closes on pointerup. In Chrome the trailing click can land on
+  // this button through the vanishing cover. Only accept a fresh press here,
+  // or a keyboard / assistive activation without a physical pointer.
+  let pressed = false;
+  button.addEventListener('pointerdown', () => { pressed = true; });
+  button.addEventListener('pointercancel', () => { pressed = false; });
+  button.addEventListener('click', event => {
+    const ownPress = pressed;
+    pressed = false;
+    if (event.detail > 0 && !ownPress) return;
     if (tutorialTarget !== null && tutorialTarget !== 'button') return;
     openBook('animals', buttonBeckons || tutorialTarget === 'button' ? 'script' : 'child');
   });

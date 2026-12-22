@@ -15,6 +15,7 @@ import { placeHue } from '../scene/journal-data.js';
 import { createMuseumPage } from './museum-page.js';
 import { BOOK_VIDEOS, BOOK_3D, BOOK_SHOWS, createVideosPage, isVideoUnlocked, videoSeenId } from './videos.js';
 import { createVideoPlayer } from './video-player.js';
+import { createFavourite } from './favourite.js';
 import { createShowPlayer } from './show-player.js';
 import { validateGame } from '../hals/rules.js';
 
@@ -178,7 +179,10 @@ const CORNER_SVG = '<svg class="corner-curl" viewBox="0 0 100 100" aria-hidden="
 export function halsOpen(save) {
   const play = save.getHalsPlay?.();
   if (save.get().stars.includes(HALS_STAR) || play?.played) return true;
-  const kept = play?.game;
+  return hasBoardRound(play?.game);
+}
+
+function hasBoardRound(kept) {
   if (!kept) return false;
   try {
     if (validateGame(kept) && kept.winner === null) return true;
@@ -337,7 +341,24 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
   festival.append(festivalTitle, festivalCaption, festivalBadge);
   const tickets = make('div', 'concert-tickets');
   tickets.setAttribute('aria-label', 'Tónleikar Egils');
-  gamesRight.append(sheet, tickets, pond, festival);
+  const again = make('button', 'game-again');
+  again.type = 'button';
+  const cover = make('img', 'again-picture');
+  cover.alt = '';
+  cover.draggable = false;
+  const label = make('span', 'again-copy');
+  const prompt = make('strong', 'again-action');
+  const title = make('span', 'again-name');
+  const arrow = make('span', 'again-play');
+  arrow.setAttribute('aria-hidden', 'true');
+  arrow.innerHTML = ICONS.play;
+  label.append(prompt, title);
+  again.append(cover, label, arrow);
+  let quickPlay = null;
+  pressable(again, { audio, win, onTap: () => {
+    if (quickPlay) playGame(quickPlay.id, quickPlay.options);
+  } });
+  gamesRight.append(again, sheet, tickets, pond, festival);
 
   // Each content ribbon's own "Nýtt!", while a newly unlocked card, game, fossil or video has not been tapped yet (renderRibbonNew).
   const ribbonBadges = new Map(['dinosaurs', 'animals', 'games', 'fossils', 'videos'].map(name => {
@@ -390,7 +411,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     else if (zoom?.isOpen) zoom.close();
     else if (mapAsk?.isOpen) mapAsk.close();
     else if (showPlayer?.isOpen) showPlayer.requestClose();
-    else if (videoPlayer?.isOpen) videoPlayer.close();
+    else if (videoPlayer?.isOpen) videoPlayer.back();
     else if (cardViewer?.isOpen) cardViewer.close();
     else close();
   });
@@ -398,10 +419,11 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
   // The card, the video player and the zoom lie over the spread (in #book, so the book's container units size them); the animals page fills the Dýrin
   // leaf with its tiles. A card that is shut tells the page, whose tile is no longer new.
   zoom = createZoom(doc, { audio, win, root });
-  const onWatchVideo = (video, fromRect) => {
-    save.addSeen(videoSeenId(video.id));
+  const favourite = createFavourite(win, () => {
+    videoPlayer?.refresh();
     videosPage?.render();
-    renderRibbonNew();
+  });
+  const onWatchVideo = (video, fromRect) => {
     videoPlayer.close(true);
     videoPlayer.open(video, fromRect);
   };
@@ -418,7 +440,12 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     onClose: () => { friends.close(); animals.render(); dinosaurs.render(); renderRibbonNew(); },
   });
   videoPlayer = createVideoPlayer(doc, root, {
-    audio, win,
+    audio, win, favourite,
+    onPlaying(video) {
+      if (!save.addSeen(videoSeenId(video.id))) return;
+      videosPage?.render();
+      renderRibbonNew();
+    },
     onOpen: () => onVideo?.(true),
     onClose: () => { onVideo?.(false); videosPage?.render(); renderRibbonNew(); },
   });
@@ -445,7 +472,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
   const museum = createMuseumPage(leaves.get('fossils'), { save, audio, win, cards, onOpenCard, onChange: () => renderRibbonNew() });
   // Myndbönd combines educational videos, live shows and bonus films earned when the story ends.
   videosPage = createVideosPage(leaves.get('videos'), {
-    save,
+    save, favourite,
     audio,
     win,
     videos: BOOK_VIDEOS,
@@ -625,7 +652,40 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     if (isOpen && holder === 'child' && tab === 'fossils') museum.celebrate({ delay });
   }
 
-  /** Renders all Leikir game tiles, their badges and slot visibility/order (`data-open` / `data-place`). */
+  // Previewing a different song must not replace the child's last performance.
+  function lastSong() {
+    try {
+      const choice = JSON.parse(win.localStorage.getItem('mosi-sloedla-val'));
+      const song = (choice?.played ?? choice)?.song;
+      return typeof song === 'string' && Object.hasOwn(CONCERT_TITLES, song) ? song : null;
+    } catch { return null; }
+  }
+  function renderAgain(id, opened) {
+    const game = GAME_TILES.find(spec => spec.id === id);
+    const extra = Object.hasOwn(extraGames, id) ? extraGames[id] : null;
+    again.hidden = !opened.has(id) && !extra?.unlocked();
+    gamesRight.classList.toggle('has-again', !again.hidden);
+    quickPlay = null;
+    if (again.hidden) return;
+    const song = id === 'sloedla' ? lastSong() : null;
+    const cards = id === 'eitt' ? save.getEitt?.() : id === 'veiddu' ? save.getVeiddu?.() : null;
+    const hands = cards?.game?.hands;
+    const round = id === 'hals' ? hasBoardRound(save.getHalsPlay?.()?.game)
+      : Array.isArray(hands) && hands.length >= 2 && hands.length === cards?.seats?.seats?.length &&
+        !cards.game.winners?.length && cards.game.winner == null;
+    quickPlay = { id, options: round || song ? { resume: true } : undefined };
+    const picture = song ? new URL('../../assets/sloedla/valmynd/' + song + '.webp', import.meta.url).href
+      : game?.picture ?? (id === 'tjornin' ? SLOEDLA_PICTURE : MOSI_PICTURE);
+    if (cover.src !== picture) cover.src = picture;
+    again.classList.toggle('record', Boolean(song));
+    again.style.setProperty('--game-hue', game?.hue ?? '#7565a8');
+    again.setAttribute('data-again', id);
+    title.textContent = song ? CONCERT_TITLES[song] : game?.name ?? extra.title;
+    prompt.textContent = round ? 'Halda áfram' : 'Spila aftur';
+    again.setAttribute('aria-label', prompt.textContent + ' · ' + title.textContent);
+  }
+
+  /** Renders all Leikir game tiles, their badges and slot visibility/order. */
   function renderGameTiles(state) {
     const opened = new Set();
     const last = save.getLastGame?.();
@@ -667,6 +727,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     for (const [id, { tile }] of Object.entries(extraGames)) friends.mark(tile, !tile.hidden && id === last);
     festivalBadge.hidden = state.seen.includes('festival-play');
     gamesRight.classList.toggle('has-festival', !festival.hidden);
+    renderAgain(last, opened);
   }
 
   /**
@@ -1140,9 +1201,6 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     if (!video || !isOpen || friends.front || (video.bonus && !isVideoUnlocked(video, bookState(save)))) return false;
     friends.stop();
     videoPlayer.close(true);
-    save.addSeen(videoSeenId(video.id));
-    videosPage.render();
-    renderRibbonNew();
     return videoPlayer.open(video, null);
   }
 

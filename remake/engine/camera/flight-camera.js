@@ -139,12 +139,13 @@ const FIXED = {
     };
   },
   // C: across the river from Mosi running in the shallows (route.cameos.bank)
-  mosiBank: (c, { fov = 50 } = {}) => {
+  mosiBank: (c, { fov = 50, ahead = 0, above = 1.8 } = {}) => {
     const [x, z] = c.route.cameos.bank.path[2];
     const near = c.route.river.nearest(x, z);
-    const r = c.route.river.at(near.d);
+    // See past Flugeðla's wing to the runner on the far bank. stillViews keeps this sightline clear too.
+    const r = c.route.river.at(near.d + ahead);
     const across = r.half + 16;
-    return c.ground(r.x - r.dir[1] * across, r.z + r.dir[0] * across, 1.8, fov); // the north bank
+    return c.ground(r.x - r.dir[1] * across, r.z + r.dir[0] * across, above, fov); // the north bank
   },
   // D: high over the gorge's north rim just behind where Mosi starts (route.cameos.rim), looking down the gorge: he runs away along the
   // rim and she flies up the gorge below him. Only from high up does the camera see over the rim's edge down to her (lower, the rock

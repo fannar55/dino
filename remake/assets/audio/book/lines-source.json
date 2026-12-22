@@ -802,5 +802,6 @@
  { "id": "book_thorsedla_branch", "speaker": "thorsedla", "text": "Manstu eftir greininni?" },
  { "id": "book_thorsedla_lookout", "speaker": "thorsedla", "text": "Nú sjáum við allan dalinn aftur!" },
  { "id": "book_k1_letter", "speaker": "narrator", "text": "Til Egils, besta landkönnuðar skógarins. Haltu áfram að vera forvitinn. Kveðja, Fannar" },
+ { "id": "book_net", "speaker": "narrator", "text": "Við þurfum net fyrir þessa mynd." },
  { "id": "book_myndband_thorsedla_2", "speaker": "narrator", "text": "Hér er Egill. Sjáðu hvað hann er lítill við hliðina á honum!" }
 ]

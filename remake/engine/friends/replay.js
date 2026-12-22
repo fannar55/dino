@@ -1,4 +1,4 @@
-import { el, choiceButton, picture } from './ui.js';
+import { el, choiceButton, picture, questionPreview } from './ui.js';
 import { QUESTIONS, ANSWERS, NAMES, FRIEND_NAMES, BIRD_NAMES, friendEntry } from './words.js';
 import { remembers, remember, birdName, courage, plateTune } from './memory.js';
 import { mountainReply, tuneFor } from '../../chapters/kafli6-score.js';
@@ -85,10 +85,43 @@ export function openFriendBook({ doc, audio, save, friend, host, onClose }) {
   const win = doc.defaultView ?? globalThis;
   let open = true, busy = false, pending = null, timer = null, activeSound = null;
   const disposers = [];
+  let promptText, previewTimer;
+  const preview = questionPreview(doc, {
+    canRead: () => open && !busy,
+    read(item) {
+      const handle = audio?.narrate?.(item.ask);
+      // The book has its own sound and clock. A short silent reading
+      // interval still gives the child the whole question when offline.
+      const start = win.performance.now();
+      const duration = 850 + friendEntry(item.ask).text.length * 38;
+      const take = {
+        get done() {
+          const age = win.performance.now() - start;
+          return age > 15000 || (handle && !handle.cancelled && !audio?.muted
+            ? handle.done && age >= 400 : age >= duration);
+        },
+        cancel() { handle?.cancel?.(); },
+      };
+      win.clearTimeout(previewTimer);
+      function tick() {
+        if (!open || busy) return;
+        if (take.done) preview.refresh();
+        else previewTimer = win.setTimeout(tick, 50);
+      }
+      previewTimer = win.setTimeout(tick, 50);
+      return take;
+    },
+    show(item) {
+      if (item) show('egill', friendEntry(item.ask).text, item.ask);
+      else show(null, promptText);
+    },
+  });
 
   function close() {
     if (!open) return;
     open = false;
+    win.clearTimeout(previewTimer);
+    preview.clear();
     win.clearTimeout(timer);
     pending?.();
     activeSound?.cancel?.();
@@ -138,13 +171,15 @@ export function openFriendBook({ doc, audio, save, friend, host, onClose }) {
     await pause(175);
   }
   function chooseItem(item) {
-    const button = choiceButton(doc, item, () => play(item), remembers(save, item.id));
-    return button;
+    return choiceButton(doc, item, () => play(item), remembers(save, item.id), preview);
   }
   function menu(focusId) {
+    preview.clear();
+    win.clearTimeout(previewTimer);
     const subjects = QUESTIONS[friend];
     const again = subjects.every(q => remembers(save, q.id));
-    show(null, again ? 'Hvað langar þig að heyra aftur?' : 'Hvað langar þig að spyrja um?');
+    promptText = again ? 'Hvað langar þig að heyra aftur?' : 'Hvað langar þig að spyrja um?';
+    show(null, promptText);
     buttons.replaceChildren(...subjects.map(chooseItem));
     extra.replaceChildren();
     if (friend === 'flugedla') {
@@ -160,8 +195,9 @@ export function openFriendBook({ doc, audio, save, friend, host, onClose }) {
     if (focusId) panel.querySelector('[data-subject="' + focusId + '"]')?.focus({ preventScroll: true });
   }
   function submenu(options, title, back) {
+    promptText = title;
     show(null, title);
-    buttons.replaceChildren(...options.map(item => choiceButton(doc, item, () => play(item, back))));
+    buttons.replaceChildren(...options.map(item => choiceButton(doc, item, () => play(item, back), false, preview)));
     extra.replaceChildren(choiceButton(doc, { id: 'back', icon: 'go', label: 'Til baka' }, () => menu(back)));
     buttons.firstElementChild.focus({ preventScroll: true });
   }
@@ -169,6 +205,8 @@ export function openFriendBook({ doc, audio, save, friend, host, onClose }) {
     if (busy || !open) return;
     busy = true;
     const id = item.id;
+    win.clearTimeout(previewTimer);
+    const heard = preview.take(id);
     buttons.inert = extra.inert = true;
     sheet.classList.add('fq-playing');
     panel.querySelector('[data-subject="' + id + '"]')?.classList.add('fq-current');
@@ -197,7 +235,11 @@ export function openFriendBook({ doc, audio, save, friend, host, onClose }) {
         if (from === 'name' && !birdName(save)) remember(save, 'bird/' + id);
         if (from === 'courage' && !courage(save)) remember(save, 'answer/' + id);
         preparePicture(item);
-        await say(item.ask);
+        if (heard) {
+          activeSound = heard;
+          await pause(0, heard);
+          activeSound = null;
+        } else await say(item.ask);
         if (!open) return;
         if (item.answer) await say(item.answer);
         else if (RUMBLES[id]) {
@@ -256,7 +298,11 @@ export function openFriendBook({ doc, audio, save, friend, host, onClose }) {
       }
     }
   });
-  const visibility = () => { if (doc.hidden && busy) close(); };
+  const visibility = () => {
+    if (!doc.hidden) return;
+    if (busy) close();
+    else { preview.clear(); win.clearTimeout(previewTimer); show(null, promptText); }
+  };
   doc.addEventListener('visibilitychange', visibility);
   disposers.push(() => doc.removeEventListener('visibilitychange', visibility));
   menu();

@@ -8,11 +8,10 @@
 // The round half (spec §5 and §8): at "Spila!" every phone gets „Tilbúin!“ (and measures its clock while the song loads); as the
 // round starts each guest who plays gets the song's start, then a clock anchor every two seconds, each section's notes as the
 // song decides them (with their places in the chart as ids) and the big screen's word on every note. Her taps come stamped
-// with the big screen's clock and are judged on her lane at that moment, with REMOTE_GRACE. A guest unheard for SILENT_MS (no
-// time, no tap) or no longer answering gives her dinosaur to Egill at his level for the rest of the song; heard again, she is
-// told she is in next time. At the end each guest gets the band's stars and her own line.
+// with the big screen's clock. DJ Flugeðla plays a missing phone's lane without scoring until it has a fresh clock,
+// pictures and the chart, with a full lead-in to the next chorus. The host child always keeps the same lanes.
 
-import { lobbyOf, takeOver } from './lineup.js';
+import { lobbyOf } from './lineup.js';
 import { CLOCK_EVERY_MS, SILENT_MS, hostSongTime } from './clock-sync.js';
 import { SONGS_V2 } from './v2/songs/index.js';
 
@@ -44,7 +43,7 @@ function songOf(songId) {
  */
 export function createBandHost({ fjolspil, lobby, perf = () => performance.now(), timers = globalThis, onSeats = () => {}, onJoin = () => {} }) {
   const told = new Set(); // the guests already welcomed, by guestId
-  // the round: { song, lineup, clock, level, game, heard: seat -> perf, late: seats told „næsta lagi“, ticks } or null
+  let ticket = 0; // unique even across two performances of the same song
   let round = null;
   let waiting = []; // sections decided before the round began (the player decides the first as it starts)
   let nextId = 0; // the chart's length so far: each note's id is its place in it
@@ -62,17 +61,24 @@ export function createBandHost({ fjolspil, lobby, perf = () => performance.now()
 
   fjolspil.onAct((n, body) => {
     if (body?.type === 'tap') return tapOf(n, body.at);
-    if (body?.type === 'ready') return backWithout(n);
+    if (body?.type === 'ready') return cover(n, true);
+    if (body?.type === 'synced') return rejoin(n, body.ticket);
+    if (body?.type === 'playing') return playing(n, body.ticket);
     // "Krakki eða fullorðinn?" answered on a phone: her seat's level, and the lobby shown again.
     if (body?.type !== 'level' || !LEVEL_IDS.includes(body.level)) return;
     fjolspil.seats.setLevel(n, body.level);
     fjolspil.setLobby({});
   });
 
-  // a time asked or a tap: she is there. One whose dinosaur Egill took (or who was not in the song) is in the next one.
+  // A phone can reconnect with its page intact (no new ready message). Send the clock challenge once.
   fjolspil.onAlive(seat => {
     if (!round || !seat) return;
     round.heard.set(seat.seat, perf());
+    const help = round.cover.get(seat.seat);
+    if (help) {
+      if (!help.sent) challenge(seat.seat, help);
+      return;
+    }
     if (laneOf(seat.seat) >= 0 || round.late.has(seat.seat)) return;
     round.late.add(seat.seat);
     fjolspil.send(seat.seat, { screen: 'sloedla', phase: 'late', song: songOf(round.song.id) });
@@ -81,7 +87,14 @@ export function createBandHost({ fjolspil, lobby, perf = () => performance.now()
   /** The lane guest `n` plays now (judged on this screen a trip late), or -1. */
   const laneOf = n => (round ? round.lineup.findIndex(lane => lane.player === n && lane.judged === 'grace') : -1);
   const players = () => (round ? round.lineup.filter(lane => lane.judged === 'grace').map(lane => lane.player) : []);
-  const toPlayers = body => { for (const n of players()) fjolspil.sendSong(n, body); };
+  function toPlayers(body) {
+    for (const n of players()) fjolspil.sendSong(n, body);
+    for (const [n, help] of round.cover) {
+      if (!help.start) continue;
+      if (body.kind === 'notes') sendFrom(n, body, help.start);
+      else fjolspil.sendSong(n, body);
+    }
+  }
   const anchor = () => toPlayers({ kind: 'clock', at: perf(), song: round.clock.time() });
 
   /** Her tap at `at` on the big screen's clock: her lane, at the song time it was; nothing from the future or long ago. */
@@ -89,35 +102,71 @@ export function createBandHost({ fjolspil, lobby, perf = () => performance.now()
     const lane = laneOf(n);
     if (lane < 0) return;
     const time = hostSongTime({ songNow: round.clock.time(), perfNow: perf(), at });
-    if (time !== null) round.game.tap(lane, time);
+    if (time !== null && time >= (round.lineup[lane].resumeAt ?? -Infinity) - .25) round.game.tap(lane, time);
   }
 
-  /** Each guest who plays: unheard for SILENT_MS, or gone, gives her dinosaur to Egill for the rest of the song. */
   function watch() {
-    for (const lane of [...round.lineup]) {
+    for (const lane of round.original) {
       if (lane.judged !== 'grace') continue;
-      const seat = fjolspil.seats.bySeat(lane.player);
-      const quiet = perf() - (round.heard.get(lane.player) ?? -Infinity) > SILENT_MS;
-      if (seat?.present && !quiet) continue;
-      giveUp(lane.role);
+      const n = lane.player;
+      const help = round.cover.get(n);
+      const seat = fjolspil.seats.bySeat(n);
+      const quiet = perf() - (round.heard.get(n) ?? -Infinity) > SILENT_MS;
+      if (!seat?.present || quiet) {
+        if (!help || help.sent) cover(n, false);
+      } else if (help?.start && round.clock.time() >= help.start - .95) {
+        if (!help.playing) cover(n, true);
+        else restore(n, help);
+      }
     }
   }
 
-  function giveUp(role) {
-    round.lineup = takeOver(round.lineup, role, round.level);
+  function cover(n, online) {
+    const lane = round?.original.find(l => l.player === n && l.judged === 'grace');
+    if (!lane) return;
+    const help = { ticket: ++ticket, lane, sent: false };
+    round.cover.set(n, help);
+    round.lineup = round.lineup.map(l => l.player === n ? { ...lane, judged: 'dj', name: 'DJ Flugeðla' } : l);
     round.game.setLineup(round.lineup);
+    if (online) challenge(n, help);
   }
 
-  /**
-   * Her page shows „Tilbúin!“ afresh (act { type: 'ready' }): before the round that is all; during it, her page has lost the
-   * song (reloaded), so Egill takes her dinosaur at once, and she is told she is in next time.
-   */
-  function backWithout(n) {
-    const lane = laneOf(n);
-    if (lane < 0) return;
-    giveUp(round.lineup[lane].role);
-    round.late.add(n);
-    fjolspil.send(n, { screen: 'sloedla', phase: 'late', song: songOf(round.song.id) });
+  function challenge(n, help) {
+    help.sent = true;
+    fjolspil.sendSong(n, { kind: 'cover', ticket: help.ticket, song: songOf(round.song.id) });
+  }
+
+  function sendFrom(n, body, start) {
+    const list = body.list.filter(note => note.t >= start);
+    if (list.length) fjolspil.sendSong(n, { ...body, list });
+  }
+
+  // The clock and portraits are ready. Keep a complete falling window, and never retransmit old notes.
+  function rejoin(n, key) {
+    const help = round?.cover.get(n);
+    if (!help || key !== help.ticket || help.start || !fjolspil.seats.bySeat(n)?.present) return;
+    const now = round.clock.time();
+    const start = round.choruses.find(t => t >= now + 3.5);
+    if (!start) {
+      fjolspil.send(n, { screen: 'sloedla', phase: 'late', song: songOf(round.song.id) });
+      return;
+    }
+    help.start = start;
+    fjolspil.sendSong(n, { ...round.intro, mine: help.lane.role, ticket: key, resumeAt: start });
+    fjolspil.sendSong(n, { kind: 'clock', at: perf(), song: now });
+    for (const body of round.sections) sendFrom(n, body, start);
+  }
+
+  function playing(n, key) {
+    const help = round?.cover.get(n);
+    if (help && help.ticket === key && help.start && round.clock.time() < help.start - 1) help.playing = true;
+  }
+
+  function restore(n, help) {
+    round.cover.delete(n);
+    round.lineup = round.lineup.map(l => l.player === n ? { ...help.lane, resumeAt: help.start } : l);
+    round.game.setLineup(round.lineup);
+    fjolspil.sendSong(n, { kind: 'go', ticket: help.ticket });
   }
 
   function stopRound() {
@@ -159,20 +208,20 @@ export function createBandHost({ fjolspil, lobby, perf = () => performance.now()
     },
 
     /**
-     * The round starts: `song` { id, name, bpm, length }, `lineup` (lineupOf's), its `clock` (song-clock.js), Egill's `level`
-     * (a dinosaur he takes over is played at it) and its `game` (game.js). Each guest who plays gets the start, an anchor, the
-     * sections decided so far; the anchors and the silence watch run until endRound.
+     * The original seats and the chart stay intact for a phone's return. The host keeps the music clock authoritative.
      */
-    beginRound({ song, lineup, clock, level, game }) {
+    beginRound({ song, lineup, clock, game, choruses = [] }) {
       stopRound();
-      round = { song, lineup: lineup.map(lane => ({ ...lane })), clock, level, game, heard: new Map(), late: new Set(), ticks: [] };
+      round = { song, lineup: [...lineup], original: lineup, clock, game, heard: new Map(), late: new Set(), ticks: [],
+        cover: new Map(), sections: waiting.slice(), choruses };
       const lanes = round.lineup.map(lane => lane.role);
       const levels = Object.fromEntries(round.lineup.map(lane => [lane.role, lane.level]));
       const names = Object.fromEntries(round.lineup.map(lane => [lane.role, lane.name]));
+      round.intro = { kind: 'start', song: { ...song }, lanes, levels, names };
       for (const lane of round.lineup) {
         if (lane.judged !== 'grace') continue;
         round.heard.set(lane.player, perf());
-        fjolspil.sendSong(lane.player, { kind: 'start', song: { ...song }, lanes, levels, names, mine: lane.role });
+        fjolspil.sendSong(lane.player, { ...round.intro, mine: lane.role });
       }
       anchor();
       for (const body of waiting) toPlayers(body);
@@ -185,8 +234,10 @@ export function createBandHost({ fjolspil, lobby, perf = () => performance.now()
       const list = notes.map((note, i) => ({ id: nextId + i, t: note.t, role: note.role }));
       nextId += notes.length;
       const body = { kind: 'notes', section: { index: section.index, start: section.start, variant: section.variant }, list };
-      if (round) toPlayers(body);
-      else waiting.push(body);
+      if (round) {
+        round.sections.push(body);
+        toPlayers(body);
+      } else waiting.push(body);
     },
 
     /** The game judged a note (its onJudged): the big screen's word to every guest. */
@@ -207,7 +258,7 @@ export function createBandHost({ fjolspil, lobby, perf = () => performance.now()
       }
     },
 
-    /** Who plays each lane now (null between rounds): a dinosaur Egill took is his. */
+    /** Who plays each lane now (null between rounds). */
     lineup: () => (round ? round.lineup.map(lane => ({ ...lane })) : null),
   };
 }

@@ -333,8 +333,7 @@ export const WORD = { pop: 0.28, out: 0.35, across: 0.88, height: 0.7, burst: 0.
 /**
  * Each word: the line of the set it is (SONG.set.lines), how many beats it is on, how wide it is in letter sizes, its outline counted (measured in the
  * page: Nunito at weight 900), and
- *   at     where its middle stands, if not WORD.at: "NÚ!" fills the screen from its middle, and "HOPP!" stands a little lower
- *          than the others, so its hop stays under the stars in the screen's corner
+ *   at     where its middle stands, if not WORD.at: "NÚ!" fills the screen from its middle, and "HOPP!" sits between the faces
  *   lift   it stands this much lower (in letter sizes, negative: down): "NÚ!" has an accent over it, which wants room at the top
  *   still  it stands dead still and only fades: "STOPP!", through the first beats of the freeze, as the music does
  *   hop    it hops this high (letter sizes) on its second beat: "HOPP!"
@@ -344,8 +343,8 @@ const SHOUTS = [
   { line: 'now', on: 2.3, wide: 1.85, at: 0.5, lift: -0.15, again: 'redrop' },
   { line: 'aftur', on: 2, wide: 3.8 }, // to the drop it calls back, where "NÚ!" takes its place
   { line: 'stopp', on: 2, wide: 3.76, still: true }, // gone as the camera finds the turtle that moved
-  { line: 'hopp', on: 2.3, wide: 3.3, at: 0.4, hop: 0.12 },
-  { line: 'hopp-2', on: 2.3, wide: 3.3, at: 0.4, hop: 0.12 },
+  { line: 'hopp', on: 2.3, wide: 3.3, at: 0.32, hop: 0.12 },
+  { line: 'hopp-2', on: 2.3, wide: 3.3, at: 0.32, hop: 0.12 },
 ];
 /** The words on the screen, each at the set's beat it is shouted on: [{ beat, text, on, wide, at, lift, still, hop }]. */
 export const WORDS = SHOUTS.flatMap(({ line, again = null, at = WORD.at, lift = 0, still = false, hop = 0, ...word }) => {
@@ -362,7 +361,9 @@ export function wordAt(setBeat, { reduced = false } = {}) {
   for (const word of WORDS) {
     const age = setBeat - word.beat;
     if (age < 0 || age >= word.on) continue;
-    const size = { height: WORD.height, width: WORD.across / word.wide, at: word.at };
+    const size = word.hop
+      ? { height: 0.15, width: 0.42 / word.wide, at: word.at }
+      : { height: WORD.height, width: WORD.across / word.wide, at: word.at };
     const out = clamp01((age - (word.on - WORD.out)) / WORD.out);
     const opacity = Math.min(clamp01(age / 0.1), 1 - out);
     if (reduced) return { text: word.text, scale: 0.5, opacity: Math.min(clamp01(age / WORD.pop), 1 - out), ...size, lift: word.lift };

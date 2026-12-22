@@ -12,7 +12,7 @@
 //          button low down, her dinosaur and name at the top, and the lower half of the screen plays it; on a tablet the whole
 //          stage with the Fen behind, her lane lit and played, the others dim with their players' names, their notes bursting
 //          or going grey by the big screen's word. The screen is kept awake while it plays (navigator.wakeLock).
-//   late   „Þú kemst inn í næsta lagi!“ with the song's picture: she came back while a song played (Egill has her dinosaur)
+//   late   „Þú kemst inn í næsta lagi!“ when there is no safe chorus left to rejoin.
 //   end    the band's stars (of five) and her line (her dinosaur, name, points and „Frábært!“ count), then „Bíðum eftir næsta
 //          lagi…“
 //   bless  „Takk fyrir að spila!“: Egill plays alone now
@@ -73,6 +73,7 @@ function createScreen(root, { send, doc, post, listen }) {
   const at = {
     phase: null, remote: null, start: null, game: null, lane: -1, canvas: null, raf: null, timers: [], every: null,
     images: null, backdrop: null, waitNote: null, words: [], heard: [],
+    ticket: null, synced: false, waitingForGo: false,
   };
   const offs = [listen('time', heard), listen('song', onSong)];
 
@@ -106,7 +107,12 @@ function createScreen(root, { send, doc, post, listen }) {
   }
 
   function heard(body) {
-    if (sync.receive(body, now()) && at.waitNote) at.waitNote.hidden = true;
+    if (!sync.receive(body, now())) return;
+    if (at.waitNote) at.waitNote.hidden = true;
+    if (at.ticket !== null && !at.remote && !at.requested) {
+      at.synced = true;
+      tryReturn();
+    }
   }
 
   // ---- The pictures ----------------------------------------------------------------------------------------------------
@@ -127,6 +133,7 @@ function createScreen(root, { send, doc, post, listen }) {
     Promise.all([friends, fen]).then(([list, [image, upright]]) => {
       at.images = Object.fromEntries(list);
       at.backdrop = image ? { image, upright, fade: BACKDROP.fade, fadeUpright: BACKDROP.fadeUpright } : null;
+      tryReturn();
     });
   }
 
@@ -150,12 +157,12 @@ function createScreen(root, { send, doc, post, listen }) {
   }
 
   function ready(view) {
-    if (at.phase === 'ready' && at.remote) return; // the same song's view again (a reconnect): the round goes on
+    if (at.phase === 'ready' && (at.remote || at.ticket !== null)) return; // the ongoing return already owns the clock
     at.phase = 'ready';
     const shown = card({ picture: view.song?.picture, name: view.song?.name, words: WORDS.ready, note: WORDS.connecting });
     at.waitNote = shown.note;
     shown.note.hidden = sync.offset !== null;
-    send({ type: 'ready' }); // in the middle of a song this page has none of it (reloaded): the big screen gives her dinosaur to Egill
+    send({ type: 'ready' });
     measure();
     loadPictures();
   }
@@ -204,9 +211,32 @@ function createScreen(root, { send, doc, post, listen }) {
 
   // ---- The round -------------------------------------------------------------------------------------------------------
 
+  function tryReturn() {
+    if (!at.synced || !at.images || at.images === 'loading') return;
+    at.synced = false;
+    at.requested = true;
+    send({ type: 'synced', ticket: at.ticket });
+  }
+
   function onSong(body) {
     if (at.phase !== 'ready') return; // a song she is not in (late, or after the end)
-    if (body?.kind === 'start') return begin(body);
+    if (body?.kind === 'cover') {
+      stopRound();
+      at.ticket = body.ticket;
+      card({ picture: body.song?.picture, name: body.song?.name, words: 'DJ Flugeðla spilar fyrir þig!', note: 'Þú tekur við í næsta viðlagi.' });
+      measure();
+      loadPictures();
+      return;
+    }
+    if (body?.kind === 'go' && body.ticket === at.ticket) {
+      at.waitingForGo = false;
+      at.ticket = null;
+      return;
+    }
+    if (body?.kind === 'start') {
+      if (body.ticket !== undefined && body.ticket !== at.ticket) return;
+      return begin(body);
+    }
     const told = at.remote?.receive(body);
     if (told?.kind !== 'played') return;
     at.game?.verdict(told.index, told.verdict);
@@ -226,6 +256,12 @@ function createScreen(root, { send, doc, post, listen }) {
     if (!lanes.includes(remote.mine)) return; // not hers to play
     at.remote = remote;
     at.start = { lanes, levels: body.levels ?? {}, names: body.names ?? {} };
+    at.ticket = body.ticket ?? null;
+    at.waitingForGo = at.ticket !== null;
+    if (at.waitingForGo) {
+      at.start.resumeAt = body.resumeAt;
+      at.waitNote = null;
+    }
     at.words = [];
     at.heard = [];
     if (win?.requestAnimationFrame) at.raf = win.requestAnimationFrame(loop);
@@ -235,7 +271,12 @@ function createScreen(root, { send, doc, post, listen }) {
     at.raf = null;
     if (!at.remote) return;
     if (root.isConnected === false) return stop(); // the page went to another screen
-    if (!at.game && sync.offset !== null && at.remote.clock.time() !== null && at.images && at.images !== 'loading') play();
+    if (at.waitingForGo && !at.start.confirmed && at.remote.clock.time() !== null) {
+      at.start.confirmed = true;
+      send({ type: 'playing', ticket: at.ticket });
+    }
+    if (!at.game && sync.offset !== null && at.remote.clock.time() !== null && at.images && at.images !== 'loading' &&
+        (!at.start.resumeAt || at.remote.clock.time() >= at.start.resumeAt - 3)) play();
     at.game?.frame(perf ?? now());
     at.raf = win.requestAnimationFrame(loop);
   }
@@ -280,14 +321,14 @@ function createScreen(root, { send, doc, post, listen }) {
   /** A finger down: her lane (on a phone the lower half of the screen) plays at the touch's own time. */
   function onPointer(event) {
     event.preventDefault?.();
-    if (!at.game) return;
+    if (!at.game || at.waitingForGo) return;
     const rect = at.canvas.getBoundingClientRect();
     const x = event.clientX - rect.left, y = event.clientY - rect.top;
     const lane = device === 'simi' ? (y >= rect.height / 2 ? 0 : -1) : at.game.laneAt(x);
     if (lane !== at.lane) return;
     const stamp = Number.isFinite(event.timeStamp) && event.timeStamp > 0 ? event.timeStamp : now();
     const time = at.remote.clock.timeAt(stamp);
-    if (time === null) return;
+    if (time === null || time < (at.start.resumeAt ?? -Infinity) - .25) return;
     const result = at.game.tap(lane, time);
     send({ type: 'tap', at: sync.toHost(stamp) });
     if (result?.kind !== 'hit') return;
@@ -301,7 +342,7 @@ function createScreen(root, { send, doc, post, listen }) {
     at.raf = null;
     at.canvas?.removeEventListener('pointerdown', onPointer);
     win?.removeEventListener('resize', onResize);
-    Object.assign(at, { remote: null, start: null, game: null, canvas: null, lane: -1 });
+    Object.assign(at, { remote: null, start: null, game: null, canvas: null, lane: -1, ticket: null, requested: false, synced: false, waitingForGo: false });
   }
 
   function stop() {

@@ -487,6 +487,10 @@ function playIdle() {
       onFrame({ world, stage, pointer }) {
         const c = world.chapterState;
         const far = c?.farFriends;
+        if (c?.trek?.action === 'search') {
+          seen.searchAt ??= stage.s.time;
+          seen.lastSearchAt = stage.s.time;
+        }
         if (!seen.bookCalls) {
           seen.bookCalls = [];
           for (const call of ['place', 'found', 'star']) {
@@ -1022,6 +1026,15 @@ test('the lookout\'s haze: 1.6 times the look\'s fog at the top, eased back for 
   assert.ok(near(seen.fog[6].max, 1.6 * density), `the lookout at ${(seen.fog[6].max / density).toFixed(2)} times it`);
   assert.ok(near(seen.fog[7].last, density), 'back by the slide\'s end');
   assert.ok(near(seen.fog[8].min, density) && near(seen.fog[8].max, density), 'and scene 8 runs at the look\'s density');
+});
+
+test('waiting for the firefly opens the blinking leaf on the very first assist', async () => {
+  const { world, seen, soundLog } = await playIdle();
+  const searches = world.chapterState.trek.log.filter(turn => turn.action === 'search');
+  assert.equal(searches.length, 1, 'no detour through the other leaves');
+  const elapsed = seen.lastSearchAt - seen.searchAt;
+  assert.ok(elapsed > 12.8 && elapsed < 13.1, 'help after ' + elapsed.toFixed(2) + ' s');
+  assert.ok(soundLog.some(s => s.name === 'littleLight' && s.at >= seen.searchAt && s.at < seen.lastSearchAt));
 });
 
 test('the sun winks as her head comes down, on the screen with nobody in front of it, the whole wink', async () => {

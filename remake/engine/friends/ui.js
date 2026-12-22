@@ -1,6 +1,8 @@
 // The same pictures have the same meaning on stage and in the book.
 // Only these fixed SVG paths are markup. Labels and captions are text nodes.
 const ART = {
+  oak: '<path fill="#8cb940" d="M12 32C0 34 1 19 8 18Q6 10 16 10C18 1 32 1 33 11Q43 10 41 21C51 28 40 37 32 32Q24 38 12 32Z"/><path fill="#c68045" d="M14 44Q24 38 20 30l-7-8 9 5 2-11 2 11 10-7-8 11Q25 37 34 44Z"/><path d="M11 17q0-4 5-4m6-4q4-3 7 0" fill="none" stroke="#efef85"/>',
+  ear: '<path fill="none" stroke="currentColor" stroke-width="4" d="M7 22a16 16 0 1 1 28 10l-6 8a9 9 0 0 1-16-5m3-14a7 7 0 1 1 13 3l-6 7"/>',
   leaf: '<path fill="#9dc74a" d="M7 39Q-2 14 41 5Q47 43 7 39Z"/><path fill="none" d="M3 45L33 13M21 27L20 18M14 34L29 32"/>',
   star: '<path fill="#ffcd3c" d="M24 3 31 16 46 19 35 30 37 44 24 37 10 44 13 30 2 19 17 16Z"/><path stroke="#fff4b1" stroke-width="3" d="M15 22l6-1 4-9" fill="none"/>',
   note: '<path fill="#e986a3" d="M14 12 41 4v30c0 10-17 13-17 4q0-7 12-8V15l-17 5v17C16 48 2 46 3 39q1-7 11-7Z"/>',
@@ -31,7 +33,99 @@ export function picture(doc, icon) {
   frame.innerHTML = '<svg viewBox="0 0 48 48">' + ART[icon] + '</svg>';
   return frame;
 }
-export function choiceButton(doc, { id, label, icon }, onChoose, heard = false) {
+// A hold previews a single recording. The click following a hold belongs
+// to that gesture only. The next tap, including on the same button, chooses.
+export function questionPreview(doc, { canRead, read, show }) {
+  const win = doc.defaultView ?? globalThis;
+  let held, current;
+  function release() {
+    if (!held) return;
+    win.clearTimeout(held.timer);
+    held.button.classList.remove('fq-holding');
+    held = null;
+  }
+  function refresh() {
+    if (current && !current.finished && current.sound?.done) {
+      current.finished = true;
+      current.button.classList.remove('fq-listening');
+      show(null);
+    }
+  }
+  function clear() {
+    release();
+    if (current) {
+      current.sound?.cancel?.();
+      current.button.classList.remove('fq-listening');
+      current = null;
+    }
+  }
+  function bind(button, item) {
+    let consumed = false;
+    const ear = picture(doc, 'ear');
+    ear.classList.add('fq-ear');
+    button.append(ear);
+    button.setAttribute('aria-description', 'Haltu inni til að hlusta. Ýttu stutt til að velja.');
+    function down(key, event) {
+      if (held || !canRead()) return;
+      consumed = false;
+      button.classList.add('fq-holding');
+      const timer = win.setTimeout(() => {
+        consumed = true;
+        if (!button.isConnected || doc.hidden || !canRead()) return release();
+        if (current && current.item === item && !current.finished) return;
+        current?.sound?.cancel?.();
+        current?.button.classList.remove('fq-listening');
+        button.classList.add('fq-listening');
+        show(item);
+        current = { item, button, sound: read(item) };
+      }, 460);
+      held = { button, timer, key, x: event.clientX, y: event.clientY };
+    }
+    function up(key) {
+      if (held?.button === button && key === held.key) release();
+    }
+    function cancel() {
+      if (held?.button === button) { consumed = true; release(); }
+    }
+    button.addEventListener('contextmenu', event => event.preventDefault());
+    button.addEventListener('pointerdown', event => {
+      if (event.button !== 0 || !event.isPrimary) return;
+      down(event.pointerId, event);
+      if (button.hasPointerCapture?.(event.pointerId) === false) button.setPointerCapture(event.pointerId);
+    });
+    button.addEventListener('pointermove', event => {
+      if (held?.key === event.pointerId && Math.hypot(event.clientX - held.x, event.clientY - held.y) > 18) cancel();
+    });
+    button.addEventListener('pointerup', event => up(event.pointerId));
+    button.addEventListener('pointercancel', cancel);
+    button.addEventListener('lostpointercapture', cancel);
+    button.addEventListener('blur', cancel);
+    button.addEventListener('keydown', event => {
+      if (!event.repeat && event.key === ' ') down('space', event);
+      if (event.key === 'Enter') consumed = false;
+    });
+    button.addEventListener('keyup', event => { if (event.key === ' ') up('space'); });
+    return () => {
+      const skip = consumed;
+      consumed = false;
+      return skip;
+    };
+  }
+  return {
+    bind, clear, refresh, release,
+    get listening() { return Boolean(held || current && !current.finished); },
+    take(id) {
+      release();
+      if (!current || current.item.id !== id || current.sound?.cancelled) return clear();
+      const { sound, button } = current;
+      button.classList.remove('fq-listening');
+      current = null;
+      return sound;
+    },
+  };
+}
+export function choiceButton(doc, item, onChoose, heard = false, preview = null) {
+  const { id, label, icon } = item;
   const button = el(doc, 'button', 'fq-choice');
   button.type = 'button';
   button.dataset.subject = id;
@@ -40,9 +134,10 @@ export function choiceButton(doc, { id, label, icon }, onChoose, heard = false) 
     button.setAttribute('aria-label', label + ' — hlusta aftur');
   }
   button.append(picture(doc, icon), el(doc, 'span', 'fq-label', label));
+  const consumed = preview?.bind(button, item);
   button.addEventListener('click', event => {
     event.stopPropagation();
-    if (!button.disabled) onChoose(id);
+    if (!button.disabled && !consumed?.()) onChoose(id);
   });
   return button;
 }
@@ -53,7 +148,7 @@ export function createFriendTalk(doc, { preload, canChoose } = {}) {
     warm(items) {
       preload?.(items.flatMap(q => [q.ask, q.answer, q.after]).filter(Boolean));
     },
-    open({ items, title, seconds }) {
+    open({ items, title, seconds, read, caption }) {
       const row = el(doc, 'section', 'fq-stage');
       row.setAttribute('role', 'group');
       row.setAttribute('aria-label', title);
@@ -61,14 +156,21 @@ export function createFriendTalk(doc, { preload, canChoose } = {}) {
       const bar = el(doc, 'div', 'fq-choices');
       const progress = el(doc, 'span', 'fq-count');
       const before = doc.activeElement;
-      let choice = null, last = -1;
+      let choice = null, last = -1, heard;
+      const preview = read && questionPreview(doc, {
+        canRead: () => !choice && canChoose?.() !== false, read,
+        show(item) { label.textContent = item ? caption(item) : title; },
+      });
+      const interrupt = () => { if (doc.hidden) preview?.release(); };
+      doc.addEventListener('visibilitychange', interrupt);
       function choose(id) {
         if (choice !== null || !row.isConnected || canChoose?.() === false) return;
+        heard = preview?.take(id);
         choice = id;
         row.inert = true;
         row.hidden = true;
       }
-      for (const q of items) bar.append(choiceButton(doc, q, choose));
+      for (const q of items) bar.append(choiceButton(doc, q, choose, false, preview));
       const next = choiceButton(doc, forward, choose);
       next.append(progress);
       bar.append(next);
@@ -81,6 +183,8 @@ export function createFriendTalk(doc, { preload, canChoose } = {}) {
       if (before === doc.body) bar.firstElementChild.focus({ preventScroll: true });
       return {
         get choice() { return choice; },
+        get heard() { return heard; },
+        get listening() { preview?.refresh(); return preview?.listening; },
         countdown(remaining) {
           const fraction = Math.max(0, Math.ceil(remaining * 10)) / (seconds * 10);
           if (fraction === last) return;
@@ -88,6 +192,9 @@ export function createFriendTalk(doc, { preload, canChoose } = {}) {
           progress.style.transform = 'scaleX(' + fraction + ')';
         },
         close() {
+          doc.removeEventListener('visibilitychange', interrupt);
+          preview?.clear();
+          if (heard && !heard.done) heard.cancel?.();
           const hadFocus = row.contains(doc.activeElement);
           row.remove();
           if (hadFocus && before?.isConnected && before !== doc.body) before.focus({ preventScroll: true });

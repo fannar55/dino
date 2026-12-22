@@ -676,6 +676,10 @@ test('from saddle to treetops and back before the map, with a still group shot i
   const frames = run.leaving.saying.filter(frame => frame.at <= run.moments[0].at);
   const close = frames.findIndex(frame => frame.fov < 28);
   assert.ok(close > 0);
+  const answer = run.captions.find(c => c.text === chapter.lines.k2_mosi_muchbigger.text);
+  const lastWord = answer.at + run.stage.s.lineDuration('k2_mosi_muchbigger');
+  const speaking = frames.filter(f => f.at >= answer.at && f.at <= lastWord);
+  assert.ok(speaking.length > 10 && speaking.every(f => f.aim < 3.5), 'stay beside the saddle until Mosi finishes speaking');
   assert.ok(frames.slice(close).some(frame => frame.aim > 4.65));
   const mapFrame = run.leaving.saying.find(frame => frame.at >= run.moments[0].at);
   assert.equal(mapFrame.fov, chapter.locations.burknalaut.shots.glade_leaving.fov);

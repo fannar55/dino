@@ -61,6 +61,31 @@ body:has(#book:not([hidden])) .fq-stage { visibility:hidden; }
   transition:transform .15s,filter .15s;
 }
 .fq-label { max-width:9.5em; }
+.fq-title { max-width:min(91vw,36em); line-height:1.16; text-wrap:balance; }
+.fq-choice { -webkit-touch-callout:none; }
+.fq-choice .fq-art.fq-ear {
+  position:absolute; top:-.63em; left:-.19em; width:1.32em;
+  border:2px solid #fff6cf; border-radius:50%; pointer-events:none;
+  padding:.12em; box-sizing:border-box; color:#fff9e2;
+  background:#145e57; box-shadow:0 2px 3px #24133866;
+  opacity:0;
+  animation:fq-ear 0s 2.4s forwards;
+}
+@keyframes fq-ear {to{opacity:1;}}
+.fq-holding .fq-art.fq-ear, .fq-listening .fq-art.fq-ear {
+  animation:none; opacity:1; color:#54310f; background:#ffd467;
+  box-shadow:0 0 0 2px #c88630,0 0 1em #ffe387;
+}
+.fq-playing .fq-art.fq-ear {display:none;}
+.fq-listening { background:linear-gradient(#fff9d8,#ffdc70); }
+@media (prefers-reduced-motion:no-preference) {
+  @keyframes fq-hear {
+    0% { opacity:0; transform:scale(.7); }
+    28%,70% { opacity:1; transform:scale(1.13); box-shadow:0 0 .65em .24em #ffdd73; }
+    100% { opacity:1; transform:none; }
+  }
+  .fq-choice:not(.fq-listening,.fq-holding) .fq-art.fq-ear { animation:fq-hear 1.4s 2.4s forwards; }
+}
 .fq-art {
   width:clamp(36px,6.6vmin,58px);
   aspect-ratio:1;

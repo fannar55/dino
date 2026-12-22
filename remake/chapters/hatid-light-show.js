@@ -6,7 +6,7 @@ import { FRIENDS } from '../engine/scene/journal-data.js';
 import { goldStar } from './gold-star.js';
 import { festivalSeed } from './hatid-fifa.js';
 import { FRIENDS8, LENGTH, SKY } from './hatid-route.js';
-import { platformRiseAt, PLATFORM } from './hatid-stage.js';
+import { platformRiseAt, PLATFORM, skyAnswerAt } from './hatid-stage.js';
 import { returnGate } from './formali-gate.js';
 import { SONG } from './hatid-song.js';
 import { SUNSET } from './hatid-looks.js';
@@ -401,6 +401,14 @@ export function festivalLights(c) {
 
   function concert() {
     const b = c.partyBeat;
+    const answer = skyAnswerAt(b, c.skyOrder);
+    if (answer) {
+      // The same reply reads in the still, reduced-motion view without moving the beams.
+      c[answer.friend].raw.headPosition(r);
+      r.y += 1.35;
+      dot(r, 4.8, colours[answer.friend], answer.level * .78);
+      dot(r, 1.06, white, answer.level * .88, .66);
+    }
     const quiet = b >= 208 && b < 252;
     const rise = platformRiseAt(b);
     c.egill.raw.headPosition(p);

@@ -133,6 +133,7 @@ export function createVeidduMulti(doc, {
   let places = []; // each seat's place: { el, tag, face, name, fan, count, catchEl, window }
   let shownCount = []; // cards each seat shows
   let shownPairs = []; // the kinds in each catch as the table shows them
+  let short = false;
   let pondShown = [];
   let pondCount = 0;
   let bubbleEl = null;
@@ -1053,7 +1054,7 @@ export function createVeidduMulti(doc, {
     const token = ++round;
     reset();
     const deck = kinds >= KINDS.length ? undefined : makeDeck().filter(card => KINDS.slice(0, kinds).some(kind => kind.id === card.kind));
-    const start = newGame({ seats: n, random, ...(deck && { deck }) });
+    const start = newGame({ seats: n, random, short, ...(deck && { deck }) });
     game = start.game;
     phoneGame = game;
     minds = places.map((_, seat) => createMind(seat, { random }));
@@ -1197,6 +1198,7 @@ export function createVeidduMulti(doc, {
     shownCount = places.map(() => 0);
     shownPairs = places.map(() => []);
     renderTags();
+    if (kept) short = kept.short === true;
     run(kept ? takeUp(kept) : deal());
     return true;
   }
@@ -1206,7 +1208,7 @@ export function createVeidduMulti(doc, {
 
   let opening = false;
 
-  async function openLobby() {
+  async function openLobby({ short: quick = false } = {}) {
     if (opening) return false;
     opening = true;
     let opened = null;
@@ -1220,6 +1222,7 @@ export function createVeidduMulti(doc, {
       fjolspil.closeGame?.();
       return false;
     }
+    short = quick && kinds >= KINDS.length; // the lab can supply its own deck
     return show(opened.seats);
   }
 

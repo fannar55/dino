@@ -23,7 +23,7 @@
 //     winners    at the end, the seats with the most pairs
 // An act is what a phone sends (actOf): { type: 'ask', target, kind }, { type: 'give', cardId }, { type: 'no' } or { type: 'fish' }.
 
-import { KINDS } from './cards.js';
+import { KINDS, SHORT_KINDS, COPIES } from './cards.js';
 import { SEAT, VEIDDU_SKILL_START } from './minds.js';
 import { afterRound } from '../eitt/skill.js';
 import { holds, isOver, legalTargets } from './rules.js';
@@ -161,20 +161,22 @@ export function keptGameOf(state) {
   if (!Array.isArray(pairs) || pairs.length !== hands.length || !pairs.every(laid => Array.isArray(laid) && laid.every(kind => ORDER.includes(kind)))) return null;
   const ids = [...pond, ...hands.flat()].map(card => card?.id);
   const laidCards = pairs.flat().length * 2;
-  if (ids.length + laidCards !== DECK.size || new Set(ids).size !== ids.length || !ids.every(id => DECK.has(id))) return null;
+  const kinds = state.short === true ? SHORT_KINDS : ORDER;
+  if (ids.length + laidCards !== kinds.length * COPIES || new Set(ids).size !== ids.length || !ids.every(id => DECK.has(id))) return null;
   const copies = new Map();
   for (const id of ids) copies.set(DECK.get(id).kind, (copies.get(DECK.get(id).kind) ?? 0) + 1);
   for (const kind of ORDER) { // the cards still in play and the pairs laid add up to the four of each kind
     const laid = pairs.flat().filter(held => held === kind).length * 2;
-    if ((copies.get(kind) ?? 0) + laid !== 4) return null;
+    if ((copies.get(kind) ?? 0) + laid !== (kinds.includes(kind) ? COPIES : 0)) return null;
   }
   for (const hand of hands) if (new Set(hand.map(card => DECK.get(card.id).kind)).size !== hand.length) return null; // never two of a kind
   if (!isSeat({ hands }, turn) || (phase !== 'ask' && phase !== 'fish') || winners !== null || typeof pondEmptySaid !== 'boolean') return null;
-  if (asked !== null && !(isSeat({ hands }, asked?.seat) && isSeat({ hands }, asked?.target) && ORDER.includes(asked?.kind) && asked.seat === turn)) return null;
+  if (asked !== null && !(isSeat({ hands }, asked?.seat) && isSeat({ hands }, asked?.target) && kinds.includes(asked?.kind) && asked.seat === turn)) return null;
   if (phase === 'fish' && pond.length === 0) return null; // a seat that must fish has a pond to fish in
   const card = held => DECK.get(held.id);
   const events = Array.isArray(log) ? log.filter(event => event && typeof event === 'object' && typeof event.type === 'string') : [];
   return {
+    ...(state.short === true && { short: true }),
     pond: pond.map(card), hands: hands.map(hand => hand.map(card)), pairs: pairs.map(laid => [...laid]), turn, phase,
     asked: asked === null ? null : { seat: asked.seat, target: asked.target, kind: asked.kind }, winners: null, pondEmptySaid, log: events,
   };

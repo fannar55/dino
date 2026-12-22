@@ -186,6 +186,23 @@ export function makeKeys(c) {
   });
 
   let aspect, current=-1, hint=null, played=[], shown=[], since=-1, litGroup=null;
+  // The entire row is a replay button, including the stamps already won. The targets follow the
+  // rings through a camera turn and disappear during her demonstration and between phrases.
+  const replayOff = sequence.map((_, i) => s.onTap('pond-replay-'+i, () => {
+    if (c.interlude || !c.choir?.replay(c.clock)) return;
+    shown=[];
+    hint=null;
+    for (const group of GROUPS) c.glow.light(group,0);
+    c.log({type:'replay', phrase:current, stamps:played.length});
+  }));
+  let replayCount=0;
+  function replayTargets(count) {
+    if (replayCount===count) return;
+    for (let i=0;i<Math.max(count,replayCount);i++) {
+      s.target('pond-replay-'+i,i<count ? {point:sequence[i].token.position,radius:.92} : null);
+    }
+    replayCount=count;
+  }
   function layout() {
     aspect=world.camera.aspect;
     c.points=near;
@@ -245,6 +262,7 @@ export function makeKeys(c) {
       b.dance=pose;
     }
     const n=c.compose ? 0 : MELODY[current]?.length ?? 0;
+    replayTargets(waiting && st?.waiting && st.mode==='remember' ? n : 0);
     for(let i=0;i<5;i++) {
       const {token,note,border}=sequence[i];
       token.visible=waiting && i<n;
@@ -284,6 +302,8 @@ export function makeKeys(c) {
     },
     show(group,index){beginPhrase(c.choir.state().phrase); shown[index]=group;},
     dispose(){
+      replayTargets(0);
+      for (const off of replayOff) off();
       s.target('pond-note',null);
       for(const {group,b,scale} of players) {
         if(b){ b.scale=scale; b.dance=null; b.hopped=null; }

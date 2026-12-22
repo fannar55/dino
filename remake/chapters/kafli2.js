@@ -649,12 +649,12 @@ function* leaving(s, c) {
     yield* say(s, c, 'mosi', 'k2_mosi_next');
     yield egill.lookAt('mosi.head', { weight: 0.6, maxPitch: 30 });
     yield* say(s, c, 'egill', 'k2_egill_bigger');
-    if (closer) {
-      egill.lookAt([0, 12, -2.3], { weight: .76, maxPitch: 30 });
-      s.camera.move({ ...saddle, label: 'Miklu stærri', target: [1.54, 4.78, -2.36], fov: 31 }, { duration: 2.6 });
-    }
+    // Let Mosi finish before following Egill's gaze. His eye would
+    // otherwise slip behind his own caption on the way up.
     yield* say(s, c, 'mosi', 'k2_mosi_muchbigger');
     if (closer) {
+      egill.lookAt([0, 12, -2.3], { weight: .76, maxPitch: 30 });
+      yield s.camera.move({ ...saddle, label: 'Miklu stærri', target: [1.54, 4.78, -2.36], fov: 31 }, { duration: 1.75 });
       egill.lookAt('mosi.head', { weight: .6, maxPitch: 30 });
       yield s.camera.cut('glade_leaving');
     }

@@ -1,6 +1,12 @@
 {
  "about": "Which request made each MP3 of the remake's voices: \"<set>/<id>\" -> the cache key of the request (tools/voice-lines.mjs cacheKey), the MP3's sha256 and its length. Written by tools/voice-lines.mjs and tools/yatzy-junior-voices.mjs as they master a line; read by voice-lines.mjs --plan.",
  "lines": {
+  "book/book_net": {
+   "key": "cc1ac3ba5c0acf4f6c0bbbbb21ce5a928ec4d9206d0e85ab92de915d2c8cad79",
+   "mp3": "c20b7857237614054b7e6470cacecde97017ba6a33e1dd1026ef175cb2d842cc",
+   "duration": 2.57,
+   "model": "eleven_v4"
+  },
   "book/book_amber_1": {
    "key": "f7ae935aaedf724cccb89a696e7fa1a433779dce6bd27e3f8a09a81bb01e8aa6",
    "mp3": "5ec4a7f21c93acf9b95cd2d8d7b1e8f6e43d4185b971e733ef452a0a00c18dd1",

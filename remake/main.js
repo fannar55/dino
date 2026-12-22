@@ -24,12 +24,13 @@ import { createStageUI } from './engine/scene/ui.js';
 import { createVoice } from './engine/scene/voice.js';
 import { createPointer } from './engine/input/pointer.js';
 import { createSave, defaultChapter, forgetSave } from './engine/save.js';
-import { wantsOpening } from './chapters/formali-score.js';
+import { wantsOpening, offerOpeningAgain, rememberOpening } from './chapters/formali-score.js';
 import { chapterDone, chapterRow, chapterSearch, onwardChapter } from './engine/book/map-chapters.js';
 import { createJournal } from './engine/scene/journal.js';
 import { createBook, halsOpen } from './engine/book/book.js';
 import { createBookAudio } from './engine/book/book-audio.js';
 import { createGameExit } from './engine/book/game-exit.js';
+import { installBookBack } from './engine/book/back.js';
 import { createGameInvite } from './engine/book/game-invite.js';
 import { createFriendTalk } from './engine/friends/ui.js';
 import { parseCards } from './engine/book/cards.js';
@@ -108,6 +109,7 @@ if (window === window.top && !params.has('t') && !params.has('shot')) {
   let notice;
   const checkStory = () => {
     if (notice || save.currentStory) return;
+    warning.remove();
     notice = document.createElement('aside');
     notice.className = 'story-changed';
     notice.setAttribute('role', 'status');
@@ -121,6 +123,27 @@ if (window === window.top && !params.has('t') && !params.has('shot')) {
   };
   window.addEventListener('storage', checkStory);
   window.addEventListener('pageshow', checkStory);
+  const warning = document.createElement('aside');
+  warning.className = 'save-warning';
+  warning.setAttribute('role', 'status');
+  const retry = document.createElement('button');
+  retry.type = 'button';
+  retry.textContent = 'Reyna aftur';
+  const retryPending = () => { if (save.pending) save.retry(); };
+  retry.addEventListener('click', () => {
+    retryPending();
+    if (save.pending) retry.textContent = 'Reyna aftur ↻';
+  });
+  warning.append('Tókst ekki að vista', retry);
+  save.onStatus(status => {
+    if (status === 'pending') document.body.append(warning);
+    else warning.remove();
+    if (status === 'stale') checkStory();
+  });
+  document.addEventListener('visibilitychange', retryPending);
+  window.addEventListener('pagehide', retryPending);
+  window.addEventListener('pageshow', retryPending);
+  window.addEventListener('storage', retryPending);
 }
 let chapterId = (params.get('chapter') || defaultChapter(save)).replace(/[^a-z0-9_-]/gi, '') || defaultChapter(save);
 // The bug report tool (engine/villa/villa.js) is registered before the first await so F1 works from the first moment, even
@@ -336,6 +359,12 @@ const updateSfx = guard('sfx', dt => sfx.update(dt));
 const pointer = createPointer({ canvas, camera, world });
 let showOpen = false; // a "3D myndbönd" show is open over the book (onShow below): nothing here runs, draws or sounds
 const anyGameOpen = () => Boolean(eitt?.isOpen || veiddu?.isOpen || hals?.isOpen || junior?.isOpen || sloedla?.isOpen || minnisspil?.isOpen);
+let bookBack;
+function goToChapter(search) {
+  save.retry();
+  if (bookBack) bookBack.navigate(search);
+  else location.search = search;
+}
 const book = createBook(document, {
   confirmExit,
   cards, media, models, save, audio: bookAudio, win: window,
@@ -343,11 +372,12 @@ const book = createBook(document, {
   // has come to. Its page is loaded, as the hand-over loads the next chapter's, and the chapter begins from its start.
   chapterId,
   isGameOpen: anyGameOpen,
-  onChapter: id => { location.search = chapterSearch(id, location.search); },
+  onChapter: id => goToChapter(chapterSearch(id, location.search)),
   onPlay: (game, options) => {
     if (anyGameOpen()) return null;
     const target = game === 'hals' ? hals : game === 'yatzy-junior' ? junior : game === 'sloedla' ? sloedla : game === 'minnisspil' ? minnisspil : game === 'veiddu' ? veiddu : eitt;
     target.open(options);
+    queueMicrotask(() => bookBack?.sync());
     return target;
   }, // the Leikir page's games
   // A "3D myndbönd" show on the Myndbönd page (videos.js BOOK_3D) plays in a frame of its own chapter over the open book
@@ -502,6 +532,10 @@ const hals = lazyGame(async () => {
   });
 });
 const journal = createJournal(document, save, { book, audio: bookAudio });
+if (!syning && window === window.top && !params.has('t') && !params.has('shot')) {
+  bookBack = installBookBack(window, () => book.isChildOpen || anyGameOpen() || showOpen || villaOpen ||
+    !!document.querySelector('dialog.game-invite[open],dialog.game-exit[open]'));
+}
 if (!syning) world.gameInvite = createGameInvite(document);
 if (playing && !syning) {
   world.friendTalk = createFriendTalk(document, {
@@ -516,7 +550,7 @@ if (syning) window.addEventListener('message', e => {
   hold('confirm-exit', paused);
 });
 if (syning) journal.show(false); // the book is the page round the frame
-const stage = createScene({ world, director, ui, voice, lines, cast: chapter.cast, locations, pointer, journal, sun: sunFace, sfx });
+const stage = createScene({ world, director, ui, voice, lines, cast: chapter.cast, locations, pointer, journal, sun: sunFace, sfx, screening: syning });
 if (world.friendTalk && /^kafli[1-6]$/.test(chapterId)) {
   let stepSide = .09;
   world.onEgillLaugh = actor => {
@@ -955,7 +989,7 @@ function handOver() {
     button.classList.add('back-to-festival');
     button.querySelector('span').innerHTML = 'Aftur á<br>Stjörnuhátíðina';
   }
-  button.addEventListener('click', () => { location.search = `?${next}`; }, { once: true });
+  button.addEventListener('click', () => goToChapter(`?${next}`), { once: true });
   document.getElementById('book').after(button);
 }
 
@@ -1095,13 +1129,13 @@ if (shotName || !chapter.script) {
         stage.begin();
       }
       let revealed = false;
-      function finish(seen) {
+      function finish(seen, skippedEarly) {
         if (finished || revealed) return;
         revealed = true;
         opening = null;
         cover?.dispose();
         cover = null;
-        if (seen) save.addSeen('formali');
+        if (seen) rememberOpening(save, skippedEarly);
         if (card) {
           try {
             ui.setFade(0);
@@ -1123,9 +1157,9 @@ if (shotName || !chapter.script) {
           const film = await import('./chapters/formali.js');
           intro = { start: film.startOpening, sound: [null, await film.openingSound(audio)] };
         }
-        const [doorSound, buffer] = await intro.sound;
+        const [doorSound, buffer] = await (cover?.replaySound ?? intro.sound);
         const introPlayer = intro.start({ world, context: audio, output, buffer, finish, cover,
-          doorSound, prologue, paused: villaOpen });
+          doorSound, prologue: prologue || Boolean(cover?.replaySound), paused: villaOpen });
         if (revealed) return; // the film may have handed off during its first draw
         opening = introPlayer;
         cover = null; // ownership passes to the film until it clears the threshold
@@ -1152,7 +1186,8 @@ if (shotName || !chapter.script) {
         try {
           const intro = await introduction;
           const resume = !prologue && (chapterId !== 'kafli1' || visited || openingSave.seen.includes('formali'));
-          if (intro) cover = intro.mount({ world, output, button, resume, progress: openingSave });
+          const offerReplay = offerOpeningAgain(chapterId, visited, openingSave, params.get('intro'));
+          if (intro) cover = intro.mount({ world, output, button, resume, progress: openingSave, offerReplay });
         } catch (error) {
           console.warn('[forsíða]', error);
         }

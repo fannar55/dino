@@ -107,11 +107,12 @@ export const EFFECTS = {
     return { o: 0.22 + 0.78 * k, sx: 0.95 + 0.05 * k, sy: 0.95 + 0.05 * k, glow: 0.9 * bump(u / 2.0), busy: u < d };
   },
   /** "Við hlæjum hátt": the word hops twice, the second hop smaller (ha-ha). */
-  hop(u) {
+  hop(u, word) {
     const a = 0.3, b = 0.22;
     const y = u < a ? -0.45 * Math.sin((Math.PI * u) / a) : u < a + b ? -0.22 * Math.sin((Math.PI * (u - a)) / b) : 0;
     const s = 0.85 + 0.15 * c01(u / 0.1);
-    return { o: c01(u / 0.07), y, sx: s, sy: s, busy: u < a + b };
+    const height = word.firstRow ? 1 : 0.24;
+    return { o: c01(u / 0.07), y: height * y, sx: s, sy: s, busy: u < a + b };
   },
   /** "víð": it opens wide (its letters stand wide apart: a fixed look). */
   widen(u) {
@@ -123,7 +124,10 @@ export const EFFECTS = {
     const fall = 0.12, press = 0.22;
     if (u < fall) {
       const q = u / fall, left = 1 - q * q;
-      return { o: c01(u / 0.05), sx: 1 + 0.2 * left, sy: 1 + 0.5 * left, y: -0.55 * left, r: 8 * (word.foot ?? 1) * left, busy: true };
+      // Lower rows press from small to wide in their own space, with the same footfall.
+      const high = word.firstRow;
+      return { o: c01(u / 0.05), sx: 1 + (high ? 0.2 : -0.19) * left, sy: 1 + (high ? 0.5 : -0.32) * left,
+        y: -(high ? 0.55 : 0.15) * left, r: (high ? 8 : 3) * (word.foot ?? 1) * left, busy: true };
     }
     const left = (1 - c01((u - fall) / press)) ** 2;
     return { sx: 1 + 0.14 * left, sy: 1 - 0.22 * left, y: 0.11 * left, busy: u < fall + press };
@@ -145,12 +149,13 @@ export const EFFECTS = {
     const up = (word.rise ?? 1.5) * (0.14 * easeOut(u / 0.45) + 0.86 * c01(u / held));
     return { ...enter, y: (enter.y ?? 0) - up, glow: 0.55 * c01(u / 0.3) * (1 - smooth((u - held) / 0.6)), busy: true }; // (it never comes back down)
   },
-  /** "risaeðlum": it falls (`drop` em) and lands with weight: squashed flat, a small bounce, a flash. */
+  /** "risaeðlum": grow into the landing, keeping the top edge below the previous row. Then squash, bounce and glow. */
   land(u, word) {
     const fall = 0.2, after = 0.42;
     if (u < fall) {
       const q = u / fall, left = 1 - q * q;
-      return { o: c01(u / 0.06), y: -(word.drop ?? 1.7) * left, sx: 1 + 0.1 * left, sy: 1 + 0.1 * left, busy: true };
+      const size = 1 - 0.43 * left;
+      return { o: c01(u / 0.06), y: -0.19 * left, sx: size, sy: size, busy: true };
     }
     const p = c01((u - fall) / after), left = (1 - p) ** 2, swing = Math.cos(3 * Math.PI * p);
     const sy = 1 - 0.28 * left * swing;
@@ -164,8 +169,12 @@ export const EFFECTS = {
   },
   /** "hlaupum áfram": it rushes in from the side (`from` em), leaning into its run, and straightens up. */
   rush(u, word) {
-    const from = word.from ?? -6;
-    return { o: c01(u / 0.06), x: from * (1 - backOut(u / 0.3, 0.5)), k: Math.sign(from) * 18 * (1 - smooth((u - 0.2) / 0.3)), busy: u < 0.5 };
+    // At a free edge it can run in from off-screen. After another word the run starts at the
+    // preceding space, picking up its full width as it straightens.
+    const from = word.firstInRow ? (word.from ?? -6) : -0.16 - 0.23 * word.w;
+    const left = 1 - backOut(u / 0.3, 0.5);
+    return { o: c01(u / 0.06), x: from * left, sx: word.firstInRow ? 1 : 1 - 0.46 * left,
+      k: Math.sign(from) * 18 * (1 - smooth((u - 0.2) / 0.3)), busy: u < 0.5 };
   },
   /** "fast": it is squeezed together (its letters stand tight: a fixed look), a firm grip. */
   squeeze(u) {
@@ -334,6 +343,8 @@ function layOut(line, spec, key) {
     let x = spec.align === 'left' ? -wide / 2 : spec.align === 'right' ? wide / 2 - length : -length / 2;
     const baseline = rowTop + (rowHeight - big) / 2 + TEXT.baseline * big;
     for (const w of row) {
+      w.firstInRow = w === row[0];
+      w.firstRow = rowTop === 0;
       const [nx, ny] = spec.nudge?.[words.indexOf(w)] ?? [0, 0];
       w.x = x + nx;
       w.y = baseline - TEXT.baseline * w.size - tall / 2 + ny;

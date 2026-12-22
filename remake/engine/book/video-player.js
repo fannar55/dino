@@ -1,5 +1,6 @@
 import { pressable, reducedMotion, sparkle } from './fx.js';
 import { ICONS } from './icons.js';
+import { filmControls } from './favourite.js';
 
 // The book's video player: a warm, illustrated frame over the spread (#book) that grows out of the video tile (or the card's
 // video button) and plays a short educational MP4 from /myndbond/<id>.mp4. All controls are chunky 88 px targets for a six-year-old:
@@ -22,7 +23,7 @@ export function formatVideoTime(seconds) {
   return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
 }
 
-export function createVideoPlayer(doc, root, { audio = null, win = globalThis.window, onOpen = null, onClose = null } = {}) {
+export function createVideoPlayer(doc, root, { audio = null, win = globalThis.window, onOpen = null, onClose = null, onPlaying = null, favourite = null } = {}) {
   const make = (tag, className) => {
     const element = doc.createElement(tag);
     element.className = className;
@@ -37,13 +38,21 @@ export function createVideoPlayer(doc, root, { audio = null, win = globalThis.wi
   };
 
   const closeButton = control('video-close chunky', 'Loka myndbandi', ICONS.close);
-  const screen = make('video', 'video-screen');
-  screen.setAttribute('playsinline', '');
-  screen.setAttribute('preload', 'metadata');
-  screen.playsInline = true;
+  let screen = make('video', 'video-screen');
+  const message = make('span', 'video-message');
+  message.hidden = true;
+  message.setAttribute('role', 'status');
   const centerPlay = control('video-center-play chunky', 'Spila myndband', ICONS.play);
   const stage = make('div', 'video-stage');
-  stage.append(screen, centerPlay);
+  const keep = control('video-keep', 'Geyma myndband án nets',
+    '<svg viewBox="0 0 32 32" width="25" height="25" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3v17m-7-7 7 7 7-7M5 22v5h22v-5"/></svg>');
+  const panel = make('div', 'video-keep-panel');
+  const info = make('span', 'video-keep-info');
+  info.setAttribute('role', 'status');
+  const action = make('button', 'video-keep-action');
+  const dismiss = make('button', 'video-keep-dismiss');
+  panel.append(info, action, dismiss);
+  stage.append(screen, centerPlay, message, panel);
 
   const toggleButton = control('video-toggle chunky', 'Spila myndband', ICONS.play);
   const title = make('h2', 'video-title');
@@ -65,7 +74,7 @@ export function createVideoPlayer(doc, root, { audio = null, win = globalThis.wi
   progress.append(meta, track);
 
   const bar = make('div', 'video-bar');
-  bar.append(toggleButton, progress);
+  bar.append(toggleButton, progress, keep);
 
   const frame = make('div', 'video-frame');
   frame.append(closeButton, stage, bar);
@@ -84,6 +93,55 @@ export function createVideoPlayer(doc, root, { audio = null, win = globalThis.wi
   let motion = null;
   let scrubbing = null; // pointerId while dragging the progress bar
   let screenPress = null;
+  let attempt = 0, failed = false, started = false, position = 0, resume = 0;
+  let blobUrl = null, stallTimer = null;
+  const storage = filmControls({ panel, text: info, action, dismiss, button: keep, favourite, win,
+    pause: pauseMedia, current: () => current, bind: (el, onTap) => pressable(el, { audio, win, onTap }) });
+  function release() {
+    clearTimeout(stallTimer);
+    screen.removeAttribute?.('src');
+    if (!screen.removeAttribute || !screen.load) screen.src = '';
+    screen.load?.();
+    if (blobUrl) win.URL.revokeObjectURL(blobUrl);
+    blobUrl = null;
+  }
+  function loadFilm() {
+    if (blobUrl) win.URL.revokeObjectURL(blobUrl);
+    blobUrl = favourite?.source(current) ?? null;
+    screen.src = blobUrl ?? current.src;
+  }
+  function setFailed(next) {
+    failed = next;
+    player.classList.toggle('interrupted', next);
+    message.hidden = !next;
+    time.hidden = next;
+    centerPlay.setAttribute('aria-label', next ? 'Reyna aftur' : 'Spila myndband');
+    centerPlay.innerHTML = next ? '<span aria-hidden="true">↻</span> Reyna aftur' : ICONS.play;
+    if (!next) return;
+    const offline = !blobUrl && win?.navigator?.onLine === false;
+    message.textContent = offline ? 'Við þurfum net fyrir þessa mynd.' : 'Ekki tókst að spila myndina.';
+    if (offline) audio?.narrate?.('book_net');
+  }
+  function interrupt() {
+    if (!isOpen || failed) return;
+    ++attempt;
+    clearTimeout(stallTimer);
+    scrubbing = null;
+    resume = screen.currentTime > 0 ? screen.currentTime : position;
+    pauseMedia();
+    setFailed(true);
+    toggleButton.setAttribute('aria-label', 'Reyna aftur');
+  }
+  function checkStream() {
+    clearTimeout(stallTimer);
+    if (!playing || !isOpen || failed || blobUrl || screen.ended) return;
+    if (win?.navigator?.onLine === false && screen.readyState < 3) return interrupt();
+    const id = attempt;
+    stallTimer = setTimeout(() => {
+      if (isOpen && playing && id === attempt && screen.readyState < 3 && !doc.hidden) interrupt();
+    }, 14000);
+    stallTimer?.unref?.();
+  }
 
   const canAnimate = () => typeof frame.animate === 'function';
 
@@ -93,7 +151,7 @@ export function createVideoPlayer(doc, root, { audio = null, win = globalThis.wi
     player.classList.toggle('paused', !playing);
     centerPlay.hidden = playing;
     toggleButton.innerHTML = playing ? ICONS.pause : ICONS.play;
-    toggleButton.setAttribute('aria-label', playing ? 'Gera hlé á myndbandi' : 'Spila myndband');
+    toggleButton.setAttribute('aria-label', failed ? 'Reyna aftur' : playing ? 'Gera hlé á myndbandi' : 'Spila myndband');
   }
 
   function syncTime() {
@@ -108,19 +166,28 @@ export function createVideoPlayer(doc, root, { audio = null, win = globalThis.wi
   }
 
   function playMedia() {
-    if (!isOpen) return;
+    if (!isOpen || storage.open) return;
+    const id = ++attempt;
+    if (failed) {
+      audio?.stop?.();
+      setFailed(false);
+      loadFilm();
+      screen.load?.();
+    }
     const dur = Number.isFinite(screen.duration) && screen.duration > 0 ? screen.duration : 0;
     if (screen.ended || (dur > 0 && screen.currentTime >= dur)) {
       try { screen.currentTime = 0; } catch {}
     }
     if (typeof screen.play === 'function') {
       setPlaying(true);
-      const promise = screen.play();
-      if (promise && typeof promise.catch === 'function') {
-        promise.catch(() => {
-          if (isOpen) setPlaying(false);
+      try {
+        screen.play()?.catch(error => {
+          if (!isOpen || id !== attempt) return;
+          if (error?.name === 'NotAllowedError' || error?.name === 'AbortError') setPlaying(false);
+          else interrupt();
         });
-      }
+        checkStream();
+      } catch { interrupt(); }
     } else {
       screen.paused = false;
       screen.ended = false;
@@ -129,6 +196,8 @@ export function createVideoPlayer(doc, root, { audio = null, win = globalThis.wi
   }
 
   function pauseMedia() {
+    ++attempt;
+    clearTimeout(stallTimer);
     if (typeof screen.pause === 'function') {
       try { screen.pause(); } catch {}
     } else {
@@ -138,7 +207,7 @@ export function createVideoPlayer(doc, root, { audio = null, win = globalThis.wi
   }
 
   function toggle() {
-    if (!isOpen) return false;
+    if (!isOpen || storage.open) return false;
     audio?.sfx?.('tap');
     if (playing) pauseMedia();
     else playMedia();
@@ -146,7 +215,7 @@ export function createVideoPlayer(doc, root, { audio = null, win = globalThis.wi
   }
 
   function seek(seconds) {
-    if (!isOpen) return false;
+    if (!isOpen || failed || storage.open) return false;
     const dur = Number.isFinite(screen.duration) && screen.duration > 0 ? screen.duration : 0;
     const target = dur > 0 ? Math.max(0, Math.min(dur, seconds)) : Math.max(0, seconds);
     try {
@@ -202,23 +271,49 @@ export function createVideoPlayer(doc, root, { audio = null, win = globalThis.wi
     }
   });
 
-  screen.addEventListener('play', () => { if (isOpen) setPlaying(true); });
-  screen.addEventListener('playing', () => { if (isOpen) setPlaying(true); });
-  screen.addEventListener('pause', () => { if (isOpen && !screen.ended) setPlaying(false); });
-  screen.addEventListener('ended', () => {
-    if (!isOpen) return;
-    setPlaying(false);
-    sparkle(toggleButton, 10, win);
-  });
-  screen.addEventListener('error', () => {
-    if (!isOpen) return;
-    scrubbing = null;
-    setPlaying(false);
-    syncTime();
-  });
-  screen.addEventListener('timeupdate', () => { if (isOpen) syncTime(); });
-  screen.addEventListener('loadedmetadata', () => { if (isOpen) syncTime(); });
-  screen.addEventListener('durationchange', () => { if (isOpen) syncTime(); });
+  // A fresh element per opening fences off queued events from a closed film.
+  function connect(video) {
+    video.setAttribute('playsinline', '');
+    video.setAttribute('preload', 'metadata');
+    video.playsInline = true;
+    const on = (name, fn) => video.addEventListener(name, e => {
+      if (isOpen && screen === video && !failed) fn(e);
+    });
+    on('playing', () => {
+      clearTimeout(stallTimer);
+      if (storage.open || doc.hidden) return pauseMedia();
+      setPlaying(true);
+      if (!started) { started = true; onPlaying?.(current); }
+    });
+    on('pause', () => { if (!screen.ended && screen.paused) setPlaying(false); });
+    on('ended', () => {
+      position = resume = 0;
+      setPlaying(false);
+      sparkle(toggleButton, 10, win);
+    });
+    on('error', interrupt);
+    on('waiting', checkStream);
+    on('stalled', checkStream);
+    on('timeupdate', () => {
+      if (!resume && !screen.ended && screen.currentTime > 0) position = screen.currentTime;
+      syncTime();
+    });
+    on('loadedmetadata', () => {
+      if (resume > 0 && resume < screen.duration) seek(resume);
+      resume = 0;
+      syncTime();
+    });
+    on('durationchange', syncTime);
+    // Ignore a click carried over from the tile beneath the new player.
+    on('pointerdown', e => { if (playing && e.button === 0) screenPress = e.pointerId; });
+    on('pointerup', e => {
+      if (screenPress !== e.pointerId) return;
+      screenPress = null;
+      if (playing) toggle();
+    });
+    on('pointercancel', () => { screenPress = null; });
+    on('pointerleave', () => { screenPress = null; });
+  }
 
   const onVisibility = () => {
     if (doc.hidden && isOpen && playing) pauseMedia();
@@ -270,9 +365,7 @@ export function createVideoPlayer(doc, root, { audio = null, win = globalThis.wi
     halt();
     player.hidden = true;
     player.classList.remove('closing', 'playing', 'paused');
-    screen.removeAttribute?.('src');
-    screen.src = '';
-    screen.load?.();
+    release();
   }
 
   function shrink() {
@@ -301,7 +394,17 @@ export function createVideoPlayer(doc, root, { audio = null, win = globalThis.wi
     halt();
     scrubbing = null;
     audio?.stop?.();
+    if (current) {
+      release();
+      screen = make('video', 'video-screen');
+      stage.replaceChildren(screen, centerPlay, message, panel);
+    }
+    connect(screen);
     current = video;
+    storage.refresh();
+    setFailed(false);
+    started = false;
+    resume = position = 0;
     origin = fromRect;
     isOpen = true;
     onOpen?.();
@@ -310,11 +413,12 @@ export function createVideoPlayer(doc, root, { audio = null, win = globalThis.wi
     frame.style.setProperty('--hue', video.hue ?? '#868862');
     title.textContent = video.title ?? video.name ?? '';
     screen.poster = video.poster ?? '';
-    screen.src = video.src;
+    loadFilm();
     try { screen.currentTime = 0; } catch {}
     syncTime();
     player.hidden = false;
     doc.addEventListener?.('visibilitychange', onVisibility);
+    win?.addEventListener?.('offline', checkStream);
     grow();
     playMedia();
     return true;
@@ -327,6 +431,9 @@ export function createVideoPlayer(doc, root, { audio = null, win = globalThis.wi
     isOpen = false;
     scrubbing = null;
     doc.removeEventListener?.('visibilitychange', onVisibility);
+    win?.removeEventListener?.('offline', checkStream);
+    storage.close();
+    if (failed) audio?.stop?.();
     pauseMedia();
     if (instant) finishClose();
     else shrink();
@@ -337,25 +444,13 @@ export function createVideoPlayer(doc, root, { audio = null, win = globalThis.wi
   pressable(closeButton, { audio, win, onTap: () => close() });
   pressable(toggleButton, { audio, sound: null, win, onTap: () => toggle() });
   pressable(centerPlay, { audio, sound: null, win, onTap: () => toggle() });
-  // A tile opens on pointerup. Chrome on touch screens can send that tap's
-  // subsequent click to the newly visible video. Only pause on a fresh tap
-  // that started on the film, including after the centre play button hides.
-  screen.addEventListener('pointerdown', event => {
-    if (isOpen && playing && event.button === 0) screenPress = event.pointerId;
-  });
-  screen.addEventListener('pointerup', event => {
-    if (screenPress !== event.pointerId) return;
-    screenPress = null;
-    if (isOpen && playing) toggle();
-  });
-  screen.addEventListener('pointercancel', () => { screenPress = null; });
-  screen.addEventListener('pointerleave', () => { screenPress = null; });
-
   return {
     open,
     close,
     toggle,
     seek,
+    back() { return storage.close() || close(); },
+    refresh() { if (isOpen) storage.refresh(); },
     get video() { return current; },
     get isOpen() { return isOpen; },
     get paused() { return !playing; },

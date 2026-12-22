@@ -1,4 +1,6 @@
 import { storyComplete } from './map-chapters.js';
+import { skyColours } from '../friends/sky.js';
+import { plateTune } from '../friends/memory.js';
 import { ICONS } from './icons.js';
 import { travelLeaf } from './travel-leaf.js';
 import { formatVideoTime } from './video-player.js';
@@ -134,14 +136,75 @@ function clipPlayer(doc, movie) {
   return player;
 }
 
+// The seal is also a keyboard target. A stroke on any edge of the paper
+// starts the same six lights, even if the finger comes in from the middle.
+function lightLetter(doc, card, save, audio) {
+  const colours = skyColours(save), tune = plateTune(save);
+  const seal = doc.createElement('button');
+  seal.type = 'button';
+  seal.className = 'letter-edge';
+  seal.setAttribute('aria-label', colours.length ? 'Kveikja á stjörnum Egils' : 'Lýsa upp bréfið');
+  card.classList.add('letter-home');
+  card.append(seal);
+  const stars = colours.map(colour => {
+    const star = doc.createElement('span');
+    star.setAttribute('aria-hidden', 'true');
+    star.textContent = '★';
+    star.style.setProperty('--friend-light', colour);
+    seal.append(star);
+    return star;
+  });
+  let reading = null, notes = null, end = null;
+  const lights = [];
+  function clear() {
+    clearTimeout(end);
+    lights.splice(0).forEach(clearTimeout);
+    seal.classList.remove('lit');
+    for (const star of stars) star.classList.remove('lit');
+  }
+  function glow() {
+    if (seal.classList.contains('lit')) return;
+    seal.classList.add('lit');
+    const quiet = doc.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    stars.forEach((star, i) => lights.push(setTimeout(() => star.classList.add('lit'), quiet ? 0 : 295 * i)));
+    end = setTimeout(clear, stars.length ? 3000 : 1650);
+  }
+  function stroke(event) {
+    if (event.type === 'pointermove' && !event.buttons) return;
+    if (event.target.closest?.('button:not(.letter-edge)')) return;
+    const rect = card.getBoundingClientRect();
+    if (Math.min(event.clientX - rect.left, rect.right - event.clientX, event.clientY - rect.top, rect.bottom - event.clientY) < 30) glow();
+  }
+  seal.addEventListener('click', glow);
+  card.addEventListener('pointerdown', stroke);
+  card.addEventListener('pointermove', stroke);
+  function read(handle) {
+    clearTimeout(notes);
+    reading = handle;
+    if (!tune.length || !handle || audio?.muted) return;
+    let i = 0;
+    function finish() {
+      if (handle !== reading || handle.cancelled || doc.hidden || audio?.muted) return;
+      if (!handle.done) { notes = setTimeout(finish, 100); return; }
+      if (i === 0) glow();
+      audio?.sfx?.('plateNote', { index: tune[i++], level: .64 });
+      if (i < tune.length) notes = setTimeout(finish, 380);
+    }
+    notes = setTimeout(finish, 200);
+  }
+  return { read, stop() { clear(); clearTimeout(notes); reading = null; } };
+}
+
 export function createKeepsakes(doc, { root, spread, save, audio, claim, press }) {
   const bar = doc.createElement('div');
   bar.className = 'egill-keepsakes';
   spread.append(bar);
   const items = new Map();
-  let dialog = null, origin = null, movie = null;
+  let dialog = null, origin = null, movie = null, letter = null;
   function close() {
     if (!dialog) return;
+    letter?.stop();
+    letter = null;
     if (movie) {
       doc.removeEventListener?.('visibilitychange', hold);
       movie.pause();
@@ -169,7 +232,10 @@ export function createKeepsakes(doc, { root, spread, save, audio, claim, press }
     dialog.setAttribute('aria-label', btn.getAttribute('aria-label'));
     const golden = id === LEAF;
     const card = id === LETTER || id === STAMP ? note(doc, id === STAMP) : doc.createElement('section');
-    if (id === LETTER && storyComplete(save.get())) card.append(travelLeaf(doc, 'home', 'leaf-pressed'));
+    if (id === LETTER && storyComplete(save.get())) {
+      card.append(travelLeaf(doc, 'home', 'leaf-pressed'));
+      letter = lightLetter(doc, card, save, audio);
+    }
     if (id === FIREFLY) {
       card.className = 'egill-note egill-firefly';
       card.innerHTML = firefly + '<p>Gullna ljósflugan</p><p>Egill og Þórseðla hjálpuðu mér heim til hinna ljósfluganna við Spegilvatn.</p>';
@@ -221,7 +287,10 @@ export function createKeepsakes(doc, { root, spread, save, audio, claim, press }
       read.type = 'button';
       read.className = 'egill-letter-read';
       read.textContent = id === LETTER ? 'Lesa aftur' : 'Hlusta aftur';
-      const speak = () => audio?.narrate?.(id === LETTER ? NARRATION : 'k3_egill_gold');
+      const speak = () => {
+        const handle = audio?.narrate?.(id === LETTER ? NARRATION : 'k3_egill_gold');
+        letter?.read(handle);
+      };
       read.addEventListener('click', speak);
       card.append(read);
       speak();

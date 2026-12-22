@@ -30,7 +30,7 @@ import { createFakeContext, FakeAudio, withAudio } from './fake-audio.mjs';
 // The book's shell (engine/book/book.js): who holds the game while it is open, the ribbons, and a book that is shut saying nothing.
 
 /** The book on a page with its #book, a save in memory, and a record of the pauses it asks for and the sounds it plays. */
-function rig({ onPause, audio, save = createSave(null) } = {}) {
+function rig({ onPause, onPlay, audio, save = createSave(null) } = {}) {
   const doc = new FakeDocument(['book']);
   const pauses = [];
   const sounds = [];
@@ -38,6 +38,7 @@ function rig({ onPause, audio, save = createSave(null) } = {}) {
     save,
     audio: audio ?? { sfx: name => { sounds.push(name); return true; }, stop() {}, narrate: () => DONE },
     onPause: onPause ?? (paused => pauses.push(paused)),
+    onPlay,
   });
   const root = doc.getElementById('book');
   const all = name => root.findAll(e => e.classList.contains(name));
@@ -1800,6 +1801,53 @@ function halsRig(fill, stored = null) {
   return { ...rig, tile, prewarmed };
 }
 const halsGame = () => applyTurn(createGame({ players: 2 }), 3).state;
+test('the large last-game shortcut follows access, saved rounds and replay, leaving ordinary tiles alone', () => {
+  const save = createSave(null);
+  save.setLastGame('eitt');
+  const chosen = [];
+  const a = rig({ save, onPlay: (id, opts) => chosen.push([id, opts]) });
+  a.book.open('games', 'child');
+  const shortcut = a.all('game-again')[0];
+  assert.equal(shortcut.hidden, true);
+  save.setHalsPlay({ game: halsGame() });
+  save.setLastGame('hals');
+  a.book.refresh();
+  assert.equal(shortcut.hidden, false);
+  assert.equal(shortcut.getAttribute('aria-label'), 'Halda áfram · Háls og hali');
+  a.tap(shortcut);
+  assert.deepEqual(chosen, [['hals', { resume: true }]]);
+  save.setHalsPlay({ game: null });
+  a.book.returnFromGame();
+  assert.equal(shortcut.getAttribute('aria-label'), 'Spila aftur · Háls og hali');
+  a.tap(shortcut);
+  assert.deepEqual(chosen[1], ['hals', undefined]);
+  a.book.close();
+});
+
+test('the six rim lights are a post-story keepsake and do not change discovery progress', () => {
+  const save = createSave(null);
+  save.addSeen('friend/sky/gramedla,sloedla,uggedla,thorsedla,kambedla,flugedla');
+  save.addSeen(LETTER);
+  const a = rig({ save });
+  a.book.open('animals', 'child');
+  a.tap(a.all('egill-token')[0]);
+  assert.equal(a.all('letter-edge').length, 0);
+  a.book.close();
+  for (const id of ['k1_kambedla','k2_uggedla','k2_thorsedla','k4_flugedla','k5_sloedla','k6_gramedla']) save.addStar(id);
+  save.addSeen('hatid');
+  save.addSeen('story-complete');
+  a.book.open('animals', 'child');
+  const before = save.get();
+  a.tap(a.all('egill-token')[0]);
+  const edge = a.all('letter-edge')[0];
+  assert.equal(edge.children.length, 6);
+  assert.equal(edge.children[0].style.getPropertyValue('--friend-light'), '#b37955');
+  edge.dispatchEvent(new Event('click'));
+  assert.ok(edge.classList.contains('lit'));
+  a.book.close();
+  assert.deepEqual(save.get(), before);
+  assert.equal(edge.classList.contains('lit'), false);
+});
 const SETUP = { players: 1, mode: 'adventure' };
 /** A save from before the mark, with a game under way in it and no star. */
 const OLD_SAVE = () => ({ stars: [], findings: [], seen: ['hals'], hals: { found: ['tooth'], game: halsGame() } });
@@ -2669,6 +2717,14 @@ test('the Myndbönd page starts with nine story videos on the left and four foss
   assert.equal(book.videoPlayer.video.id, 'grannar');
   assert.equal(book.videoPlayer.screen.src, '/myndbond/grannar.mp4');
   assert.equal(book.videoPlayer.paused, false, 'playing on open');
+  assert.ok(vtile('grannar').classList.contains('new'));
+  book.videoPlayer.screen.dispatchEvent(new Event('error'));
+  assert.equal(book.videoPlayer.paused, true);
+  assert.equal(save.get().seen.includes('video:grannar'), false);
+  const retry = root.findAll(e => e.classList.contains('video-center-play'))[0];
+  assert.equal(retry.getAttribute('aria-label'), 'Reyna aftur');
+  tap(retry);
+  book.videoPlayer.screen.dispatchEvent(new Event('playing'));
   assert.ok(save.get().seen.includes('video:grannar'));
   assert.ok(vtile('grannar').classList.contains('found'));
   assert.deepEqual(videoRibbonDots(), ['Nýtt!'], 'still Nýtt! while raf is unwatched');
@@ -3017,6 +3073,7 @@ test('Bónusefni stays out of the book until the six stars and the end of the st
   assert.ok(player.isOpen && !player.paused);
   assert.equal(player.screen.src, '/myndbond/ferdin-til-baka.mp4');
   assert.equal(player.video.title, 'Ferðin til baka');
+  player.screen.dispatchEvent(new Event('playing'));
   assert.deepEqual(save.get().seen, [...before, videoSeenId(id)]);
   assert.ok(tile.classList.contains('found') && show.classList.contains('new'));
   player.screen.duration = 212;
@@ -3061,6 +3118,7 @@ test('the recorded prologue and sing-along unlock together, with independent wat
   assert.ok(player.isOpen && !player.paused);
   assert.match(player.screen.src, /^\/myndbond\/formali\.mp4\?v=[a-z0-9-]+$/);
   assert.equal(player.video.title, 'Formáli · Leynileiðin');
+  player.screen.dispatchEvent(new Event('playing'));
   player.screen.dispatchEvent(new Event('click'));
   assert.equal(player.paused, false, 'a click delivered after opening the tile cannot pause the film');
   tap(player.screen);
@@ -3120,6 +3178,23 @@ test('cards linked to an unlocked video show the card-video button and open the 
   tap(videoBtn());
   assert.equal(book.videoPlayer.isOpen, true);
   assert.equal(book.videoPlayer.video.id, 'grannar');
+  const stale = book.videoPlayer.screen;
+  assert.ok(!save.get().seen.includes('video:grannar'));
+  book.videoPlayer.close(true);
+  tap(videoBtn());
+  stale.dispatchEvent(new Event('playing'));
+  stale.dispatchEvent(new Event('error'));
+  assert.ok(!save.get().seen.includes('video:grannar'));
+  const video = book.videoPlayer.screen;
+  video.duration = 90;
+  video.currentTime = 27;
+  video.dispatchEvent(new Event('timeupdate'));
+  video.dispatchEvent(new Event('error'));
+  video.currentTime = 0;
+  book.videoPlayer.toggle();
+  video.dispatchEvent(new Event('loadedmetadata'));
+  assert.equal(video.currentTime, 27);
+  video.dispatchEvent(new Event('playing'));
   assert.ok(save.get().seen.includes('video:grannar'), 'watching from the card marks the video seen');
 });
 

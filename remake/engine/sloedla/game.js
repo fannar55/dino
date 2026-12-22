@@ -91,7 +91,7 @@ const APPROACH = 0.9; // s before a note arrives that its ring starts closing on
  * In a band (fjölspil) `lineup` gives each lane its player ({ role, player, name, level, judged }, lineup.js): the lane's
  * window, grace and word follow her level, its notes fall at her level's speed (fixed for the round), the window follows each
  * player's own taps, and a name tag stands under each button; `onJudged({ index, lane, role, kind, grade })` hears every hit and
- * every miss (the big screen tells the phones). setLineup(lineup) changes who plays a lane (a guest dropped out: Egill's now).
+ * every miss (the big screen tells the phones). setLineup(lineup) changes who plays a lane (DJ cover during a phone reconnect).
  * Returns { tap(lane, time), frame(), resize(), laneAt(x), setLineup(lineup), verdict(index, { kind, grade }), state(), result() };
  * `onEnd(result)` when the stars rose; result().players is one line a player ([] alone); tap's hit carries its `grade`.
  * `mode` 'guest' is a guest's phone or tablet (fjolspil/guest-sloedla.js, its conductor and clock remote-round.js's): no end (the
@@ -128,6 +128,24 @@ export function createSongGame({ canvas, cast, conductor, fall, clock, windows =
   };
   const fillOf = lane => 1 / (laneRule[lane]?.windows.meter ?? 12); // of the star meter a hit in this lane fills
   const score = createScore(conductor.expected);
+  let covered = 0, firstDue = 0;
+  let hasCover = false;
+  const playableCount = () => notes.length - covered;
+  // A DJ note keeps the instrument alive. It has no grade, points, streak, or effect on the players' accuracy.
+  function playCover(time) {
+    for (; firstDue < notes.length && notes[firstDue].t <= time; firstDue++) {
+      const note = notes[firstDue];
+      const lane = current[note.lane];
+      if (lane.judged !== 'dj' && !(note.t < lane.resumeAt)) continue;
+      if (judge.state(firstDue) !== 'waiting') continue;
+      judge.settle(firstDue, 'hit');
+      covered++;
+      conductor.hit(note, 0, true);
+      hops[note.lane] = time;
+      burst(note.lane, false, false, true);
+      onJudged?.({ index: firstDue, lane: note.lane, role: note.role, kind: 'hit', grade: null });
+    }
+  }
   const dance = danceGrid({ bpm: conductor.bpm, beatOffset: 0, danceBeats: 2 });
   const beatLength = 60 / conductor.bpm;
 
@@ -634,6 +652,7 @@ export function createSongGame({ canvas, cast, conductor, fall, clock, windows =
   /** A tap on `lane` at song time `time`. */
   function tap(lane, time = clock.time()) {
     if (phase !== 'play' || !(lane >= 0 && lane < lanes)) return null;
+    if (current?.[lane]?.judged === 'dj') return null;
     giveLanes();
     const role = cast[lane].role;
     flashes[lane] = time;
@@ -790,7 +809,7 @@ export function createSongGame({ canvas, cast, conductor, fall, clock, windows =
 
   /** The share played so far, against the song as written until the end (when the notes that fell are all that count). */
   function shareNow() {
-    return shareOf({ ...score, total: Math.max(score.total, notes.length) });
+    return shareOf({ ...score, total: endAt !== null ? score.total : Math.max(score.total, notes.length) - covered });
   }
 
   function update(time, dt) {
@@ -806,6 +825,7 @@ export function createSongGame({ canvas, cast, conductor, fall, clock, windows =
     if (phase === 'play') {
       if (!djStarted && time >= -0.2 && endNow === null) { djStarted = true; call({ kind: 'start' }); }
       starTime(time, dt);
+      if (hasCover) playCover(time);
       for (const index of judge.sweep(time)) {
         const note = notes[index];
         const awake = festival && conductor.isOpen(note.role);
@@ -847,7 +867,7 @@ export function createSongGame({ canvas, cast, conductor, fall, clock, windows =
           conductor.setTier(0);
         }
         hands?.stop(time);
-        score.total = notes.length;
+        score.total = playableCount();
         if (lookAtEnd) Object.assign(score, lookScore(endNow, conductor.expected));
         endStars = starsFor(score);
         endPlan = endTimes(endStars);
@@ -1432,7 +1452,7 @@ export function createSongGame({ canvas, cast, conductor, fall, clock, windows =
   }
 
   // A band's name tag on the foot of each button: who plays the lane, cream on dark glass, at most 0.6 of the lane's width (the
-  // letters shrink, then end in "…"); gold for two blinks when the lane changed hands (a guest dropped out: Egill's now)
+  // letters shrink, then end in "…"); gold for two blinks when the lane changed hands
   function drawTag(g, i, x, time) {
     const name = laneRule[i].name;
     if (!name) return;
@@ -1963,21 +1983,22 @@ export function createSongGame({ canvas, cast, conductor, fall, clock, windows =
 
   function result() {
     // once the end has come its own count (a look's too); before it, the notes so far
-    const final = { ...score, total: endAt !== null ? score.total : notes.length };
+    const final = { ...score, total: endAt !== null ? score.total : playableCount() };
     return {
       stars: starsFor(final), share: shareOf(final), hits: final.hits, total: final.total, misses: final.misses, strays: final.strays, best: final.best, great: final.great,
       points: pointsOf(final), base: final.points, perfect: perfectGame(final), full: fullHouse(final), mashed: mashed(final),
-      players: current ? linesOf(current, laneScores) : [],
+      players: current ? linesOf(lineup, laneScores) : [],
     };
   }
 
-  /** Who plays each lane now (a guest dropped out: Egill takes her lane): windows, grace and names follow; the fall stays. */
+  /** A phone can leave and return. Its level, notes, points and place in the results stay its own. */
   function setLineup(next) {
     if (!current || !Array.isArray(next)) return;
     tagCache.length = 0;
     next.forEach((lane, i) => {
       if (i >= lanes || !lane) return;
       const rule = ruleOf(lane);
+      if (lane.judged === 'dj') hasCover = true;
       if (rule.name !== laneRule[i].name) tagBlinkAt[i] = lastTime;
       laneRule[i] = { ...rule, fall: laneFall[i] };
       current[i] = { ...lane };
@@ -2007,6 +2028,7 @@ export function createSongGame({ canvas, cast, conductor, fall, clock, windows =
   return {
     tap,
     resize,
+    redraw: () => draw(lastTime), // rotation while the audio clock is suspended
     setLineup,
     verdict,
     frame(perf = performance.now()) {
@@ -2026,7 +2048,7 @@ export function createSongGame({ canvas, cast, conductor, fall, clock, windows =
       laneX.forEach((lx, i) => { const d = Math.abs(x - lx); if (d < gap) { gap = d; best = i; } });
       return gap <= laneW * 0.9 ? best : -1;
     },
-    state: () => ({ phase, time: lastTime, section: conductor.sectionAt(lastTime)?.name ?? null, variant: conductor.sectionAt(lastTime)?.variant ?? null, score: { ...score, offsets: undefined, total: endAt !== null ? score.total : notes.length }, stars: starsFor({ ...score, total: endAt !== null ? score.total : Math.max(1, notes.length) }), share: shareNow(), tier: tierNow, meter: Number(meter.toFixed(2)), star: starMode, crowd: heard.slice(), dj: spoken.slice() }),
+    state: () => ({ phase, time: lastTime, section: conductor.sectionAt(lastTime)?.name ?? null, variant: conductor.sectionAt(lastTime)?.variant ?? null, score: { ...score, offsets: undefined, total: endAt !== null ? score.total : playableCount() }, stars: starsFor({ ...score, total: endAt !== null ? score.total : Math.max(1, playableCount()) }), share: shareNow(), tier: tierNow, meter: Number(meter.toFixed(2)), star: starMode, crowd: heard.slice(), dj: spoken.slice() }),
     result,
   };
 }

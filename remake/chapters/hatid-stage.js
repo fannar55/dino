@@ -250,6 +250,16 @@ export const SPOTS = {
   width: 3, swarm: 30, solo: 0.7, // swarm: fireflies a source; solo: m round the soloist the four land
 };
 const SPOT_FROM = SPOTS.from.map(([a, d, up]) => { const [x, z] = floorPoint(a, d); return [x, GROUND + up, z]; });
+// After all six have arrived, stage_front and party_wide share eight uninterrupted beats.
+// The six answers sit inside those shots, before the cut to Egill on beat 76. Each pair of
+// beams fades down before the next colour, without a whip across the stage on every beat.
+export const SKY_ANSWER = 69;
+export function skyAnswerAt(beat, order) {
+  const i = Math.floor(beat - SKY_ANSWER);
+  if (i < 0 || i >= 6 || order?.length !== 6) return null;
+  const u = beat - SKY_ANSWER - i;
+  return { friend: order[i], level: smooth(u / .16) * smooth((1 - u) / .4) };
+}
 function standPoint(who, beat, o) {
   const [x, z] = STANDS[who].at;
   return [x, stageGroundAt(who, beat, groundOf(o)), z];
@@ -257,6 +267,7 @@ function standPoint(who, beat, o) {
 export function spotsAt(beat, o = {}) {
   const level = partsAt(beat).spots * spotGate(beat) * (0.6 + 0.4 * pulseAt(beat)) * (0.8 + 0.2 * energyAt(beat)) * finaleLight(beat);
   const solo = soloAt(beat);
+  const answer = skyAnswerAt(beat, o.skyOrder);
   return SPOT_FROM.map((from, k) => {
     if (solo && STANDS[solo.who]) {
       const [x, y, z] = standPoint(solo.who, beat, o);
@@ -268,10 +279,21 @@ export function spotsAt(beat, o = {}) {
     const n = SPOTS.on.length;
     const a = SPOTS.on[(((k * 2 + bar) % n) + n) % n], b = SPOTS.on[(((k * 2 + bar + 1) % n) + n) % n];
     const p = standPoint(a, beat, o), q = standPoint(b, beat, o);
-    return {
+    const spot = {
       from: [...from], to: [lerp(p[0], q[0], turn), lerp(p[1], q[1], turn), lerp(p[2], q[2], turn)], width: SPOTS.width,
       colour: mixRgb(rgbOf(hueOf(a)), rgbOf(hueOf(b)), turn), level,
     };
+    if (answer) {
+      const colour = rgbOf(hueOf(answer.friend));
+      spot.colour = mixRgb(spot.colour, colour, answer.level);
+      if (!o.reduced && (k === 1 || k === 2)) {
+        spot.to = standPoint(answer.friend, beat, o);
+        spot.level = answer.level * .93;
+      } else {
+        spot.level *= o.reduced ? .78 + .22 * answer.level : .45;
+      }
+    }
+    return spot;
   });
 }
 
@@ -1128,7 +1150,7 @@ export function stageWarmers(c) {
 export function createStage(c) {
   const { world, top = null, reduced = false } = c;
   const heightAt = top?.heightAt ?? world.heightAt ?? (() => GROUND);
-  const o = { reduced, heightAt };
+  const o = { reduced, heightAt, skyOrder: c.skyOrder };
   const parts = stageParts(world, { heightAt, reduced });
   const { stones, platform, dj, floor, beams, points, rings, feet } = parts;
   const [stageSx, stageSz] = way(BEARING.stage);

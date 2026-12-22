@@ -107,6 +107,32 @@ test('a child can play the highlighted notes themselves after resuming upright',
   assert.deepEqual(director.warnings, []);
 });
 
+test('a tap on an earned stamp demonstrates the whole phrase again, then accepts the remaining three rapid touches', async () => {
+  let step = 0, last = -Infinity;
+  const { task, world, director } = await resume(POND.phrases.slice(0, 2), {
+    limit: 13,
+    onFrame({world,pointer}) {
+      const c = world.chapterState;
+      if (!c?.choir || !c.choir.state().waiting || c.clock - last < .4 - 1e-6) return;
+      if (step === 1) {
+        assert.ok(pointer.targets.has('pond-replay-0'));
+        pointer.tap('pond-replay-0');
+      } else if (step < 5) {
+        pointer.tap('choir-' + MELODY[2][step ? step-1 : 0]);
+      }
+      step++;
+      last = c.clock;
+    },
+  });
+  assert.equal(task.failed, false, task.error?.stack);
+  const log = world.chapterState.choirLog;
+  assert.deepEqual(log.filter(e => e.type === 'show').map(e => e.group), [...MELODY[2], ...MELODY[2]]);
+  assert.deepEqual(log.filter(e => e.type === 'replay').map(e => e.stamps), [1]);
+  assert.deepEqual(log.filter(e => e.type === 'sing' && e.counted).map(e => e.group), MELODY[2]);
+  assert.deepEqual(log.filter(e => e.type === 'echo').map(e => e.group), MELODY[2]);
+  assert.deepEqual(director.warnings, []);
+});
+
 test('the third phrase starts with her four notes, already out in the water', async () => {
   const { task, world, director } = await resume(POND.phrases.slice(0,2), { limit: 6 });
   const c = world.chapterState;

@@ -11,6 +11,7 @@ import { FLOOR, HEAD, STAGE, partyStands } from '../chapters/hatid-route.js';
 import {
   STAGE_PARTS, FIREFLIES, FLOOR_FROM, FLOOR_KEEP, PLATFORM, platformRiseAt, stageGroundAt, partsAt, stonesAt, spotsAt, stringsAt, firefliesAt, seaAt, floorAt, partyLook, createStage,
   stonePlaces, stoneLightsAt, FRIEND_HUES, fireworksAt, FIREWORKS, moonAt, MOON_MOVES, FIREFLY_QUIET,
+  skyAnswerAt, SKY_ANSWER,
 } from '../chapters/hatid-stage.js';
 import { SKY, SHOTS } from '../chapters/hatid-route.js';
 import { moonPose, MOON_HAT_LIFT } from '../engine/moon-face.js';
@@ -25,6 +26,25 @@ const heightAt = (x, z) => 1.2 + 0.3 * Math.sin(x * 0.07) * Math.sin(z * 0.06);
 const world = () => ({ scene: new THREE.Scene(), heightAt });
 const KEEP = [{ at: STAGE.centre, r: STAGE.radius + 1.5 }];
 const flat = d => Math.hypot(d[0], d[2]);
+
+test('six concert beats answer the child in sky order, with still beams in the calm view', () => {
+  const skyOrder = FRIENDS.map(f => f.key).reverse();
+  for (const [i, friend] of skyOrder.entries()) {
+    const b = SKY_ANSWER + i + .33;
+    assert.equal(skyAnswerAt(b, skyOrder).friend, friend);
+    assert.equal(skyAnswerAt(b, []), null);
+    const colour = FRIEND_HUES[friend].slice(1).match(/../g).map(s => parseInt(s,16)/255);
+    for (const reduced of [true,false]) {
+      const spots = spotsAt(b, { reduced, skyOrder });
+      assert.equal(spots.length, 4);
+      assert.ok(spots.every(s => s.level > 0 && s.colour.every((v, j) => Math.abs(v - colour[j]) < 1e-6)));
+      const [x,z] = partyStands()[friend].at;
+      if (!reduced) assert.deepEqual([spots[1].to[0], spots[1].to[2]], [x,z]);
+      else assert.deepEqual(spots.map(s => s.to), spotsAt(b, { reduced }).map(s => s.to));
+    }
+  }
+  for (const b of [SKY_ANSWER-1,SKY_ANSWER+6,200,360]) assert.deepEqual(spotsAt(b, { skyOrder }), spotsAt(b));
+});
 
 test('the floor is one draw call and under 12k triangles; no flower stands on the stage', () => {
   const w = world();

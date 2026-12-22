@@ -64,8 +64,8 @@ export const isWild = card => card.kind === 'wild' || card.kind === 'wild4';
 
 const makeCard = (id, colour, kind, value) => Object.freeze({ id, colour, kind, value });
 
-/** The 108 cards of the deck, in a fixed order (see newGame for the shuffle). */
-export function makeDeck() {
+/** Four cards each and no forced draws in a short round. A skip, reverse or wild still plays as usual. */
+export function makeDeck({ short = false } = {}) {
   const cards = [];
   for (const colour of COLOURS) {
     cards.push(makeCard(`${colour}-0-a`, colour, 'number', 0));
@@ -79,7 +79,7 @@ export function makeDeck() {
   for (const kind of ['wild', 'wild4']) {
     for (const copy of 'abcd') cards.push(makeCard(`${kind}-${copy}`, null, kind, null));
   }
-  return cards;
+  return short ? cards.filter(card => card.kind !== 'draw2' && card.kind !== 'wild4') : cards;
 }
 
 function shuffle(cards, random) {
@@ -98,14 +98,15 @@ function shuffle(cards, random) {
  */
 export function newGame(options = {}) {
   if (typeof options === 'function') throw new TypeError('newGame takes { players, random }, not the random function itself');
-  const { players = 2, random = Math.random } = options;
+  const { players = 2, random = Math.random, short = false } = options;
   if (!Number.isInteger(players) || players < MIN_PLAYERS || players > MAX_PLAYERS) {
     throw new RangeError(`"Eitt!" is for ${MIN_PLAYERS} to ${MAX_PLAYERS} players, not ${players}`);
   }
-  const deck = shuffle(makeDeck(), random);
-  const hands = Array.from({ length: players }, () => deck.splice(-HAND));
+  const deck = shuffle(makeDeck({ short }), random);
+  const hands = Array.from({ length: players }, () => deck.splice(short ? -4 : -HAND));
   const [first] = deck.splice(deck.findLastIndex(card => card.kind === 'number'), 1); // never an action card
   return {
+    ...(short && { short: true }),
     deck,
     pile: [first],
     hands,

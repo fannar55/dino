@@ -30,7 +30,7 @@ export function startOpening({ world, context, output, buffer, finish, doc = doc
   layer.append(caption, introTitle);
   doc.body.append(layer);
   let closed = false, held = paused;
-  function close(seen) {
+  function close(seen, skippedEarly = false) {
     if (closed) return;
     closed = true;
     doc.removeEventListener('visibilitychange', sync);
@@ -40,7 +40,7 @@ export function startOpening({ world, context, output, buffer, finish, doc = doc
       book?.dispose();
       film?.dispose();
     } finally {
-      finish(seen);
+      finish(seen, skippedEarly);
     }
   }
   function sync() {
@@ -75,7 +75,7 @@ export function startOpening({ world, context, output, buffer, finish, doc = doc
       caption.style.opacity = String(Math.max(0, Math.min(1, fade)));
     } else if (caption.style.opacity) caption.style.opacity = '';
   }
-  skip.addEventListener('click', () => close(true));
+  skip.addEventListener('click', () => close(true, player.time - offset < CUE.land));
   doc.addEventListener('visibilitychange', sync);
   // The cover has already warmed the globe. This also primes a direct start.
   try {

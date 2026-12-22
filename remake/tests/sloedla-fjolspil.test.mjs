@@ -29,7 +29,7 @@ test('lineup: each guest plays her dinosaur at her level; Egill plays every one 
   assert.deepEqual(lanes.map(l => [l.role, l.name, l.level, l.judged]), [['b', 'Egill', 'barn', 'here'], ['a', 'Egill', 'barn', 'here'], ['c', 'Anna', 'fullordinn', 'grace']]);
   assert.deepEqual(groupsOf(lanes), [{ player: 0, roles: ['b', 'a'], level: 'barn' }, { player: 1, roles: ['c'], level: 'fullordinn' }]);
 });
-test('lineup: an absent guest\'s dinosaur is Egill\'s; a guest who drops out mid-song hands hers to Egill at his level', () => {
+test('lineup: before a song Egill can take an empty place at his level', () => {
   const seats = [seat(0, 'egill'), seat(1, 'kambedla', { present: false })];
   assert.equal(lineupOf({ lanes: 3, mine: 'a', level: 'barn', seats })[0].name, 'Egill');
   const live = lineupOf({ lanes: 3, mine: 'a', level: 'barn', seats: [seat(0, 'egill'), seat(1, 'kambedla', { level: 'fullordinn' })] });
@@ -264,9 +264,9 @@ function bandRound(guests = [['g1', 'Anna', 'thorsedla']]) {
   const game = { taps: [], lineups: [], tap(lane, at) { this.taps.push([lane, at]); }, setLineup(next) { this.lineups.push(next); } };
   const clock = { time: () => 20 };
   host.ready('stattu-upp');
-  const begin = () => host.beginRound({ song: SONG, lineup, clock, level: 'fullordinn', game });
+  const begin = (choruses = []) => host.beginRound({ song: SONG, lineup, clock, game, choruses });
   const songs = n => room.calls.filter(([name, seatN]) => name === 'sendSong' && seatN === n).map(([, , body]) => body);
-  return { room, time, host, game, begin, songs };
+  return { room, clock, time, host, game, begin, songs };
 }
 
 test('a guest\'s tap is judged on her own lane at its stamp', () => {
@@ -289,7 +289,7 @@ test('a tap from the future or two seconds old is not judged', () => {
   assert.deepEqual(band.game.taps, []);
 });
 
-test('three silent seconds give her dinosaur to Egill at his level; heard again she learns she is in next time', () => {
+test('after three silent seconds the DJ covers at the original level and asks the returning phone to sync once', () => {
   const band = bandRound();
   band.begin();
   band.time.advance(2500);
@@ -297,13 +297,12 @@ test('three silent seconds give her dinosaur to Egill at his level; heard again 
   band.time.advance(2900);
   assert.deepEqual(band.game.lineups, [], '2.9 s quiet: still hers');
   band.time.advance(700);
-  const egill = { role: 'c', player: 0, name: 'Egill', level: 'fullordinn', judged: 'here' };
-  assert.deepEqual(band.game.lineups.at(-1)[2], egill);
-  assert.deepEqual(band.host.lineup()[2], egill);
+  const dj = { role: 'c', player: 1, name: 'DJ Flugeðla', level: 'barn', judged: 'dj' };
+  assert.deepEqual(band.game.lineups.at(-1)[2], dj);
+  assert.deepEqual(band.host.lineup()[2], dj);
   band.room.alive(1);
   band.room.alive(1);
-  const late = band.room.calls.filter(([name, n, body]) => name === 'send' && n === 1 && body.phase === 'late');
-  assert.deepEqual(late, [['send', 1, { screen: 'sloedla', phase: 'late', song: STATTU_UPP }]], 'told once');
+  assert.deepEqual(band.songs(1).filter(b => b.kind === 'cover'), [{ kind: 'cover', ticket: 1, song: STATTU_UPP }]);
 });
 
 test('a decided section and every verdict reach every phone', () => {
@@ -326,12 +325,12 @@ test('a decided section and every verdict reach every phone', () => {
   assert.deepEqual(band.songs(1).at(-1), { kind: 'clock', at: 12000, song: 20 }, 'an anchor every two seconds');
 });
 
-test('a tap from a guest whose dinosaur Egill took is not heard', () => {
+test('a guest cannot play a lane that the DJ is covering', () => {
   const band = bandRound();
   band.begin();
   band.room.seats.presence(1, false); // her phone stopped answering
   band.time.advance(600);
-  assert.equal(band.host.lineup()[2].name, 'Egill');
+  assert.equal(band.host.lineup()[2].judged, 'dj');
   band.room.seats.presence(1, true);
   band.room.act(1, { type: 'tap', at: 10550 });
   assert.deepEqual(band.game.taps, []);
@@ -355,16 +354,53 @@ test('the end gives each guest the band\'s stars and her own line', () => {
   assert.equal(band.room.calls.length, before, 'no anchors, no silence watch after the end');
 });
 
-test('a phone back mid-song with „Tilbúin!“ again gives her dinosaur to Egill and learns she is in next time', () => {
+test('when there is no safe chorus left the DJ keeps the lane and the phone sees the next-song notice', () => {
   const band = bandRound();
   band.room.act(1, { type: 'ready' }); // at „Spila!“, before the round: nothing
   band.begin();
   assert.equal(band.host.lineup()[2].name, 'Anna');
   band.room.act(1, { type: 'ready' }); // her page was reloaded: it has no song
-  assert.equal(band.host.lineup()[2].name, 'Egill');
+  assert.equal(band.host.lineup()[2].name, 'DJ Flugeðla');
+  band.room.act(1, { type: 'synced', ticket: 1 });
   assert.equal(band.game.lineups.length, 1);
   const late = band.room.calls.filter(([name, n, body]) => name === 'send' && n === 1 && body.phase === 'late');
   assert.deepEqual(late, [['send', 1, { screen: 'sloedla', phase: 'late', song: STATTU_UPP }]]);
+});
+
+test('a reloaded phone regains its lane at the next safe chorus, with a fresh clock and only future notes', () => {
+  const b = bandRound();
+  b.begin([21, 26]);
+  b.host.decided([{ t: 21, role: 'c' }, { t: 26.4, role: 'c' }], { index: 1, start: 21 });
+  b.room.act(1, { type: 'ready' });
+  b.room.act(1, { type: 'ready' }); // another reload supersedes the first ticket
+  b.room.act(1, { type: 'synced', ticket: 1 });
+  assert.equal(b.songs(1).at(-1).kind, 'cover');
+  b.room.act(1, { type: 'synced', ticket: 2 });
+  const [start, clock, notes] = b.songs(1).slice(-3);
+  assert.equal(start.resumeAt, 26);
+  assert.equal(clock.song, 20);
+  assert.deepEqual(notes.list, [{ id: 1, t: 26.4, role: 'c' }]);
+  b.room.act(1, { type: 'playing', ticket: 2 });
+  b.room.act(1, { type: 'tap', at: b.time.perf() });
+  assert.deepEqual(b.game.taps, []);
+  b.clock.time = () => 25.5;
+  b.time.advance(500);
+  assert.equal(b.host.lineup()[2].name, 'Anna');
+  assert.equal(b.songs(1).at(-1).kind, 'go');
+  b.clock.time = () => 26.4;
+  b.room.act(1, { type: 'tap', at: b.time.perf() });
+  assert.deepEqual(b.game.taps, [[2, 26.4]]);
+});
+
+test('if the guest never confirms the new song clock, the DJ keeps playing', () => {
+  const b = bandRound();
+  b.begin([26]);
+  b.room.act(1, { type: 'ready' });
+  b.room.act(1, { type: 'synced', ticket: 1 });
+  b.clock.time = () => 25.8;
+  b.time.advance(500);
+  assert.equal(b.host.lineup()[2].judged, 'dj');
+  assert.equal(b.songs(1).at(-1).kind, 'cover');
 });
 
 test('the band card says Fjölspil þarf net in place of the code while the network is down', () => {

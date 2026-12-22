@@ -173,7 +173,8 @@ test('yes goes to that chapter, from its start; nothing more can be tapped while
   assert.equal(chapterSearch('kafli3', ''), '?chapter=kafli3');
   assert.equal(chapterSearch('kafli3', '?chapter=kafli5&quality=low&debug=1&t=40&play=1&shot=hero&nyr=1'), '?quality=low&debug=1&chapter=kafli3');
   const main = fs.readFileSync(new URL('../main.js', import.meta.url), 'utf8');
-  assert.match(main, /onChapter: id => \{ location\.search = chapterSearch\(id, location\.search\); \}/, 'main.js loads the chapter\'s page on the yes');
+  assert.match(main, /onChapter: id => goToChapter\(chapterSearch\(id, location\.search\)\)/, 'the chapter choice uses the common handover');
+  assert.match(main, /function goToChapter\(search\) \{\s*save\.retry\(\);[^}]+location\.search = search;/, 'the handover retries pending progress before navigating');
   assert.match(main, /createBook\(document, \{[^}]*\bchapterId,/s, 'and tells the book which chapter this page plays');
 });
 

@@ -21,6 +21,47 @@ const wrongFor = group => GROUPS.find(g => g !== group);
 const near = (a, b, what) => assert.ok(Math.abs(a - b) < 1e-6, `${what}: ${a} is not ${b}`);
 const sorted = log => log.every((e, i) => i === 0 || e.time >= log[i - 1].time - 1e-9);
 
+test('memory stamps follow fingers immediately but the horn queues answers on separate beats', () => {
+  for (const gap of [0.12, 0.4, 0.6]) for (const phrase of [2, 3]) {
+    const notes = MELODY[phrase], start = notes.length * NOTE;
+    const choir = createChoir();
+    choir.start(0, phrase);
+    notes.forEach((group, i) => {
+      const time = start + i * gap;
+      assert.equal(choir.tap(group, time).counted, true);
+      assert.equal(choir.tap(group, time + 0.01).counted, false);
+      assert.equal(choir.state().waiting, i + 1 < notes.length);
+    });
+    const end = start + ECHO + (notes.length - 1) * Math.max(gap, ECHO);
+    choir.update(end);
+    const log = choir.events(), echoes = log.filter(e => e.type === 'echo');
+    assert.deepEqual(log.filter(e => e.counted).map(e => e.group), notes);
+    assert.deepEqual(echoes.map(e => e.group), notes);
+    assert.ok(echoes.every((e, i) => i === 0 || e.time - echoes[i - 1].time >= ECHO - 1e-9));
+    assert.equal(log.at(-1).type, 'phrase');
+    near(log.at(-1).time, end, 'last echo finishes the phrase once');
+  }
+});
+
+test('replaying the rings waits for the horn, keeps stamps and restores the same wanted animal', () => {
+  const choir = createChoir();
+  choir.start(0, 2);
+  assert.equal(choir.replay(1), false);
+  const notes = MELODY[2], t = notes.length * NOTE;
+  assert.equal(choir.tap(notes[0], t).counted, true);
+  assert.equal(choir.tap(notes[1], t + 0.15).counted, true);
+  assert.equal(choir.replay(t + 0.2), true);
+  assert.equal(choir.replay(t + 0.21), false);
+  assert.equal(choir.tap(notes[2], t + 1).counted, false);
+  choir.update(choir.state().busyUntil);
+  const log = choir.events(), shown = log.filter(e => e.type === 'show');
+  assert.deepEqual(shown.map(e => e.group), [...notes, ...notes]);
+  near(shown[notes.length].time, t + 3 * ECHO, 'after the last echo');
+  assert.equal(log.filter(e => e.counted).length, 2);
+  assert.equal(choir.state().index, 2);
+  assert.equal(choir.tap(notes[2], choir.state().busyUntil).counted, true);
+});
+
 test('the help constants are the spec\'s, and the timing ones whole beats of the song', () => {
   assert.deepEqual(HELP, { glow: 5, point: 10, auto: 18 });
   // 125 beats a minute: she shows a note every two beats, echoes a beat after a tap, and plays a found phrase a note a beat

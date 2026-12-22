@@ -423,6 +423,19 @@ test('six stars leave the book 0.18 s apart and reach their places on the sky; a
   assert.throws(() => journal.launchStars([{ x: 1, y: 2 }]), TypeError, 'six places, one a star');
 });
 
+test('a trailing touch click through the closing cover does not re-open the book', () => {
+  const { book, el } = journalRig({ stored: { stars: ['k1_kambedla'] } });
+  const button = el('journal-button');
+  const tap = () => button.dispatchEvent(Object.assign(new Event('click'), { detail: 1 }));
+  tap();
+  assert.deepEqual(book.opened, []);
+  button.dispatchEvent(new Event('pointerdown'));
+  tap();
+  assert.deepEqual(book.opened, [['animals', 'child']]);
+  tap();
+  assert.equal(book.opened.length, 1);
+});
+
 test('the book shows what the save already holds', () => {
   const { journal, el, earned } = journalRig({ stored: { stars: ['k1_kambedla'], findings: ['frog', 'snail'] } });
   assert.equal(el('journal-button').hidden, false);

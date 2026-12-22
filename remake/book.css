@@ -916,6 +916,45 @@
 }
 .sticker-page.has-festival .pond-book .badge-new { font-size: .64em; }
 .sticker-page .sticker-sheet, .sticker-page .concert-tickets { flex: none; }
+.game-again {
+  position: relative; flex: none; display: flex; align-items: center; gap: 3cqw;
+  width: min(81cqw, 440px); height: clamp(58px, 23cqh, 158px);
+  color: #482d24; background: radial-gradient(ellipse at 75% 38%, #fff8cc, #ffd876 81%);
+  border: 3px solid #fff9db; border-radius: clamp(12px, 3cqh, 24px);
+  padding: 2px 3cqw 2px 1.3cqw; font-family: var(--book-font);
+  box-shadow: 0 .45cqh #b67029, 0 1.1cqh 1.8cqh #5d442646;
+  text-align: left; cursor: pointer; touch-action: manipulation;
+}
+.game-again .again-picture {
+  flex: none; height: 96%; min-height: 0; width: 26%; border-radius: 20%; object-fit: contain;
+  background: radial-gradient(ellipse, var(--game-hue), transparent 69%);
+}
+.game-again.record .again-picture { object-fit: cover; border: 2px solid #fff4bc; transform: rotate(-4deg); }
+.again-copy { display: grid; flex: 1 1 0; min-width: 0; gap: .22em; line-height: 1.08; }
+.again-action { font-size: clamp(14px, 5.3cqmin, 31px); font-weight: 900; }
+.again-name { font-size: clamp(11px, 3.9cqmin, 22px); font-weight: 800; text-wrap: balance; }
+.again-play { display: grid; place-items: center; border-radius: 50%; width: 11%; aspect-ratio: 1; background: #18665e; color: #fff3cc; }
+.again-play svg { width: 75%; }
+.book-leaf[data-tab="games"] .book-tiles.sticker-page.has-again { gap: max(6px, 1.5cqh); }
+.sticker-page.has-again:has(.pond-book:not([hidden])) .game-again { height: clamp(48px, 16cqh, 125px); }
+.sticker-page.has-again.has-tickets .sticker-sheet { --sticker: min(11cqw, 4.65cqh, 54px); max-width: 90%; }
+.sticker-page.has-again.has-tickets .concert-tickets { margin: 0; }
+.sticker-page.has-again.has-tickets .concert-ticket { padding-block: .35cqh; }
+@container (max-height: 365px) {
+  .sticker-page.has-again .game-again { width: 96%; gap: 2cqw; }
+  .sticker-page.has-again .again-action { font-size: clamp(12px, 4.6cqmin, 17px); }
+  .sticker-page.has-again .again-name { font-size: clamp(10px, 3.6cqmin, 13px); }
+  .sticker-page.has-again .again-copy { gap: 0; }
+  .sticker-page.has-again.has-tickets .concert-ticket { font-size: clamp(8px, 2.45cqmin, 10px); }
+  .sticker-page.has-again.has-tickets .sticker-sheet { --sticker: min(8cqw, 4.4cqh); max-width: 100%; }
+}
+@container (max-height: 276px) {
+  .sticker-page.has-again.has-tickets .pond-caption { display: none; }
+  .sticker-page.has-again.has-tickets .game-again { height: 44px; }
+  .sticker-page.has-again.has-tickets .concert-tickets { flex-wrap: wrap; gap: 2px 1%; }
+  .sticker-page.has-again.has-tickets .concert-ticket { flex: 0 1 32%; min-width: 0; font-size: 8px; overflow-wrap: anywhere; transform: none; }
+  .sticker-page.has-again.has-tickets .ticket-detail { padding-top: 0; margin-top: 1px; }
+}
 .concert-tickets:not([hidden]) { display:flex; align-items:center; justify-content:center; gap:2cqw; margin:1cqh 0; width:100%; }
 .concert-ticket {
   display:grid; text-align:center; width:42%; padding:.8cqh 1cqw; color:#342452;
@@ -1542,9 +1581,10 @@ body:has(:is(.eitt, .veiddu, .hals, .junior-frame):not([hidden])) #book *::after
 }
 .video-close {
   min-width: var(--book-target); min-height: var(--book-target);
-  position: absolute; z-index: 3;
+  position: absolute; z-index: 5;
   top: 12px; right: 12px;
 }
+.video-frame .video-close { z-index: 6; }
 .video-stage {
   position: relative; width: 100%; height: 100%; min-height: 0;
   display: grid; place-items: center; overflow: hidden;
@@ -1562,8 +1602,40 @@ body:has(:is(.eitt, .veiddu, .hals, .junior-frame):not([hidden])) #book *::after
   width: clamp(96px, 12cqmin, 128px); height: clamp(96px, 12cqmin, 128px);
   --face: var(--book-gold); --side: #b88418;
 }
+.video-tile:is(.needs-net, .kept) .tile-picture::before {
+  content: 'Þarf net'; position: absolute; z-index: 4; left: 50%; bottom: 1px; transform: translateX(-50%);
+  white-space: nowrap; border-radius: 12px; background: #482b1e; color: #fff5d5;
+  line-height: 1.15; padding: 2px 6px; font-size: clamp(9px, 2.45cqmin, 15px); font-weight: 850;
+}
+.video-tile.kept .tile-picture::before { content: 'Í tækinu'; background: #10584e; }
+.video-tile:is(.needs-net, .kept):not(.video-bonus) .video-play-badge { bottom: 20%; }
+.video-tile.video-bonus:is(.needs-net, .kept) .tile-picture::before { top: 5%; bottom: auto; right: 3%; left: auto; transform: none; }
+.video-player.interrupted .video-screen { opacity: .38; }
+.video-player.interrupted .video-center-play {
+  border-radius: 22px; width: max-content; min-width: 0; height: auto; min-height: 48px;
+  inset: auto auto 15%; padding: 7px 17px; font: inherit; font-size: clamp(16px, 3.1cqmin, 26px);
+  font-weight: 900; grid-auto-flow: column; gap: .4em;
+}
+.video-message {
+  position: absolute; bottom: calc(15% + 56px); max-width: 90%; pointer-events: none;
+  padding: .3em .7em; color: #fff4d5; border-radius: 14px; background: #20170ee8;
+  text-wrap: balance; text-align: center; font-weight: bold; font-size: clamp(14px, 3cqmin, 24px);
+}
+.video-keep, .video-keep-panel button {
+  min-width: 44px; min-height: 44px; cursor: pointer; border: 2px solid #55392a; border-radius: 18px;
+  background: #fff4d6; color: #55392a; font: inherit; font-weight: 850;
+  box-shadow: 0 3px #8f6840; padding: 3px 8px; display: grid; place-items: center;
+}
+.video-keep.kept, .video-keep-panel .video-keep-action { color: #fff4d6; background: #176258; }
+.video-keep-panel {
+  position: absolute; z-index: 3; inset: 0; display: flex; flex-wrap: wrap;
+  align-content: center; justify-content: center; align-items: center; text-align: center;
+  background: #1b1710ee; color: #fff3cd; font-weight: bold; font-size: clamp(14px, 2.8cqmin, 24px);
+  gap: clamp(8px, 2cqmin, 16px); padding: 6px;
+}
+.video-keep-info { width: 100%; padding-inline: 8%; flex: 0 0 100%; text-wrap: balance; }
 .video-bar {
-  display: grid; grid-template-columns: auto minmax(0, 1fr);
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center; gap: clamp(14px, 2.2cqw, 24px);
   padding: 2px 6px 0;
 }
@@ -1573,6 +1645,18 @@ body:has(:is(.eitt, .veiddu, .hals, .junior-frame):not([hidden])) #book *::after
   color: var(--book-card);
 }
 .video-toggle .book-icon .icon-fill { fill: var(--book-card); stroke: var(--book-ink); stroke-width: 2.6; }
+@container (max-width: 540px) {
+  .video-bar { gap: 7px; padding-inline: 0; }
+  .video-bar .video-progress { padding-inline: 7px; gap: 5px; }
+  .video-bar .video-meta { flex-direction: column; gap: 2px; }
+  .video-bar .video-title { font-size: 15px; max-width: 100%; }
+  .video-bar .video-time { font-size: 13px; }
+}
+@container (max-height: 385px) {
+  .video-keep-panel { padding-right: 54px; }
+  .video-message { bottom: 65px; font-size: 13px; }
+  .video-player.interrupted .video-center-play { bottom: 12px; }
+}
 .video-progress {
   min-height: var(--book-target);
   display: flex; flex-direction: column; justify-content: center; gap: 10px;

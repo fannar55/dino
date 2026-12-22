@@ -7,6 +7,8 @@ import { askFriend, askBack, nameBird, canAskFriend, rememberPlates, plateTune, 
 import { friendEntry, QUESTIONS, ANSWERS, NAMES } from '../engine/friends/words.js';
 import { createSfx } from '../engine/audio/sfx.js';
 import { createFakeContext } from './fake-audio.mjs';
+import { FakeDocument } from './fake-dom.mjs';
+import { createFriendTalk } from '../engine/friends/ui.js';
 import { mountainReply, mountainScore, tuneFor } from '../chapters/kafli6-score.js';
 
 const read = rel => JSON.parse(fs.readFileSync(new URL('../assets/audio/' + rel, import.meta.url), 'utf8'));
@@ -93,6 +95,58 @@ test('stories offer two topics, replace one with a follow-up, and never forget t
   a.setLastGame('eitt');
   assert.equal(createSave(storage).getLastGame(), null);
   assert.deepEqual(createSave(storage).get().seen, []);
+});
+
+test('holding a question borrows no time from either menu and only a tap lets a friend answer', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const doc = new FakeDocument();
+  const make = doc.createElement.bind(doc);
+  doc.createElement = tag => {
+    const node = make(tag);
+    node.isConnected = true;
+    node.contains = child => node === child || node.findAll(e => e === child).length > 0;
+    return node;
+  };
+  const save = createSave(null);
+  const { s, c, clock, said } = encounter(save);
+  c.world.friendTalk = createFriendTalk(doc);
+  s.say = (who, entry) => { said.push(entry.audio); return clock.run((function* () { yield wait(2); })()); };
+  const job = clock.run(askFriend(s, c, 'mosi'));
+  const advance = n => { for (let i = 0; i < n; ++i) clock.update(.05); };
+  const send = (button, type) => button.dispatchEvent(Object.assign(new Event(type), {
+    pointerId: 7, isPrimary: true, clientX: 45, clientY: 72, button: 0,
+  }));
+  advance(2);
+  for (const [q, elapsed] of [[QUESTIONS.mosi[0], 193], [QUESTIONS.mosi[2], 102]]) {
+    const button = doc.body.querySelector('.fq-choice');
+    assert.equal(button.dataset.subject, q.id);
+    assert.ok(button.querySelector('.fq-ear'));
+    advance(elapsed);
+    const bar = doc.body.querySelector('.fq-count');
+    const before = bar.style.transform;
+    send(button, 'pointerdown');
+    t.mock.timers.tick(500);
+    advance(22);
+    assert.equal(bar.style.transform, before);
+    assert.equal(said.at(-1), q.ask);
+    assert.equal(remembers(save, q.id), false);
+    send(button, 'pointerup');
+    send(button, 'click');
+    advance(5);
+    assert.equal(button, doc.body.querySelector('.fq-choice'));
+    assert.equal(bar.style.transform, before);
+    send(button, 'pointerdown');
+    send(button, 'pointerup');
+    send(button, 'click');
+    advance(101);
+    assert.equal(job.error, undefined);
+    assert.equal(said.filter(id => id === q.ask).length, 1);
+    assert.equal(said.filter(id => id === q.answer).length, 1);
+    assert.equal(remembers(save, q.id), true);
+  }
+  job.cancel();
+  assert.equal(doc.listenerCount('visibilitychange'), 0);
+  assert.equal(doc.body.querySelector('.fq-stage'), null);
 });
 
 test('a shy child can wait or leave immediately. No recording, choices or saved answer leaks into a film', () => {

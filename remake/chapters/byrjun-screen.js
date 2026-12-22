@@ -1,5 +1,5 @@
 import { createBookScene } from './byrjun.js';
-import { coverArt } from './formali-props.js';
+import { coverArt, openingArt, MODELS } from './formali-props.js';
 import { coverSounds } from './byrjun-sound.js';
 import { createFilm } from './formali-film.js';
 import { openingSound, startOpening } from './formali.js';
@@ -19,17 +19,17 @@ export async function prepareCover(context, prologue) {
   return {
     sound: Promise.all([door, film]),
     mount(options) {
-      return mount({ ...options, context, prologue, art, melody });
+      return mount({ ...options, context, prologue, art, melody, doorSound: door });
     },
     start: startOpening,
   };
 }
 
-function mount({ world, context, output, prologue, art, melody, button, resume, progress, doc = document }) {
+function mount({ world, context, output, prologue, art, melody, doorSound, button, resume, progress, offerReplay, doc = document }) {
   const stage = createBookScene(world, doc, art, progress, prologue);
   const responses = coverSounds(context, output, stage.chimes);
   const touches = new Map();
-  let film;
+  let film, handedOff = false, replayButton, replaySound;
   const door = doc.getElementById('byrjun-dyr');
   let waiting = null, waitTimer = null;
   const events = new AbortController();
@@ -112,6 +112,7 @@ function mount({ world, context, output, prologue, art, melody, button, resume, 
     events.abort();
     for (const part of touches.values()) part.remove();
     touches.clear();
+    replayButton?.remove();
     door.hidden = true;
     doc.body.classList.add('byrjun-fer');
     hush(.42);
@@ -133,7 +134,7 @@ function mount({ world, context, output, prologue, art, melody, button, resume, 
     clearWait();
     doc.body.classList.remove('byrjun', 'byrjun-fer');
     film?.dispose();
-    stage.dispose();
+    stage.dispose(handedOff);
   }
   try {
     // Warm the globe under the loading star, before the child can press
@@ -148,6 +149,26 @@ function mount({ world, context, output, prologue, art, melody, button, resume, 
     door.addEventListener('click', () => button.click(), options);
     if (resume) button.textContent = 'Halda áfram';
     button.setAttribute('aria-label', button.textContent + ' · ' + TITLE[0]);
+    if (resume && offerReplay) {
+      replayButton = doc.createElement('button');
+      replayButton.type = 'button';
+      replayButton.className = 'byrjun-aftur';
+      replayButton.textContent = 'Horfa frá byrjun';
+      replayButton.setAttribute('aria-label', 'Horfa frá byrjun · Formáli');
+      replayButton.addEventListener('click', () => {
+        if (held || tapped || doc.hidden || button.hidden) return;
+        // A normal resume still downloads neither the film nor its props.
+        // Reuse the warm garden and start through the same single tap gate.
+        prologue = true;
+        replaySound = Promise.all([doorSound, openingSound(context),
+          openingArt(false, MODELS.filter(id => !art[id])).then(extra => {
+            if (!disposed) film = createFilm(world, doc, true, { ...art, ...extra });
+          }),
+        ]);
+        button.click();
+      }, options);
+      button.after(replayButton);
+    }
     // Where the browser wants a touch first, main.js wakes the context (wakeOnTouch) and the theme begins here.
     context?.addEventListener('statechange', sync, options);
     doc.addEventListener('visibilitychange', sync, options);
@@ -158,8 +179,10 @@ function mount({ world, context, output, prologue, art, melody, button, resume, 
     }).catch(error => console.warn('[forsíða]', error));
     return {
       draw, dispose,
+      get replaySound() { return replaySound; },
       takeFilm() {
         const prepared = film;
+        handedOff = Boolean(prepared);
         film = null;
         return prepared;
       },

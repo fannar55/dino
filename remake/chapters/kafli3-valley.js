@@ -148,14 +148,9 @@ export function* helpFirefly(c) {
   });
   try { yield* line(c, 'thorsedla_missing'); }
   finally { if (answer) answer.cancel(); }
+  // Place the hiding spots before we look down. The close-up must show
+  // the same patch of water the child just saw from a distance.
   yield s.camera.cut('fen_two_shot');
-  const feet = !c.reduced && s.after(1.34, () => {
-    s.camera.move({
-      position: [.48, 2.1, 1.01], target: [.28, .86, -7.76], fov: 35,
-    }, { duration: 4.55, ease: 'smooth' });
-  });
-  try { yield* line(c, 'thorsedla_toes'); }
-  finally { if (feet) feet.cancel(); }
   const life = attach(c, 'Við tærnar á Þórseðlu');
   const level = world.forest.water.level;
   const p = here(c, bone(c, 'FrontFootR')).setY(level + .051);
@@ -190,26 +185,37 @@ export function* helpFirefly(c) {
   fish.position.y -= .3;
   life.root.add(fish);
   const target = patch.clone().add(new V(0, .24, -.14));
-  yield* shot(c, { position: patch.clone().add(new V(.72, 2.38, 4.76)), target, fov: 44, label: 'Undir laufinu' });
   try {
+    const feet = !c.reduced && s.after(1.34, () => {
+      s.camera.move({
+        position: [.48, 2.1, 1.01], target: [.28, .86, -7.76], fov: 35,
+      }, { duration: 4.55, ease: 'smooth' });
+    });
+    try { yield* line(c, 'thorsedla_toes'); }
+    finally { if (feet) feet.cancel(); }
+    yield* shot(c, { position: patch.clone().add(new V(.72, 2.38, 4.76)), target, fov: 44, label: 'Undir laufinu' });
     yield* line(c, 'egill_peek');
     const left = [...props];
+    const light = props[3];
     const shimmer = s.after(0, function* () {
       while (true) {
         fly.signal = s.time;
         s.sfx('littleLight', { pan: .34 });
         sparkleBurst(world, lamp, { count: 9, spread: .29, colour: '#ffed65', size: .105 });
-        yield s.wait(4.85);
+        if (!c.reduced) yield* animate(c, .86, (_, t) => {
+          light.obj.rotation.z = .13 * sin(PI * t) * sin(PI * 3 * t);
+        });
+        yield s.wait(Math.max(0, 4.85 - (s.time - fly.signal)));
       }
     });
     try {
       while (left.length) {
         const name = yield* ask(c, 'search', 'Hvar blikkar ljósið?', left.map((o) => spot(o.id, o.at, .79)), {
-          hint: left.length - 1,
+          // Both the hint and the first idle assist use this same leaf.
+          hint: left.indexOf(light),
           after: 5,
           voice: left.length === 4 ? 'thorsedla_blink' : null,
           help: 13,
-          auto: left[0].id,
         });
         const entry = left.splice(left.findIndex((o) => o.id === name), 1)[0];
         const from = entry.at;
@@ -235,6 +241,7 @@ export function* helpFirefly(c) {
       }
     } finally {
       shimmer.cancel();
+      light.obj.rotation.z = 0;
     }
     yield* animate(c, 1.43, (u, t) => {
       props[3].move?.(u);

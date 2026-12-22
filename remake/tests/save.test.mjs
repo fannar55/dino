@@ -9,6 +9,69 @@ function memoryStorage(initial = {}) {
   return { getItem: key => map.get(key) ?? null, setItem: (key, value) => map.set(key, String(value)), removeItem: key => map.delete(key), get size() { return map.size; } };
 }
 
+test('a later write retries failed stars and merges a sibling’s discoveries, ticket and game', () => {
+  const store = memoryStorage(), states = [];
+  let blocked = false;
+  const save = createSave({ ...store, setItem(...args) {
+    if (blocked) throw new DOMException('Full', 'QuotaExceededError');
+    store.setItem(...args);
+  } });
+  save.onStatus(x => states.push(x));
+  save.addStar('k1_kambedla');
+  blocked = true;
+  save.addStar('k2_uggedla');
+  save.setTune([4, 3, 2]);
+  save.addSticker('hals');
+  save.addHalsFound('skull');
+  const other = createSave(store);
+  other.addFinding('frog');
+  other.addSticker('junior');
+  other.setHalsPlay({ game: { n: 3 } });
+  assert.equal(save.pending, true);
+  assert.equal(save.retry(), false);
+  blocked = false;
+  save.addStar('k2_thorsedla');
+  const next = createSave(store);
+  assert.deepEqual(next.get().stars, ['k1_kambedla', 'k2_uggedla', 'k2_thorsedla']);
+  assert.equal(defaultChapter(next), 'kafli4');
+  assert.deepEqual(next.get().findings, ['frog']);
+  assert.deepEqual(next.getTune(), [4, 3, 2]);
+  assert.deepEqual(next.getStickers(), { junior: 1, hals: 1, sloedla: 0, minnisspil: 0 });
+  assert.deepEqual(next.getHals().found, ['skull']);
+  assert.deepEqual(next.getHalsPlay().game, { n: 3 });
+  assert.deepEqual(states, ['saved', 'pending', 'saved']);
+});
+
+test('retry checks generation and reads first, even for silent no-op writes and inaccessible storage', () => {
+  const store = memoryStorage();
+  let read = true, writable = false;
+  const save = createSave({
+    getItem(key) { if (!read) throw new Error('blocked'); return store.getItem(key); },
+    setItem(...args) { if (writable) store.setItem(...args); },
+  });
+  save.addSeen('formali');
+  assert.equal(save.pending, true);
+  writable = true;
+  assert.equal(save.retry(), true);
+  assert.equal(save.pending, false);
+  assert.deepEqual(createSave(store).get().seen, ['formali']);
+  read = false;
+  save.addSeen('old');
+  assert.equal(save.pending, true);
+  forgetSave(store);
+  createSave(store).addSeen('new');
+  read = true;
+  assert.equal(save.retry(), false);
+  save.addStar('old');
+  assert.equal(save.currentStory, false);
+  assert.equal(save.pending, false);
+  assert.deepEqual(createSave(store).get().seen, ['new']);
+  assert.deepEqual(createSave(store).get().stars, []);
+  const transient = createSave(null);
+  transient.addStar('test');
+  assert.equal(transient.pending, false);
+});
+
 test('a visit to Þokudalur survives a reload, concurrent book writes, a restart and an old save', () => {
   const storage = memoryStorage();
   const game = createSave(storage), book = createSave(storage);

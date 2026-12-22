@@ -261,5 +261,5 @@ export function createDj({ context, output, crowd = null, src, level = 1.2, rand
   }
   /** The words of the take he said last (for a bubble), or the empty string. */
   const said = () => saidText;
-  return { load, loadRound, play, hush, dispose, said, bus };
+  return { load, loadRound, play, hush, dispose, said, bus, countVoice: () => buffers['telja-1'] };
 }

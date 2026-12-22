@@ -279,14 +279,14 @@ export function createBookScene(world,doc=document,art={},progress={},prologue=f
   }
   return {
     draw, tap:props.tap, chimes:props.chimes, targets:()=>coverTargets(camera),
-    dispose(){
+    dispose(handedOff=prologue){
       cast.dispose();
       lights.dispose();
       const resources=new Set();
       // The film is already warm, keep the garden and butterfly GPU buffers
       // alive until the film itself releases them. A resume owns them here.
       const borrowed=new Set();
-      if(prologue)for(const model of [art.birki,art.sumarblom,art.raudathak,art.butterfly]){
+      if(handedOff)for(const model of [art.birki,art.sumarblom,art.raudathak,art.butterfly]){
         model?.traverse(o=>{
           if(o.geometry)borrowed.add(o.geometry);
           if(o.material?.map)borrowed.add(o.material.map);

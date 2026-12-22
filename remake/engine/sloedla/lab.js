@@ -6,6 +6,7 @@
 //
 // The address says how (all optional):
 //   lag=<id>              which song is picked (v2/songs/index.js)
+//   aftur=1               from the book: replay the last performance, including its length, level and lanes
 //   stig=barn|fullordinn  the child's notes (marked in the song, two beats apart at least) or the grown-ups' (every part's notes)
 //   brautir=3|2           three lanes (Kambeðla, Slóeðla, Þórseðla) or two (Slóeðla and Þórseðla; Kambeðla then just plays along)
 //   seinkun=<ms>          sound heard this much later than the browser knows (a Bluetooth speaker): kept for the next visit
@@ -29,7 +30,7 @@
 // Keys for a grown-up at a computer: A S D (or J K L, or the arrows) for the lanes, F and J with two; space or Enter goes on
 // in the menu (to the songs, then plays the picked one) and plays again at the end.
 
-import { createAudioContext, createOutput } from '../audio/output.js';
+import { createAudioContext, createOutput, soundAwake } from '../audio/output.js';
 import { seededRandom } from '../random.js';
 import { LEVELS } from './chart.js';
 import { groupsOf, laneRules, lineupOf, mineFor, roleOf, rolesOf } from './lineup.js';
@@ -57,8 +58,9 @@ import { createFlatStage } from './stage-flat.js';
 import { BACKDROP, FRIENDS } from './friends.js';
 import { keepScreenAwake } from '../wake-lock.js';
 import { awardSticker } from '../save.js';
-import { concertSong, recordId } from './concert.js';
-import { concertAudio, createRehearsal } from './concert-audio.js';
+import { concertSong, recordId, replayChoice } from './concert.js';
+import { timelineOf } from './v2/format.js';
+import { concertAudio, createRehearsal, countIn } from './concert-audio.js';
 
 const asset = path => new URL(`../../assets/${path}`, import.meta.url).href;
 
@@ -81,12 +83,14 @@ function closeInset() {
 }
 const saved = readChoices();
 const invited = params.get('tutorial') === '1' && !params.has('sjalf') && !params.has('lokaskjar');
-const lengthChoice = { short: params.get('stutt') === '1' };
-const wantedSong = params.get('lag') ?? (invited ? 'sloedla' : saved.song);
+const wantsReplay = params.get('aftur') === '1' && !invited && !params.has('sjalf') && !params.has('lokaskjar');
+const replay = wantsReplay ? replayChoice(saved, SONGS_V2) : null;
+const lengthChoice = { short: replay?.short ?? (params.get('stutt') === '1') };
+const wantedSong = replay?.song ?? params.get('lag') ?? (invited ? 'sloedla' : saved.song);
 const options = {
   song: SONGS_V2.find(s => s.id === wantedSong)?.id ?? SONGS_V2[0].id,
-  level: (params.get('stig') ?? saved.level) === 'fullordinn' ? 'fullordinn' : 'barn',
-  lanes: String(params.get('brautir') ?? saved.lanes) === '2' ? 2 : 3,
+  level: (replay?.level ?? params.get('stig') ?? saved.level) === 'fullordinn' ? 'fullordinn' : 'barn',
+  lanes: String(replay?.lanes ?? params.get('brautir') ?? saved.lanes) === '2' ? 2 : 3,
   debug: params.get('debug') === '1',
   self: params.get('sjalf'),
   record: params.get('upptaka') === '1',
@@ -118,7 +122,7 @@ function readChoices() {
 }
 function saveChoices({ level, lanes, song }) {
   try {
-    localStorage.setItem(CHOICES_KEY, JSON.stringify({ level, lanes, song, rehearsed: saved.rehearsed }));
+    localStorage.setItem(CHOICES_KEY, JSON.stringify({ level, lanes, song, short: lengthChoice.short, rehearsed: saved.rehearsed, played: saved.played }));
   } catch { /* kept for the visit only */ }
 }
 
@@ -308,11 +312,10 @@ async function start({ again = false } = {}) {
   music.gain.value = MUSIC_LEVEL;
   const sounds = createSongSounds({ context, output: music, room, instruments: song.instruments });
   // the player keeps the name the round and the measuring tools know it by (round.conductor)
-  // in a band each player's notes are her level's, and follow who plays each lane now (a dinosaur Egill took is his); the phones
-  // get each section's notes as it is decided
+  // A phone can temporarily leave without altering the notes being sent to the other players.
   const conductor = createPlayer({
     context, song, clock, sounds, out: music, level: options.level, roles, fall,
-    groups: lineup ? () => groupsOf(band.lineup() ?? lineup) : null,
+    groups: lineup ? groupsOf(lineup) : null, // a DJ cover never changes the chart
     onDecide: together ? band.decided : null,
   });
   const root = rootHz(song.key.root) * 2;
@@ -331,7 +334,14 @@ async function start({ again = false } = {}) {
   round = { game, clock, conductor, song, bot: options.self ? createBot(conductor, cast, options.self) : null };
   if (options.record) startRecording(stars3d);
   conductor.start(0.4);
-  if (together) band.beginRound({ song: { id: song.id, name: entry.name, bpm: song.tempo.bpm, length: conductor.length }, lineup, clock, level: options.level, game });
+  if (!options.self && options.endNow === null && !options.record) {
+    saved.played = { song: song.id, lanes: options.lanes, level: options.level, short: lengthChoice.short };
+    saveChoices(saved.played);
+  }
+  if (together) {
+    const choruses = timelineOf(song).sections.filter(s => s.name === 'vidlag' || s.name === 'lagid').map(s => s.start);
+    band.beginRound({ song: { id: song.id, name: entry.name, bpm: song.tempo.bpm, length: conductor.length }, lineup, clock, choruses, game });
+  }
   menu.begun();
   window.__sloedla.round = round;
   if (confirmingExit || document.hidden) syncPause();
@@ -419,7 +429,7 @@ function startRecording(stars3d) {
 let disposed = false;
 let roundRaf = 0;
 function startRoundLoop() {
-  if (!roundRaf && !disposed && round && !confirmingExit && !document.hidden) roundRaf = requestAnimationFrame(frame);
+  if (!roundRaf && !disposed && round && !counting && !confirmingExit && !document.hidden) roundRaf = requestAnimationFrame(frame);
 }
 function stopRoundLoop() {
   if (roundRaf) cancelAnimationFrame(roundRaf);
@@ -436,7 +446,7 @@ function frame(perf) {
 
 canvas.addEventListener('pointerdown', event => {
   event.preventDefault();
-  if (!round || confirmingExit) return;
+  if (!round || counting || confirmingExit || document.hidden) return;
   const lane = round.game.laneAt(event.offsetX);
   if (lane >= 0 && egills(lane)) round.game.tap(lane, round.clock.timeAt(event.timeStamp));
 });
@@ -446,7 +456,7 @@ function egills(lane) {
 }
 canvas.addEventListener('contextmenu', event => event.preventDefault());
 addEventListener('keydown', event => {
-  if (event.repeat || confirmingExit) return;
+  if (event.repeat || counting || confirmingExit || document.hidden) return;
   const key = event.key.toLowerCase();
   if (lesson?.active()) {
     if (KEYS[3][key] !== undefined) lesson.tap(['b', 'a', 'c'][KEYS[3][key]]);
@@ -464,16 +474,75 @@ addEventListener('keydown', event => {
     if (egills(lane)) round.game.tap(lane, round.clock.timeAt(event.timeStamp));
   }
 });
-addEventListener('resize', () => round?.game.resize());
+addEventListener('resize', () => {
+  round?.game.resize();
+  if (counting || confirmingExit || document.hidden) round?.game.redraw();
+});
 let confirmingExit = false;
+let pausedRound = null;
+let counting = null;
+const countdown = $('count-in');
+function stopCount() {
+  if (!counting) return;
+  for (const id of counting.timers) clearTimeout(id);
+  counting.cues?.close().catch(() => {});
+  countdown.hidden = true;
+  counting = null;
+}
+function resumeSong() {
+  context.resume().catch(() => {});
+  startRoundLoop();
+}
+function countBack() {
+  // Keep the entire performance suspended, including all scheduled stems, DJ lines and note judgements.
+  // Just the three short cues have a separate clock. A blocked audio device still gets the visible beats.
+  const cues = params.get('hljod') === '0' ? null : createAudioContext();
+  const token = counting = { timers: [], cues };
+  const { interval, words } = countIn(round.song.tempo.bpm);
+  const voice = dj?.countVoice();
+  const start = (cues?.currentTime ?? 0) + .04;
+  const chime = cues && !voice ? createSongSounds({ context: cues, output: createOutput(cues) }) : null;
+  cues?.resume().catch(() => {});
+  const show = i => {
+    countdown.hidden = false;
+    countdown.dataset.beat = String(i + 1);
+    const el = countdown.querySelector('b');
+    el.textContent = String(i + 1);
+    if (!reduced) el.animate?.([{ transform: 'scale(1.24)' }, { transform: 'scale(1)' }], { duration: 230 });
+    chime?.tick(rootHz(round.song.key.root) * [4, 6, 8][i]);
+  };
+  words.forEach(([offset, duration], i) => {
+    if (cues && voice) {
+      const source = cues.createBufferSource();
+      source.buffer = voice;
+      const gain = cues.createGain();
+      gain.gain.value = .66;
+      source.connect(gain).connect(cues.destination);
+      source.start(start + i * interval, offset, Math.min(duration, interval));
+    }
+    if (!i) show(i);
+    else token.timers.push(setTimeout(() => show(i), i * interval * 1000));
+  });
+  token.timers.push(setTimeout(() => {
+    if (token !== counting || disposed || document.hidden || confirmingExit) return;
+    stopCount();
+    pausedRound = null;
+    resumeSong();
+  }, 3 * interval * 1000 + 40));
+}
 function syncPause() {
-  if (!context) return;
+  if (!context || disposed) return;
   if (document.hidden || confirmingExit) {
+    stopCount();
     stopRoundLoop();
+    pausedRound = round;
     context.suspend().catch(() => {});
+  } else if (counting) return;
+  else if (round && pausedRound === round && !options.together && !options.self && round.game.state().phase === 'play') {
+    countBack();
   } else if (round || lesson?.active() || menu.state().heard || context.state === 'running') {
-    context.resume().catch(() => {});
-    startRoundLoop();
+    pausedRound = null;
+    resumeSong();
   }
 }
 document.addEventListener('visibilitychange', syncPause);
@@ -482,9 +551,10 @@ document.addEventListener('visibilitychange', syncPause);
 // into the music bus, so the DJ dips them (brot.js). The choices go into the address too, so a reload keeps them.
 const best = createBest();
 const brot = context ? createBrot({ context, output: music, src: id => asset(`audio/sloedla/v2/${id}/brot.mp3`), bpmOf: id => SONGS_V2.find(song => song.id === id)?.bpm ?? null }) : null;
-const menu = createMenu({ songs: SONGS_V2, level: options.level, lanes: options.lanes, song: options.song, self: Boolean(options.self) });
+const menu = createMenu({ songs: SONGS_V2, level: options.level, lanes: options.lanes, song: options.song, self: Boolean(options.self || wantsReplay) });
 function keep({ level, lanes, song }) {
   saveChoices({ level, lanes, song });
+  params.delete('aftur');
   params.set('stutt', lengthChoice.short ? '1' : '0');
   for (const [name, value] of [['stig', level], ['brautir', lanes], ['lag', song]]) if (value !== null) params.set(name, String(value));
   history.replaceState(null, '', `?${params}`);
@@ -500,7 +570,7 @@ const view = createMenuView({
     chimes?.instrument(role);
   },
   sparks: createSparks(document.querySelector('[data-sparks]')),
-  onUnlock: () => context?.resume().catch(() => {}),
+  onUnlock: () => { if (!counting && !confirmingExit) context?.resume().catch(() => {}); },
   save: keep,
   onTogether: () => {
     const { lanes, mine, level } = menu.state();
@@ -615,6 +685,13 @@ Promise.all([loading, backdropLoading]).then(([loaded]) => {
   $('play').disabled = false;
   $('play').classList.add('ready');
   window.__sloedlaReady = true;
+  if (replay && context && !disposed && !document.hidden && !confirmingExit) {
+    // When the frame needs its own touch, leave the same song selected with “Spila!” enabled.
+    soundAwake(context).then(awake => {
+      const choice = menu.state();
+      if (awake && !choice.heard && choice.step === 'lag' && !disposed && !document.hidden && !confirmingExit) view.enter();
+    });
+  }
 }).catch(error => {
   console.error('Slóeðla: the pictures could not be loaded', error);
 });
@@ -631,6 +708,7 @@ if (inBook) {
 addEventListener('pagehide', () => {
   if (disposed) return;
   disposed = true;
+  stopCount();
   startToken++;
   stopRoundLoop();
   round?.conductor.stop();

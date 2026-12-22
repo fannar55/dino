@@ -64,6 +64,8 @@ test('each spread directs attention to just one unread item, then the next', () 
   assert.equal(latest[0].getAttribute('data-video'), 'ferdin-til-baka');
   click(latest[0]);
   assert.equal(book.videoPlayer.isOpen, true);
+  assert.equal(latest[0].getAttribute('aria-description'), 'Nýtt!');
+  book.videoPlayer.screen.dispatchEvent(new Event('playing'));
   click(root.querySelector('.book-close'));
   assert.equal(book.isOpen, true);
   assert.equal(latest[0].getAttribute('aria-description'), null);

@@ -176,3 +176,25 @@ test('a line can come from one side: the scene hands its pan to the voice, which
   for (let t = 0; t < 4; t += 0.05) stage.update(0.05);
   assert.deepEqual(played.map(p => p.options?.pan ?? null), [0.6, null]);
 }));
+
+test('the goodbye mix preserves intentional quiet, the speaker position and the original shot length', () => {
+  const ids = ['k4_egill_bye','k4_thorsedla_bye','h_egill_fly','h_mosi_where','h_egill_bye','h_mosi_find','h_egill_mine'];
+  const db = [1.5,-1.25,1.15,-.65,1,-.65,0], plays = [];
+  const world = { actors: new Map(), effects: createEffects(), chapter: {} };
+  const ui = { caption: () => 1, clearCaption() {}, reset() {}, setFade() {}, showChoices() {}, hideChoices() {}, tray: { hide() {} }, fadeLevel: 0 };
+  const stage = createScene({
+    world, ui, director: { stop() {}, handheld() {}, cut() {} },
+    lines: Object.fromEntries(ids.map(id => [id, { src: id, duration: 1 }])),
+    voice: { play: (src, options) => { plays.push({src,...options}); return null; }, stop() {}, started: () => true, done: () => true },
+  });
+  stage.start(function* (s) {
+    for (const id of ids) yield s.say('egill', { text: 'Halló!', audio: id }, { pan: .3, gain: .8 });
+  });
+  stage.begin();
+  for (let t = 0; t < 12; t += .05) stage.update(.05);
+  assert.deepEqual(plays.map(p => p.src), ids);
+  for (const [i, p] of plays.entries()) {
+    assert.equal(p.pan, .3);
+    assert.ok(Math.abs(20 * Math.log10(p.gain / .8) - db[i]) < 1e-6);
+  }
+});

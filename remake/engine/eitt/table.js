@@ -210,6 +210,7 @@ const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5l12 7.5
 const PHONE = '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="12" y="4" width="24" height="40" rx="6" fill="#2f8f86" stroke="#3b2f25" stroke-width="3.4"/><rect x="16" y="10" width="16" height="25" rx="2.5" fill="#fffaf0"/><circle cx="20.5" cy="15.5" r="2.4" fill="#3b2f25"/><circle cx="24" cy="22.5" r="2.4" fill="#3b2f25"/><circle cx="27.5" cy="29.5" r="2.4" fill="#3b2f25"/><circle cx="24" cy="39.5" r="1.8" fill="#fffaf0"/></svg>';
 
 const DECK_CARDS = new Map(makeDeck().map(card => [card.id, card]));
+const SHORT_CARDS = new Map(makeDeck({ short: true }).map(card => [card.id, card]));
 
 /**
  * A round of "Fjölspil" kept in the save (JSON) as the rules' data again, every card the deck's own; null unless it is a whole
@@ -220,12 +221,13 @@ function keptGameOf(state) {
   const { deck, pile, hands, colour, turn, direction, drew, unsaid, winner } = state;
   if (!Array.isArray(deck) || !Array.isArray(pile) || !pile.length || !Array.isArray(hands) || hands.length < 2 || hands.length > 4 || !hands.every(Array.isArray)) return null;
   const ids = [...deck, ...pile, ...hands.flat()].map(card => card?.id);
-  if (ids.length !== DECK_CARDS.size || new Set(ids).size !== ids.length || !ids.every(id => DECK_CARDS.has(id))) return null;
+  const cards = state.short === true ? SHORT_CARDS : DECK_CARDS;
+  if (ids.length !== cards.size || new Set(ids).size !== ids.length || !ids.every(id => cards.has(id))) return null;
   const seat = n => Number.isInteger(n) && n >= 0 && n < hands.length;
   if (!COLOURS.includes(colour) || !seat(turn) || (direction !== 1 && direction !== -1) || typeof drew !== 'boolean') return null;
   if ((unsaid !== null && !seat(unsaid)) || winner !== null) return null;
-  const card = held => DECK_CARDS.get(held.id);
-  return { deck: deck.map(card), pile: pile.map(card), hands: hands.map(hand => hand.map(card)), colour, turn, direction, drew, unsaid, winner: null };
+  const card = held => cards.get(held.id);
+  return { ...(state.short === true && { short: true }), deck: deck.map(card), pile: pile.map(card), hands: hands.map(hand => hand.map(card)), colour, turn, direction, drew, unsaid, winner: null };
 }
 
 /** Where a card sits in the child's hand: by colour, then number, then the action cards, and the wilds last. */
@@ -377,7 +379,14 @@ export function createEittGame(doc, {
   const continueEl = make('button', 'eitt-big eitt-continue', `${PLAY}<span>Halda áfram</span>`);
   const soloEl = make('button', 'eitt-big eitt-solo', `${PLAY}<span>Spila við Kambeðlu</span>`);
   const multiEl = make('button', 'eitt-plain eitt-multi', `${PHONE}<span>Fjölspil</span>`); // the lobby: phones join in
-  setupCard.append(setupClose, setupTitle, continueEl, soloEl, multiEl);
+  const shortEl = make('button', 'eitt-short', 'Stutt lota <small>4 spil · án +2 og +4</small>');
+  let short = false;
+  shortEl.addEventListener('click', () => {
+    if (!isOpen || !setupOpen || setupBusy) return;
+    short = !short;
+    shortEl.setAttribute('aria-pressed', String(short));
+  });
+  setupCard.append(setupClose, setupTitle, continueEl, shortEl, soloEl, multiEl);
   setupEl.append(setupCard);
   setupEl.hidden = true;
 
@@ -1904,6 +1913,7 @@ export function createEittGame(doc, {
     confettiEl.replaceChildren();
     hideAdvice(true);
     view?.rest();
+    shortEl.setAttribute('aria-pressed', String(short));
     continueEl.hidden = !savedGame();
     setupOpen = true;
     setupEl.hidden = false;
@@ -1958,8 +1968,10 @@ export function createEittGame(doc, {
     else startView();
     seatsOff?.();
     seatsOff = fjolspil.seats.onChange(seatsChanged);
-    if (kept) run(takeUp(kept));
-    else run(deal(newGame({ players: list.length, random })));
+    if (kept) {
+      short = kept.short === true;
+      run(takeUp(kept));
+    } else run(deal(newGame({ players: list.length, random, short })));
   }
 
   /** "Spilum aftur?" after a round of Fjölspil: a new one for the seats there are, with no lobby (spec §4 step 7). */
@@ -2043,7 +2055,7 @@ export function createEittGame(doc, {
 
   // ---- The round ------------------------------------------------------------------------------------------------------------------
 
-  async function deal(start = newGame({ random })) {
+  async function deal(start = newGame({ random, short })) {
     const token = ++round;
     frameEl.querySelector('.eitt-match')?.remove();
     for (const id of timers) clearTimeout(id);
@@ -2184,7 +2196,7 @@ export function createEittGame(doc, {
     }
   }
 
-  function open({ tutorial: teachFirst = false, story = false } = {}) {
+  function open({ tutorial: teachFirst = false, story = false, resume = false } = {}) {
     if (isOpen) return;
     isOpen = true;
     root.hidden = false;
@@ -2192,8 +2204,12 @@ export function createEittGame(doc, {
     pause(true);
     music.start();
     startView();
-    if ((teachFirst || !eittState().tutorialDone) && !storyComplete(save?.get?.())) startTutorial(story);
-    else if (fjolspil) showSetup(); // after the tutorial, with the page's host session: this tablet, "Fjölspil" or the round kept
+    short = false;
+    if (resume && fjolspil) {
+      showSetup();
+      if (!continueEl.hidden) run(resumeKept());
+    } else if ((teachFirst || !eittState().tutorialDone) && !storyComplete(save?.get?.())) startTutorial(story);
+    else if (fjolspil) showSetup();
     else {
       tutorial = null;
       run(deal());

@@ -8213,5 +8213,10 @@
   "src": "assets/audio/spyr/fq_sloedla_again.mp3",
   "duration": 2.97,
   "mouth": "befcdfbfeecdc7cedcbccbcbbb5bf9a6007800000cc95000000000000000"
+ },
+ "book_net": {
+  "src": "assets/audio/book/book_net.mp3",
+  "duration": 2.57,
+  "mouth": "05fe0cfcbfffefddc6000000b98458049a852000000000000000"
  }
 }

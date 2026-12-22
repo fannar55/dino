@@ -37,11 +37,14 @@ const CHAPTER_TEXT = fs.readFileSync(file('../chapters/kafli1.js'), 'utf8');
 
 let played = null;
 const plateViews = [];
+const pianoFaces = [];
 const unattended = () => (played ??= playUnattended(kafli1, {
   onFrame({ pointer, world, shot }) {
     if (pointer.targets.has('k1-plate-2-1')) {
       const { position, quaternion, fov } = world.camera;
       plateViews.push([shot, ...position.toArray(), ...quaternion.toArray(), fov]);
+      world.camera.updateMatrixWorld();
+      pianoFaces.push(world.actors.get('egill').headPosition(new THREE.Vector3()).project(world.camera));
     }
   },
 }));
@@ -268,6 +271,8 @@ test('the listener, the nose and the matched, stationary instrument are framed i
   assert.ok(plateViews.length > 30);
   assert.equal(plateViews[0][0], 'plates');
   for (const pose of plateViews) assert.deepEqual(pose, plateViews[0]);
+  // Egill's face is on the right, with a margin beyond him and away from the caption.
+  assert.ok(pianoFaces.every(p => p.z < 1 && p.x > .53 && p.x < .9 && p.y > -.8));
 });
 
 test('no fail states: a child who never touches the screen is helped through every wait to the end', async () => {

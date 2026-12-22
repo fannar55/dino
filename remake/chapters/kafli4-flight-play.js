@@ -27,6 +27,7 @@ import { BEATS, CALL_SHOTS } from './kafli4-route.js';
 import { splash, splashWarm } from '../world/props/splash.js';
 import { glints } from '../world/props/sparkles.js';
 import { FISH } from '../world/ardalur/life.js';
+import { padRelease } from '../world/ardalur/animals.js';
 
 export const PLAY = {
   callAhead: 25, // metres ahead of her at which she calls a group by herself
@@ -160,7 +161,27 @@ export function flightPlay(s, c) {
     const animal = animalOf(g.id);
     if (animal && !animal.answered) animal.answer(run);
     if (ANSWER[g.kind]) s.sfx(ANSWER[g.kind], { pan: panOfPoint(pointOf(g)) });
+    if (g.id === 'frogs-2' && animal?.members?.length) {
+      // The last pad is closest to the lens. Time its small reply to the leap from that pad,
+      // then let the existing animated frog and splash tell us where and when it hits water.
+      const last = animal.members.at(-1);
+      schedule(padRelease(animal.members.length - 1), () => {
+        s.sfx('frog', { pan: panOfPoint(last.position), level: .59 });
+        finalFrog = last;
+      });
+    }
     answers.push({ id: g.id, t: flightTime() });
+  }
+  let finalFrog = null;
+  const frogCut = CALL_SHOTS.find(row => row.group === 'frogs-2');
+  function frogLanding(t) {
+    if (!finalFrog) return;
+    if (t >= frogCut.to) { finalFrog = null; return; }
+    if (!finalFrog.splashed) return;
+    const at = finalFrog.position;
+    finalFrog = null;
+    world.forest?.rippleAt?.(at.x, at.z, c.reduced ? .4 : .85);
+    s.sfx('splash', { pan: panOfPoint(at), level: .42 });
   }
   // A call shot's row: her one call to its groups at its second, heard by them from that second (on the game clock: the call's
   // second, not the frame's), and their answers after she passes; a row's early groups answer as an auto call's do, PLAY.answerAfter
@@ -290,6 +311,7 @@ export function flightPlay(s, c) {
       const before = last;
       last = t;
       groupsFrame();
+      frogLanding(t);
       passFrame(t);
       cryFrame(before, t);
       lifeFrame(before, t);

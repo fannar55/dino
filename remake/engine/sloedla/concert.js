@@ -11,6 +11,15 @@ const SHORT = {
   'eg-bid-eftir-ther': [0, 5, 6, 7],
 };
 export const recordId = (id, short) => short ? id + '-stutt' : id;
+
+/** Keep the actual performance separate from a card being previewed. Accept older saves too. */
+export function replayChoice(saved, songs) {
+  const choice = saved?.played ?? saved;
+  if (!choice || !songs.some(entry => entry.id === choice.song) ||
+      !['barn', 'fullordinn'].includes(choice.level) || ![2, 3].includes(choice.lanes) ||
+      (choice.short !== undefined && typeof choice.short !== 'boolean')) return null;
+  return { song: choice.song, lanes: choice.lanes, level: choice.level, short: choice.short === true };
+}
 export const durationLabel = (entry, short) => {
   const seconds = Math.round(240 * (short ? entry.shortBars : entry.bars) / entry.bpm);
   return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');

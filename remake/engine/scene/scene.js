@@ -22,12 +22,20 @@ import { sunDropOf } from '../sun-face.js';
 //     const answer = yield s.choose([{ label: 'Já!', value: 'yes' }, { label: 'Seinna', value: 'later' }]);
 //   }
 
+// Matching neighbouring takes, keeping at least 1 dB of peak headroom on Egill's
+// brighter calls. His quiet "Minn líka" and the music automation stay untouched.
+const LINE_TRIM_DB = {
+  k4_egill_bye: 1.5, k4_thorsedla_bye: -1.25, k3_egill_path: 1.25,
+  h_egill_fly: 1.15, h_mosi_where: -.65, h_egill_bye: 1, h_mosi_find: -.65,
+  fq_egill_hi_neisti: 1.25, fq_egill_hi_fifa: 1,
+};
+
 // `locations` (engine/locations.js) is optional: only s.goTo and s.prepare need it, and say so when it is missing.
 // So is `pointer` (engine/input/pointer.js), which s.target, s.tap, s.onTap, s.onDrag, s.onSwipe, s.search and s.lookAround need, and
 // `journal` (scene/journal.js), which s.star, s.found, s.place and s.journal need, and `sun` (engine/sun-face.js),
 // which s.sun needs, and `sfx` (engine/audio/sfx.js), which s.sfx needs. s.drag and s.tray need `ui.tray`.
 // The music is not the script's to direct: it plays the theme, lowers itself under the voice (main.js) and holds with the clock.
-export function createScene({ world, director, ui, voice, lines = {}, cast = {}, locations = null, pointer = null, journal = null, sun = null, sfx = null }) {
+export function createScene({ world, director, ui, voice, lines = {}, cast = {}, locations = null, pointer = null, journal = null, sun = null, sfx = null, screening = false }) {
   const scheduler = createScheduler();
   let seeking = false;
   let started = false; // set by begin(): the start button, or at once for captures
@@ -71,6 +79,7 @@ export function createScene({ world, director, ui, voice, lines = {}, cast = {},
     const top = entry.audio === 'k1_mosi_hocus' || entry.audio === 'k1_mosi_give';
     let page = 0;
     if (pages.length) ui.pageCaption(caption, pages[0].text, top);
+    gain *= 10 ** ((LINE_TRIM_DB[entry.audio] ?? 0) / 20);
     const sound = recording && !seeking ? voice.play(recording.src, ...(pan || gain !== 1 ? [{ pan, gain }] : [])) : null;
     const actor = world.actors?.get(speaker);
     const listenTarget = actor && listen ? `${speaker}.head` : null;
@@ -611,6 +620,7 @@ export function createScene({ world, director, ui, voice, lines = {}, cast = {},
      * the child taps inside it).
      */
     journal: {
+      screening,
       open: (tab, options) => { needJournal('s.journal.open'); journal.open(tab, options); return DONE; },
       close: () => { needJournal('s.journal.close'); journal.close(); return DONE; },
       /** Whether the book is open, the child's or a script's. */

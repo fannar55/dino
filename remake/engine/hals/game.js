@@ -137,6 +137,7 @@ export function createHalsGame(doc, {
   const listenerOpts = ac ? { signal: ac.signal } : undefined;
 
   let state = null, roster = ['egill', 'kambedla'], computers = [false, true], seats = null, setupPlayers = 1;
+  let short = false;
   let phase = 'closed'; // closed | setup | intro | child | remote | rolling | moving | computer | win
   let turnEpoch = 0, rafId = 0, lastFrameTime = 0, hitStopUntil = 0;
   let camMode = 'close'; // close | overview | preview | reveal | neck | tail | special | win
@@ -220,12 +221,13 @@ export function createHalsGame(doc, {
       <div class="hd-setup-card">
         <button class="hd-close hals-close hd-card-close hd-setup-close" type="button" aria-label="Loka">${CROSS}</button>
         <h2 class="hd-title"><img src="${PICTURES.thorsedla}" alt=""><span>Háls og hali</span></h2>
-        <p class="hd-subtitle">Fjalladalurinn — 100 reitir · Nýtt fjall í hvert skipti!</p>
+        <p class="hd-subtitle">Fjalladalurinn · Nýtt fjall í hvert skipti!</p>
         <div class="hd-resume" hidden>
           <button class="hd-big hd-continue" type="button">${PLAY}<span>Halda áfram</span></button>
           <button class="hd-plain hd-fresh" type="button">Nýr leikur</button>
         </div>
         <div class="hd-choose">
+          <button class="hd-short" type="button" aria-pressed="false">Stutt lota <small>Frá reit 51 með skjöld</small></button>
           <div class="hd-who">
             ${[1, 2, 3, 4].map(n => `
               <button class="hd-choice" type="button" data-players="${n}" aria-pressed="${n === 1 ? 'true' : 'false'}">
@@ -293,6 +295,14 @@ export function createHalsGame(doc, {
   const freshBtn = $('.hd-fresh');
   const chooseEl = $('.hd-choose');
   const choiceBtns = [...root.querySelectorAll('.hd-choice')];
+  const shortBtn = $('.hd-short');
+  shortBtn.addEventListener('click', () => {
+    if (setupBusy || !isOpen || phase !== 'setup') return;
+    dalurAudio.unlock();
+    dalurAudio.cue('tap');
+    short = !short;
+    shortBtn.setAttribute('aria-pressed', String(short));
+  });
   const startBtn = $('.hd-start');
   const multiBtn = $('.hd-multi');
   const winEl = $('.hd-win');
@@ -1623,6 +1633,7 @@ export function createHalsGame(doc, {
 
     if (saved && validateGame(saved)) {
       state = saved;
+      short = saved.short === true;
       seats = seated ?? saved.seats ?? null;
       const savedSetup = { players: saved.players, seats };
       roster = saved.roster?.length === saved.players ? [...saved.roster] : rosterOf(savedSetup);
@@ -1637,7 +1648,7 @@ export function createHalsGame(doc, {
       seats = seated ?? setup?.seats ?? null;
       roster = rosterOf(setup);
       computers = computersOf(setup);
-      state = createGame({ players: roster.length, seats, random, layout });
+      state = createGame({ players: roster.length, seats, random, layout, short });
       foundThisGame = [];
     }
 
@@ -1683,6 +1694,8 @@ export function createHalsGame(doc, {
 
     const { game: saved } = readSavedPlay();
     const canResume = Boolean(saved && saved.winner === null);
+    shortBtn.setAttribute('aria-pressed', String(short));
+    $('.hd-subtitle').textContent = canResume && saved.short ? 'Stutt lota · Frá reit 51 með skjöld' : 'Fjalladalurinn · Nýtt fjall í hvert skipti!';
     resumeEl.hidden = !canResume;
     chooseEl.hidden = canResume;
     choiceBtns.forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.players) === setupPlayers)));
@@ -1761,13 +1774,14 @@ export function createHalsGame(doc, {
     startGame({ players: setupPlayers });
   });
 
-  continueBtn.addEventListener('click', async () => {
+  continueBtn.addEventListener('click', resumeKept);
+  async function resumeKept() {
     if (setupBusy || !isOpen) return;
     dalurAudio.unlock();
     voices.unlock();
     dalurAudio.cue('tap');
     const { game: saved } = readSavedPlay();
-    if (!saved) { startGame({ players: setupPlayers }); return; }
+    if (!saved || saved.winner !== null) return showSetup();
     if (saved.seats && fjolspil?.resume) {
       setupBusy = true;
       const myEpoch = turnEpoch;
@@ -1785,15 +1799,14 @@ export function createHalsGame(doc, {
       startGame({ seats: resumedSeats }, { saved, skipIntro: true });
       return;
     }
-    startGame({ players: setupPlayers }, { saved, skipIntro: true });
-  });
+    return startGame({ players: setupPlayers }, { saved, skipIntro: true });
+  }
 
   freshBtn.addEventListener('click', () => {
     dalurAudio.unlock();
     dalurAudio.cue('tap');
     try { save?.setHalsPlay?.({ game: null }); } catch {}
-    resumeEl.hidden = true;
-    chooseEl.hidden = false;
+    showSetup();
   });
 
   multiBtn.addEventListener('click', async () => {
@@ -1900,9 +1913,10 @@ export function createHalsGame(doc, {
     }
   }, listenerOpts);
 
-  async function open({ autostart = false, view = null, tutorial = false } = {}) {
+  async function open({ autostart = false, view = null, tutorial = false, resume = false } = {}) {
     if (disposed) return;
     if (isOpen && !view && !autostart && !tutorial) return;
+    short = false;
     isOpen = true;
     root.hidden = false;
     root.classList.toggle('calm', calm);
@@ -1994,6 +2008,7 @@ export function createHalsGame(doc, {
       await startGame({ players: setupPlayers }, { skipIntro: true });
     } else {
       showSetup();
+      if (resume && !resumeEl.hidden) await resumeKept();
     }
   }
 

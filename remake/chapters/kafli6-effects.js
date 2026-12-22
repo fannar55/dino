@@ -65,6 +65,7 @@ export function mountainEffects(c) {
     reply = null,
     path = null,
     friendsAt = Infinity,
+    replyAt = Infinity,
     lastTime = 0;
   const lantern = new T.PointLight(0xffcd86, 0, 15, 2);
   world.scene.add(lantern);
@@ -420,7 +421,17 @@ export function mountainEffects(c) {
     if (c.scene === 2 && c.stones) ford(t);
     if (c.scene === 4) prints(t);
     if (c.scene === 5) voices(t);
-    if (c.scene === 7) friends(t);
+    if (c.scene === 7) {
+      friends(t);
+      const k = valleyGlow(t - replyAt);
+      if (k > 0) {
+        const distance = 12;
+        const dot = atCamera(camera, -.51, -.26, distance);
+        const r = distance * Math.tan(camera.fov * PI / 360) * .026;
+        light.add(dot.x, dot.y, dot.z, r * 6, ...gold, k * (reduced ? .34 : .63));
+        light.add(dot.x, dot.y, dot.z, r, ...white, k * .87, .73);
+      }
+    }
     if (c.scene === 1 || c.scene === 3 || c.scene === 6 || c.scene === 7) {
       const p = c.mosi.raw.root.position;
       for (let j = 0; j < 68; j++) {
@@ -485,6 +496,9 @@ export function mountainEffects(c) {
     answerFriends() {
       friendsAt = s.time;
     },
+    valleyReply() {
+      replyAt = s.time;
+    },
     dispose() {
       tap();
       stopDrag();
@@ -497,4 +511,10 @@ export function mountainEffects(c) {
       lantern.dispose();
     },
   };
+}
+
+// Two quiet answers within the existing 2.85 s hold on the valley. No movement or extra sound.
+export function valleyGlow(age) {
+  const pulse = start => ease(age, start, start + .3) * (1 - ease(age, start + .34, start + .81));
+  return pulse(.28) + pulse(1.37);
 }

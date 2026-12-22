@@ -27,7 +27,7 @@ import * as THREE from 'three';
 import { cloudShadow } from './kafli6-sky.js';
 import { wave as seatedGreeting } from './hatid-moments.js';
 import { titleOf } from '../engine/book/story-titles.js';
-import { askFriend, canAskFriend } from '../engine/friends/story.js';
+import { askFriend, canAskFriend, remembers } from '../engine/friends/story.js';
 import { FAR_POOL } from './kafli4-route.js';
 import { SPOTS, WADE, WEST, headingTo, SHOTS as POOL_SHOTS } from './kafli5-pool.js';
 import { COURAGE, sloedlaLife } from './kafli5-sloedla.js';
@@ -1391,6 +1391,7 @@ function* upToTheTop(s, c) {
   yield s.all(march, beside, answer);
   if (!c.reduced) cut(s, c, shot('climb_side'));
   c.score.promise();
+  if (remembers(s, 'thorsedla_blink')) c.fx.valleyReply();
   mosi.blink();
   yield s.wait(2.85);
   egill.lookAt(null);

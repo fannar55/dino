@@ -1017,7 +1017,8 @@ function* kambedlaInTheFerns(s, c) {
 
 // Match the unlit and lit passes exactly. The final pose also keeps all
 // three rows apart for small fingers, without a moving target during play.
-const PLATES = { label: 'plates', position: [1.4, 1.4, 8.4], target: [-4.43, 2.5, 4.24], fov: 35 };
+// Leave Egill in frame on the right as he recognises the piano.
+const PLATES = { label: 'plates', position: [1.4, 1.4, 8.4], target: [-4.08, 2.39, 3.75], fov: 37 };
 function revealPlates(s, c, duration) {
   if (c.reduced) return s.camera.cut(PLATES);
   s.camera.cut({ label: 'plates', position: [1.65, 1.57, 8.48], target: [-4.86, 2.45, 4.57], fov: 40 });

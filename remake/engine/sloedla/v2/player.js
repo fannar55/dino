@@ -337,10 +337,12 @@ export function createPlayer({ context, song, clock, sounds, out, level = 'barn'
      * The child hit chart note `note` (her tap `offset` s from it, negative early): her chain opens and her note sounds louder (on
      * its beat if the tap was a little early, else now). Returns whether she came back in (her chain had been closed).
      */
-    hit(note, offset = 0) {
-      const entry = decided[note.section];
-      if (entry) entry.hits++;
-      totals.hits++;
+    hit(note, offset = 0, covered = false) {
+      if (!covered) {
+        const entry = decided[note.section];
+        if (entry) entry.hits++;
+        totals.hits++;
+      }
       const now = context.currentTime;
       const at = clock.contextTimeOf(note.t);
       const when = at > now && offset >= -SNAP_EARLY ? at : now;

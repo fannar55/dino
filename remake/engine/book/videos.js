@@ -328,7 +328,7 @@ export function videoForCard(cardId, videos = BOOK_VIDEOS) {
  * BOOK_3D, and `own`, BOOK_SHOWS: the game's own shows, above the bonus films); `onChange()` is told when a tile's seen
  * state changes.
  */
-export function createVideosPage(leaf, { save, audio = null, win = globalThis.window, videos = BOOK_VIDEOS, shows = BOOK_3D, own = BOOK_SHOWS, onOpenVideo = null, onOpenShow = null, onChange = null } = {}) {
+export function createVideosPage(leaf, { save, favourite = null, audio = null, win = globalThis.window, videos = BOOK_VIDEOS, shows = BOOK_3D, own = BOOK_SHOWS, onOpenVideo = null, onOpenShow = null, onChange = null } = {}) {
   const doc = leaf.el.ownerDocument;
   const make = (tag, className) => {
     const element = doc.createElement(tag);
@@ -429,7 +429,12 @@ export function createVideosPage(leaf, { save, audio = null, win = globalThis.wi
       tile.classList.toggle('unfound', !open);
       playBadge.hidden = !open;
       name.textContent = open ? video.name : '?';
-      tile.setAttribute('aria-label', open ? (video.label ?? `${video.name}, myndband`) : `${video.name} (ólæst síðar)`);
+      const kept = open && favourite?.matches(video);
+      const needsNet = open && video.src?.startsWith('/myndbond/') && !kept && win?.navigator?.onLine === false;
+      tile.classList.toggle('needs-net', !!needsNet);
+      tile.classList.toggle('kept', !!kept);
+      const hint = needsNet ? ', þarf net' : kept ? ', í tækinu' : '';
+      tile.setAttribute('aria-label', open ? (video.label ?? `${video.name}, myndband`) + hint : `${video.name} (ólæst síðar)`);
       if (fresh && badge.parentNode !== tile) tile.append(badge);
       if (!fresh) badge.remove();
     }
@@ -469,14 +474,17 @@ export function createVideosPage(leaf, { save, audio = null, win = globalThis.wi
     if (now - lastOpen < SAME_TAP_MS) return;
     lastOpen = now;
     audio?.sfx?.('tile');
-    const wasNew = save.addSeen(videoSeenId(item.video.id));
-    render();
-    if (wasNew) onChange?.();
-    if (item.video.chapter) onOpenShow?.(item.video); // a show the game plays, with glasses or without
-    else onOpenVideo?.(item.video, fromContents ? null : item.picture.getBoundingClientRect());
+    if (item.video.chapter) {
+      const wasNew = save.addSeen(videoSeenId(item.video.id));
+      render();
+      if (wasNew) onChange?.();
+      onOpenShow?.(item.video);
+    } else onOpenVideo?.(item.video, fromContents ? null : item.picture.getBoundingClientRect());
   }
 
   for (const item of items) pressable(item.tile, { audio, sound: null, win, onTap: () => tap(item) });
+  win?.addEventListener?.('online', render);
+  win?.addEventListener?.('offline', render);
   render();
   function replay(id) {
     const item = items.find(entry => entry.video.id === id);

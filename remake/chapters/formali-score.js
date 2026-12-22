@@ -41,3 +41,16 @@ export function wantsOpening(chapter, show, replay, seen, option) {
   return chapter === 'kafli1' && !show &&
     (option === '1' || (option !== '0' && !replay && !seen.includes('formali')));
 }
+
+// Keep the normal continue marker, including when a small finger taps
+// Sleppa. This second, optional route never changes a story checkpoint.
+export function rememberOpening(save, skippedEarly) {
+  save.addSeen('formali');
+  if (skippedEarly) save.addSeen('formali-skipped');
+  else if (save.get().seen.includes('formali-skipped')) save.addSeen('formali-revisited');
+}
+
+export function offerOpeningAgain(chapter, visited, { stars, seen }, option) {
+  return chapter === 'kafli1' && !visited && !stars.length && option == null &&
+    seen.includes('formali-skipped') && !seen.includes('formali-revisited');
+}

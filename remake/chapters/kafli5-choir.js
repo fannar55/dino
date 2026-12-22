@@ -4,13 +4,14 @@
 //
 // Her song (kafli5-song.js MELODY) comes back phrase by phrase, phrases counted from 0. In phrases 0 and 1 (follow) the right group
 // lights up, one note at a time. In phrases 2 and 3 (remember) she plays the phrase first, a note every NOTE seconds, and Egill
-// repeats it. A right tap: the group sings, and ECHO s later she answers it on her horn ('echo'), and the next note is wanted. After
+// repeats it at the child's own speed. In follow she answers each note on her horn ('echo') before the next light. In remember the
+// stamp counts immediately and the horn plays the answers in order, at least a beat apart. After
 // a phrase's last echo she plays it whole ('phrase', WHOLE s a note); BETWEEN s after that the next phrase begins, and after the
 // fourth she remembers the whole song ('done').
 //
 // The child can never fail. A wrong tap sings happily and is not counted; the right group hops and glows again ('light', again) and
 // the help starts over for the same note, but the note never waits longer than HELP.auto from when it was first wanted, so wrong
-// taps never hold a phrase. A tap while she shows or echoes (before `busyUntil`) just sings. Without a right tap the
+// taps never hold a phrase. A tap during a demonstration or a follow echo (before `busyUntil`) just sings. Without a right tap the
 // help comes at HELP's times from when the note was wanted: the right group glows harder and hops ('glow'), Mosi names it ('point'),
 // and it sings by itself and counts ('auto'). A child whose hands are off the screen (a note sang by itself and nothing has been
 // touched since) gets the rest of that phrase sooner (HANDS_OFF: a glow and the note, no naming), so the chapter keeps its length;
@@ -42,6 +43,7 @@ export function createChoir({ melody = MELODY, help = HELP, quick = HANDS_OFF, b
   let phrase = 0;
   let index = 0;
   let busyUntil = Infinity; // nothing is wanted before the start
+  let lastEcho = -Infinity;
   let wantedSince = null; // when the help for the wanted note started (null: none is wanted); a wrong tap starts it over
   let firstWanted = null; // when the wanted note became wanted
   let given = new Set(); // the help levels given for it since then
@@ -69,7 +71,13 @@ export function createChoir({ melody = MELODY, help = HELP, quick = HANDS_OFF, b
       want(time);
       return;
     }
+    demonstrate(time);
+  }
+  // Repeat the demonstration without losing the next wanted index or any of the child's stamps.
+  function demonstrate(time) {
+    const p = phrase;
     const notes = melody[p];
+    wantedSince = null;
     busyUntil = time + notes.length * NOTE;
     notes.forEach((group, i) => schedule(time + i * NOTE, { type: 'show', phrase: p, index: i, group }));
     schedule(busyUntil, null, want);
@@ -92,15 +100,22 @@ export function createChoir({ melody = MELODY, help = HELP, quick = HANDS_OFF, b
     const group = melody[phrase][index];
     emit(time, auto ? { type: 'sing', group, counted: true, auto: true } : { type: 'sing', group, counted: true });
     wantedSince = null;
-    busyUntil = time + ECHO;
-    schedule(time + ECHO, { type: 'echo', group }, t => {
-      if (index + 1 < melody[phrase].length) {
+    const echo = { type: 'echo', group };
+    lastEcho = Math.max(time, lastEcho) + ECHO;
+    busyUntil = lastEcho;
+    if (index + 1 === melody[phrase].length) {
+      schedule(lastEcho, echo, finish);
+    } else if (modeOf(phrase) === 'remember' && !auto) {
+      // Input and the horn have separate clocks. A delayed echo must never advance the index a second time.
+      schedule(lastEcho, echo);
+      index++;
+      want(time);
+    } else {
+      schedule(lastEcho, echo, t => {
         index++;
         want(t);
-      } else {
-        finish(t);
-      }
-    });
+      });
+    }
   }
   /** The help due by `now` for the wanted note; whether any came. */
   function helpBy(now) {
@@ -162,6 +177,14 @@ export function createChoir({ melody = MELODY, help = HELP, quick = HANDS_OFF, b
       given = new Set();
       emit(time, { type: 'light', group: wanted, again: true });
       return { counted: false };
+    },
+    replay(time) {
+      update(time);
+      if (modeOf(phrase) !== 'remember' || wantedSince === null || done) return false;
+      handsOff = false;
+      demonstrate(Math.max(time, lastEcho + ECHO));
+      update(time);
+      return true;
     },
     /** The game clock's time now: what was due by then happens. */
     update,

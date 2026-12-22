@@ -38,6 +38,7 @@ import { RIDE, prepareRide, warmRide } from './ferdin-ride.js';
 import { createSeventh, createMoth, hornOf as mosiHornOf, SEVENTH } from './hatid-seventh.js';
 import { demoAsked, startDemoChild } from './hatid-demo.js';
 import { FRIENDS } from '../engine/scene/journal-data.js';
+import { rememberSky, skyOrder } from '../engine/friends/sky.js';
 import { STORY_COMPLETE, hasAllChapterStars } from '../engine/book/map-chapters.js';
 import { titleOf } from '../engine/book/story-titles.js';
 import { createSeat, ride, floatTo, floatDown } from '../engine/riding.js';
@@ -686,6 +687,7 @@ function moonOf(s, c) {
 function* starsTask(s, c, task, offs) {
   const keys = FRIENDS.map(f => f.key);
   let all = s.time;
+  let childLit = false;
   const bell = { sfx: (name, detail) => sound(s, c, name, detail) };
   const onStar = event => {
     c.task('stars', event);
@@ -701,6 +703,7 @@ function* starsTask(s, c, task, offs) {
         break;
       case 'light': {
         const { friend, n, at } = event;
+        if (event.by === 'child' && !s.seeking && !c.screening && !s.journal?.screening && !demoAsked()) childLit = true;
         aim(s, c, `star-${friend}`, null);
         const { colour } = FRIENDS.find(f => f.key === friend);
         const drawing = c.skyStars.light(friend, colour);
@@ -726,6 +729,11 @@ function* starsTask(s, c, task, offs) {
       }
       case 'all':
         all = event.at;
+        if (childLit && !c.screening && !s.seeking && !s.journal?.screening) {
+          const order = task.state().lit;
+          rememberSky(s, order);
+          c.skyOrder = order;
+        }
         // the hundreds come out as the sixth tone sounds
         s.after(Math.max(0, event.at - s.time), () => {
           c.log({ type: 'many' });
@@ -987,6 +995,13 @@ function onParty(s, c, event) {
     case 'camera': {
       const { cut: shot, then, beat } = event;
       c.partyLog.push({ type: 'cut', beat, shot, at });
+      // The usual close view of the booth crops four of the six friends. Pull back a bar
+      // early for a child's answer, then keep the song's own cut and orbit on the downbeat.
+      if (shot === 'stage_front' && beat === 68 && c.skyOrder.length) {
+        cut(s, c, 'party_high', { check: false });
+        if (!c.reduced) s.camera.push({ distance: then.push, duration: then.beats * BEAT });
+        break;
+      }
       if (concertView(c, shot, beat)) break;
       const inFlugSolo = !c.reduced && beat >= FLUG_SOLO.startBeat && beat < FLUG_SOLO.startBeat + FLUG_SOLO.beats
         && (shot === 'solo_flugedla' || shot === 'trick_flugedla');
@@ -1580,6 +1595,7 @@ function mark(c, scene) {
 /** The scenes' shared state `c` (world.chapterState: for captures, probes and tests). `c.run()` starts what runs every frame. */
 function setUp(s) {
   const c = { s, saying: 0, aims: {}, waiting: null, taskLog: [], chapterLog: [], partyLog: [], partyStart: null, partyBeat: null, inParty: false };
+  c.skyOrder = skyOrder(s);
   for (const who of FRIENDS8) c[who] = s.actor(who);
   const world = c.mosi.raw.world;
   c.world = world;

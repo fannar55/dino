@@ -2,14 +2,14 @@
 // Söngur Slóeðlu's band, walked end to end in headless Edge over raw CDP (docs/superpowers/specs/2026-10-31-sloedla-fjolspil-design.md):
 // three browser contexts of their own, as three devices — the big screen (sloedla-lab.html, 1280×800), Anna's phone
 // (spil.html?taeki=simi, 390×844) and Bjarni's tablet (spil.html, 1180×820: a tablet by its size). Egill takes Slóeðla in
-// „Spilum saman“; Anna joins on Kambeðla as a grown-up, Bjarni on Þórseðla as a child; „Veljum lag →“, Rokkhopp, „Spila!“. The
+// „Spilum saman“; Anna joins on Kambeðla as a grown-up, Bjarni on Þórseðla as a child; „Veljum lag →“, Froskadjamm, „Spila!“. The
 // guests tap their notes on time at their buttons (pointer events, from __sloedlaGuest.state()).
 //   Song 1 is played to its end with all three: the end's three lines on the big screen, each guest's own on her device.
 //   Song 2 („Spilum aftur“): a tap on Bjarni's lane on the big screen does nothing while he plays it; his tablet is closed
-//   mid-song, and within 4 s Þórseðla is Egill's and the big screen's taps count on her lane; the end has two lines.
+//   mid-song. The DJ covers Þórseðla within 4 s. Bjarni's earlier points stay his.
 // Checked on the way: no console errors and no failed loads on any page; each guest's every word is the big screen's word on that
 // note; the big screen's name tags; the phone shows her lane alone and the tablet all three (the others dim); Egill's record
-// holds boogie/barn. Shots and report.json go to qa/remake/sloedla/fjolspil/walk/; the exit code is 1 when a check fails.
+// holds froskadjamm/barn. Shots and report.json go to qa/remake/sloedla/fjolspil/walk/; the exit code is 1 when a check fails.
 //   node remake/tools/sloedla-fjolspil-walk.mjs [base]   (default http://localhost:4231/remake/, the dev server running;
 //                                                         EDGE_PATH= another Edge or Chrome)
 import fs from 'node:fs';
@@ -23,7 +23,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const BASE = (process.argv[2] ?? 'http://localhost:4231/remake/').replace(/\/?$/, '/');
 const OUT = path.join(ROOT, 'qa/remake/sloedla/fjolspil/walk');
 const EDGE = process.env.EDGE_PATH ?? 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
-const TAKEN_WITHIN_MS = 4000; // a closed guest's dinosaur is Egill's this soon (spec §8: SILENT_MS and the watch)
+const TAKEN_WITHIN_MS = 4000; // SILENT_MS and the watch
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 const report = { base: BASE, started: new Date().toISOString(), checks: [], shots: [], errors: {}, songs: [] };
@@ -177,7 +177,7 @@ const guestLine = page => page.ev(`(() => { const end = document.querySelector('
 fs.mkdirSync(OUT, { recursive: true });
 let failed = null;
 try {
-  const big = await open('big', `${BASE}sloedla-lab.html?lag=boogie&stig=barn&brautir=3`, 1280, 800);
+  const big = await open('big', `${BASE}sloedla-lab.html?lag=froskadjamm&stig=barn&brautir=3`, 1280, 800);
   if (!(await big.until('window.__sloedlaReady === true', 30000))) throw new Error('the big screen did not get ready');
   await sleep(3500);
   await big.tap('[data-together]');
@@ -202,7 +202,7 @@ try {
   // ---- song 1: all three to the end
   await big.tap('[data-to-songs]');
   await sleep(1500);
-  await big.tap('[data-song="boogie"]');
+  await big.tap('[data-song="froskadjamm"]');
   await sleep(1200);
   await big.tap('#play');
   await waitRound(big);
@@ -229,7 +229,7 @@ try {
   check('Anna\'s phone shows the band\'s stars and her line', annaLine?.name === 'Anna' && annaLine.stars === end1.stars, annaLine);
   check('Bjarni\'s tablet shows the band\'s stars and his line', bjarniLine?.name === 'Bjarni' && bjarniLine.stars === end1.stars, bjarniLine);
   const record = await big.ev(`JSON.parse(localStorage.getItem('mosi-sloedla-met') ?? '{}')`);
-  check('the band\'s stars are in Egill\'s record under boogie/barn', record['boogie/barn']?.stars === end1.stars, record);
+  check('the band\'s stars are in Egill\'s record under froskadjamm/barn', record['froskadjamm/barn']?.stars === end1.stars, record);
 
   // ---- song 2: Bjarni's tablet goes mid-song
   await big.ev('window.__sloedlaResult = null');
@@ -244,19 +244,19 @@ try {
   check('while Bjarni plays Þórseðla a tap on her lane on the big screen does nothing', after.hits + after.strays === before.hits + before.strays, { before, after });
   await bjarni.close();
   const closedAt = Date.now();
-  const taken = await big.until(`window.__sloedla.band.lineup()?.[2]?.name === 'Egill'`, TAKEN_WITHIN_MS + 1000);
+  const taken = await big.until(`window.__sloedla.band.lineup()?.[2]?.judged === 'dj'`, TAKEN_WITHIN_MS + 1000);
   const tookMs = Date.now() - closedAt;
-  check(`Bjarni's tablet closed: Þórseðla is Egill's within ${TAKEN_WITHIN_MS / 1000} s`, taken && tookMs <= TAKEN_WITHIN_MS, { ms: tookMs, lineup: await lineup(big) });
+  check(`Bjarni's tablet closed: Þórseðla has a DJ within ${TAKEN_WITHIN_MS / 1000} s`, taken && tookMs <= TAKEN_WITHIN_MS, { ms: tookMs, lineup: await lineup(big) });
   const was = await score(big);
   await bigTap(big, 2);
   const now = await score(big);
-  check('then the big screen\'s taps count on her lane', now.hits + now.strays === was.hits + was.strays + 1, { was, now });
+  check('a tap on the DJ lane is ignored', now.hits + now.strays === was.hits + was.strays, { was, now });
   await big.shot('04-big-taken.png');
   const end2 = await waitEnd(big);
   report.songs.push(end2);
   sameWords('Anna (song 2)', await guestState(anna));
   const lines2 = await bigLines(big);
-  check('song 2\'s end: two lines, Egill (Slóeðla and Þórseðla) and Anna', lines2.map(line => `${line.name}:${line.pictures}`).join() === 'Egill:2,Anna:1', lines2);
+  check('song 2\'s end: points remain with the original players', lines2.map(line => `${line.name}:${line.pictures}`).join() === 'Egill:1,Anna:1,Bjarni:1', lines2);
   await big.shot('05-big-end.png');
   await anna.shot('05-anna-end.png');
   for (const [name, list] of Object.entries(report.errors)) check(`no console errors or failed loads on ${name}'s page`, list.length === 0, list.length ? list.slice(0, 5) : null);

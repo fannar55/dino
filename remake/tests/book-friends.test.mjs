@@ -82,6 +82,35 @@ test('Spyrja vin belongs to unlocked dinosaur pages and returns to the same pict
   book.close();
 });
 
+test('a book preview uses only the question, saves nothing and lets a tap go straight to the answer', async t => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 1e9 });
+  const { book, save, doc, find, all, spoken, escape } = rig();
+  finish(save);
+  book.open('dinosaurs', 'child');
+  book.openCard('mosi');
+  doc.defaultView = { performance: { now: () => Date.now() }, setTimeout, clearTimeout };
+  tap(find('card-ask'));
+  const button = all('fq-choices .fq-choice')[0];
+  button.isConnected = true;
+  const key = type => button.dispatchEvent(Object.assign(new Event(type), { key: ' ' }));
+  const before = save.get();
+  key('keydown');
+  t.mock.timers.tick(500);
+  assert.equal(spoken.at(-1), 'fq_egill_wait');
+  assert.match(find('fq-text').textContent, /bíða lengi/);
+  key('keyup');
+  click(button);
+  assert.equal(find('fq-still'), null);
+  assert.deepEqual(save.get(), before);
+  t.mock.timers.tick(1400);
+  click(button);
+  await Promise.resolve();
+  assert.equal(spoken.filter(id => id === 'fq_egill_wait').length, 1);
+  assert.equal(spoken.at(-1), 'fq_mosi_wait');
+  escape();
+  book.close();
+});
+
 test('a picture warms with a question and only appears beside its own answer', async t => {
   t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 1e9 });
   const { book, save, doc, find, all, spoken, escape } = rig();

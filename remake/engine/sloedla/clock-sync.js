@@ -9,7 +9,7 @@
 export const MEASURE = Object.freeze({ asks: 8, gapMs: 50 });
 export const FOLLOW = Object.freeze({ everyMs: 1000, slackMs: 10, stepMs: 2 });
 export const CLOCK_EVERY_MS = 2000; // the big screen's anchors
-export const SILENT_MS = 3000; // a guest unheard this long has dropped out: Egill takes her dinosaur
+export const SILENT_MS = 3000; // a guest unheard this long has dropped out: the DJ covers her lane
 const FUTURE_MS = 50; // a stamp this far ahead of the big screen's clock is not believed
 const OLD_MS = 2000; // nor one this old
 

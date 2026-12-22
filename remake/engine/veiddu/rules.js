@@ -142,7 +142,7 @@ function moveOn(g, events, pass, announce = pass) {
  */
 export function newGame(options = {}) {
   if (typeof options === 'function') throw new TypeError('newGame takes { random, seats, hand, deck, stack }, not the random function itself');
-  const { random = Math.random, seats = 3, hand = 5, deck = makeDeck(), stack = null } = options;
+  const { random = Math.random, seats = 3, short = false, hand = 5, deck = makeDeck({ short }), stack = null } = options;
   if (!Number.isInteger(seats) || seats < MIN_SEATS || seats > MAX_SEATS) {
     throw new RangeError(`"Veiddu" is for ${MIN_SEATS} to ${MAX_SEATS} seats, not ${seats}`);
   }
@@ -150,6 +150,7 @@ export function newGame(options = {}) {
   if (!Number.isInteger(hand) || hand < 1 || hand * seats > order.length) throw new RangeError(`Cannot deal ${hand} cards to ${seats} seats from ${order.length}`);
 
   const g = {
+    ...(short && { short: true }),
     pond: order.slice(hand * seats).reverse(),
     hands: Array.from({ length: seats }, () => []),
     pairs: Array.from({ length: seats }, () => []),

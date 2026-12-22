@@ -86,7 +86,7 @@ export const CALL_SHOTS = [
 export const STILLS = [
   ['belowTakeOff', 3, 8, {}],
   ['waterLevel', 25, 28.3, {}],
-  ['mosiBank', 57.5, 63, {}],
+  ['mosiBank', 57.5, 63, { ahead: 15, above: 3.2 }],
   ['mosiRim', 96, 99.5, {}],
   ['fallsSide', 110, 113.4, {}],
   ['fallsTop', 113.4, 116, {}],

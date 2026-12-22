@@ -170,7 +170,9 @@ export function concertTickets(values) {
  * and leaves the rest as it was. `played` is set by any call while a game is kept, before it or after it (or by played: true),
  * and nothing clears it: a game won, "Nýr leikur" and a game forgotten leave it.
  */
-export function createSave(storage = defaultStorage(), key = 'mosi-remake-v1') {
+export function createSave(storage, key = 'mosi-remake-v1') {
+  const volatile = storage === null; // explicit opt-out for captures and the book lab
+  if (storage === undefined) storage = defaultStorage();
   const data = { stars: [], findings: [], seen: [], places: [] }; // all there is when the storage does not work
   let eitt = null; // the card game's, once a round has been played
   let veiddu = null; // Uggeðla's card game's, once a round has been played
@@ -183,114 +185,98 @@ export function createSave(storage = defaultStorage(), key = 'mosi-remake-v1') {
   let tickets = [];
   let lastGame = null, reunionAt = 0;
   let lastRaw = null; // last JSON string read from or written to `storage`, to detect cross-tab/iframe writes
-  let storageWritable = true; // cleared if storage refuses/ignores writes (quota full or read-only mock)
+  // A missed write belongs to this story only. Never replay it after a reset.
+  let detached = false, status = 'saved';
+  const dirty = new Set(), listeners = new Set();
+  function report(next) {
+    if (status === next) return;
+    status = next;
+    for (const listener of listeners) listener(next);
+  }
+  function detach() {
+    detached = true;
+    dirty.clear();
+    report('stale');
+    return false;
+  }
   let generation = null;
 
-  function applyStored(stored, preserve = null) {
+  function applyStored(stored) {
     if (!stored || typeof stored !== 'object') return;
     for (const list of ['stars', 'findings', 'seen', 'places']) {
       const ext = idsOf(stored[list]);
-      data[list] = preserve === list ? idsOf([...ext, ...data[list]]) : idsOf([...data[list], ...ext]);
+      data[list] = dirty.has(list) ? idsOf([...ext, ...data[list]]) : idsOf([...data[list], ...ext]);
     }
-    if (preserve !== 'eitt') {
-      const ext = eittOf(stored.eitt);
-      if (ext) eitt = ext;
+    // A round and its seats always travel together. A delayed fossil or sticker
+    // must not roll back a game played in another tab while storage was full.
+    if (!dirty.has('eitt')) eitt = eittOf(stored.eitt) ?? eitt;
+    if (!dirty.has('veiddu')) veiddu = veidduOf(stored.veiddu) ?? veiddu;
+    const fossils = halsOf(stored.hals);
+    if (fossils) {
+      const found = idsOf([...fossils.found, ...(hals?.found ?? [])]);
+      hals = halsOf({ ...(dirty.has('hals') ? hals : fossils), found, played: hals?.played || fossils.played });
     }
-    if (preserve !== 'veiddu') {
-      const ext = veidduOf(stored.veiddu);
-      if (ext) veiddu = ext;
+    const ext = stickersOf(stored.stickers);
+    if (ext) {
+      const merged = { ...ext };
+      for (const game of STICKER_GAMES) {
+        if (dirty.has('sticker/' + game)) merged[game] = Math.max(ext[game] ?? 0, stickers?.[game] ?? 0);
+      }
+      stickers = stickersOf(merged);
     }
-    if (preserve !== 'hals') {
-      const ext = halsOf(stored.hals);
-      if (ext) hals = ext;
-    } else if (stored.hals) {
-      const ext = halsOf(stored.hals);
-      if (ext?.found.length) hals = halsOf({ ...hals, found: idsOf([...ext.found, ...(hals?.found ?? [])]) });
-    }
-    if (preserve !== 'stickers') {
-      const ext = stickersOf(stored.stickers);
-      if (ext) stickers = ext;
-    }
-    if (preserve !== 'valley') valley = typeof stored.valley === 'string' ? stored.valley : null;
-    if (preserve !== 'lastGame') lastGame = gameOf(stored.lastGame);
-    if (preserve !== 'reunionAt') reunionAt = count(stored.reunionAt);
-    if (preserve !== 'tune') {
+    if (!dirty.has('valley')) valley = typeof stored.valley === 'string' ? stored.valley : null;
+    if (!dirty.has('lastGame')) lastGame = gameOf(stored.lastGame);
+    if (!dirty.has('reunionAt')) reunionAt = count(stored.reunionAt);
+    if (!dirty.has('tune')) {
       tune = pondTune(stored.tune);
       tuneBackup = pondTune(stored.tuneBackup);
     }
-    if (preserve !== 'constellation') constellation = starPoints(stored.constellation);
+    if (!dirty.has('constellation')) constellation = starPoints(stored.constellation);
     tickets = concertTickets([...tickets, ...concertTickets(stored.tickets)]);
   }
 
-  function sync(preserve = null) {
-    if (!storageWritable) return;
+  function sync() {
+    if (volatile || detached) return false;
     try {
-      const raw = storage?.getItem(key);
-      if (generationOf(storage, key) !== generation || (raw == null && lastRaw !== null)) {
-        storageWritable = false; // this tab can keep playing in memory, but it no longer owns the save
-        return;
+      storage ??= defaultStorage();
+      if (!storage) return false;
+      const raw = storage.getItem(key);
+      if (generationOf(storage, key) !== generation || (raw == null && lastRaw !== null)) return detach();
+      if (typeof raw === 'string' && raw !== lastRaw) {
+        lastRaw = raw;
+        try { applyStored(JSON.parse(raw)); } catch { /* malformed legacy data */ }
       }
-      if (typeof raw !== 'string' || raw === lastRaw) return;
-      lastRaw = raw;
-      applyStored(JSON.parse(raw), preserve);
+      return true;
     } catch {
-      // storage unreadable or invalid JSON: keep in-memory state
+      return false; // unreadable is not the same as empty: never write blind
     }
   }
 
-  // Initial read from storage
-  try {
-    generation = generationOf(storage, key);
-    const raw = storage?.getItem(key);
-    if (typeof raw === 'string') {
-      lastRaw = raw;
-      const stored = JSON.parse(raw);
-      if (stored && typeof stored === 'object') {
-        data.stars = idsOf(stored.stars);
-        data.findings = idsOf(stored.findings);
-        data.seen = idsOf(stored.seen); // none in a save from before the book
-        data.places = idsOf(stored.places); // none in a save from before the map
-        eitt = eittOf(stored.eitt); // none in a save from before the game
-        veiddu = veidduOf(stored.veiddu); // none in a save from before Veiddu
-        hals = halsOf(stored.hals); // none in a save from before the fossils
-        stickers = stickersOf(stored.stickers);
-        valley = typeof stored.valley === 'string' ? stored.valley : null;
-        lastGame = gameOf(stored.lastGame);
-        reunionAt = count(stored.reunionAt);
-        tune = pondTune(stored.tune);
-        tuneBackup = pondTune(stored.tuneBackup);
-        constellation = starPoints(stored.constellation);
-        tickets = concertTickets(stored.tickets);
-      }
-    }
-  } catch {
-    // nothing stored, or nothing that can be read: start empty
-  }
+  try { generation = generationOf(storage, key); } catch { /* read again on recovery */ }
+  sync();
 
-  function write(section = null) {
-    // Merge any external iframe/tab writes before persisting so we never silently clobber another window's progress.
-    sync(section);
-    if (!storageWritable) return;
-    try {
-      const nextRaw = JSON.stringify({ ...data, ...(tickets.length && { tickets }), ...(constellation.length && { constellation }),
-        ...(lastGame && { lastGame }), ...(reunionAt && { reunionAt }),
-        ...(tune.length && { tune }), ...(tuneBackup.length && { tuneBackup }),
-        ...(valley && { valley }), ...(eitt && { eitt }), ...(veiddu && { veiddu }), ...(hals && { hals }), ...(stickers && { stickers }) });
-      if (generationOf(storage, key) !== generation) {
-        storageWritable = false;
-        return;
-      }
-      storage?.setItem(key, nextRaw);
-      // Confirm storage retained the write; read-only/no-op/quota-full stores must not clobber live memory on next sync().
-      if (storage && storage.getItem(key) === nextRaw) {
-        lastRaw = nextRaw;
-      } else if (storage) {
-        storageWritable = false;
-      }
-    } catch (error) {
-      storageWritable = false;
-      if (error?.name === 'QuotaExceededError') console.warn('[save] storage quota exceeded; keeping save in memory');
+  function write(section) {
+    if (volatile || detached) return false;
+    if (section) dirty.add(section);
+    if (!dirty.size) return true;
+    if (sync()) {
+      try {
+        const nextRaw = JSON.stringify({ ...data, ...(tickets.length && { tickets }), ...(constellation.length && { constellation }),
+          ...(lastGame && { lastGame }), ...(reunionAt && { reunionAt }),
+          ...(tune.length && { tune }), ...(tuneBackup.length && { tuneBackup }),
+          ...(valley && { valley }), ...(eitt && { eitt }), ...(veiddu && { veiddu }), ...(hals && { hals }), ...(stickers && { stickers }) });
+        if (generationOf(storage, key) !== generation) return detach();
+        storage.setItem(key, nextRaw);
+        if (storage.getItem(key) === nextRaw) {
+          lastRaw = nextRaw;
+          dirty.clear();
+          report('saved');
+          return true;
+        }
+      } catch { /* including quota exhaustion and a blocked read after setItem */ }
     }
+    if (!detached) report('pending');
+    return false;
   }
 
   function add(list, id) {
@@ -318,7 +304,15 @@ export function createSave(storage = defaultStorage(), key = 'mosi-remake-v1') {
   };
 
   return {
+    get pending() { return status === 'pending'; },
+    retry() { return write(); },
+    onStatus(listener) {
+      listeners.add(listener);
+      listener(status);
+      return () => listeners.delete(listener);
+    },
     get currentStory() {
+      if (detached) return false;
       try { return generationOf(storage, key) === generation; }
       catch { return true; }
     },
@@ -375,7 +369,7 @@ export function createSave(storage = defaultStorage(), key = 'mosi-remake-v1') {
       sync();
       if (hals?.found.includes(kind)) return false;
       hals = { ...hals, found: [...(hals?.found ?? []), kind] };
-      write('hals');
+      write('found');
       return true;
     },
     getHalsPlay: () => {
@@ -409,7 +403,8 @@ export function createSave(storage = defaultStorage(), key = 'mosi-remake-v1') {
     setStickers(changes = {}) {
       sync();
       stickers = stickersOf({ ...stickers, ...changes });
-      write('stickers');
+      for (const game of Object.keys(changes)) dirty.add('sticker/' + game);
+      write();
     },
     getTickets() { sync(); return concertTickets(tickets); },
     addSticker(game, ticket = null) {
@@ -417,7 +412,7 @@ export function createSave(storage = defaultStorage(), key = 'mosi-remake-v1') {
       sync();
       if (game === 'sloedla' && ticket) tickets = concertTickets([...tickets, ticket]);
       stickers = stickersOf({ ...stickers, [game]: (stickers?.[game] ?? 0) + 1 });
-      write('stickers');
+      write('sticker/' + game);
     },
   };
 }

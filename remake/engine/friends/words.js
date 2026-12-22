@@ -94,7 +94,7 @@ function question(id, icon, label, ask, answer, after) {
 }
 export const QUESTIONS = {
   mosi: [
-    question('mosi_wait', 'leaf', 'Biðin', 'fq_egill_wait', 'fq_mosi_wait'),
+    question('mosi_wait', 'oak', 'Biðin', 'fq_egill_wait', 'fq_mosi_wait'),
     question('mosi_festival', 'star', 'Hátíðin', 'k1_egill_what', 'fq_mosi_festival'),
     question('mosi_alone', 'shell', 'Varstu einn?', 'fq_egill_alone', 'fq_mosi_alone'),
   ],
