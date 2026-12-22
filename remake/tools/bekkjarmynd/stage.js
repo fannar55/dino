@@ -76,6 +76,9 @@ export function createStage(canvas, { width = 1280, height = 720, look = LOOK, s
     direction.copy(today.direction); turnSun();
   }
 
+  /** Deeper shadows: the light that fills them, as a share of the world's own (1 as it is). */
+  function fillTo(k) { const first = today === skies.get('now'), { look: own } = today; fill.intensity = (first ? 0.42 : own.hemi.intensity) * k; sky.intensity = SKY * k; scene.environmentIntensity = (first ? 0.42 : own.envIntensity) * k; }
+
   // Where the shadow maps look: a ball round what the shot shows.
   const focus = { centre: new T.Vector3(), radius: 20 };
   const aim = (light, from) => {
@@ -203,5 +206,5 @@ export function createStage(canvas, { width = 1280, height = 720, look = LOOK, s
     camera.aspect = w / h; camera.updateProjectionMatrix();
   }
 
-  return { renderer, scene, camera, sun, sky, fill, look, dome, focus, direction, render, resize, weather, addWeather, get width() { return width; }, get height() { return height; } };
+  return { renderer, scene, camera, sun, sky, fill, look, dome, focus, direction, render, resize, weather, addWeather, fillTo, get width() { return width; }, get height() { return height; } };
 }

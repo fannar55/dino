@@ -12,6 +12,7 @@ import { chalk } from './krit.js';
 import { air } from './loft.js';
 import { OLD_LOOK, oldWorld } from './gamli.js';
 import { hollowBone } from './bein.js';
+import { boards, brain, dad, desk, lunchbox, plum, sister, xray } from './hlutir.js';
 
 const params = new URLSearchParams(location.search);
 /** Where a point of the yard is in the picture, as parts of its width and height (0, 0 is the top left corner). */
@@ -26,7 +27,9 @@ try {
   document.fonts.add(await nunito.load());
   const stage = createStage(canvas, { width, height });
   const { scene } = stage;
-  const film = { T, stage, boxOf, heightAt };
+  const film = { T, stage, boxOf, heightAt }, afters = [];
+  /** What a shot changed that nobody else puts back: run before the next pose. */
+  film.later = undo => afters.push(undo);
   const now = new T.Group(); now.name = 'the school and its yard'; scene.add(now); // hidden while the film is in the old world
   const puddle = ground(now, marks(), PUDDLE).uniforms.uPuddle.value;
   /** Without its puddle the yard is one dry field: for a shot that would only see a corner of it. */
@@ -40,22 +43,27 @@ try {
     plants(now, [[SCHOOL.x0 - 0.4, SCHOOL.x1 + 0.4, SCHOOL.z0 - 0.4, SCHOOL.z1 + 0.4], [11, 22.2, -16.4, -12.2]]),
   ]);
   const pupils = friends && params.get('class') !== '0' && await createClass({ world: friends.world, scene, height: friends.heights.egill });
-  const props = { bus: bus(now), goal: goal(now), bird: await goldcrest(scene), bench: bench(now), bough: bough(scene), cart: cart(now), ball: ball(now), bone: hollowBone(scene) };
+  const props = { bus: bus(now), goal: goal(now), bird: await goldcrest(scene), bench: bench(now), bough: bough(scene), cart: cart(now), ball: ball(now), bone: hollowBone(scene), desk: desk(now), lunchbox: lunchbox(now), plum: plum(now), brain: brain(scene), boards: boards(now) };
+  const [pabbi, systir] = await Promise.all([dad(now), sister(now)]); Object.assign(props, { dad: pabbi, sister: systir });
   const wind = air(scene), drawn = chalk(now);
+  /** Their skins can be seen through: xrays.kambedla.look(at, radius, k). */
+  const xrays = friends && Object.fromEntries(['kambedla', 'sloedla'].map(name => [name, xray(friends.pose(name))]));
   stage.addWeather('old', OLD_LOOK);
   const old = friends && await oldWorld({ scene, friends });
   /** Which world is seen: 'now', the school, or 'old', the cliff by the sea. */
   film.world = name => { stage.weather(name); now.visible = name === 'now'; if (old) old.group.visible = name === 'old'; };
   /** Everything put away: nobody on the yard, no chalk, the goal and the seesaw in their places. */
   const clear = () => {
+    for (const undo of afters.splice(0)) undo();
     friends?.begin(); if (pupils) pupils.begin();
     drawn.clear(); wind.clear(); props.bird.hide(); props.bough.hide(); props.cart.hide(); props.bone.hide(); old?.begin();
+    for (const key of ['desk', 'lunchbox', 'plum', 'brain', 'boards']) props[key].hide(); pabbi.begin(); systir.begin(); if (xrays) for (const one of Object.values(xrays)) one.off();
     props.bus.visible = props.bench.visible = props.ball.visible = false; props.goal.visible = true; props.goal.position.set(-3, 0, 17.4);
-    things.seesaw.position.set(0, 0, 0); things.plank.rotation.z = 0.2; film.dry(false); film.world('now');
+    things.seesaw.position.set(0, 0, 0); things.plank.rotation.z = 0.2; film.dry(false); film.world('now'); stage.fillTo(1);
   };
   /** Where the shadows are drawn: a ball round what the shot shows. */
   const light = (x, y, z, r) => { stage.focus.centre.set(x, y, z); stage.focus.radius = r; };
-  Object.assign(film, { friends, pupils, old, lying, things, props, project, far, chalk: drawn, wind, clear, light, seesaw: things.seesaw, HOOP, SEESAW, air(t) { waves(t); old?.waves(t); things.update(t); } });
+  Object.assign(film, { friends, pupils, old, lying, things, props, xrays, project, far, chalk: drawn, wind, clear, light, seesaw: things.seesaw, HOOP, SEESAW, air(t) { waves(t); old?.waves(t); things.update(t); } });
   clear();
   window.__film = film;
   window.__shot = (type = 'image/jpeg', quality = 0.94) => canvas.toDataURL(type, quality).split(',')[1];

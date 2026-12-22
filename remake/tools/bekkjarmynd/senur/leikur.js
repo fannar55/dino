@@ -42,21 +42,21 @@ const turnTo = (from, to, k) => from + ((((to - from) % 360) + 540) % 360 - 180)
 /**
  * Along a way: [[time, x, z], …], one pace on each leg, softly begun and ended (from SOFT before the first time to SOFT after the last).
  * Where one is, which way one faces, how far one has gone and how fast one goes. `begin`, `faces`: the yaw before setting off and after
- * arriving.
+ * arriving. Someone big needs longer to get going (`soft`) and to turn (`swing`), in seconds.
  */
-export function way(t, points, { faces = null, begin = null } = {}) {
+export function way(t, points, { faces = null, begin = null, soft = SOFT, swing = null } = {}) {
   const last = points[points.length - 1], legs = points.slice(1).map((b, i) => ({ a: points[i], b, long: hypot(b[1] - points[i][1], b[2] - points[i][2]) }));
   const at = s => { // on the way as it is written, no softness: x, z and the metres gone
     let gone = 0;
     for (const { a, b, long } of legs) { if (s >= b[0]) { gone += long; continue; } const k = clamp((s - a[0]) / (b[0] - a[0])); return [mix(a[1], b[1], k), mix(a[2], b[2], k), gone + long * k]; }
     return [last[1], last[2], gone];
   };
-  const moments = [t - SOFT, ...points.map(p => p[0]).filter(s => s > t - SOFT && s < t + SOFT), t + SOFT], here = [0, 0, 0];
-  for (let i = 1; i < moments.length; i++) { const p = at(moments[i - 1]), q = at(moments[i]), share = (moments[i] - moments[i - 1]) / (4 * SOFT); for (let k = 0; k < 3; k++) here[k] += (p[k] + q[k]) * share; }
-  const p0 = at(t - SOFT), p1 = at(t + SOFT), dx = p1[0] - p0[0], dz = p1[1] - p0[1], speed = (p1[2] - p0[2]) / (2 * SOFT);
+  const moments = [t - soft, ...points.map(p => p[0]).filter(s => s > t - soft && s < t + soft), t + soft], here = [0, 0, 0];
+  for (let i = 1; i < moments.length; i++) { const p = at(moments[i - 1]), q = at(moments[i]), share = (moments[i] - moments[i - 1]) / (4 * soft); for (let k = 0; k < 3; k++) here[k] += (p[k] + q[k]) * share; }
+  const p0 = at(t - soft), p1 = at(t + soft), dx = p1[0] - p0[0], dz = p1[1] - p0[1], speed = (p1[2] - p0[2]) / (2 * soft);
   const { a, b } = t >= last[0] ? legs[legs.length - 1] : legs[0]; let yaw = hypot(dx, dz) > 1e-3 ? deg(atan2(dz, dx)) : deg(atan2(b[2] - a[2], b[1] - a[1]));
-  if (begin !== null) yaw = turnTo(begin, yaw, ramp(t, points[0][0] - SOFT, points[0][0] + 0.2));
-  if (faces !== null) yaw = turnTo(yaw, faces, ramp(t, last[0] - 0.28, last[0] + 0.3));
+  if (begin !== null) yaw = turnTo(begin, yaw, ramp(t, points[0][0] - soft, points[0][0] + (swing ?? 0.2)));
+  if (faces !== null) yaw = turnTo(yaw, faces, ramp(t, last[0] - (swing ?? 0.28), last[0] + (swing ?? 0.3)));
   return { x: here[0], z: here[1], yaw, far: here[2], speed, pace: legs.reduce((sum, l) => sum + l.long, 0) / Math.max(0.1, last[0] - points[0][0]) };
 }
 /** Clapping hands: `k` of it (0 none, 1 all), everyone in a time of their own. */

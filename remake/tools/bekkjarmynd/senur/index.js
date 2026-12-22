@@ -3,6 +3,7 @@ import * as T from 'three';
 import { mouthAt } from '../../../engine/talk.js';
 import { company, hluti1 } from './hluti1.js';
 import { flugedla } from './flugedla.js';
+import { kambedla } from './kambedla.js';
 
 const SHUTTER = 1 / 60; // the shutter stands open half of each picture's time
 
@@ -16,7 +17,7 @@ export function direct(film, times) {
     mouth(speaker, t) { for (const l of Object.values(lines)) if (l.speaker === speaker && l.mouth && t >= l.at && t < l.end) return mouthAt(l.mouth, t - l.at); return 0; },
     speaking(speaker, t) { return Object.values(lines).some(l => l.speaker === speaker && t >= l.at && t < l.end - 0.35); },
   };
-  const us = company(film, say), SCENES = { ...hluti1(film, say, us), ...flugedla(film, say, us) };
+  const us = company(film, say), SCENES = { ...hluti1(film, say, us), ...flugedla(film, say, us), ...kambedla(film, say, us) };
   const shotAt = t => order.find(key => t >= shots[key].from - 1e-6 && t < shots[key].to - 1e-6) ?? order[order.length - 1];
 
   function pose(key, t) {

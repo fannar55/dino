@@ -3,6 +3,7 @@
 import { V, E, SOFT, act, bend, chance, clamp, claps, cross, drift, gait, hump, keys, lens, mix, ramp } from './leikur.js';
 import { EGILL, company } from './hluti1.js';
 import { FEET_OFF, HANDS_OFF, vaulter } from './stokk.js';
+import { gusts } from './vinir.js';
 
 const { sin, cos, PI, exp, abs, max, min, floor, hypot, atan2 } = Math;
 const WING = ['UpperArm', 'Forearm', 'Wrist', 'Claws', 'Finger1', 'Finger2', 'Finger3'].flatMap(p => ['Left' + p, 'Right' + p]);
@@ -44,21 +45,7 @@ export function flugedla(film, say, us = company(film, say)) {
   /** Where she is, `high` up, when the middle of her shadow falls on (x, z). (Her body glides 1.6 m over her own origin.) */
   const above = (x, z, high, scale = 1) => { const d = stage.direction, k = (high + 1.6 * scale) / d.y; return { x: x + d.x * k, y: high, z: z + d.z * k }; };
 
-  // leaves of the birches, thrown about: each a way of its own round (cx, cz)
-  const LEAF = ['#7da23c', '#93b347', '#a9b84e', '#6b9136', '#c2b35a'];
-  /** `k` leaves in the air (0 to 1), swept round a middle; `lift` how high, `blow` metres a second they are carried along [x, z]. */
-  function leaves(t, k, { x = 0, z = 0, n = 46, wide = 3.4, lift = 1.5, spin = 2.1, blow = [0, 0], since = 0, size = 0.075, seed = 0 } = {}) {
-    for (let i = 0; i < n; i++) {
-      const c = chance(i * 3.1 + seed), d = chance(i * 7.7 + seed + 1), f = chance(i * 5.3 + seed + 2), a = i * 2.4 + (t - since) * spin * (0.6 + 0.8 * c), r = wide * (0.25 + 0.95 * d), s = t - since;
-      const y = 0.03 + lift * k * (0.15 + f) * (0.75 + 0.25 * sin(t * (2 + 2 * c) + i));
-      wind.leaf(x + r * cos(a) + blow[0] * s * (0.6 + 0.8 * c), y, z + r * 0.8 * sin(a) + blow[1] * s * (0.6 + 0.8 * f), size * (0.7 + 0.6 * c) * min(1, k * 3), [t * (5 + 4 * c) + i, t * (3 + 5 * d), t * (4 + 3 * f)], LEAF[i % 5]);
-    }
-  }
-  /** A ring of dust that rolls out from (x, z) at the moment `at`. */
-  function dust(t, at, { x = 0, z = 0, far = 4.5, long = 1.5, n = 22, size = 1.5, alpha = 0.34, tone = '#cfc6b4' } = {}) {
-    const k = (t - at) / long; if (k <= 0 || k >= 1) return;
-    for (let i = 0; i < n; i++) { const a = i / n * 2 * PI + 0.4 * chance(i), r = far * E.out(k) * (0.75 + 0.5 * chance(i + 9)) + 0.5; wind.puff(x + r * cos(a), 0.16 + 0.55 * k * chance(i + 20), z + r * sin(a) * 0.9, size * (0.5 + 1.1 * k), alpha * (1 - k) ** 1.4, { tone, turn: i + t * 0.6 }); }
-  }
+  const { leaves, dust } = gusts(film);
 
   // ---- 10: the shadow comes back and grows -----------------------------------------------------------------------------------------------------------
   // a loose crowd in the middle of the yard; at the end they draw back to both sides
