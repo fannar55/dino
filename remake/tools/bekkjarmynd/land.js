@@ -139,9 +139,11 @@ export function sea(scene) {
 
 /** The mountains over the bay: a long one with a flat top and gullies full of snow, as over Kollafjörður, and bluer ones behind it. */
 export function mountains(scene) {
+  const all = new T.Group();
+  scene.add(all);
   const material = new T.MeshStandardMaterial({ vertexColors: true, roughness: 1 });
-  const range = (name, { x0, x1, z, deep, high, seed, snow, rock, foot, crags = 1, peaks = 0.3, nx = 640 }) => {
-    const nz = 84, geometry = new T.PlaneGeometry(1, 1, nx, nz).rotateX(-PI / 2);
+  const range = (name, { x0, x1, z, deep, high, seed, snow, rock, foot, crags = 1, peaks = 0.3, nx = 900 }) => {
+    const nz = 130, geometry = new T.PlaneGeometry(1, 1, nx, nz).rotateX(-PI / 2);
     const p = geometry.attributes.position, colour = new Float32Array(p.count * 3), rows = [];
     for (let i = 0; i < p.count; i++) {
       const along = p.getX(i) + 0.5, v = p.getZ(i) + 0.5, x = x0 + along * (x1 - x0); // v: 0 at the back, 1 at the shore
@@ -149,10 +151,10 @@ export function mountains(scene) {
       const u = min(1, (1 - v) / 0.66);
       const skyline = (1 - peaks) + peaks * (hills(x * 0.0061 + seed, 1.7, 3) * 1.25 + 0.42 * ridges(x * 0.0105 + seed * 2, 4.2, 3) - 0.1);
       const bend = 9 * (hills(x * 0.013, u * 3 + seed, 3) - 0.5);
-      const gully = ridges((x + bend) * 0.021 + seed, 0.35 * u + seed, 4); // high on the spurs, low in the gullies
+      const gully = ridges((x + bend) * 0.021 + seed, 0.55 * u + seed, 4) * 0.8 + 0.2 * ridges((x + bend * 1.6) * 0.083 + seed, 1.5 * u + seed, 3); // high on the spurs, low in the gullies
       const rise = 0.42 * u ** 1.25 + 0.58 * smooth((u - 0.42) / 0.4);
       const cut = (0.58 - gully) * 0.34 * crags * smooth(u / 0.3) * (1 - smooth((u - 0.8) / 0.2) * 0.75);
-      const h = max(0, high * ends * skyline * (rise - cut) + 1.6 * (hills(x * 0.05, v * 9 + seed, 3) - 0.5) * u);
+      const h = max(0, high * ends * skyline * (rise - cut) + 1.6 * (hills(x * 0.05, v * 9 + seed, 3) - 0.5) * u + high * 0.034 * crags * (ridges(x * 0.105 + seed, u * 5.2 + seed, 3) - 0.35) * smooth(u / 0.25) * (1 - 0.6 * smooth((u - 0.82) / 0.1)));
       p.setXYZ(i, x, SEA - 1 + h, z + (v - 0.5) * deep);
       rows.push([x, u, h, gully]);
     }
@@ -160,22 +162,28 @@ export function mountains(scene) {
     const n = geometry.attributes.normal, c = new T.Color(), a = new T.Color(rock[0]), b = new T.Color(rock[1]), g = new T.Color(foot[0]), g2 = new T.Color(foot[1]), s = new T.Color('#f6faff');
     for (let i = 0; i < p.count; i++) {
       const [x, u, h, gully] = rows[i], y = h / high;
-      const layers = smooth(0.5 + 0.6 * sin(h * 0.36 + 9 * hills(x * 0.017, h * 0.02, 3))); // the lava layers
-      c.copy(a).lerp(b, layers * 0.34 + 0.72 * hills(x * 0.05, h * 0.11, 4));
-      const green = smooth((0.40 - y + 0.42 * (hills(x * 0.024, h * 0.02 + 3.1, 4) - 0.5) + 0.2 * (gully - 0.5)) / 0.2);
-      c.lerp(g.clone().lerp(g2, noise(x * 0.06, h * 0.12)), green);
-      const white = smooth((y - snow + 0.62 * (0.52 - gully) + 0.34 * (hills(x * 0.045, h * 0.06, 3) - 0.5) + 0.30 * smooth((u - 0.8) / 0.12)) / 0.09);
-      c.lerp(s, white * 0.96);
+      // the lava layers: a few dark steps of uneven thickness that come and go along the mountain, with lighter scree between
+      const w = h + 26 * hills(x * 0.009, h * 0.012, 3), stack = 0.5 + 0.24 * sin(w * 0.31 + seed) + 0.17 * sin(w * 0.83 + 2 * seed) + 0.1 * sin(w * 0.13 + 1);
+      const layers = smooth((stack - 0.46) / 0.3) * smooth((hills(x * 0.017 + 7, h * 0.03, 3) - 0.34) / 0.22);
+      c.copy(a).lerp(b, min(1, 0.26 + layers * 0.26 + 0.85 * (hills(x * 0.06, h * 0.13, 4) - 0.3)));
+      c.multiplyScalar(0.80 + 0.5 * smooth((gully - 0.12) / 0.5));
+      const rough = hills(x * 0.09, h * 0.13 + 3.1, 5) - 0.48;
+      const green = smooth((0.37 - y + 0.62 * rough + 0.30 * (gully - 0.45)) / 0.07);
+      c.lerp(g.clone().lerp(g2, smooth((hills(x * 0.07, h * 0.17, 4) - 0.3) / 0.35)).multiplyScalar(0.82 + 0.36 * smooth((gully - 0.1) / 0.5)), green);
+      const white = smooth((y - snow + 0.66 * (0.45 - gully) + 0.46 * rough + 0.30 * smooth((u - 0.8) / 0.12)) / 0.035);
+      c.lerp(s, white * 0.97);
       colour.set([c.r, c.g, c.b], i * 3);
     }
     geometry.setAttribute('color', new T.BufferAttribute(colour, 3));
     const mesh = new T.Mesh(geometry, material);
     mesh.name = name;
-    scene.add(mesh);
+    all.add(mesh);
   };
   range('far mountains', { x0: -980, x1: 1000, z: -900, deep: 280, high: 168, seed: 4.2, snow: 0.52, crags: 1.15, peaks: 0.72, rock: ['#4d6b93', '#6a86aa'], foot: ['#5f86a0', '#6f95a4'] });
   range('the long mountain', { x0: -210, x1: 660, z: -560, deep: 300, high: 116, seed: 9.7, snow: 0.82, crags: 1, peaks: 0.34, rock: ['#3f526b', '#707a88'], foot: ['#5d8147', '#7d9656'] });
   range('the near hills', { x0: -700, x1: -130, z: -480, deep: 200, high: 54, seed: 21.4, snow: 1.5, crags: 0.6, peaks: 0.6, rock: ['#4e6a56', '#6f7f66'], foot: ['#5f8a49', '#86a45c'] });
+  /** 1: as they are. Less: smaller over the water, as if further off, for a shot with a long lens. */
+  return k => { all.scale.set(k, k, 1); all.position.y = (SEA - 1) * (1 - k); };
 }
 
 const ROOFS = ['#a8403f', '#46707f', '#4c6484', '#66805a', '#a9483c', '#c06a4b', '#5b6570', '#50606e'];

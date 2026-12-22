@@ -77,7 +77,7 @@ export function createClass({ world, scene, height }) {
     const head = body.skeleton.bones.find(b => b.name === 'Head');
     const cap = look.cap ? capOf(look.cap) : null;
     if (cap) { // it sits on the unposed head, and then goes with it
-      const at = new T.Matrix4().compose(new T.Vector3(-0.022, 1.026, 0), new T.Quaternion().setFromEuler(new T.Euler(0, 0, 0.17)), new T.Vector3(1, 1, 1));
+      const at = new T.Matrix4().compose(new T.Vector3(-0.006, 0.985, 0), new T.Quaternion().setFromEuler(new T.Euler(0, 0, 0.2)), new T.Vector3(1, 1, 1));
       cap.applyMatrix4(new T.Matrix4().multiplyMatrices(body.skeleton.boneInverses[body.skeleton.bones.indexOf(head)], at));
       head.add(cap);
     }
@@ -98,19 +98,25 @@ export function createClass({ world, scene, height }) {
 /** A knitted cap with a turned-up edge and a pompom, in the head's own metres. */
 function capOf(tone) {
   const group = new T.Group(), wool = new T.MeshStandardMaterial({ color: tone, roughness: 0.95 }), light = new T.MeshStandardMaterial({ color: new T.Color(tone).lerp(new T.Color('#ffffff'), 0.35), roughness: 0.95 });
-  const dome = new T.Mesh(new T.SphereGeometry(0.168, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.52), wool);
-  dome.scale.set(1.06, 1.02, 1.02);
-  const edge = new T.Mesh(new T.TorusGeometry(0.168, 0.026, 10, 36).rotateX(Math.PI / 2), light);
-  edge.scale.set(1.06, 1.15, 1.02);
-  const pom = new T.Mesh(new T.IcosahedronGeometry(0.045, 2), light);
-  pom.position.y = 0.198;
+  const knit = (g, deep, ribs) => { // ribs all the way round
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), r = Math.hypot(x, z) || 1, k = 1 + deep * Math.cos(Math.atan2(z, x) * ribs) * Math.min(1, r / 0.08); p.setX(i, x * k); p.setZ(i, z * k); }
+    g.computeVertexNormals();
+    return g;
+  };
+  const dome = new T.Mesh(knit(new T.SphereGeometry(0.156, 180, 22, 0, Math.PI * 2, 0, Math.PI * 0.52), 0.018, 30), wool);
+  dome.scale.set(1.03, 0.98, 0.99);
+  const edge = new T.Mesh(knit(new T.TorusGeometry(0.153, 0.021, 12, 200).rotateX(Math.PI / 2), 0.022, 38), light);
+  edge.scale.set(1.04, 1.45, 1.0);
+  const pom = new T.Mesh(new T.IcosahedronGeometry(0.038, 3), light);
+  pom.position.y = 0.176;
   group.add(dome, edge, pom);
   group.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
   return group;
 }
 
-/** A child lying on its back in the measuring row: head to the left, exactly one Egill long, resting on the ground at (x, z). */
+/** A child lying on its back in the measuring row: its head at the left, exactly one Egill long from x to x + 1.2, on the ground at z. */
 export function lying(options, height) {
-  return { pitch: 90, yaw: 0, tall: 1, time: 0, ...options, y: (options.y ?? 0) + 0.108 * (height / LENGTH.egill), x: options.x + height / 2 };
+  return { pitch: 90, yaw: 0, tall: 1, time: 0, ...options, y: (options.y ?? 0) + 0.108 * (height / LENGTH.egill), x: options.x + height };
 }
 export { boxOf };

@@ -10,7 +10,7 @@ export const SCHOOL = { x0: -33, x1: -10.5, z0: -21, z1: -11.6, wall: 6.9, rise:
 export const SHED = { x: 17.5, z: -14.6, w: 8.6, h: 2.35 };
 export const PUDDLE = [9.6, 7.6, 2.7, 1.35]; // middle and half-width, x and z
 export const SEESAW = { x: 24, z: 9.4, long: 3.6, high: 0.62 };
-export const HOOP = { x: 35, z: -2.6 };
+export const HOOP = { x: 7.4, z: -11.3 }; // facing the yard
 export const BELL = [-16.2, 3.55, -9.9];
 const FONT = '900 100px Nunito, sans-serif';
 const FUN = ['#e4484d', '#f2b233', '#3f9fd8', '#58ab4c', '#9a62c4', '#ef7f3a'];
@@ -24,10 +24,11 @@ export function marks() {
     const text = (s, x, z, size, tone, turn = 0) => { g.save(); g.translate(x, z); g.rotate(turn); g.scale(size / 100, size / 100); g.font = FONT; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = tone; g.fillText(s, 0, 6); g.restore(); };
     // the court under the hoop
     g.strokeStyle = '#f6f3ea'; g.lineWidth = 0.09;
-    const hx = HOOP.x - 1.25;
-    g.strokeRect(hx - 4.6, HOOP.z - 1.8, 5.8, 3.6);
-    g.beginPath(); g.arc(hx - 4.6, HOOP.z, 1.8, PI / 2, PI * 1.5); g.stroke();
-    g.beginPath(); g.moveTo(hx + 1.2, HOOP.z - 5.6); g.lineTo(hx - 1.2, HOOP.z - 5.6); g.arc(hx - 0.6, HOOP.z, 5.65, PI * 1.5, PI / 2, true); g.lineTo(hx + 1.2, HOOP.z + 5.6); g.stroke();
+    g.save(); g.translate(HOOP.x, HOOP.z); g.rotate(-PI / 2); // drawn for a hoop that faces -x
+    g.strokeRect(-5.85, -1.8, 5.8, 3.6);
+    g.beginPath(); g.arc(-5.85, 0, 1.8, PI / 2, PI * 1.5); g.stroke();
+    g.beginPath(); g.moveTo(-0.05, -5.6); g.lineTo(-1.85, -5.6); g.arc(-1.85, 0, 5.6, PI * 1.5, PI / 2, true); g.lineTo(-0.05, 5.6); g.stroke();
+    g.restore();
     // hopscotch
     const cells = [[0, 0], [1, 0], [2, -0.5], [2, 0.5], [3, 0], [4, -0.5], [4, 0.5], [5, 0], [6, 0]];
     cells.forEach(([i, j], n) => {
@@ -152,7 +153,7 @@ export function yard(scene, warm) {
     b.box('#33414d', mid - 0.13, 7.72, z + 0.13, 0.07, 0.36, 0.03, 0.01, { rz: 0.92 }); b.box('#33414d', mid + 0.01, 7.42, z + 0.14, 0.05, 0.46, 0.03, 0.01);
     b.add(new T.SphereGeometry(0.06, 12, 8), red, mid, 7.62, z + 0.14);
     // SKÓLI, one colour a letter
-    const word = painted(1024, 256, g => { g.clearRect(0, 0, 1024, 256); g.font = '900 200px Nunito, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; [...'SKÓLI'].forEach((c, i) => { const x = 150 + i * 181; g.lineWidth = 26; g.strokeStyle = '#fffaf0'; g.strokeText(c, x, 140); g.fillStyle = ['#c03a3d', '#2d6f9f', '#3c8f4d', '#9a4fb0', '#d86b2a'][i]; g.fillText(c, x, 140); }); });
+    const word = painted(1024, 256, g => { g.clearRect(0, 0, 1024, 256); g.font = '900 200px Nunito, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; const wide = [...'SKÓLI'].map(c => g.measureText(c).width), gap = 58; let left = 512 - (wide.reduce((a, b) => a + b) + gap * 4) / 2; [...'SKÓLI'].forEach((c, i) => { const x = left + wide[i] / 2; left += wide[i] + gap; g.lineWidth = 26; g.strokeStyle = '#fffaf0'; g.strokeText(c, x, 140); g.fillStyle = ['#c03a3d', '#2d6f9f', '#3c8f4d', '#9a4fb0', '#d86b2a'][i]; g.fillText(c, x, 140); }); });
     const sign = new T.Mesh(new T.PlaneGeometry(3.3, 0.825), new T.MeshStandardMaterial({ map: word, transparent: true, roughness: 0.7 }));
     sign.position.set(mid, 3.66, z + 0.1); sign.receiveShadow = true; scene.add(sign);
   }
@@ -212,11 +213,13 @@ export function yard(scene, warm) {
 
   // --- things to play on ----------------------------------------------------------------------------------------------------------------
   // the basketball hoop
-  { const { x, z } = HOOP;
+  const board = new T.Group();
+  { const x = 0, z = 0, b = builder(paint()), metal = builder(paint({ roughness: 0.42, metalness: 0.15 }));
     metal.add(pipe([[x + 0.55, 0, z], [x + 0.55, 2.3, z], [x + 0.2, 3.0, z], [x - 0.75, 3.12, z]], 0.075, { steps: 40 }), '#3d6f9e');
     b.box('#fffdf6', x - 0.8, 3.35, z, 0.07, 1.05, 1.7, 0.03); for (const [y, h, w] of [[3.8, 0.06, 1.6], [2.9, 0.06, 1.6]]) b.plain(red, x - 0.845, y, z, 0.012, h, w); for (const s of [-1, 1]) { b.plain(red, x - 0.845, 3.35, z + s * 0.79, 0.012, 0.92, 0.06); b.plain(red, x - 0.845, 3.29, z + s * 0.29, 0.012, 0.42, 0.045); } for (const y of [3.07, 3.5]) b.plain(red, x - 0.845, y, z, 0.012, 0.045, 0.6);
     metal.add(new T.TorusGeometry(0.235, 0.02, 8, 32).rotateX(PI / 2), '#ef6a2c', x - 1.1, 3.05, z);
-    for (let i = 0; i < 12; i++) for (const s of [-1, 1]) { const a = i * PI / 6, c = a + s * 0.42; b.stick('#fffaf0', [x - 1.1 + cos(a) * 0.23, 3.04, z + sin(a) * 0.23], [x - 1.1 + cos(c) * 0.14, 2.62, z + sin(c) * 0.14], 0.0075); } }
+    for (let i = 0; i < 12; i++) for (const s of [-1, 1]) { const a = i * PI / 6, c = a + s * 0.42; b.stick('#fffaf0', [x - 1.1 + cos(a) * 0.23, 3.04, z + sin(a) * 0.23], [x - 1.1 + cos(c) * 0.14, 2.62, z + sin(c) * 0.14], 0.0075); }
+    b.mesh('hoop', board); metal.mesh('hoop pole', board); board.position.set(HOOP.x, 0, HOOP.z); board.rotation.y = PI / 2; scene.add(board); }
   // the swings
   { const x = 29, z = -8.4, w = 4.2, h = 2.35;
     for (const s of [-1, 1]) for (const q of [-1, 1]) metal.stick('#f2b233', [x + s * (w / 2 + 0.25), 0, z + q * 1.05], [x + s * w / 2, h, z], 0.06);
@@ -228,31 +231,35 @@ export function yard(scene, warm) {
   { const x = -5.6, z = -13.2; for (let i = 0; i < 3; i++) { b.box('#c98a4e', x, 0.45, z + i * 0.15 - 0.15, 2.1, 0.05, 0.125, 0.015); b.box('#c98a4e', x, 0.62 + i * 0.15, z - 0.28 - i * 0.03, 2.1, 0.115, 0.045, 0.015); } for (const s of [-1, 1]) { b.box('#48525c', x + s * 0.8, 0.22, z, 0.08, 0.44, 0.5, 0.02); b.box('#48525c', x + s * 0.8, 0.65, z - 0.33, 0.07, 0.62, 0.06, 0.02); } }
 
   // the flag: a pole, and the cloth on it (it moves)
-  metal.stick('#fdfaf2', [-7.4, 0, -20.6], [-7.4, 9.4, -20.6], 0.085, 0.05); metal.ball('#e7c65b', -7.4, 9.48, -20.6, 0.13);
+  metal.stick('#fdfaf2', [-7.4, 0, -20.6], [-7.4, 6.75, -20.6], 0.075, 0.045); metal.ball('#e7c65b', -7.4, 6.82, -20.6, 0.11);
   const cloth = painted(500, 360, (g, w, h) => { const u = w / 25; g.fillStyle = '#02529c'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.fillRect(7 * u, 0, 4 * u, h); g.fillRect(0, 7 * u, w, 4 * u); g.fillStyle = '#dc1e35'; g.fillRect(8 * u, 0, 2 * u, h); g.fillRect(0, 8 * u, w, 2 * u); });
-  const flagShape = new T.PlaneGeometry(2.5, 1.8, 30, 12).translate(1.25, 0, 0), still = flagShape.attributes.position.array.slice();
+  const flagShape = new T.PlaneGeometry(2.1, 1.51, 30, 12).translate(1.05, 0, 0), still = flagShape.attributes.position.array.slice();
   const flag = new T.Mesh(flagShape, new T.MeshStandardMaterial({ map: cloth, side: T.DoubleSide, roughness: 0.85 }));
-  flag.position.set(-7.33, 8.3, -20.6); flag.castShadow = flag.receiveShadow = true;
+  flag.position.set(-7.34, 5.88, -20.6); flag.castShadow = flag.receiveShadow = true;
   scene.add(flag);
 
   // the seesaw: a stand, and the plank that rocks
   const { x: sx, z: sz, long, high } = SEESAW;
-  metal.stick('#48525c', [sx, 0, sz - 0.34], [sx, high, sz - 0.12], 0.055); metal.stick('#48525c', [sx, 0, sz + 0.34], [sx, high, sz + 0.12], 0.055); metal.stick('#48525c', [sx, high, sz - 0.2], [sx, high, sz + 0.2], 0.07);
+  const seesaw = new T.Group(), stand = builder(paint({ roughness: 0.42, metalness: 0.15 }));
+  stand.stick('#48525c', [sx, 0, sz - 0.34], [sx, high, sz - 0.12], 0.055); stand.stick('#48525c', [sx, 0, sz + 0.34], [sx, high, sz + 0.12], 0.055); stand.stick('#48525c', [sx, high, sz - 0.2], [sx, high, sz + 0.2], 0.07);
+  stand.mesh('seesaw stand', seesaw); scene.add(seesaw);
   const plank = new T.Group();
   { const p = builder(paint({ roughness: 0.55 }));
     p.box('#e4484d', 0, 0.09, 0, long, 0.1, 0.28, 0.04);
     for (const s of [-1, 1]) { p.box('#3f9fd8', s * (long / 2 - 0.22), 0.165, 0, 0.36, 0.06, 0.34, 0.03); const h = s * (long / 2 - 0.55); p.stick('#fffaf0', [h, 0.12, 0], [h, 0.42, 0], 0.025); p.stick('#fffaf0', [h, 0.42, -0.17], [h, 0.42, 0.17], 0.025); }
     p.mesh('seesaw plank', plank); }
   plank.position.set(sx, high, sz); plank.rotation.z = 0.2;
-  scene.add(plank);
+  seesaw.add(plank);
 
   b.mesh('yard', scene); metal.mesh('yard metal', scene); glass.mesh('yard glass', scene);
   return {
     plank,
+    /** The whole seesaw; its position moves it from where it stands (SEESAW). */
+    seesaw,
     /** What the wind moves, at a moment of the film. */
     update(t) {
       const p = flagShape.attributes.position;
-      for (let i = 0; i < p.count; i++) { const x = still[i * 3], y = still[i * 3 + 1], k = x / 2.5; p.setXYZ(i, x * (1 - 0.05 * k), y - 0.26 * k * k + 0.05 * k * sin(t * 2.1), 0.27 * k * sin(x * 2.7 - t * 5.2 + y * 0.5) + 0.1 * k * sin(x * 5.1 - t * 7.7)); }
+      for (let i = 0; i < p.count; i++) { const x = still[i * 3], y = still[i * 3 + 1], k = x / 2.1; p.setXYZ(i, x * (1 - 0.05 * k), y - 0.26 * k * k + 0.05 * k * sin(t * 2.1), 0.27 * k * sin(x * 2.7 - t * 5.2 + y * 0.5) + 0.1 * k * sin(x * 5.1 - t * 7.7)); }
       p.needsUpdate = true; flagShape.computeVertexNormals();
     },
   };
