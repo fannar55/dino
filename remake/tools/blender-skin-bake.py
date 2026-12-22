@@ -120,4 +120,55 @@ def linear(c): return np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2
 def srgb(c): return np.where(c <= .0031308, c * 12.92, 1.055 * np.maximum(c, 1e-7) ** (1 / 2.4) - .055)
 
 
+# --- The two surfaces in one space (the game's, in the bind pose) ---------------------------------------------------------------------------
+
+def corners(values, triangles, weights):
+    """A value given at the corners of triangles, at places in them (the weights of corners 1 and 2)."""
+    b, c = weights[:, :1].astype(float), weights[:, 1:].astype(float)
+    return values[triangles[:, 0]] * (1 - b - c) + values[triangles[:, 1]] * b + values[triangles[:, 2]] * c
+
+
+def game_mesh(master, pieces):
+    """The game's mesh. The bake kept the triangles of source/<name>-parts.glb in order; what comes after them is the inside of the mouth (part -1)."""
+    p = master.json['meshes'][0]['primitives'][0]
+    a = p['attributes']
+    f = master.values(p['indices']).reshape(-1, 3).astype(int)
+    part, at = np.full(len(f), -1), 0
+    for k, (_, _, _, _, tris) in enumerate(pieces):
+        part[at:at + len(tris)] = k
+        at += len(tris)
+    return dict(x=master.values(a['POSITION']).astype(float), n=unit(master.values(a['NORMAL']).astype(float)), uv=master.values(a['TEXCOORD_0']).astype(float),
+                f=f, part=part, names=[q[0] for q in pieces], scale=master.json['materials'][0]['normalTexture'].get('scale', 1))
+
+
+def move(pieces, game):
+    """The turn, size and shift that lay the source's parts on the game's mesh (least squares; the corners the bake moved, as flattened soles, left out)."""
+    a = np.concatenate([x[f].reshape(-1, 3) for _, x, _, _, f in pieces])
+    b = game['x'][game['f'][game['part'] >= 0]].reshape(-1, 3)
+    use = np.ones(len(a), bool)
+    for _ in range(3):
+        p, q = a[use], b[use]
+        u, s, v = np.linalg.svd((q - q.mean(0)).T @ (p - p.mean(0)))
+        sign = np.array([1, 1, np.sign(np.linalg.det(u @ v))])
+        m = (s * sign).sum() / ((p - p.mean(0)) ** 2).sum() * (u * sign) @ v
+        shift = q.mean(0) - m @ p.mean(0)
+        miss = np.linalg.norm(a @ m.T + shift - b, axis=1)
+        use = miss <= max(1e-6, np.quantile(miss, .9))
+    say(f'the original lies on the mesh within {np.median(miss) * 1000:.4f} mm (median)')
+    return m, shift
+
+
+def original(glb, m, shift, names):
+    x, n, uv, f, part, at = [], [], [], [], [], 0
+    turn = m / np.cbrt(np.linalg.det(m))
+    for name, px, pn, puv, pf in glb.pieces():
+        x.append(px @ m.T + shift)
+        n.append(pn @ turn.T)
+        uv.append(puv)
+        f.append(pf + at)
+        part.append(np.full(len(pf), names.index(name)))
+        at += len(px)
+    return dict(x=np.vstack(x), n=np.vstack(n), uv=np.vstack(uv), f=np.vstack(f), part=np.concatenate(part))
+
+
 # (half done: the sampling, the matching and the two fits are still in the workshop's own scripts and come next)
