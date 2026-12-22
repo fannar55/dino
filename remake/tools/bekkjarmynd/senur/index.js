@@ -36,6 +36,8 @@ export function direct(film, times) {
 
   return {
     say,
+    /** Everything in its place at a moment of a shot, nothing drawn (for measuring). */
+    probe: (key, t) => pose(key, t).track,
     still(t, { samples = 8, w = 1280, h = 720 } = {}) { stage.resize(w, h); frame(t, samples); return canvas.toDataURL('image/jpeg', 0.94).split(',')[1]; },
     /** Small pictures through a shot, each with its time, the words then being said and the strip where the text goes. */
     sheet({ shot, from, to, n, samples, w, cols }) {

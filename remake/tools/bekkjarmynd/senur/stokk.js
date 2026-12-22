@@ -40,13 +40,13 @@ export function vaulter(film) {
   const WAY = [[0, [0, 0]], [0.16, [-0.09, -0.27]], [0.33, [-0.13, -0.46]], [0.47, [0.18, -0.24]], [0.58, [0.52, 0.0]], [0.69, [0.93, 0.27]], [0.85, [1.72, 0.86]], [1.1, [3.35, 1.72]], [1.4, [5.7, 2.45]], [1.8, [9.2, 3.1]]];
   const LEVEL = [[0, 0], [0.3, 0.06], [0.47, 0.62], [0.6, 0.95], [0.72, 1]], PITCH = [[0, 0], [0.32, -3], [0.47, -13], [0.6, -9], [0.72, 9], [0.95, 24], [1.35, 12], [1.9, 5]];
   /**
-   * Her leap at T, from where she stands (x, z). `idle`: her time while she stands. `heading`, `aside`, `lift`: a turn of her way once
+   * Her leap at T, from where she stands (x, z). `idle`: her time while she stands (a whole turn of the clip, 4 s, as T passes 0). `heading`, `aside`, `lift`: a turn of her way once
    * she is in the air (degrees, and metres to the side and up over the way above). The rest as friends.pose.
    */
   return function vault(T, { x = 0, z = 0, idle = 0, heading = 0, aside = 0, lift = 0, roll = 0, look = 0, beat = 1.5, ...o } = {}) {
     learn();
     const level = keys(T, LEVEL), open = ramp(T, HANDS_OFF - 0.01, 1.0), [dx, dy] = flow(T, WAY), pitch = keys(T, PITCH), flap = T < 0.8 ? 0 : (T - 0.8) * beat;
-    const calm = clamp(1 - T / 0.12), stance = () => pose({ clip: 'idle', time: idle * calm, yaw: 0, pitch, look, roll, ...o });
+    const stance = () => pose({ clip: 'idle', time: T > 0 ? 0 : idle, yaw: 0, pitch, look, roll, ...o });
     const root = cross(level, stance, () => pose({ clip: 'fly', time: flap, yaw: -heading, pitch, look: look + 6 * level, roll, ...o }));
     if (open < 1) for (const [name, q] of home.arm) { const bone = root.getObjectByName(name); bone.quaternion.copy(q.clone().slerp(bone.quaternion, open)); }
     root.updateMatrixWorld(true);

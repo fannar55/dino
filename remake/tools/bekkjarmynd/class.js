@@ -118,6 +118,7 @@ export async function createClass({ world, scene, height }) {
     dress(i) { const p = pupils[i]; if (p.cap?.visible) p.cap.matrix.multiplyMatrices(p.head.matrixWorld, p.onHead); },
     capped: pupils.flatMap((p, i) => (p.cap ? [i] : [])),
     who: i => pupils[i].who,
+    root: i => pupils[i].root,
   };
 }
 

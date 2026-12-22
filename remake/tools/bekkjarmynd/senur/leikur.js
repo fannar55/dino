@@ -36,19 +36,31 @@ export function gaze(me, at, { eye = 1.02, most = 62, up = 48, share = 1 } = {})
   return { turn: clamp(turn, -most, most) * share, look: clamp(deg(atan2(dy, hypot(dx, dz))), -40, up) * share };
 }
 
-/** Along a way: [[time, x, z], …]. Where one is, which way one faces, how far one has gone and how fast one goes. */
-export function way(t, points, { faces = null } = {}) {
-  let far = 0;
-  const legs = points.slice(1).map((b, i) => { const a = points[i], long = hypot(b[1] - a[1], b[2] - a[2]); return { a, b, long }; });
-  const at = s => { for (const { a, b } of legs) if (s <= b[0]) { const k = clamp((s - a[0]) / (b[0] - a[0])), e = E.io(k) * 0.35 + k * 0.65; return [mix(a[1], b[1], e), mix(a[2], b[2], e)]; } const l = points[points.length - 1]; return [l[1], l[2]]; };
-  const [x, z] = at(t), [x1, z1] = at(t + 0.02), [x0, z0] = at(t - 0.02), speed = hypot(x1 - x0, z1 - z0) / 0.04;
-  for (const { a, b, long } of legs) { if (t >= b[0]) far += long; else if (t > a[0]) { const k = (t - a[0]) / (b[0] - a[0]); far += long * (E.io(k) * 0.35 + k * 0.65); } }
-  let yaw = speed > 0.02 ? deg(atan2(z1 - z0, x1 - x0)) : null;
-  if (yaw === null) { const last = t >= points[points.length - 1][0] ? legs[legs.length - 1] : legs[0]; yaw = deg(atan2(last.b[2] - last.a[2], last.b[1] - last.a[1])); }
-  if (faces !== null) { // turning to face the camera as one stops
-    const stop = points[points.length - 1][0], k = ramp(t, stop - 0.3, stop + 0.25); let d = ((faces - yaw + 540) % 360) - 180; yaw += d * k; }
-  return { x, z, yaw, far, speed };
+/** Nobody sets off or stops from one picture to the next: a change of pace is spread this many seconds to each side of its moment. */
+export const SOFT = 0.17;
+const turnTo = (from, to, k) => from + ((((to - from) % 360) + 540) % 360 - 180) * k;
+/**
+ * Along a way: [[time, x, z], …], one pace on each leg, softly begun and ended (from SOFT before the first time to SOFT after the last).
+ * Where one is, which way one faces, how far one has gone and how fast one goes. `begin`, `faces`: the yaw before setting off and after
+ * arriving.
+ */
+export function way(t, points, { faces = null, begin = null } = {}) {
+  const last = points[points.length - 1], legs = points.slice(1).map((b, i) => ({ a: points[i], b, long: hypot(b[1] - points[i][1], b[2] - points[i][2]) }));
+  const at = s => { // on the way as it is written, no softness: x, z and the metres gone
+    let gone = 0;
+    for (const { a, b, long } of legs) { if (s >= b[0]) { gone += long; continue; } const k = clamp((s - a[0]) / (b[0] - a[0])); return [mix(a[1], b[1], k), mix(a[2], b[2], k), gone + long * k]; }
+    return [last[1], last[2], gone];
+  };
+  const moments = [t - SOFT, ...points.map(p => p[0]).filter(s => s > t - SOFT && s < t + SOFT), t + SOFT], here = [0, 0, 0];
+  for (let i = 1; i < moments.length; i++) { const p = at(moments[i - 1]), q = at(moments[i]), share = (moments[i] - moments[i - 1]) / (4 * SOFT); for (let k = 0; k < 3; k++) here[k] += (p[k] + q[k]) * share; }
+  const p0 = at(t - SOFT), p1 = at(t + SOFT), dx = p1[0] - p0[0], dz = p1[1] - p0[1], speed = (p1[2] - p0[2]) / (2 * SOFT);
+  const { a, b } = t >= last[0] ? legs[legs.length - 1] : legs[0]; let yaw = hypot(dx, dz) > 1e-3 ? deg(atan2(dz, dx)) : deg(atan2(b[2] - a[2], b[1] - a[1]));
+  if (begin !== null) yaw = turnTo(begin, yaw, ramp(t, points[0][0] - SOFT, points[0][0] + 0.2));
+  if (faces !== null) yaw = turnTo(yaw, faces, ramp(t, last[0] - 0.28, last[0] + 0.3));
+  return { x: here[0], z: here[1], yaw, far: here[2], speed, pace: legs.reduce((sum, l) => sum + l.long, 0) / Math.max(0.1, last[0] - points[0][0]) };
 }
+/** Clapping hands: `k` of it (0 none, 1 all), everyone in a time of their own. */
+export const claps = (k, t, i = 0) => ({ clap: k * (0.5 + 0.5 * sin(t * 15 + i)), open: 0.3 * k });
 
 const rigs = new WeakMap(), X = V(1, 0, 0), Z = V(0, 0, 1), axis = V(), q = new T.Quaternion(), goal = V(), pole = V(), own = new T.Quaternion();
 const armsOf = root => { let a = rigs.get(root); if (!a) rigs.set(root, a = { arms: egillArms(root), head: root.getObjectByName('Head') }); return a; };
@@ -82,10 +94,13 @@ export function bend(root, name, x = 0, y = 0, z = 0) {
   root.updateMatrixWorld(true);
 }
 
-/** Walking and running: Egill's walk at the place in its stride where the way he has gone puts him, with a spring in the step when fast. */
+/**
+ * Walking and running: Egill's walk at the place in its stride where the way he has gone puts him, with a spring in the step when fast.
+ * `pace` is the pace of the whole run: the stride keeps its length while he starts and stops, or his legs would whirl.
+ */
 export const STRIDE = 0.86; // metres a cycle of his walk carries him when he is 1.2 m tall
-export function gait(far, speed, { long = 1 } = {}) {
-  const fast = clamp((speed - 0.9) / 1.6), stride = STRIDE * (1 + 0.75 * fast) * long, cycle = far / stride;
+export function gait(far, speed, { long = 1, pace = speed } = {}) {
+  const fast = clamp((speed - 0.9) / 1.6), stride = STRIDE * (1 + 0.75 * clamp((pace - 0.9) / 1.6)) * long, cycle = far / stride;
   return { clip: 'walk', time: cycle * 0.8, y: fast * 0.055 * abs(sin(cycle * 2 * PI)), pitch: -7 * fast };
 }
 

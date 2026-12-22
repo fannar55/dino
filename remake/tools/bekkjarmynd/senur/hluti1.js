@@ -1,7 +1,7 @@
 // Part 1 of the film, the class (lines 1-10): the shots by name, each a function of the film's time t, the shot's own time s and its
 // length. A shot poses everybody, places the camera and answers with how the picture is drawn and with `track`: where things are in it,
 // for what is laid over it (the counter, the numbers, the square on a face).
-import { V, E, act, clamp, cross, drift, gait, gaze, hump, keys, lens, mix, ramp, recline, way, chance } from './leikur.js';
+import { V, E, SOFT, act, clamp, claps, cross, drift, gait, gaze, hump, keys, lens, mix, ramp, recline, way, chance } from './leikur.js';
 
 export const EGILL = -1;
 
@@ -24,11 +24,14 @@ export function company(film, say) {
     if (i !== EGILL) pupils.dress(i);
     return root;
   }
-  /** Runs or walks along [[time, x, z], …] and stands there after. `running`: what the arms and eyes do on the way. */
-  function go(i, t, points, { faces = 90, running = null, ...o } = {}) {
-    const p = way(t, points, { faces }), k = clamp(p.speed / 0.9), stand = () => kid(i, t, { x: p.x, z: p.z, yaw: p.yaw, ...o });
+  /**
+   * Stands, runs or walks along [[time, x, z], …] (from SOFT before the first time) and stands there after. `begin` and `faces`: which
+   * way before and after. `running`: what the arms and eyes do on the way.
+   */
+  function go(i, t, points, { faces = 90, begin = null, running = null, ...o } = {}) {
+    const p = way(t, points, { faces, begin }), k = clamp(p.speed / 1.5), stand = () => kid(i, t, { x: p.x, z: p.z, yaw: p.yaw, ...o });
     if (k <= 0.01) return stand();
-    const g = gait(p.far, p.speed), root = cross(E.io(k), stand, () => kid(i, t, { x: p.x, z: p.z, yaw: p.yaw, clip: 'walk', time: g.time, y: (o.y ?? 0) + g.y, pitch: g.pitch, sway: 0, at: o.at, ...running }));
+    const g = gait(p.far, p.speed, { pace: p.pace }), root = cross(E.io(k), stand, () => kid(i, t, { x: p.x, z: p.z, yaw: p.yaw, clip: 'walk', time: g.time, y: (o.y ?? 0) + g.y, pitch: g.pitch, sway: 0, at: o.at, ...running }));
     if (i !== EGILL) pupils.dress(i);
     return root;
   }
@@ -73,32 +76,37 @@ export function hluti1(film, say, us = company(film, say)) {
   };
   function morgunn(t) {
     setBench();
-    const cam = keys(t, [[0, [3.4, 1.9, 15.6]], [2.4, [3.0, 1.8, 14.9]], [8.37, [0.7, 1.44, 9.3]]], E.io), aim = keys(t, [[0, [-1.3, 2.5, -4]], [2.4, [-1.0, 2.3, -4]], [8.37, [0.32, 1.24, 0]]], E.io);
-    lens(film, t, { from: cam, to: aim, fov: keys(t, [[0, 42], [2.4, 41], [8.37, 34]]), shake: 1.3 });
+    const cam = keys(t, [[0, [3.3, 1.9, 14.7]], [2.6, [2.5, 1.72, 12.3]], [8.37, [0.7, 1.44, 9.3]]], E.io), aim = keys(t, [[0, [-1.3, 2.5, -4]], [2.4, [-1.0, 2.3, -4]], [8.37, [0.32, 1.24, 0]]], E.io);
+    lens(film, t, { from: cam, to: aim, fov: keys(t, [[0, 41], [2.6, 38.5], [8.37, 34]]), shake: 1.3 });
     light(0, 1, -1, 17);
     const call = say.at('daginn'), eye = [cam[0], cam[1], cam[2]];
     for (const i of ALL) {
       const spot = ROW.get(i), [px, pz] = PLAY[i], near = i === 1 || i === 2 || i === EGILL, off = near ? 3.95 + 0.12 * (i + 1) : 4.35 + 0.55 * chance(i + 3), far = Math.hypot(spot.x - px, spot.z - pz);
       const there = Math.min(7.95 + 0.2 * chance(i), off + 0.35 + far / 3.1), seen = ramp(t, call + 0.15 + 0.5 * chance(i + 9), call + 0.6 + 0.5 * chance(i + 9));
       const others = [px + 2 * Math.cos(i * 2.4), 0.9, pz + 2 * Math.sin(i * 2.4)], look = [[others, 1 - seen], [eye, seen]];
-      const waves = hump(t, call + 0.4 + 0.5 * chance(i + 20), call + 0.8 + 0.5 * chance(i + 20), 4.0, 4.3);
-      const y = i >= 8 ? spot.y * ramp(t, there - 0.34, there - 0.06, E.io) + leap(t, there - 0.4, { long: 0.42, high: 0.14 }) : 0;
-      if (t < off) { // at play: hopping, chatting, running round one another
-        const play = [0, 9, 13].includes(i) ? 'chase' : [3, 6, 11, 15].includes(i) ? 'hop' : 'talk';
-        if (play === 'chase' && t < call + 0.2) { const a = t * 2.1 + i, r = 1.15, c = [px + r * Math.cos(a), pz + r * Math.sin(a)], g = gait(a * r, 2.4); kid(i, t, { x: c[0], z: c[1], yaw: a * 180 / Math.PI + 90, clip: 'walk', time: g.time, y: g.y, pitch: g.pitch, sway: 0 }); continue; }
-        const from = play === 'chase' ? [px + 1.15 * Math.cos((call + 0.2) * 2.1 + i), pz + 1.15 * Math.sin((call + 0.2) * 2.1 + i)] : [px, pz], side = (i * 97) % 360, facing = mix(side, 82 + (side > 180 ? 360 : 0), seen);
-        kid(i, t, { x: from[0], z: from[1], yaw: facing, at: look, ...(play === 'hop' && seen < 0.5 ? { clip: 'hop', time: t * 0.9 + i } : {}), hands: waves > 0 && i % 3 !== 1 ? { [i % 2 ? 'right' : 'left']: { up: waves * (0.8 + 0.2 * Math.sin(t * 13 + i)) } } : null });
+      const waves = i % 3 !== 1 ? hump(t, call + 0.3 + 0.4 * chance(i + 20), call + 0.7 + 0.4 * chance(i + 20), off - 0.3, off + 0.1) : 0, hands = waves > 0 ? { [i % 2 ? 'right' : 'left']: { up: waves * (0.8 + 0.2 * Math.sin(t * 13 + i)) } } : null;
+      const over = off + (there - off) * (1.63 - pz) / (spot.z - pz); // three of them hop over the bench on their way
+      const y = i >= 8 ? spot.y * ramp(t, there - 0.34, there - 0.06, E.io) + leap(t, there - 0.4, { long: 0.42, high: 0.14 }) : near ? leap(t, over - 0.25, { long: 0.5, high: 0.44 }) : 0;
+      const chase = [0, 9, 13].includes(i), halt = call + 0.3 + 0.12 * (i % 3), side = (i * 97) % 360, facing = mix(side, 82 + (side > 180 ? 360 : 0), seen), ring = s => { const a = s * 2.1 + i; return [px + 1.15 * Math.cos(a), pz + 1.15 * Math.sin(a), a]; }, start = chase ? ring(halt) : [px, pz];
+      if (t < off - SOFT) { // at play: hopping, chatting, running round one another
+        const still = () => kid(i, t, { x: start[0], z: start[1], yaw: chase ? 82 : facing, at: look, hands });
+        if (chase && t < halt + 0.3) { // round and round, and slower as he calls
+          const u = clamp((t - halt + 0.3) / 0.6), [x, z, a] = ring(t < halt - 0.3 ? t : halt - 0.3 + 0.6 * (u - u * u / 2)), g = gait(a * 1.15, 2.4 * (1 - u), { pace: 2.4 }), run = a * 180 / Math.PI + 90, yaw = run + ((((82 - run) % 360) + 540) % 360 - 180) * E.io(u);
+          cross(E.io(clamp(u * 1.3 - 0.3)), () => kid(i, t, { x, z, yaw, clip: 'walk', time: g.time, y: g.y, pitch: g.pitch, sway: 0 }), () => kid(i, t, { x, z, yaw, at: look, hands }));
+        } else if ([3, 6, 11, 15].includes(i)) cross(ramp(seen, 0.25, 0.8), () => kid(i, t, { x: px, z: pz, yaw: facing, at: look, clip: 'hop', time: t * 0.9 + i }), still);
+        else still();
+        if (i !== EGILL) pupils.dress(i);
         continue;
       }
-      const start = [0, 9, 13].includes(i) ? [px + 1.15 * Math.cos((call + 0.2) * 2.1 + i), pz + 1.15 * Math.sin((call + 0.2) * 2.1 + i)] : [px, pz];
       const path = i >= 8 ? [[off, ...start], [there, spot.x, spot.z]] : [[off, ...start], ...(start[1] < 1.6 && Math.abs(spot.x) < 2.2 && !near ? [[off + (there - off) * 0.72, spot.x + Math.sign(spot.x || 1) * (3.0 - Math.abs(spot.x)) * 0.9, 1.4]] : []), [there, spot.x, spot.z]];
-      go(i, t, path, { faces: spot.yaw, y, at: [[eye, ramp(t, there - 0.4, there)]] });
+      go(i, t, path, { faces: spot.yaw, begin: chase ? 82 : facing, y, at: [[eye, 1 - hump(t, off - SOFT, off + 0.15, there - 0.4, there)]], hands, running: { hands } });
     }
     // the cap
     const on = [6.05, 6.65], grab = [7.15, 7.42], home = 7.95, his = pupils.headgear(1), hers = pupils.headgear(2);
-    if (t > 5.0 && t < on[1]) {
-      const spot = ROW.get(1), root = kid(1, t, { ...spot, at: eye, touch: both({ at: [mix(0.2, 0.05, ramp(t, ...on)), mix(0.6, 1.02, ramp(t, ...on)), 0.13], k: ramp(t, 5.75, 6.0) }) });
-      if (t > 5.75) pupils.cap(1, between(inHands(root), pupils.headgear(1), ramp(t, ...on)), ramp(t, on[1] - 0.15, on[1])); else pupils.cap(1, inHands(root), 0);
+    if (t < on[1] + 0.34) { // he runs with it in his right hand, and puts it on when he has come to his place
+      const hold = hump(t, 5.72, 6.0, on[1], on[1] + 0.32), root = hold > 0 ? kid(1, t, { ...ROW.get(1), at: eye, touch: both({ at: [mix(0.2, 0.05, ramp(t, ...on)), mix(0.6, 1.02, ramp(t, ...on)), 0.13], k: hold }) }) : pupils.root(1);
+      const fist = root.getObjectByName('RightHand').getWorldPosition(V()), carried = new T.Matrix4().compose(fist.add(V(0, -0.075, 0.02)), root.getWorldQuaternion(new T.Quaternion()).multiply(new T.Quaternion().setFromEuler(new T.Euler(0.2, 0, -1.9))), V(0.9, 0.9, 0.9));
+      pupils.cap(1, between(between(carried, inHands(root), ramp(t, 5.72, 6.0)).clone(), pupils.headgear(1), ramp(t, ...on)), ramp(t, on[1] - 0.15, on[1]));
     } else if (t >= grab[0]) {
       const k = ramp(t, grab[1], home - 0.12), spot = ROW.get(2);
       const m = between(his, hers, k, 0.16).clone(), at = V().setFromMatrixPosition(m), hold = hump(t, grab[0] - 0.05, grab[1], home, home + 0.3);
@@ -168,13 +176,14 @@ export function hluti1(film, say, us = company(film, say)) {
     rows(t, i => (i === EGILL ? {} : { at: [[headOf(EGILL).toArray(), 0.75], [eye, 0.25]], hands: t > joy && [0, 5, 9, 12].includes(i) ? both({ up: hump(t, joy + 0.1 * (i % 4), joy + 0.3 + 0.1 * (i % 4), joy + 1.0, joy + 1.5) }) : null, y: ROW.get(i).y + (i % 2 ? leap(t, joy + 0.05 * (i % 5), { high: 0.14 }) : 0) }));
     const pointing = hump(t, 18.95, 19.3, 20.15, 20.55), open = hump(t, q - 0.2, q + 0.2, 22.75, 23.2), hop = leap(t, joy, { high: 0.2, long: 0.46 }) + leap(t, joy + 0.5, { high: 0.1, long: 0.36 }), up = hump(t, joy - 0.05, joy + 0.18, joy + 0.8, joy + 1.15);
     const beat = hump(t, think + 0.2, think + 0.45, 26.75, 27.1), tap = 0.5 + 0.5 * Math.sin((t - think) * 9);
-    go(EGILL, t, [[18.0, 0, 2.35], [19.05, ...FRONTSPOT]], {
+    const point = { right: { up: 0.96 * pointing } };
+    go(EGILL, t, [[18.0, 0, 2.35], [19.05, ...FRONTSPOT]], { running: { hands: point },
       faces: 80, y: hop + 0.016 * open * Math.abs(Math.sin(t * 6.5)), at: [[eye, 1 - 0.75 * pointing - 0.7 * beat], [sky, 0.75 * pointing], [[0.6, 1.75, 6.4], 0.7 * beat]], tilt: -7 * open + 6 * beat,
       hands: { right: { up: Math.max(up, 0.96 * pointing), open, clap: beat * tap }, left: { up, open: open + beat * (1 - tap) * 0.4, clap: beat } },
     });
     friends.face(say.mouth('egill', t), 0.9 * open + 0.6 * beat, Math.max(0.45, up, 0.9 * ramp(t, 22.6, 23)));
     props.bird.sit(t, HOOP.x - 0.17, 3.068, HOOP.z + 1.265, 112, { size: 3.2, seed: 1 });
-    return { sharp: 2.55, aperture: 0.03, track: { meters: away([0.1, 1, 4.7]), focus: faceOf(EGILL), lock: 1 } };
+    return { sharp: 2.55, aperture: 0.017, track: { meters: away([0.1, 1, 4.7]), focus: faceOf(EGILL), lock: 1 } };
   }
 
   // ---- 5: "a little big", and somebody looks round the corner of the school ----------------------------------------------------------------
@@ -211,10 +220,10 @@ export function hluti1(film, say, us = company(film, say)) {
       return { sharp: mix(2.3, 34, k), aperture: 0.004 * (1 - k), out: 0.008 * hump(t, 32.5, 32.7, 32.8, 33.05), track: { meters: mix(3, 34, k), focus: k > 0.9 && gone < 0.5 ? project([h.x + 0.7, h.y + 0.1, h.z + 0.4]) : undefined } };
     }
     // one of the class pushes the cart along the strip and leaves a line; the others come to see
-    const x = keys(t, [[34.4, -4.2], [37.7, 5.6, E.line]]), cam = [mix(-0.9, 1.7, ramp(t, 34.5, 38, E.line)), 2.2, 8.7];
+    const x = keys(t, [[34.4, -4.2], [38.4, 7.7, E.line]]), cam = [mix(-0.9, 1.7, ramp(t, 34.5, 38, E.line)), 2.2, 8.7];
     lens(film, t, { from: cam, to: [cam[0] + 0.25, 0.55, 2.4], fov: 35, shake: 1.2 });
     light(1, 0.5, 2.4, 9);
-    chalk.line(-8, LINEZ, x, LINEZ, 0.085, { tone: RED });
+    chalk.line(-8, LINEZ, x, LINEZ, 0.11, { tone: RED });
     const eye = [x, 0.5, LINEZ], far = x + 10, g = gait(far, 2.7);
     props.cart.set(x, LINEZ, 0, far);
     kid(4, t, { x: x - 0.66, z: LINEZ, yaw: 0, clip: 'walk', time: g.time, y: g.y * 0.6, pitch: -9, sway: 0, touch: { right: { world: props.cart.grip(1), k: 1 }, left: { world: props.cart.grip(-1), k: 1 } }, at: [x + 3, 0.6, LINEZ] });
@@ -234,14 +243,14 @@ export function hluti1(film, say, us = company(film, say)) {
     const k = ramp(t, 38, 44.3), cam = [mix(0.4, 0.1, k), mix(2.45, 2.65, k), mix(6.5, 6.15, k)];
     lens(film, t, { from: cam, to: [0.02, 0.3, 1.9], fov: 32.5, shake: 1 });
     light(0, 0.5, 1.6, 6.5);
-    chalk.line(-9, LINEZ, 12, LINEZ, 0.085, { tone: RED });
-    const tick = (x, at) => { const g = ramp(t, at, at + 0.28, E.out); if (g > 0) chalk.line(x, LINEZ + 0.12, x, mix(LINEZ + 0.12, ROWZ - 0.62, g), 0.085, { tone: RED }); };
+    chalk.line(-9, LINEZ, 12, LINEZ, 0.11, { tone: RED });
+    const tick = (x, at) => { const g = ramp(t, at, at + 0.28, E.out); if (g > 0) chalk.line(x, LINEZ + 0.12, x, mix(LINEZ + 0.12, ROWZ - 0.62, g), 0.11, { tone: RED }); };
     tick(HEADX, w('leggstu', 4) + 0.05); tick(HEADX + 1.2, w('leggstu', 5) + 0.02);
     const wave = hump(t, 42.7, 43.0, 43.9, 44.2);
     if (t < DOWN[0]) go(EGILL, t, [[37.6, 2.6, 1.7], [39.1, HEADX + 1.2, ROWZ]], { faces: 0, at: [[camera.position.toArray(), 0.4 * ramp(t, 38.7, 39.1)]] });
     else lie(EGILL, t, ramp(t, ...DOWN, E.line), { x: HEADX, z: ROWZ, look: -4, turn: 14 * ramp(t, 41, 41.6), touch: { right: { at: [0.34, 0.86 + 0.07 * Math.sin(t * 12), 0.16], k: wave } } });
     const cheer = 42.35;
-    watching(t, [0, 0.2, ROWZ], (i, n) => ({ hands: t > cheer && n % 3 === 0 ? both({ up: hump(t, cheer + 0.05 * (n % 5), cheer + 0.3, 43.4, 43.9) }) : t > cheer && n % 3 === 1 ? both({ clap: 0.5 + 0.5 * Math.sin(t * 15 + n), open: 0.4 }) : null, y: t > cheer && n % 3 !== 2 ? leap(t, cheer + 0.06 * (n % 6), { high: 0.12, long: 0.4 }) : 0 }));
+    watching(t, [0, 0.2, ROWZ], (i, n) => ({ hands: t > cheer && n % 3 === 0 ? both({ up: hump(t, cheer + 0.05 * (n % 5), cheer + 0.3, 43.4, 43.9) }) : t > cheer && n % 3 === 1 ? both(claps(ramp(t, cheer, cheer + 0.22), t, n)) : null, y: t > cheer && n % 3 !== 2 ? leap(t, cheer + 0.06 * (n % 6), { high: 0.12, long: 0.4 }) : 0 }));
     friends.face(0, 0, 0.9);
     props.bird.sit(t, 2.15, 0.012, 4.6, 120, { size: 2, seed: 3 });
     const at = project([HEADX + 0.6, 0, ROWZ + 0.55]);
@@ -254,13 +263,13 @@ export function hluti1(film, say, us = company(film, say)) {
     const k = ramp(s, 0, long * 0.96, E.io);
     lens(film, t, { from: [mix(0.1, 7.9, k), mix(2.65, 7.4, k), mix(6.15, 14.2, k)], to: [mix(0.02, 6.7, k), mix(0.3, 0.05, k), mix(1.9, 1.5, k)], fov: mix(32.5, 38, k), shake: 1 });
     light(mix(0, 6, k), 0.4, 2, mix(6.5, 14, k));
-    chalk.line(-9, LINEZ, 22, LINEZ, 0.085, { tone: RED }); chalk.line(HEADX, LINEZ + 0.12, HEADX, ROWZ - 0.62, 0.085, { tone: RED }); chalk.line(HEADX + 1.2, LINEZ + 0.12, HEADX + 1.2, ROWZ - 0.62, 0.085, { tone: RED });
+    chalk.line(-9, LINEZ, 22, LINEZ, 0.11, { tone: RED }); chalk.line(HEADX, LINEZ + 0.12, HEADX, ROWZ - 0.62, 0.11, { tone: RED }); chalk.line(HEADX + 1.2, LINEZ + 0.12, HEADX + 1.2, ROWZ - 0.62, 0.11, { tone: RED });
     lie(EGILL, t, 1, { x: HEADX, z: ROWZ, look: -4, turn: 14 });
     const first = 44.9, step = 0.26, n = 10;
     for (let i = 0; i < n; i++) { const a = ramp(t, first + i * step, first + i * step + 0.22, E.out); if (a > 0) chalk.child(HEADX + (i + 1) * 1.2, ROWZ, { alpha: a, tone: TONES[i % 6] }); }
     const q = ramp(t, 47.9, 48.25, E.back); if (t > 47.9) chalk.sign('?', HEADX + (n + 1.8) * 1.2, ROWZ - 0.15, 2.3 * Math.max(0.01, q), { tone: RED });
     const front = HEADX + 1.2 + Math.min(n, Math.max(0, (t - first) / step)) * 1.2;
-    WATCH.forEach((i, m) => { const x0 = -4.3 + m * 0.54, z0 = 0.55 - 0.66 * (m % 2), x1 = m < 5 ? x0 : -2.6 + m * 1.02, z1 = m < 5 ? z0 : 0.4 - 0.5 * (m % 2), go1 = 45.1 + 0.05 * m; go(i, t, m < 5 ? [[44, x0, z0], [44.1, x0, z0]] : [[go1, x0, z0], [go1 + 1.2 + Math.abs(x1 - x0) / 3.4, x1, z1]], { faces: 86, at: [front, 0.1, ROWZ] }); });
+    WATCH.forEach((i, m) => { const x0 = -4.3 + m * 0.54, z0 = 0.55 - 0.66 * (m % 2), x1 = m < 5 ? x0 : -2.6 + m * 1.02, z1 = m < 5 ? z0 : 0.4 - 0.5 * (m % 2), go1 = 45.1 + 0.05 * m; go(i, t, m < 5 ? [[44, x0, z0], [44.1, x0, z0]] : [[go1, x0, z0], [go1 + 0.8 + Math.abs(x1 - x0) / 3.0, x1, z1]], { faces: 86, begin: 90 - x0 * 5, at: [front, 0.1, ROWZ] }); });
     friends.face(0, 0.5, 0.9);
     props.bird.sit(t, 2.15, 0.012, 4.6, 120, { size: 2.4, seed: 3 });
     return { track: { meters: away([mix(0, 6.7, k), 0, 2.4]) } };

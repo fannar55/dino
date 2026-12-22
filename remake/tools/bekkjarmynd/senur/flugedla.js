@@ -1,6 +1,6 @@
 // Part 2 of the script, Flugeðla (lines 11-20): the shadow comes back, she lands in the middle of the yard, five children lie down
 // under her wings, the seesaw finds its balance, a bone is hollow, the old world, and her photograph. Shots as in hluti1.js.
-import { V, E, act, bend, chance, clamp, cross, drift, gait, hump, keys, lens, mix, ramp } from './leikur.js';
+import { V, E, SOFT, act, bend, chance, clamp, claps, cross, drift, gait, hump, keys, lens, mix, ramp } from './leikur.js';
 import { EGILL, company } from './hluti1.js';
 import { FEET_OFF, HANDS_OFF, vaulter } from './stokk.js';
 
@@ -74,12 +74,12 @@ export function flugedla(film, say, us = company(film, say)) {
     const k = s / long;
     lens(film, t, { from: [mix(1.7, 2.3, k), mix(9.4, 10.2, k), mix(11.2, 11.9, k)], to: [0.05, 0.2, 0.75], fov: mix(38, 36.5, k), shake: 1.1 });
     light(0, 0.6, 0.8, 13);
-    const p = spiral(t), next = spiral(t + 0.05), grow = mix(0.6, 1.3, ramp(t, 55, 60.4)), high = mix(14, 11.5, ramp(t, 55, 60.6)), at = above(p.x, p.z, high, grow);
-    she.pose({ ...at, yaw: atan2(next.z - p.z, next.x - p.x) * 180 / PI, roll: -18 * (1 - ramp(t, 59.4, 60.6)), clip: 'glide', time: t * 0.8, scale: grow });
+    const p = spiral(t), ahead = t < 59.8 ? t : 59.8 + 0.4 * (1 - exp(-(t - 59.8) / 0.4)), p0 = spiral(ahead - 0.04), next = spiral(ahead + 0.04), grow = mix(0.6, 1.3, ramp(t, 55, 60.4)), high = mix(14, 11.5, ramp(t, 55, 60.6)), at = above(p.x, p.z, high, grow);
+    she.pose({ ...at, yaw: atan2(next.z - p0.z, next.x - p0.x) * 180 / PI, roll: -18 * (1 - ramp(t, 59.4, 60.6)), clip: 'glide', time: t * 0.8, scale: grow });
     const sky = [at.x, at.y, at.z];
     for (const i of ALL) {
       const d = chance(i + 50), part = 59.1 + 0.5 * d, [ax, az] = CROWD.get(i), [bx, bz] = SIDES.get(i), seen = ramp(t, 55.0 + 0.7 * d, 55.45 + 0.7 * d), points = [2, 5, 10, 15, 7, 0].includes(i) ? hump(t, 55.6 + 0.6 * d, 56.0 + 0.6 * d, 58.2 + d, 58.7 + d) : 0;
-      go(i, t, [[part, ax, az], [part + 0.35 + hypot(bx - ax, bz - az) / 2.6, bx, bz]], { faces: 88, at: [[[p.x, 0.1, p.z], 1 - seen], [sky, seen]], hands: points ? { [ax < 0 ? 'right' : 'left']: { up: 0.9 * points } } : i === EGILL ? both({ up: 0.85 * hump(t, 58.4, 58.8, 60.2, 60.6) * (0.85 + 0.15 * sin(t * 12)) }) : null, y: i === EGILL ? leap(t, 58.5, { high: 0.16 }) + leap(t, 59.05, { high: 0.16 }) : 0 });
+      go(i, t, [[part, ax, az], [part + 0.35 + hypot(bx - ax, bz - az) / 2.6, bx, bz]], { faces: 88, begin: 84 + (i * 37) % 60 - 30, at: [[[p.x, 0.1, p.z], 1 - seen], [sky, seen]], hands: points ? { [ax < 0 ? 'right' : 'left']: { up: 0.9 * points } } : i === EGILL ? both({ up: 0.85 * hump(t, 58.4, 58.8, 60.2, 60.6) * (0.85 + 0.15 * sin(t * 12)) }) : null, y: i === EGILL ? leap(t, 58.5, { high: 0.16 }) + leap(t, 59.05, { high: 0.16 }) : 0 });
     }
     leaves(t, ramp(t, 57.6, 60.6), { z: 0.7, wide: 4.4, lift: 1.1, spin: -2.4, n: 60 });
     friends.face(0, 0.7, 0.9);
@@ -109,12 +109,12 @@ export function flugedla(film, say, us = company(film, say)) {
     const gust = hump(t, 61.3, 61.85, 62.7, 63.4);
     for (const i of OTHERS) {
       const [bx, bz] = SIDES.get(i), side = bx < 0 ? 1 : -1, gone = BLOWN.has(i) && t > BLOWN.get(i)[0], joy = 62.9 + 0.5 * chance(i + 12);
-      kid(i, t, { x: bx + 0.12 * gust * -side, z: bz + 0.22 * gust, yaw: -90 + side * 26 + 16 * chance(i), pitch: -6 * gust + 9 * gust * (0.5 + 0.5 * sin(t * 17 + i)), at: [x, y + 2, z], cap: !gone, hands: t < joy ? both({ up: 0.62 * gust * (i % 3 ? 1 : 0) }) : both({ up: hump(t, joy, joy + 0.3, 64.3, 64.8) * (i % 4 === 3 ? 0 : 0.95) }), y: i % 4 === 3 ? 0 : leap(t, joy + 0.05, { high: 0.16 }) + leap(t, joy + 0.6, { high: 0.13 }) });
+      kid(i, t, { x: bx + 0.12 * gust * -side, z: bz + 0.22 * gust, yaw: -90 + side * 26 + 16 * chance(i), pitch: -6 * gust + 9 * gust * (0.5 + 0.5 * sin(t * 17 + i)), at: [x, y + 2, z], cap: !gone, hands: both({ up: max(0.62 * gust * (i % 3 ? 1 : 0), hump(t, joy, joy + 0.3, 64.3, 64.8) * (i % 4 === 3 ? 0 : 0.95)) }), y: i % 4 === 3 ? 0 : leap(t, joy + 0.05, { high: 0.16 }) + leap(t, joy + 0.6, { high: 0.13 }) });
       if (gone) blown(i, t);
     }
     kid(EGILL, t, { x: 1.42, z: 1.72, yaw: -128, at: [x, y + 2, z], pitch: 7 * gust, hands: both({ up: ramp(t, 61.6, 62.0) * (0.8 + 0.2 * sin(t * 13)) }), y: leap(t, 62.75, { high: 0.22 }) + leap(t, 63.3, { high: 0.18 }) });
     leaves(t, gust + 0.25 * ramp(t, 60.9, 61.3), { z: 0.4, wide: 3.6, lift: 2.2, spin: 1.6, blow: [0.1, 2.0], since: 61.1, n: 80, size: 0.085 });
-    dust(t, TOUCH - 0.62, { x: SPOT.x, z: SPOT.z + 0.4, far: 4.6, long: 1.9, alpha: 0.26 }); dust(t, TOUCH, { x: SPOT.x, z: SPOT.z, far: 5.6, long: 1.7, n: 30, alpha: 0.42 });
+    dust(t, TOUCH - 0.62, { x: SPOT.x, z: SPOT.z + 0.4, far: 4.6, long: 1.9, alpha: 0.13, tone: '#b3ab9d' }); dust(t, TOUCH, { x: SPOT.x, z: SPOT.z, far: 5.6, long: 1.7, n: 34, size: 1.8, alpha: 0.2, tone: '#b3ab9d' });
     friends.face(0.5 * hump(t, 62.0, 62.2, 63.4, 63.9), 0.8, 1);
     bird.hoop(t);
     return { sharp: 8.6, aperture: 0.004, track: { meters: away([0, 1.4, -0.9]) } };
@@ -147,12 +147,11 @@ export function flugedla(film, say, us = company(film, say)) {
   function vaengir(t) {
     across(t);
     seesawBehind(); props.bird.sit(t, 5.6 + 1.53, 0.98, -5.2, 140, { size: 2.9, seed: 5 });
-    const out = keys(t, [[69.55, 0], [70.05, 0.3], [70.95, 1, E.back]]), whoosh = hump(t, 70.2, 70.5, 70.9, 71.5);
-    underWings(t, clamp(out, 0, 1), { flap: out > 1 ? (out - 1) * 5 : 0, look: -8 - 8 * hump(t, 73, 73.6, 80, 81), turn: 24 * hump(t, 72.6, 73.2, 73.8, 74.4) - 24 * hump(t, 74.4, 75, 75.4, 75.9), tilt: 3 * drift(t, 4) });
+    const out = ramp(t, 69.55, 71.0, E.io5), whoosh = hump(t, 70.2, 70.5, 70.9, 71.5);
+    underWings(t, out, { flap: 0.9 * hump(t, 70.6, 70.95, 71.0, 71.5), look: -8 - 8 * hump(t, 73, 73.6, 80, 81), turn: 24 * hump(t, 72.6, 73.2, 73.8, 74.4) - 24 * hump(t, 74.4, 75, 75.4, 75.9), tilt: 3 * drift(t, 4) });
     FIVE.forEach((i, n) => {
       const from = 71.95 + 0.16 * n, x = seat(n), down = 73.05 + 0.32 * n, start = [mix(-4.2, 4.6, n / 4) + (n === 2 ? 0.9 : 0), 3.1 + 0.25 * (n % 2)];
-      if (t < from) kid(i, t, { x: start[0], z: start[1], yaw: 236 + n * 17, at: [0, 2, 0.7], hands: whoosh > 0 ? both({ up: 0.55 * whoosh }) : null });
-      else if (t < down) go(i, t, [[from, ...start], [down - 0.05, x + H, KIDS]], { faces: 0, at: [x, 0.2, KIDS] });
+      if (t < down) go(i, t, [[from, ...start], [down - 0.2, x + H, KIDS]], { faces: 0, begin: 236 + n * 17, at: [[[0, 2, 0.7], 1 - ramp(t, from, from + 0.4)], [[x, 0.2, KIDS], ramp(t, from, from + 0.4)]], hands: whoosh > 0 ? both({ up: 0.55 * whoosh }) : null });
       else lie(i, t, ramp(t, down, down + 1.2, E.line), { x, z: KIDS, look: -4, turn: 0 });
     });
     lookers(t, i => ({ hands: whoosh > 0 ? both({ up: 0.5 * whoosh }) : null, at: t < 72 ? [0, 2.2, 0.7] : [0, 0.3, KIDS] }));
@@ -172,7 +171,7 @@ export function flugedla(film, say, us = company(film, say)) {
       const at = words[n], x = seat(n), hand = hump(t, at - 0.12, at + 0.12, at + 0.55, at + 0.95) + hump(t, five + 0.05 * n, five + 0.25 + 0.05 * n, 84.6, 85.1);
       lie(i, t, 1, { x, z: KIDS, look: -4 + 10 * hump(t, at - 0.1, at + 0.1, at + 0.6, at + 0.9), touch: { right: { at: [0.42, 0.72 + 0.05 * sin(t * 13 + n), 0.14], k: hand } } });
     });
-    lookers(t, i => ({ at: [seat(now) - 0.6, 0.2, KIDS], hands: t > five - 0.05 ? both(i % 2 ? { up: hump(t, five, five + 0.3, 84.5, 85) } : { clap: 0.5 + 0.5 * sin(t * 16 + i), open: 0.3 }) : { [i % 2 ? 'left' : 'right']: { pump: 0.6 * hump(t, words[0], words[0] + 0.2, words[4] + 0.4, words[4] + 0.8) * (0.5 + 0.5 * cos((t - words[0]) * 2 * PI / 0.96)) } }, y: t > five ? leap(t, five + 0.1 * chance(i), { high: 0.16 }) : 0 }));
+    lookers(t, i => ({ at: [seat(now) - 0.6, 0.2, KIDS], hands: t > five ? both(i % 2 ? { up: hump(t, five, five + 0.3, 84.5, 85) } : claps(ramp(t, five, five + 0.22), t, i)) : { [i % 2 ? 'left' : 'right']: { pump: 0.6 * hump(t, words[0], words[0] + 0.2, five - 0.3, five) * (0.5 + 0.5 * cos((t - words[0]) * 2 * PI / 0.96)) } }, y: t > five ? leap(t, five + 0.1 * chance(i), { high: 0.16 }) : 0 }));
     friends.face(0, 0.3, 1);
     const numbers = []; for (let n = 0; n < 5; n++) if (t >= words[n] - 0.03) { const [a, b] = project([seat(n) + 0.6, 0, KIDS]); numbers.push([n + 1, a, b + 0.052]); }
     return { sharp: 19.5, out: 0.0 * out, track: { meters: away([0, 1.4, 0.75]), numbers, ends: [project([X0, 0, KIDS + 0.3]), project([X0 + 5 * H, 0, KIDS + 0.3])] } };
@@ -210,13 +209,13 @@ export function flugedla(film, say, us = company(film, say)) {
     // the others behind it
     const back = [0, 2, 4, 5, 6, 8, 9, 12, 13, 14, 16, 11, 7];
     back.forEach((i, n) => {
-      const x = SEESAW.x - 3.7 + n * 0.62, zz = z - 2.3 - 0.75 * (n % 2), cheer = joy + 0.12 * chance(i + 3), sway = lean(t) * 6;
-      kid(i, t, { x, z: zz, yaw: 90, at: [SEESAW.x + (t > ON && t < joy ? -sway : 0.3), 1.1, z], tilt: t > ON && t < joy ? -a * 40 : 0, hands: t > cheer ? both(n % 3 === 1 ? { clap: 0.5 + 0.5 * sin(t * 15 + i), open: 0.3 } : { up: hump(t, cheer, cheer + 0.3, 96.4, 96.9) }) : null, y: t > cheer && n % 3 !== 1 ? leap(t, cheer, { high: 0.18 }) + leap(t, cheer + 0.6, { high: 0.12 }) : 0 });
+      const x = SEESAW.x + (n < 3 ? -4.25 + n * 0.52 : -0.62 + (n - 3) * 0.56), zz = z - 2.5 - 0.75 * (n % 2), cheer = joy + 0.12 * chance(i + 3), sway = lean(t) * 6;
+      kid(i, t, { x, z: zz, yaw: 90, at: [SEESAW.x + (t > ON && t < joy ? -sway : 0.3), 1.1, z], tilt: t > ON && t < joy ? -a * 40 : 0, hands: t > cheer ? both(n % 3 === 1 ? claps(ramp(t, cheer, cheer + 0.22), t, i) : { up: hump(t, cheer, cheer + 0.3, 96.4, 96.9) }) : null, y: t > cheer && n % 3 !== 1 ? leap(t, cheer, { high: 0.18 }) + leap(t, cheer + 0.6, { high: 0.12 }) : 0 });
     });
   }
   function salt(t) {
     const k = ramp(t, 85.3, 95.2), spread = t < CUT ? 0 : ramp(t, CUT + 0.05, CUT + 0.75, E.back);
-    const back = ramp(t, 89.7, 91.1); if (t < CUT) lens(film, t, { from: [SEESAW.x + 0.25, mix(1.5, 1.62, back), SEESAW.z + mix(mix(7.9, 7.2, k), 9.5, back)], to: [SEESAW.x + 0.2, mix(1.36, 1.72, back), SEESAW.z], fov: 36, shake: 1 });
+    const back = ramp(t, 88.4, 90.8); if (t < CUT) lens(film, t, { from: [SEESAW.x + 0.25, mix(1.5, 1.62, back), SEESAW.z + mix(mix(7.9, 7.2, k), 9.5, back)], to: [SEESAW.x + 0.2, mix(1.36, 1.72, back), SEESAW.z], fov: 36, shake: 1 });
     else { const q = ramp(t, CUT, 100.4, E.line); lens(film, t, { from: [SEESAW.x - mix(4.5, 4.8, q), mix(1.62, 1.5, q), SEESAW.z + mix(1.35, 1.6, q)], to: [SEESAW.x + 0.9, 1.78, SEESAW.z - 0.12], fov: 46, shake: 1 }); }
     light(SEESAW.x, 1.2, SEESAW.z - 0.4, t < CUT ? 7 : 7.5);
     onSeesaw(t, { spread: clamp(spread, 0, 1.0) });
@@ -226,7 +225,7 @@ export function flugedla(film, say, us = company(film, say)) {
 
   // ---- 16: her bones are hollow: Egill has one for a telescope ------------------------------------------------------------------------------------------
   function bein(t, s, long) {
-    const spot = { x: 0.1, z: 1.9 }, front = V(0.42, 1.06, 6.4), into = ramp(t, 101.55, 103.05, E.io5), deep = ramp(t, 102.6, 104.1, E.line);
+    const spot = { x: 0.1, z: 1.9 }, front = V(0.42, 1.06, 6.4), into = ramp(t, 101.5, 102.95, E.io5), deep = ramp(t, 102.55, 104.13, E.out), within = into > 0.94;
     const look = keys(t, [[100.4, -26], [100.95, 9], [101.25, 0]]), up = keys(t, [[100.4, 13], [100.95, 3], [101.25, 0]]);
     const aim = V(front.x - 2.2 * look / 26, front.y + 1.6 * up / 13, front.z);
     const pose = blink => kid(EGILL, t, { ...spot, yaw: 86, sway: 0.25, at: aim.toArray(), blink });
@@ -234,8 +233,9 @@ export function flugedla(film, say, us = company(film, say)) {
     const eye = friends.point('egill', 'rightEye').clone(), way = aim.clone().sub(eye).normalize(), start = eye.clone().addScaledVector(way, 0.062);
     props.bone.set(start, way, 0.5);
     const grip = start.clone().addScaledVector(way, 0.075), hold = grip.clone().add(V(0.0, -0.045, 0.0));
-    act(friends.pose('egill', { ...spot, x: spot.x, z: spot.z, yaw: 86 + 0.25 * 3.5 * drift(t * 0.6, 1), clip: 'idle', time: t + 0.77, blink: hump(t, 103.42, 103.49, 103.53, 103.64) }), { relax: 1, touch: { right: { world: hold.toArray(), k: 1, elbow: [0.1, -1, 0.7] }, left: { world: grip.clone().addScaledVector(way, 0.05).add(V(0, -0.05, 0)).toArray(), k: 0.85, elbow: [0.1, -1, 0.7] } } });
-    const end = props.bone.along(1), inside = props.bone.along(mix(1.02, 0.42, deep)), out = V(0.36, 1.05, 4.55);
+    act(friends.pose('egill', { ...spot, x: spot.x, z: spot.z, yaw: 86 + 0.25 * 3.5 * drift(t * 0.6, 1), clip: 'idle', time: t + 0.77, blink: hump(t, 103.42, 103.49, 103.53, 103.64) }), { relax: 1, touch: within ? null : { right: { world: hold.toArray(), k: 1, elbow: [0.1, -1, 0.7] }, left: { world: grip.clone().addScaledVector(way, 0.05).add(V(0, -0.05, 0)).toArray(), k: 0.85, elbow: [0.1, -1, 0.7] } } });
+    props.bone.shades(!within);
+    const end = props.bone.along(1), inside = props.bone.along(mix(1.02, 0.2, deep)), out = V(0.36, 1.05, 4.55);
     const cam = out.clone().lerp(inside, into);
     lens(film, t, { from: cam.toArray(), to: mix([0.12, 1.0, 1.9], eye.toArray(), ramp(t, 101.4, 102.3)), fov: mix(27, 52, into), shake: 0.7 * (1 - into), near: mix(0.1, 0.006, into) });
     light(spot.x, 1, spot.z + 0.2, mix(3.2, 1.0, into));
@@ -248,31 +248,33 @@ export function flugedla(film, say, us = company(film, say)) {
   // ---- 17: how she went into the air: the cliff by the sea ----------------------------------------------------------------------------------------------
   const vault = vaulter(film), AGAIN = 109.8;
   /** Slowly first: her time T in the leap while the line says how, word by word; then once more as fast as it went. */
-  const leapTime = t => (t < AGAIN ? keys(t, [[106.35, -0.01], [107.2, 0.31, E.io], [w('loft', 8), 0.35, E.line], [w('loft', 10) - 0.05, 0.5, E.line], [w('loft', 12) + 0.35, 0.67, E.line], [109.8, 0.97, E.in]]) : t - 110.22);
-  function others(t) {
+  const leapTime = t => (t < AGAIN ? keys(t, [[106.35, -0.01], [107.2, 0.31, E.io], [w('loft', 8), 0.35, E.line], [w('loft', 10) - 0.05, 0.49, E.line], [w('loft', 12) + 0.6, 0.63, E.line], [109.8, 0.9, E.in]]) : t - 110.22);
+  function others(t, near = false) {
+    // in the last picture they are out there where she is going
+    if (near) { for (const [n, x, y, z, vx, vz, lean] of [[0, 27, 15.5, -25, 2.6, -1.6, 7], [1, 42, 15, -31, 3.0, -0.8, -5], [2, 33, 10.6, -41, 2.4, -2.2, 4]]) { const s = t - 112.4; film.old.pose(n, { x: x + vx * s, y: y + 0.5 * sin(t * 0.9 + n * 2), z: z + vz * s, yaw: atan2(vz, vx) * 180 / PI, roll: lean + 5 * sin(t * 0.8 + n), time: t + n * 0.4, clip: n === 1 ? 'fly' : 'glide' }); } return; }
     for (const [n, r, high, off, speed, size] of [[0, 26, 7.5, 0.4, 0.27, 1], [1, 38, 13, 2.6, -0.2, 1], [2, 60, 4, 4.4, 0.13, 1]]) {
-      const a = off + t * speed, cx = 44, cz = -52; film.old.pose(n, { x: cx + r * cos(a), y: high + 1.2 * sin(t * 0.7 + n), z: cz + r * 0.7 * sin(a), yaw: a * 180 / PI + (speed > 0 ? 90 : -90), roll: speed > 0 ? 16 : -16, time: t * 0.8 + n, clip: (t * 0.23 + n * 0.37) % 1 < 0.35 ? 'fly' : 'glide', scale: size });
+      const a = off + t * speed, cx = 44, cz = -52, beat = (t * 0.23 + n * 0.37) % 1, one = clip => film.old.pose(n, { x: cx + r * cos(a), y: high + 1.2 * sin(t * 0.7 + n), z: cz + r * 0.7 * sin(a), yaw: a * 180 / PI + (speed > 0 ? 90 : -90), roll: speed > 0 ? 16 : -16, time: t * 0.8 + n, clip, scale: size }); cross(hump(beat, 0.02, 0.12, 0.34, 0.46), () => one('glide'), () => one('fly'));
     }
   }
   function flugtak(t) {
     film.world('old');
     const T = leapTime(t), slow = t < AGAIN;
-    others(t);
+    others(t, !slow);
     if (slow) {
       const near = ramp(t, 104.13, 107.4), follow = ramp(t, 107.6, 109.8, E.in);
-      lens(film, t, { from: [mix(-1.7, 0.1, near) + 0.7 * follow, mix(1.75, 1.05, near), mix(9.8, 6.5, near)], to: [mix(1.25, 0.62, near) + 1.0 * follow, mix(1.55, 1.22, near) + 0.55 * follow, 0], fov: mix(37, 33, near), shake: 0.7 });
+      lens(film, t, { from: [mix(-1.7, 0.1, near) + 0.7 * follow, mix(1.75, 1.05, near), mix(9.8, 7.0, near)], to: [mix(1.25, 0.62, near) + 1.0 * follow, mix(1.55, 1.42, near) + 0.4 * follow, 0], fov: mix(37, 34, near), shake: 0.7 });
       light(0.6, 0.8, -0.6, mix(11, 5.5, near));
-      vault(T, { idle: t, look: T < 0 ? -2 + 5 * drift(t * 0.7, 2) : mix(-2, 4, clamp(T)), turn: T < 0 ? 16 * drift(t * 0.6, 6) * (1 - ramp(t, 106.0, 106.5)) : 0 });
+      vault(T, { idle: t - 106.35 + 8, look: T < 0 ? -2 + 5 * drift(t * 0.7, 2) * (1 - ramp(t, 105.9, 106.35)) : mix(-2, 4, clamp(T)), turn: T < 0 ? 16 * drift(t * 0.6, 6) * (1 - ramp(t, 105.8, 106.35)) : 0 });
       // grains and dust from under her hands and feet as they let go
-      for (const [at, px, n] of [[FEET_OFF - 0.02, -0.25, 9], [HANDS_OFF - 0.05, 0.78, 14]]) { const k = (T - at) / 0.42; if (k > 0 && k < 1) for (let i = 0; i < n; i++) { const c = chance(i + 5), d = chance(i + 17); wind.puff(px - 0.35 * k * (0.4 + c) + 0.12 * (d - 0.5), 0.05 + 0.42 * k * d, (i % 2 ? 0.44 : -0.44) * (px > 0 ? 1 : 0.65) + 0.3 * k * (d - 0.5), 0.16 + 0.6 * k, 0.4 * (1 - k) ** 1.5, { tone: '#d9bd92', turn: i }); wind.leaf(px - 0.6 * k * c, 0.04 + 1.1 * k * d - 1.3 * k * k * c, (i % 2 ? 0.44 : -0.44) + 0.5 * k * (d - 0.5), 0.022 + 0.02 * c, [i + 9 * k, i * 2, 5 * k], '#a98660'); } }
-      return { sharp: mix(9.8, 6.5, near), aperture: 0.006, track: { old: 1, slow: ramp(t, 106.9, 107.3) } };
+      for (const [at, px, n] of [[FEET_OFF - 0.02, -0.25, 9], [HANDS_OFF - 0.05, 0.78, 14]]) { const k = (T - at) / 0.42; if (k > 0 && k < 1) for (let i = 0; i < n; i++) { const c = chance(i + 5), d = chance(i + 17); wind.puff(px - 0.9 * E.out(k) * (c - 0.3), 0.04 + 0.3 * k * d, (i % 2 ? 0.44 : -0.44) * (px > 0 ? 1 : 0.65) + 0.9 * E.out(k) * (d - 0.5), 0.3 + 0.75 * k, 0.17 * min(1, k * 8) * (1 - k) ** 1.4, { tone: '#c9a878', turn: i }); wind.leaf(px - 0.6 * k * c, 0.04 + 1.1 * k * d - 1.3 * k * k * c, (i % 2 ? 0.44 : -0.44) + 0.5 * k * (d - 0.5), 0.022 + 0.02 * c, [i + 9 * k, i * 2, 5 * k], '#a98660'); } }
+      return { sharp: mix(9.8, 7.0, near), aperture: 0.006, track: { old: 1, slow: ramp(t, 106.9, 107.3) } };
     }
     // as fast as it was: from out over the edge, she comes over us and away to the others
     const turn = ramp(T, 0.95, 2.4), S = flowOut(T), lag = flowOut(max(-0.4, T - 0.14));
     lens(film, t, { from: [5.6, 0.1 + 0.02 * sin(t * 40) * hump(T, 0.5, 0.72, 0.9, 1.2), 4.3], to: [mix(0.4, lag[0], ramp(T, 0.4, 0.75)), mix(1.25, lag[1], ramp(T, 0.35, 0.75)), mix(-0.1, lag[2], ramp(T, 0.4, 0.8))], fov: mix(44, 38, ramp(T, 1.2, 2.6)), shake: 1.2 + 3 * hump(T, 0.6, 0.75, 1.0, 1.5) });
     light(mix(1, S[0], ramp(T, 0.7, 1.1)), mix(0.8, S[1], ramp(T, 0.7, 1.1)), mix(-0.4, S[2], ramp(T, 0.7, 1.1)), 7);
-    vault(T, { idle: t, heading: 62 * turn, aside: S[3], roll: -26 * hump(T, 0.95, 1.5, 2.0, 2.8), look: 3, beat: 1.25 });
-    for (const [at, px] of [[FEET_OFF, -0.25], [HANDS_OFF, 0.78]]) { const k = (T - at) / 0.9; if (k > 0 && k < 1) for (let i = 0; i < 12; i++) { const c = chance(i + 5), d = chance(i + 17); wind.puff(px - 1.0 * E.out(k) * (0.4 + c), 0.08 + 0.7 * k * d, 1.5 * E.out(k) * (d - 0.5), 0.3 + 1.2 * k, 0.4 * (1 - k) ** 1.5, { tone: '#d9bd92', turn: i }); } }
+    vault(T, { idle: T + 8, heading: 62 * turn, aside: S[3], roll: -26 * hump(T, 0.95, 1.5, 2.0, 2.8), look: 3, beat: 1.25 });
+    for (const [at, px] of [[FEET_OFF, -0.25], [HANDS_OFF, 0.78]]) { const k = (T - at) / 0.9; if (k > 0 && k < 1) for (let i = 0; i < 12; i++) { const c = chance(i + 5), d = chance(i + 17); wind.puff(px - 1.0 * E.out(k) * (0.4 + c), 0.08 + 0.7 * k * d, 1.5 * E.out(k) * (d - 0.5), 0.35 + 1.3 * k, 0.26 * (1 - k) ** 1.5, { tone: '#c9a878', turn: i }); } }
     return { sharp: 5.5, aperture: 0, track: { old: 1 } };
   }
   /** Where her shoulders are in the fast leap: x, y, z, and how far to the side of her first way (she turns away over the water). */
@@ -284,12 +286,12 @@ export function flugedla(film, say, us = company(film, say)) {
     const sad = hump(t, 113.95, 114.6, 116.5, 117.1), glad = w('fraenka', 6), join = w('fraenka', 11) - 0.05;
     lens(film, t, { from: [mix(0.75, 0.55, s / long), 1.45, mix(8.8, 8.1, s / long)], to: [0.1, mix(1.55, 1.68, sad), 0], fov: 35, shake: 1 });
     light(0, 1.1, -0.2, 7);
-    const eye = camera.position.toArray(), open = 0.96 * hump(t, join, join + 0.45, 119.4, 119.9), up = leap(t, join + 0.05, { high: 0.32, long: 0.6 });
+    const eye = camera.position.toArray(), open = 0.96 * hump(t, join - 0.2, join + 0.7, 119.4, 120.2, E.io5), up = leap(t, join + 0.12, { high: 0.32, long: 0.6 });
     she.stand(open, { x: 0.1, z: -0.7, y: up, yaw: 76, idle: t, look: mix(-8, -38, sad) + 9 * hump(t, glad, glad + 0.4, 117.9, 118.3), turn: mix(6, -14, sad), tilt: mix(0, 9, sad) + 4 * drift(t, 4), flap: 0.8 * sin((t - join) * 9) * open, blink: hump(t, 114.7, 114.8, 114.88, 115.0) + hump(t, 116.3, 116.37, 116.41, 116.5) });
     const h = friends.point('flugedla', 'head'), hers = [h.x, h.y, h.z];
     const pat = hump(t, 114.7, 115.2, 116.8, 117.3), cheer = join + 0.05;
     kid(EGILL, t, { x: 0.98, z: 0.42, yaw: mix(118, 196, pat), at: [[hers, 0.4 + 0.6 * pat], [eye, 1 - pat]], tilt: 5 * pat, touch: pat > 0 ? { right: { at: [0.33, 0.93 + 0.035 * sin(t * 8), 0.05], k: pat } } : null, hands: t > cheer ? both({ up: hump(t, cheer, cheer + 0.25, 119.3, 119.8) }) : null, y: leap(t, cheer, { high: 0.26 }) + leap(t, cheer + 0.55, { high: 0.18 }) });
-    for (const [i, x, z] of GROUP) { const c = cheer + 0.16 * chance(i + 6), nod = hump(t, glad, glad + 0.15, glad + 0.2, glad + 0.4) + hump(t, glad + 0.4, glad + 0.55, glad + 0.6, glad + 0.8); kid(i, t, { x, z, yaw: x < 0 ? 66 : 112, look: -9 * nod - 6 * sad, at: [[hers, 0.8 * ramp(t, 113.6, 114.3) * (1 - ramp(t, 118.0, 118.4))], [eye, 0.35]], hands: t > c ? both(i % 3 === 1 ? { clap: 0.5 + 0.5 * sin(t * 15 + i), open: 0.35 } : { up: hump(t, c, c + 0.3, 119.3, 119.8) }) : null, y: t > c ? leap(t, c, { high: 0.2 }) + leap(t, c + 0.6, { high: 0.14 }) : 0 }); }
+    for (const [i, x, z] of GROUP) { const c = cheer + 0.16 * chance(i + 6), nod = hump(t, glad, glad + 0.15, glad + 0.2, glad + 0.4) + hump(t, glad + 0.4, glad + 0.55, glad + 0.6, glad + 0.8); kid(i, t, { x, z, yaw: x < 0 ? 66 : 112, look: -9 * nod - 6 * sad, at: [[hers, 0.8 * ramp(t, 113.6, 114.3) * (1 - ramp(t, 118.0, 118.4))], [eye, 0.35]], hands: t > c ? both(i % 3 === 1 ? claps(ramp(t, c, c + 0.22), t, i) : { up: hump(t, c, c + 0.3, 119.3, 119.8) }) : null, y: t > c ? leap(t, c, { high: 0.2 }) + leap(t, c + 0.6, { high: 0.14 }) : 0 }); }
     friends.face(0.6 * hump(t, cheer, cheer + 0.2, 119, 119.5), mix(0.2, 0.7, sad), mix(0.85, 0.15, sad));
     bird.hoop(t);
     return { sharp: 8.6, aperture: 0.012, track: { meters: away([0, 1.3, -0.4]), focus: project([h.x + 0.08, h.y, h.z + 0.1]) } };
@@ -299,11 +301,11 @@ export function flugedla(film, say, us = company(film, say)) {
   const CLICK = say.click?.flugedla ?? 125.57;
   const NEAR = [[EGILL, 0.98, 1.05], [0, -1.05, 0.95], [6, -1.75, 0.5], [7, 1.75, 0.55], [2, 2.45, 0.1], [4, -2.4, 0.1], [10, -3.0, -0.4], [15, 3.1, -0.35]];
   function smellur(t, s, long) {
-    const k = ramp(t, 119.6, 125.4), out = ramp(t, w('met', 7) - 0.25, w('met', 7) + 0.55, E.back), pose_ = ramp(t, w('met', 9) - 0.2, w('met', 9) + 0.2);
+    const k = ramp(t, 119.6, 125.4), out = ramp(t, w('met', 7) - 0.45, w('met', 7) + 0.75, E.io5), pose_ = ramp(t, w('met', 9) - 0.2, w('met', 9) + 0.2);
     lens(film, t, { from: [mix(0.9, 0.35, k), mix(1.5, 1.4, k), mix(9.6, 11.4, k)], to: [0.05, mix(1.5, 1.52, k), 0], fov: mix(33, 27, k), shake: 0.8 * (1 - 0.7 * pose_) });
     light(0, 1.2, -0.2, 8);
     const eye = camera.position.toArray();
-    she.stand(clamp(out, 0, 1), { x: 0, z: -0.85, yaw: 88, idle: t, look: -7 + 3 * drift(t, 3), tilt: 4 * drift(t, 4) + 5 * pose_, turn: 4 * drift(t, 5), flap: 0.35 * sin(t * 2.3) * (1 - pose_) + (out > 1 ? 4 * (out - 1) : 0), blink: hump(t, 121.0, 121.07, 121.12, 121.24) });
+    she.stand(out, { x: 0, z: -0.85, yaw: 88, idle: t, look: -7 + 3 * drift(t, 3), tilt: 4 * drift(t, 4) + 5 * pose_, turn: 4 * drift(t, 5), flap: 0.35 * sin(t * 2.3) * (1 - pose_) + 0.9 * hump(t, w('met', 7) + 0.4, w('met', 7) + 0.72, w('met', 7) + 0.78, w('met', 7) + 1.25), blink: hump(t, 121.0, 121.07, 121.12, 121.24) });
     for (const [n, [i, x, z]] of NEAR.entries()) { const d = 0.2 * chance(i + 2), strike = ramp(t, w('met', 8) + d, w('met', 8) + 0.35 + d); kid(i, t, { x, z, yaw: 90 - x * 4, at: eye, hands: n % 4 === 3 ? both({ up: 0.9 * strike }) : both({ pump: 0 }), touch: n % 4 !== 3 ? both({ at: [0.02, 0.62, 0.46], k: strike }) : null, tilt: 5 * strike * (n % 2 ? 1 : -1) }); }
     friends.face(0, 0.2, 1);
     bird.hoop(t);
