@@ -11,6 +11,15 @@ const morning = {
 
 export const LOOKS = {
   morning,
+  // Chapter 1's: the same morning in clear air. The sun a little stronger and more golden and the mist thin near the camera, so the
+  // trees keep their own colours to the far side of the clearing (with layout.lush: world/forest/config.js).
+  clearMorning: {
+    ...morning,
+    sun: { ...morning.sun, color: '#ffdcae', intensity: 3.4 },
+    fog: { ...morning.fog, density: 0.0105, clearNear: 30 }, // clear air up to the edge of the clearing, mist in the far forest
+    grade: { contrast: 0.3, pivot: 0.3, vibrance: 1.05, shade: [-0.008, 0.018, 0.045], light: [0.018, 0.008, -0.009] }, // engine/fog.js: cool darks, warm lights
+    skin: { chroma: 1.18, rim: 0.2 }, // the characters stay the clearest colours in the picture, a lit edge round them (engine/actor.js)
+  },
   // Chapter 2's: later the same morning, the sun a little further round, lower and warmer, and the mist a touch lighter.
   lateMorning: {
     ...morning,

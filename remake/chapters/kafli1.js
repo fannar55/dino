@@ -1522,12 +1522,13 @@ export const chapter = {
   id: 'kafli1',
   title: titleOf('kafli1'),
   next: 'kafli2', // when its script ends, the book shows an "Áfram" into chapter 2 (main.js)
-  look: 'morning',
+  look: 'clearMorning',
   start: 'rjodur',
   locations: {
     rjodur: {
       layout: {
         seed: 11,
+        lush: true,
         breeze: true,
         clearing: { center: [0, 0], radius: 15 },
         forestEdge: 21,
@@ -1559,6 +1560,7 @@ export const chapter = {
     burknalaut: {
       layout: {
         seed: 7,
+        lush: true,
         breeze: true,
         clearing: { center: [0, 0], radius: 9 },
         forestEdge: 14,

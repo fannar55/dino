@@ -114,6 +114,7 @@ export function* createGrassSteps(world, { terrain, layout, seed, shared, actorU
 
   const gain = FOREST.terrain.albedoGain;
   const col = (hex, k = gain) => new THREE.Color(hex).multiplyScalar(k);
+  const { grassBase, grassSun, grassTip, clover } = layout.lush ? { ...PALETTE, ...FOREST.lush.palette } : PALETTE;
   const material = new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide });
   material.name = 'forest-grass';
   if (biome.fen) material.defines = { FOREST_FEN: '' };
@@ -131,9 +132,9 @@ export function* createGrassSteps(world, { terrain, layout, seed, shared, actorU
     uGrassLod: { value: lod },
     uGrassLean: { value: cfg.lean },
     uFootprintSoft: { value: cfg.footprint.soft },
-    uGrassBase: { value: col(PALETTE.grassBase, 1.05) },
-    uGrassMid: { value: new THREE.Color(PALETTE.grassSun).lerp(new THREE.Color(PALETTE.clover), 0.2).multiplyScalar(1.12) },
-    uGrassTip: { value: col(PALETTE.grassTip, 1.08) },
+    uGrassBase: { value: col(grassBase, 1.05) },
+    uGrassMid: { value: new THREE.Color(grassSun).lerp(new THREE.Color(clover), 0.2).multiplyScalar(1.12) },
+    uGrassTip: { value: col(grassTip, 1.08) },
     uGrassShade: { value: col(PALETTE.grassShade, 1.0) },
     ...fen,
   };

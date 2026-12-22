@@ -30,6 +30,8 @@
 //           chapter, Fiðrildadansinn), so every other plant stays where it was
 //   sectors   { clearing, edge, inner, deep }: how many sector meshes each band is cut into (config.js: bands.sectors); fewer, bigger ones draw in fewer calls
 //   farRings  the far treeline's rings (far.js) instead of the biome's own: [{ radius, rows, spacing, height, crown, strip, color, haze, topHaze, araucaria }]
+//   lush      true: the trees as the class-photo video shows them (config.js FOREST.lush): clearer colours, light and dark in the
+//             crowns, and as many of them at their finest as the frame has room for. ?lush=0 shows the place without, to compare.
 //   farCards  { from }: the trees of the carded kinds (cards.js CARDED) at least `from` m from the clearing's centre, where the place's
 //           cameras never come near, are still pictures of themselves (cards.js), never their mesh: one quad each, lit as the plants
 //           and bending with the wind as their tops do (the take-off's forest round chapter 4's white tree)
@@ -51,6 +53,7 @@ import { planForestSteps } from './plan.js';
 import { createBatcher, cullBatches, cullCasters } from './batch.js';
 import { createGrassSteps } from './grass.js';
 import { createFarForestSteps } from './far.js';
+import { createFarTreesSteps } from './far-trees.js';
 import { createAtmosphere } from './atmosphere.js';
 import { createForestLife } from './life.js';
 import { createHangingMoss } from './moss.js';
@@ -313,7 +316,10 @@ function* forestSteps(world, layout) {
   yield 'ground shaped';
   layout = ground.layout;
   const { terrain } = ground;
-  const library = createSpeciesLibrary(seed, world.forestModels);
+  if (layout.lush && world.params?.get?.('lush') === '0') layout = { ...layout, lush: false };
+  const lush = layout.lush ? { size: FOREST.lush.crownSize, room: 0, drawn: 0 } : null;
+  if (lush) shared.uDapple.value = FOREST.lush.dapple;
+  const library = createSpeciesLibrary(seed, world.forestModels, { lush: Boolean(lush) });
   const plan = yield* planForestSteps({ world, layout, seed, terrain, library, q });
   // a chapter's own few plants left out of the place as planned (layout.leaveOut), before anything is built from the plan
   if (layout.leaveOut) {
@@ -356,7 +362,12 @@ function* forestSteps(world, layout) {
   if (layout.farCards) yield FRESH;
   const farCards = layout.farCards ? farCardsOf(world, plan.placements, [ccx, ccz], layout.farCards, { shared, low, q }) : null;
   if (layout.farCards) yield 'far cards';
+  // a lush place's far forest: pictures of its finest trees, in the cards' mesh with the others (it has no farCards of its own)
+  const farTrees = lush && !farCards && !terrain.biome.fen ? yield* createFarTreesSteps(world, { layout, seed, terrain, library, shared, q }) : null;
+  if (farTrees) yield 'far trees';
+  const cards = farCards ?? farTrees;
   const batcher = createBatcher();
+  if (farTrees) for (const p of farTrees.placements) batcher.add(p);
   let perch;
   for (const p of plan.placements) {
     batcher.add(p);
@@ -373,7 +384,7 @@ function* forestSteps(world, layout) {
   }, {
     order: p => Math.hypot(p.x - ccx, p.z - ccz),
     casterSetup: bucket => ({ material: bucket.kind === 'thin' ? thin : solid, depthMaterial: bucket.kind === 'thin' ? thinDepth : solidDepth, renderOrder: 9 }),
-    cards: farCards ? { material: farCards.material, renderOrder: BAND_SETUP.deep.order, wind: true } : undefined,
+    cards: cards ? { material: cards.material, renderOrder: BAND_SETUP.deep.order, wind: true } : undefined,
   });
   for (const m of meshes) group.add(m);
   for (const m of casterMeshes) group.add(m);
@@ -385,7 +396,7 @@ function* forestSteps(world, layout) {
   yield 'grass';
 
   // far forest and air; the Fen's treeline stands well out, so the Fen opens to it
-  const far = yield* createFarForestSteps({ layout, seed, terrain, q, rings: layout.farRings ?? (terrain.biome.fen ? FEN.far.rings : FOREST.far.rings) });
+  const far = yield* createFarForestSteps({ layout, seed, terrain, q, rings: layout.farRings ?? (terrain.biome.fen ? FEN.far.rings : farTrees ? FOREST.lush.far.backdrop : FOREST.far.rings) });
   group.add(far.mesh);
   yield 'far';
   const air = createAtmosphere(world, { layout, seed, terrain, shared, sun: world.lighting.direction, q });
@@ -441,7 +452,7 @@ function* forestSteps(world, layout) {
     groundTriangles: groundMesh.geometry.index.count / 3,
     waterTriangles: water ? water.triangles : 0,
     mossCards: moss ? moss.cards : 0,
-    farCards: farCards ? farCards.count : 0,
+    farCards: cards ? cards.count : 0,
     mistCards: mists.reduce((n, m) => n + m.cards, 0),
     placementList: plan.placements.map(placementInfo),
   };
@@ -503,12 +514,21 @@ function* forestSteps(world, layout) {
   const activePieces = [];
   let lastFov = 0, lastAspect = 0, lastRadius = 0;
   let submitted = 0, casterTris = 0;
+  // The triangles this frame has for a lush place's crowns: the tablet's, less all else the last frame drew (ground, grass, characters,
+  // shadows). It is new after a cut and when somebody comes in, and then the crowns are chosen again though the camera stands.
+  function crownRoom() {
+    const drawn = world.renderer?.info?.render?.triangles ?? 0;
+    return FOREST.lush.triangles - (drawn > lush.drawn ? drawn - lush.drawn : FOREST.lush.others);
+  }
   function cullIfMoved() {
     const cam = world.camera;
     camNow.setFromMatrixPosition(cam.matrixWorld);
     turnNow.setFromRotationMatrix(cam.matrixWorld);
-    if (camNow.distanceTo(lastCam) > RECULL.move || turnNow.angleTo(lastTurn) > RECULL.turn || cam.fov !== lastFov || cam.aspect !== lastAspect) {
-      submitted = cullBatches(meshes, cam, undefined, null, undefined, RECULL.turn);
+    const room = lush ? crownRoom() : 0;
+    if (camNow.distanceTo(lastCam) > RECULL.move || turnNow.angleTo(lastTurn) > RECULL.turn || cam.fov !== lastFov || cam.aspect !== lastAspect
+      || (lush && Math.abs(room - lush.room) > FOREST.lush.settle)) {
+      if (lush) lush.room = room;
+      submitted = cullBatches(meshes, cam, undefined, null, undefined, RECULL.turn, lush);
       // the moss a tree at a time, the ground in pieces (while each is the geometry it cut: a place may swap its ground's for its own)
       activePieces.length = 0;
       for (const m of pieces) if (m.geometry === m.userData.cull.geometry) activePieces.push(m);
@@ -560,7 +580,7 @@ function* forestSteps(world, layout) {
       grass: shared.uGrassTap.value, hasGrass: grass.hasGrass,
     },
     update,
-    get stats() { return { submitted, casterTris }; },
+    get stats() { return { submitted, casterTris, ...(lush ? { crowns: lush.drawn, crownRoom: lush.room } : {}) }; },
     /** Strength of the warm light round characters (tools compare frames with it off). */
     get actorWarm() { return actorUniforms.uActorWarm.value; },
     set actorWarm(v) { actorUniforms.uActorWarm.value = v; },
@@ -584,8 +604,8 @@ function* forestSteps(world, layout) {
       life.dispose();
       water?.dispose();
       moss?.dispose();
-      farCards?.material.dispose();
-      farCards?.atlas.dispose();
+      cards?.material.dispose();
+      cards?.atlas.dispose();
       for (const mist of mists) mist.dispose();
       for (const m of meshes) m.geometry.dispose();
       for (const m of casterMeshes) m.geometry.dispose();

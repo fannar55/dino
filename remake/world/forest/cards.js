@@ -126,8 +126,10 @@ export function bakeGeometry(model, scale, dx, dy) {
  * card) and bottom the model's lowest point, or null for a model without a card; cardOf the same for the very model of an entry (a
  * chapter's own tree or a prop, whose shape is not the variant's own). The first entry of a name and variant is the one card() gives.
  * `cell`: pixels a cell (CELL, for trees 150 m off and more; a place whose cards stand nearer has bigger ones), `columns` across.
+ * `samples`: draws the pictures with that many samples a pixel, so an outline is smooth where a card is drawn larger than its picture
+ * (the cut-out follows the alpha between the pixels, which without samples is all or nothing and gives steps).
  */
-export function createCardAtlas(renderer, entries, { leafTone = 1, cell: CELL_PX = CELL, columns: COLUMNS = DEFAULT_COLUMNS } = {}) {
+export function createCardAtlas(renderer, entries, { leafTone = 1, cell: CELL_PX = CELL, columns: COLUMNS = DEFAULT_COLUMNS, samples = 0 } = {}) {
   const rows = Math.max(1, Math.ceil(entries.length / COLUMNS));
   const cells = new Map();
   const named = new Map(), byModel = new Map();
@@ -147,7 +149,7 @@ export function createCardAtlas(renderer, entries, { leafTone = 1, cell: CELL_PX
   let texture, data, targets = [];
   if (renderer && typeof renderer.setRenderTarget === 'function') {
     const target = colorSpace => new THREE.WebGLRenderTarget(COLUMNS * CELL_PX, rows * CELL_PX, {
-      colorSpace, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true,
+      colorSpace, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true, samples,
     });
     targets = [target(THREE.SRGBColorSpace), target(THREE.NoColorSpace)];
     const scene = new THREE.Scene();

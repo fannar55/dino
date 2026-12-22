@@ -9,6 +9,13 @@ import * as THREE from 'three';
 //
 // Density follows a(y) = density * exp(-falloff * y). The fog along the view ray is the analytic
 // integral of that density, so distant ground fades smoothly and high branches stay clearer.
+//
+// Two things a look may ask for besides, each a few instructions a pixel and no pass of its own (looks without them compile without them):
+//   fog.clearNear   metres: the mist thins toward the camera (its share at d m is d / (d + clearNear)), so what stands near is in clear air
+//                   and the far forest still sinks into it.
+//   grade           the picture's colours, last of all but under the mist: { contrast, pivot, vibrance, shade, light }. An S-curve round
+//                   `pivot` that leaves black and white where they are, colours `vibrance` times as far from their grey, and a tint of the
+//                   darks (`shade`) and of the lights (`light`), [r, g, b] in display values.
 
 function srgbVec3(hex) {
   const c = new THREE.Color(hex);
@@ -16,6 +23,12 @@ function srgbVec3(hex) {
   c.getRGB(out, THREE.SRGBColorSpace);
   return `vec3(${out.r.toFixed(4)}, ${out.g.toFixed(4)}, ${out.b.toFixed(4)})`;
 }
+
+const tint = v => `vec3(${v.map(n => n.toFixed(4)).join(', ')})`;
+const gradeDefines = ({ contrast = 0, pivot = 0.45, vibrance = 1, shade = [0, 0, 0], light = [0, 0, 0] }) => [
+  `#define GRADE_CONTRAST ${contrast.toFixed(3)}`, `#define GRADE_PIVOT ${pivot.toFixed(3)}`, `#define GRADE_VIBRANCE ${vibrance.toFixed(3)}`,
+  `#define GRADE_SHADE ${tint(shade)}`, `#define GRADE_LIGHT ${tint(light)}`,
+];
 
 const FOG_PARS_VERTEX = '#ifdef USE_FOG\n\tvarying vec3 vFogWorld;\n#endif';
 const FOG_VERTEX = '#ifdef USE_FOG\n\tvFogWorld = (vec4(mvPosition.xyz, 0.0) * viewMatrix).xyz + cameraPosition;\n#endif';
@@ -26,9 +39,20 @@ const FOG_FRAGMENT = `#ifdef USE_FOG
 	#ifdef FOG_EXP2
 		float fogBase = fogDensity * exp(clamp(-FOG_FALLOFF * max(cameraPosition.y, 0.0), -20.0, 0.0));
 		float fogPath = abs(fogDir.y) > 1e-3 ? (1.0 - exp(clamp(-FOG_FALLOFF * fogRay.y, -20.0, 20.0))) / (FOG_FALLOFF * fogDir.y) : fogDist;
+		#ifdef FOG_CLEAR_NEAR
+			fogPath *= fogDist / (fogDist + FOG_CLEAR_NEAR);
+		#endif
 		float fogFactor = 1.0 - exp(-clamp(fogBase * fogPath, 0.0, 20.0));
 	#else
 		float fogFactor = smoothstep(fogNear, fogFar, fogDist);
+	#endif
+	#ifdef GRADE_CONTRAST
+		vec3 graded = clamp(gl_FragColor.rgb, 0.0, 1.0);
+		float gradeLight = dot(graded, vec3(0.299, 0.587, 0.114));
+		graded = clamp(mix(vec3(gradeLight), graded, GRADE_VIBRANCE), 0.0, 1.0);
+		vec3 gradeMid = graded * (1.0 - graded);
+		graded += gradeMid * (graded - GRADE_PIVOT) * GRADE_CONTRAST + gradeMid * 4.0 * mix(GRADE_SHADE, GRADE_LIGHT, gradeLight);
+		gl_FragColor.rgb = graded;
 	#endif
 	float fogDot = max(dot(fogDir, FOG_SUN_DIR), 0.0);
 	float fogDot2 = fogDot * fogDot;
@@ -79,6 +103,8 @@ export function installFog(scene, look, sunDir) {
     `#define FOG_SUN_DIR normalize(vec3(${sunDir.x.toFixed(4)}, ${sunDir.y.toFixed(4)}, ${sunDir.z.toFixed(4)}))`,
     `#define FOG_SUN_COLOR ${srgbVec3(look.fog.sunColor)}`,
     `#define FOG_SUN_STRENGTH ${look.fog.sunStrength.toFixed(3)}`,
+    ...(look.fog.clearNear ? [`#define FOG_CLEAR_NEAR ${look.fog.clearNear.toFixed(2)}`] : []),
+    ...(look.grade ? gradeDefines(look.grade) : []),
   ].join('\n');
 
   const fogParsFragment = `#ifdef USE_FOG

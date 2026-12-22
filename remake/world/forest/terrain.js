@@ -296,6 +296,7 @@ export function createTerrain(world, layout, seed) {
   function* createGroundMaterialSteps(shared, actorUniforms) {
     const gain = cfg.albedoGain;
     const col = (hex, k = gain) => new THREE.Color(hex).multiplyScalar(k);
+    const { grassBase, grassSun, clover } = layout.lush ? { ...PALETTE, ...FOREST.lush.palette } : PALETTE;
     const mask = yield* bakeMaskTexture();
     const shadeTex = yield* bakeShadeTexture();
     mask.shade = shadeTex;
@@ -325,9 +326,9 @@ export function createTerrain(world, layout, seed) {
       uMaskOrigin: { value: mask.origin },
       uMaskSize: { value: mask.size },
       uForestSun: { value: FOREST.shade.innerSun },
-      uGrassBase: { value: col(PALETTE.grassBase, gain * 1.05) },
-      uGrassSun: { value: col(PALETTE.grassSun, gain * 0.92) },
-      uClover: { value: col(PALETTE.clover) },
+      uGrassBase: { value: col(grassBase, gain * 1.05) },
+      uGrassSun: { value: col(grassSun, gain * 0.92) },
+      uClover: { value: col(clover) },
       uForestA: { value: col('#4b5a33', 1.0) },
       uForestB: { value: col('#5d5a3a', 1.0) },
       uMoss: { value: col(PALETTE.moss, 0.95) },

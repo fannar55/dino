@@ -140,7 +140,7 @@ test('each speaker has a name and a colour, Kambeðla in her plum', () => {
 test('two places, each with its own shots and where the actors stand in it', () => {
   assert.equal(chapter.id, 'kafli1');
   assert.equal(chapter.title, 'Áður en sólin sest');
-  assert.equal(chapter.look, 'morning');
+  assert.equal(chapter.look, 'clearMorning');
   assert.equal(chapter.start, 'rjodur');
   assert.deepEqual(Object.keys(chapter.locations).sort(), ['burknalaut', 'rjodur']);
   assert.deepEqual(Object.keys(chapter.actors).sort(), ['egill', 'kambedla', 'mosi']);
