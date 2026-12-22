@@ -509,6 +509,13 @@ def fill(t, has):
     return np.where(w[..., None] > .5, t, now)
 
 
+def rein_in(v, s, grid, little, much):
+    """Past an island's edge the original may show another surface altogether (the skin below a sleeve's hem): there the rim goes on as the island ends."""
+    inside = fill(grid(v).reshape(SAMPLES, SAMPLES, -1), grid(s['past'] == 0).reshape(SAMPLES, SAMPLES) > 0).reshape(-1, v.shape[1])[s['cell']]
+    k = (smooth(little, much, np.abs(v - inside).max(1)) * (s['past'] > 0))[:, None]
+    return (v * (1 - k) + inside * k).astype(np.float32)
+
+
 # --- The mouth's inside, which the original does not have -----------------------------------------------------------------------------------
 
 def painted(game, picture):
@@ -613,6 +620,9 @@ def main():
         texel[i], shown[i] = m / size, (side + n * up) / size
     k = ~matched
     texel[k] = unit(read(old_relief * 2 - 1, 2).reshape(-1, 3)[s['cell'][k]])
+    colour = linear(rein_in(srgb(colour), s, grid, .06, .2))
+    texel = unit(rein_in(texel, s, grid, .2, .6))
+    k |= s['past'] > 0
     shown[k] = (axes[k] * texel[k][:, :, None]).sum(1)
 
     weight = np.where(s['past'] == 0, 1, .12 / np.maximum(s['past'], 1)) * np.where(matched, 1, .3)
