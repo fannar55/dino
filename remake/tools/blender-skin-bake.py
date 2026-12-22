@@ -349,13 +349,15 @@ def frame(mesh, tri, normal, strength):
 def smooth(a, b, x): return (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 
 
-def eyeballs(eyes, s, shown, point, matched):
+def eyeballs(eyes, s, shown, point, matched, colour):
     """Under the wet look of the eyes (engine/actor.js skinEyeMask) Tripo's carved iris would break up the reflection: there the relief shows a
-    smooth ball, as bowed from corner to corner as the original's eye and leaning as it does. The lids, which stand out from it, are only calmed."""
+    smooth ball, as bowed from corner to corner as the original's eye and leaning as it does. The lids, which stand out from it, are only calmed.
+    Gives how near each sample is to an eye: 1 in and round it, 0 from twice its size on."""
+    near = np.zeros(len(shown), np.float32)
     for eye in eyes:
         centre, right, down, front = (np.array(eye[k], float) for k in ('centre', 'right', 'down', 'normal'))
         wide = eye['halfWidth']
-        i = np.nonzero(np.linalg.norm(s['p'] - centre, axis=1) < 2.2 * max(wide, eye['top'], eye['bottom']))[0]
+        i = np.nonzero(np.linalg.norm(s['p'] - centre, axis=1) < 3 * max(wide, eye['top'], eye['bottom']))[0]
         q, facing = s['p'][i] - centre, s['n'][i] @ front
         v = q @ down
         r2 = (q @ right / wide) ** 2 + (v / np.where(v < 0, eye['top'], eye['bottom'])) ** 2
@@ -371,9 +373,13 @@ def eyeballs(eyes, s, shown, point, matched):
             use = inside & (over < .05)
         ball = unit(right * (bow * (q @ right) / wide - lean[1])[:, None] + down * (bow * (q @ down) / wide - lean[2])[:, None] + front)
         wet = (1 - smooth(.86, 1.06, r2)) * (1 - smooth(.6, 1., deep)) * smooth(.1, .35, facing)
-        lid = smooth(.04, .1, over) * (1 - smooth(.72, .9, (s['n'][i] * ball).sum(1)))
+        lid = smooth(.04, .1, over) * (1 - smooth(.72, .9, (s['n'][i] * ball).sum(1)) * (1 - smooth(.35, .6, r2)))
+        seen = srgb(colour[i])  # at the corners, where the lids run into the ball, only what is white is the ball
+        lid = np.maximum(lid, smooth(.5, .65, np.abs(q @ right) / wide) * smooth(.3, .42, 1 - seen.min(1) / np.maximum(seen.max(1), 1e-3)))
         to_ball, calm = (wet * (1 - lid))[:, None], (.8 * wet * lid)[:, None]
         shown[i] = unit(shown[i] * (1 - to_ball - calm) + ball * to_ball + s['n'][i] * calm)
+        near[i] = np.maximum(near[i], 1 - np.clip((np.sqrt(r2) - 1.4) / .8, 0, 1))
+    return near
 
 
 # --- Pictures the graphics card reads as the samples ask ------------------------------------------------------------------------------------
@@ -452,12 +458,14 @@ def fit_colour(want, weight):
     return np.where(has[..., None], np.clip(t, lo - more, hi + more), 0), has
 
 
-def fit_relief(axes, want, texel, weight, size):
-    """A relief of `size` texels: what the game shows through it (axes) nearest to what it should show, sudden changes of the miss counting four times,
-    pulled a little toward the plain mean."""
+def fit_relief(axes, want, texel, weight, near_eye, size):
+    """A relief of `size` texels: what the game shows through it (axes) nearest to what it should show, pulled a little toward the plain mean.
+    Along the triangles' edges the frame jumps, and where the mesh's own normal is far off no texel suits both sides: thin creases on a cheek.
+    So sudden changes of the miss count much more than the miss itself, which one does not see on soft skin; less in the wet eyes, where one does."""
     k = SAMPLES // size
     w = weight[..., None]
-    across, down = (np.minimum(w[:, 1:], w[:, :-1]) * 4), (np.minimum(w[1:], w[:-1]) * 4)
+    sudden = w * (4 + (10 * k * k - 4) * (1 - near_eye[..., None]))
+    across, down = np.minimum(sudden[:, 1:], sudden[:, :-1]), np.minimum(sudden[1:], sudden[:-1])
     show = lambda m: m[..., :1] * axes[..., 0, :] + m[..., 1:2] * axes[..., 1, :] + m[..., 2:] * axes[..., 2, :]
     back = lambda e: np.stack([(e * axes[..., i, :]).sum(-1) for i in range(3)], -1)
 
@@ -477,7 +485,7 @@ def fit_relief(axes, want, texel, weight, size):
     a = lambda t: (gather(back(weigh(show(read(t, k)))), k) + pull * t) * has[..., None]
     b = (gather(back(weigh(want)), k) + pull * mean) * has[..., None]
     own = np.stack([(axes[..., i, :] ** 2).sum(-1) for i in range(3)], -1)
-    t = solve(a, b, mean, 1 / np.maximum(gather(own * w * 3, k) * .62 + pull, 1e-4), 60, lambda p, q: (p * q).sum(), 1e-5)
+    t = solve(a, b, mean, 1 / np.maximum(gather(own * (w + sudden / 2), k) * .62 + pull, 1e-4), 60, lambda p, q: (p * q).sum(), 1e-5)
     t[..., 2] = np.maximum(t[..., 2], .2)
     return unit(t), has
 
@@ -586,7 +594,7 @@ def main():
         z = unit(sharp(tripo_relief * 2 - 1, uv))
         t, b, n = frame(orig, face[i], unit(corners(orig['n'], f, weights[i])), game['scale'])
         shown[i] = unit(t * z[:, :1] + b * z[:, 1:2] + n * z[:, 2:])
-    eyeballs(game['eyes'], s, shown, point, matched)
+    near_eye = eyeballs(game['eyes'], s, shown, point, matched, colour)
 
     # the same as grids over the layout; a sample that found nothing shows what the master's pictures show
     grid = lambda v, empty=0: put(np.full((SAMPLES * SAMPLES,) + v.shape[1:], empty, np.float32), s['cell'], v)
@@ -620,10 +628,11 @@ def main():
     new = fill(new, has | paint)
     say('off the original, 0 to 255:', *(f'{word} {np.abs(srgb(read(p, 2).reshape(-1, 3)[s["cell"]]) - srgb(colour))[s["past"] == 0].mean() * 255:.2f}'
                                         for word, p in (('the master', linear(old_colour)), ('new', new))))
-    axes, shown, texel, by_size = grid(axes).reshape(*square, 3, 3), grid(shown).reshape(*square, 3), grid(texel).reshape(*square, 3), grid(by_size).reshape(square)
+    axes, shown, texel = grid(axes).reshape(*square, 3, 3), grid(shown).reshape(*square, 3), grid(texel).reshape(*square, 3)
+    by_size, near_eye = grid(by_size).reshape(square), grid(near_eye).reshape(square)
     reliefs = []
     for size in (SIZE, SIZE // 2):
-        m, has = fit_relief(axes, shown, texel, by_size, size)
+        m, has = fit_relief(axes, shown, texel, by_size, near_eye, size)
         inside = cells(paint, SIZE // size).any((1, 3))
         m[inside] = 0, 0, 1
         reliefs.append(unit(fill(m, has | inside)))
