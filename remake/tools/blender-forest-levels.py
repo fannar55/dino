@@ -372,12 +372,11 @@ def trunk(nodes, V, sides, rings, tip, rise=0):
     """The trunk as a tube on a wide foot whose corners lie along the roots. Also its plain axis and the rings it used."""
     line, C, R = way(nodes, tip)
     C[-1, 2] += rise
-    low = V[V[:, 2] < .02, :2]
+    up, low = C[:, 2] > .045, V[V[:, 2] < .045, :2]
     corners = foot(low - low.mean(0), sides)
     ground = np.pad(low.mean(0) + .85 * corners, ((0, 0), (0, 1)))
     turned = corners @ [1, 1j] * np.exp(-2j * math.pi * np.arange(sides) / sides)
     first = (turned / np.abs(turned)).sum()  # the rings above stand as nearly over the corners as they can
-    up = C[:, 2] > .045
     axis, R = thin(C[up], R[up], rings - 1)
     P, F = tube(axis, R, sides, (first.real, first.imag, 0))
     n = len(P)
