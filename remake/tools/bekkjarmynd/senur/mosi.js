@@ -148,7 +148,7 @@ export function mosi(film, say, us = company(film, say)) {
   const laid = (t, o = {}) => him({ ...LAID, time: 0.6 + 0.35 * sin(t * 0.8), ...o });
   function pabbi(t, s, long) {
     const k = s / long, set = 256.3, stands = 256.95, his = w('hausinn', 0), dads = w('hausinn', 6), up = ramp(t, set, stands, E.io), bows = ramp(t, 254.2, 255.0, E.io);
-    lens(film, t, { from: [mix(-0.25, -0.4, k), 1.6, mix(11.6, 10.9, k)], to: [mix(-0.35, -0.6, k), mix(1.5, 1.52, k), 2], fov: 23, shake: 0.7 });
+    lens(film, t, { from: [mix(-0.25, -0.4, k), 1.6, mix(11.6, 10.9, k)], to: [mix(-0.35, -0.6, k), 1.36, 2], fov: 24.7, shake: 0.7 });
     light(-0.4, 1.4, 1.2, 5.4);
     laid(t, { look: mix(4, -33, bows) + 0.8 * drift(t, 3), turn: 26, tilt: -13 * bows, blink: [255.2, 257.4, 259.2].reduce((sum, b) => sum + hump(t, b, b + 0.07, b + 0.13, b + 0.25), 0) });
     onHorn(t, { yaw: 80 });
