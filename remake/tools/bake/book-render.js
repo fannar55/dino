@@ -30,6 +30,9 @@ import { GLTFLoader } from '../../../dist/vendor/GLTFLoader.js';
 //
 //   node remake/tools/bake/bake-character.mjs --page book-render --out remake/assets/book/images/uggedla-render-thumb.webp --query "who=spinosaurus&width=320"
 //
+// (her large picture there, uggedla-render.webp, the same way at the full width; her seat in "Fjölspil", assets/eitt/spinosaurus.webp,
+// with "who=spinosaurus&width=512&camera.az=47").
+//
 // Query: who (mosi, kambedla or both for the book; egill for his seat; trex, brontosaurus, parasaurolophus, pteranodon (Flugeðla flying a circle)
 // or stegosaurus-tail (Kambeðla mid tail-swish) for the cards; spinosaurus for the map), width (the picture's width in px, 1024; the height is three
 // quarters of it, and a smaller width is the same picture made smaller: the thumbnail), quality (WebP, 0.9), preview (1: show
