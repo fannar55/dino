@@ -48,7 +48,7 @@ GLINT = (-.24, -.26)    # the game's highlight in the eye's frame (actor.js), an
 CORE = .13              # how large the painted one under it is, in the same shares
 SOFTEN = .45            # the wanted eye is blurred this many texels first: sharper than the texels can show turns into teeth
 SMOOTH = .2             # the relief: what a break in the light along an edge costs, against being off the wanted lean, and
-AGAIN = 25              # how much more that costs, the second time, where wet skin still looked up after the first
+AGAIN = (25, 8)         # how much more that costs, the next time, where wet skin still looked up, and where it had turned aside
 FINE = 5                # points tried per texel, each way
 
 linear = lambda c: np.where(c <= .04045, c / 12.92, ((np.maximum(c, 0) + .055) / 1.055) ** 2.4)
@@ -405,14 +405,17 @@ def reliefs(model, eye, near, cells, t, p, normal, ball, old, size):
     normal = unit(normal)
     weight = SMOOTH * fine * long * eye.lean(p, normal, normal, np.isin(s0, eye.ball) & np.isin(s1, eye.ball))[1]
     jump = model.tangents(s0, normal) - model.tangents(s1, normal)
-    # a texel serves more triangles than it can please, so it is done twice: what still looks up, and would shine, counts for more then
-    up = np.einsum('cji,cj->ci', ways, unit([0, 1, 0] - aim * aim[:, 1:2]))
-    for more in (AGAIN, None):
+    # a texel serves more triangles than it can please, so it is done three times: wet skin that still looked up, and would shine in the
+    # sun, costs more the next time, and so does skin that turned aside instead, and would mirror the sky
+    up, angle = unit([0, 1, 0] - aim * aim[:, 1:2]), lambda v: np.degrees(np.arcsin(np.clip(v, -1, 1)))
+    aside, off = np.cross(aim, up), np.zeros((2, len(aim)))
+    lines = [np.einsum('cji,cj->ci', ways, line) for line in (up, aside)]
+    for _ in range(3):
+        dear = sum((more * wet * o)[:, None, None] * line[:, :, None] * line[:, None] for more, o, line in zip(AGAIN, off, lines))
         ids, texels, shown, got = solve(np.concatenate([cells, spots]), fine, size, np.concatenate([want, np.zeros((len(spots), 3))]),
-                                        np.concatenate([cost, square(jump) * weight[:, None, None]]), len(spots))
-        if more:
-            rise = np.degrees(np.arcsin(unit(np.einsum('cij,cj->ci', ways, got[:len(ways)]))[:, 1]))
-            cost = cost + (more * wet * step(-12, 8, rise))[:, None, None] * up[:, :, None] * up[:, None]
+                                        np.concatenate([cost + dear, square(jump) * weight[:, None, None]]), len(spots))
+        way = unit(np.einsum('cij,cj->ci', ways, got[:len(ways)]))
+        off = np.maximum(off, [step(-12, 8, angle(way[:, 1])), step(10, 30, angle(np.abs((way * aside).sum(1))))])
     return ids, texels, shown, np.abs(got[:len(want)] - want).mean()
 
 
