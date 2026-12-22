@@ -1,5 +1,5 @@
 // Drives the film's page in a headless browser: runs a small script in it and saves the pictures it asks for.
-//   node remake/tools/bekkjarmynd/shoot.mjs <script.js> <outDir> [--size 1280x720] [--browser edge|chrome]
+//   node remake/tools/bekkjarmynd/shoot.mjs <script.js> <outDir> [--size 1280x720] [--browser edge|chrome] [--page modul.html]
 // The script is the body of an async function with `film` (window.__film), `save(name, notes)` and `log(...)`: save() keeps the canvas as
 // <name>.jpg, and notes (where things are in the picture, for what is drawn over it) as <name>.json. --only name,name skips the others
 // where the script asks `want(name)`.
@@ -11,13 +11,13 @@ import { launchBrowser, sleep, stopBrowser } from '../veiddu-video.mjs';
 
 const args = process.argv.slice(2);
 const flag = (name, other) => { const i = args.indexOf(`--${name}`); return i < 0 ? other : args.splice(i, 2)[1]; };
-const size = flag('size', '1280x720'), browser = flag('browser', 'edge'), query = flag('query', ''), only = flag('only', '');
+const size = flag('size', '1280x720'), browser = flag('browser', 'edge'), query = flag('query', ''), only = flag('only', ''), page = flag('page', '');
 const [script, out] = args;
 const [width, height] = size.split('x').map(Number);
 await fs.mkdir(out, { recursive: true });
 const server = createServer((req, res) => handle(req, res));
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-const url = `http://127.0.0.1:${server.address().port}/remake/tools/bekkjarmynd/?size=${size}${query && `&${query}`}`;
+const url = `http://127.0.0.1:${server.address().port}/remake/tools/bekkjarmynd/${page}?size=${size}${query && `&${query}`}`;
 const b = await launchBrowser({ browser, width, height });
 let code = 0;
 try {

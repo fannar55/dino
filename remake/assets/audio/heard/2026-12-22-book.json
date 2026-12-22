@@ -1,0 +1,23 @@
+{
+  "set": "book",
+  "date": "2026-12-22",
+  "source": "jano-book-bekkjarmynd.json",
+  "verdicts": {
+    "book/book_myndband_bekkjarmynd_4": {
+      "verdict": "nei",
+      "key": "a4b5f4b14adecda3f14b5fc5660690b09fe86b74b6fff4c09e196890a9fe73ce",
+      "mp3": "957e487b32f15b600dc343058911627d488ff91df7848cdb9b06060e4e04b8fb",
+      "speaker": "egill",
+      "text": "Þetta eru bara vinir mínir! Mega þeir vera með á myndinni?",
+      "note": "Af hlustunarsíðunni 2026-12-22 („Laga línur: 4, 33“), og í spjalli sama dag: „mega er borið fram meiga“"
+    },
+    "book/book_myndband_bekkjarmynd_33": {
+      "verdict": "nei",
+      "key": "8ef7c32ed6f6ffdd0ee96a65a3fdc5f731576d009331b5e0c604f835cede851d",
+      "mp3": "e8727ef5574535d4754bcc4954f6c7aa18c2626f20c85e2ce6644134a21ecc88",
+      "speaker": "mosi",
+      "text": "Má ég vera fremst?",
+      "note": "Af hlustunarsíðunni 2026-12-22 („Laga línur: 4, 33“); hann sagði ekki hvað var rangt"
+    }
+  }
+}
