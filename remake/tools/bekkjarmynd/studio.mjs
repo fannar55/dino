@@ -8,7 +8,7 @@
 //   node remake/tools/bekkjarmynd/studio.mjs gera <script.js>      runs a script on the open page, as shoot.mjs does (film, save, log)
 //   node remake/tools/bekkjarmynd/studio.mjs reload | close
 // The times come from the video's repository (tools/bekkjarmynd-times.mjs there); the shots are senur/ here.
-import { createServer } from 'node:http';
+import { createServer, request } from 'node:http';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -24,10 +24,14 @@ const options = Object.fromEntries(['n', 'from', 'to', 'samples', 'w', 'cols', '
 const [what, ...names] = args;
 
 if (what !== 'open') {
-  const answer = await fetch(`http://127.0.0.1:${port}/gera`, { method: 'POST', body: JSON.stringify({ what, names, options }) }).catch(() => null);
+  // node's own fetch gives up when no answer has begun after five minutes, and a long shot takes longer than that to film
+  const answer = await new Promise(resolve => {
+    const ask = request({ host: '127.0.0.1', port, path: '/gera', method: 'POST' }, async res => { const parts = []; for await (const part of res) parts.push(part); resolve({ ok: res.statusCode < 400, text: Buffer.concat(parts).toString('utf8') }); });
+    ask.on('error', () => resolve(null));
+    ask.end(JSON.stringify({ what, names, options }));
+  });
   if (!answer) { console.error(`No studio on port ${port}: start it with "open".`); process.exit(1); }
-  const text = await answer.text();
-  console.log(text.trimEnd());
+  console.log(answer.text.trimEnd());
   process.exit(answer.ok ? 0 : 1);
 }
 

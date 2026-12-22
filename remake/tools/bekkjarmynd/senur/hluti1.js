@@ -254,7 +254,7 @@ export function hluti1(film, say, us = company(film, say)) {
     friends.face(0, 0, 0.9);
     props.bird.sit(t, 2.15, 0.012, 4.6, 120, { size: 2, seed: 3 });
     const at = project([HEADX + 0.6, 0, ROWZ + 0.55]);
-    return { sharp: 5.3, aperture: 0.006, track: { meters: 1.2, numbers: [[1, at[0], at[1] + 0.055]] } };
+    return { sharp: 5.3, aperture: 0.006, track: { meters: 1.2, numbers: [[1, at[0], at[1] + 0.055]], ends: [project([HEADX, 0, ROWZ - 0.62]), project([HEADX + 1.2, 0, ROWZ - 0.62])] } };
   }
 
   // ---- 8: how many children long? -------------------------------------------------------------------------------------------------------------------
