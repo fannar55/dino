@@ -74,3 +74,24 @@ export function youngMosi(film) {
   r.tip ??= r.nearest(V3(4.57, 3.0, -0.86));
   return { pose: r.pose, horns: shape => { for (const one of r.brows) one(shape); }, nose: () => r.at(r.tip) };
 }
+
+/** Tiny Slóeðla: where her crest will be there is only a bump; `long` is what is left of the crest's length. */
+export function youngSloedla(film, long = 0.07) {
+  const r = rig(film, 'sloedla');
+  if (!r.bump) {
+    r.bump = true;
+    // the middle of the grown crest from the skull to its end (measured on her standing on the origin)
+    const line = [[2.15, 4.22], [1.85, 4.5], [1.5, 4.7], [1.1, 4.8], [0.75, 4.74], [0.5, 4.55], [0.38, 4.38]], legs = line.slice(1).map(([x, y], i) => { const [a, b] = line[i], l = Math.hypot(x - a, y - b); return { a, b, l, d: [(x - a) / l, (y - b) / l] }; }), S = legs.reduce((sum, g) => sum + g.l, 0);
+    const spot = s => { for (const [i, g] of legs.entries()) { if (s <= g.l || i === legs.length - 1) return { x: g.a + g.d[0] * s, y: g.b + g.d[1] * s, d: g.d }; s -= g.l; } };
+    const nearest = (x, y) => { let best = null, gone = 0; for (const [i, g] of legs.entries()) { const along = (x - g.a) * g.d[0] + (y - g.b) * g.d[1], s = min(i === legs.length - 1 ? 9 : g.l, i ? max(0, along) : along), far = Math.hypot(x - g.a - g.d[0] * max(0, min(g.l, s)), y - g.b - g.d[1] * max(0, min(g.l, s))); if (!best || far < best.far - 1e-6) best = { far, s: gone + s }; gone += g.l; } return best.s; };
+    const turned = new T.Quaternion(), size = V3(); r.head.decompose(V3(), turned, size); const home = r.head.clone().invert(), upright = turned.clone().invert(), pos = r.body.geometry.attributes.position, nor = r.body.geometry.attributes.normal, p = V3(), q = V3();
+    r.stands.forEach((at, i) => {
+      if (at.x > 2.75 || at.y < 4.03 + 0.12 * max(0, 1.95 - at.x) || Math.abs(at.z) > 0.6) return;
+      const s = nearest(at.x, at.y); if (s <= 0) return; const e = min(1, s / S), here = spot(min(s, S)), there = spot(e * S * long), n = [-here.d[1], here.d[0]], off = (at.x - here.x) * n[0] + (at.y - here.y) * n[1], N2 = [-there.d[1], there.d[0]], dome = Math.sqrt(max(0, 1 - e * e)), side = Math.hypot(off, at.z) || 1;
+      p.set(there.x + N2[0] * off * dome, there.y + N2[1] * off * dome, at.z * dome).applyMatrix4(home); q.set(N2[0] * off / side * dome + there.d[0] * e, N2[1] * off / side * dome + there.d[1] * e, at.z / side * dome).normalize().applyQuaternion(upright);
+      const w = smooth(s / 0.12); pos.setXYZ(i, r.at0[i * 3] + (p.x - r.at0[i * 3]) * w, r.at0[i * 3 + 1] + (p.y - r.at0[i * 3 + 1]) * w, r.at0[i * 3 + 2] + (p.z - r.at0[i * 3 + 2]) * w); nor.setXYZ(i, r.nor0[i * 3] + (q.x - r.nor0[i * 3]) * w, r.nor0[i * 3 + 1] + (q.y - r.nor0[i * 3 + 1]) * w, r.nor0[i * 3 + 2] + (q.z - r.nor0[i * 3 + 2]) * w);
+    });
+    pos.needsUpdate = nor.needsUpdate = true; r.top = r.nearest(V3(1.9, 4.45, 0.05)); r.nose = r.nearest(V3(3.5, 3.2, 0));
+  }
+  return { pose: r.pose, top: () => r.at(r.top), nose: () => r.at(r.nose) };
+}

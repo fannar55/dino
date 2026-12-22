@@ -12,7 +12,7 @@ import { chalk } from './krit.js';
 import { air } from './loft.js';
 import { OLD_LOOK, oldWorld } from './gamli.js';
 import { hollowBone } from './bein.js';
-import { boards, brain, dad, desk, lunchbox, plum, sister, xray } from './hlutir.js';
+import { airway, boards, brain, dad, desk, doorway, lunchbox, plum, sister, trombone, xray } from './hlutir.js';
 
 const params = new URLSearchParams(location.search);
 /** Where a point of the yard is in the picture, as parts of its width and height (0, 0 is the top left corner). */
@@ -43,7 +43,7 @@ try {
     plants(now, [[SCHOOL.x0 - 0.4, SCHOOL.x1 + 0.4, SCHOOL.z0 - 0.4, SCHOOL.z1 + 0.4], [11, 22.2, -16.4, -12.2]]),
   ]);
   const pupils = friends && params.get('class') !== '0' && await createClass({ world: friends.world, scene, height: friends.heights.egill });
-  const props = { bus: bus(now), goal: goal(now), bird: await goldcrest(scene), bench: bench(now), bough: bough(scene), cart: cart(now), ball: ball(now), bone: hollowBone(scene), desk: desk(now), lunchbox: lunchbox(now), plum: plum(now), brain: brain(scene), boards: boards(now) };
+  const props = { bus: bus(now), goal: goal(now), bird: await goldcrest(scene), bench: bench(now), bough: bough(scene), cart: cart(now), ball: ball(now), bone: hollowBone(scene), desk: desk(now), lunchbox: lunchbox(now), plum: plum(now), brain: brain(scene), boards: boards(now), doorway: doorway(now), trombone: trombone(now), airway: airway(scene) };
   const [pabbi, systir] = await Promise.all([dad(now), sister(now)]); Object.assign(props, { dad: pabbi, sister: systir });
   const wind = air(scene), drawn = chalk(now);
   /** Their skins can be seen through: xrays.kambedla.look(at, radius, k). */
@@ -57,7 +57,7 @@ try {
     for (const undo of afters.splice(0)) undo();
     friends?.begin(); if (pupils) pupils.begin();
     drawn.clear(); wind.clear(); props.bird.hide(); props.bough.hide(); props.cart.hide(); props.bone.hide(); old?.begin();
-    for (const key of ['desk', 'lunchbox', 'plum', 'brain', 'boards']) props[key].hide(); pabbi.begin(); systir.begin(); if (xrays) for (const one of Object.values(xrays)) one.off();
+    for (const key of ['desk', 'lunchbox', 'plum', 'brain', 'boards', 'doorway', 'trombone', 'airway']) props[key].hide(); pabbi.begin(); systir.begin(); if (xrays) for (const one of Object.values(xrays)) one.off();
     props.bus.visible = props.bench.visible = props.ball.visible = false; props.goal.visible = true; props.goal.position.set(-3, 0, 17.4);
     things.seesaw.position.set(0, 0, 0); things.plank.rotation.z = 0.2; film.dry(false); film.world('now'); stage.fillTo(1);
   };

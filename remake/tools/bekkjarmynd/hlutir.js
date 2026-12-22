@@ -1,9 +1,10 @@
-// The small things of the later parts (a school desk, Egill's lunch box and its plum, Kambeðla's brain), the two who came without bones,
+// The small things of the later parts (a school desk, Egill's lunch box and its plum, Kambeðla's brain, the school's open door, a trombone,
+// the way the air goes through Slóeðla's crest), the two who came without bones,
 // dad and the little sister, and the camera's X-ray: a ball inside which a friend's skin is seen through.
 import * as T from 'three';
 import { GLTFLoader } from '../../../dist/vendor/GLTFLoader.js';
 import { simplify } from '../../engine/simplify.js';
-import { builder, hills, paint, ridges, v3 } from './kit.js';
+import { builder, hills, paint, painted, ridges, v3 } from './kit.js';
 
 const { PI, sin, cos, max, min, abs } = Math, rad = d => d * PI / 180;
 const smooth = (a, b, x) => { const k = min(1, max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
@@ -90,6 +91,79 @@ export function brain(scene) {
   const b = builder(material); b.stick('#d97c8f', [-0.018, -0.012, 0], [-0.055, -0.03, 0], 0.0062, 0.004); b.mesh('stem', group);
   group.traverse(o => { o.renderOrder = 5; }); material.depthFunc = T.AlwaysDepth; // seen through the skull in front of it
   return { ...thing(scene, group), light(k) { material.emissiveIntensity = 0.3 + 0.7 * k; } };
+}
+
+/** The school's door standing open: a corridor with coats on its hooks, drawn where the closed doors are, and two leaves that swing out (0 to 1). */
+export function doorway(scene) {
+  const group = new T.Group(), W = 2.5, H = 2.56, leaves = [], coats = ['#e4484d', '#f2b233', '#3f9fd8', '#58ab4c', '#9a62c4', '#ef7f3a', '#ef7fb0'];
+  const inside = painted(700, 716, (g, w, h) => {
+    const far = [0.36 * w, 0.33 * h, 0.64 * w, 0.66 * h], quad = (tone, ...p) => { g.fillStyle = tone; g.beginPath(); p.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.fill(); };
+    quad('#f4ead2', [0, 0], [w, 0], [far[2], far[1]], [far[0], far[1]]); quad('#b98f60', [0, h], [w, h], [far[2], far[3]], [far[0], far[3]]);
+    for (const s of [0, 1]) {
+      const X = u => (s ? w - u * (w - far[2]) : u * far[0]), Y = (u, v) => (far[1] + v * (far[3] - far[1])) * u + v * h * (1 - u);
+      quad('#ecdcb8', [X(0), Y(0, 0)], [X(1), Y(1, 0)], [X(1), Y(1, 1)], [X(0), Y(0, 1)]); quad('#6fb0ae', [X(0), Y(0, 0.55)], [X(1), Y(1, 0.55)], [X(1), Y(1, 1)], [X(0), Y(0, 1)]); quad('#fffaf0', [X(0), Y(0, 0.53)], [X(1), Y(1, 0.53)], [X(1), Y(1, 0.56)], [X(0), Y(0, 0.56)]);
+      for (let i = 0; i < 6; i++) { const u = 0.12 + 0.78 * (i / 5) ** 0.7, wide = 0.1 * (1 - 0.72 * u); quad(coats[(i * 3 + s * 2) % 7], [X(u), Y(u, 0.4)], [X(u + wide), Y(u + wide, 0.41)], [X(u + wide * 1.15), Y(u + wide * 1.15, 0.7)], [X(u - wide * 0.1), Y(u - wide * 0.1, 0.72)]); }
+    }
+    quad('#f0c65a', [far[0], far[1]], [far[2], far[1]], [far[2], far[3]], [far[0], far[3]]); quad('#2d6f9f', [0.45 * w, 0.42 * h], [0.55 * w, 0.42 * h], [0.55 * w, far[3]], [0.45 * w, far[3]]);
+    for (const [v, r] of [[0.07, 74], [0.2, 40], [0.28, 22]]) { const glow = g.createRadialGradient(w / 2, v * h, 4, w / 2, v * h, r * 2.4); glow.addColorStop(0, 'rgba(255,252,232,.95)'); glow.addColorStop(1, 'rgba(255,250,225,0)'); g.fillStyle = glow; g.fillRect(0, 0, w, h * 0.5); quad('#fffdf2', [w / 2 - r, v * h], [w / 2 + r, v * h], [w / 2 + r * 0.8, v * h + r * 0.16], [w / 2 - r * 0.8, v * h + r * 0.16]); }
+    const shade = g.createLinearGradient(0, 0, 0, h); shade.addColorStop(0, 'rgba(40,36,60,.34)'); shade.addColorStop(0.5, 'rgba(40,36,60,.2)'); shade.addColorStop(1, 'rgba(40,36,60,.42)'); g.fillStyle = shade; g.fillRect(0, 0, w, h);
+  });
+  const back = new T.Mesh(new T.PlaneGeometry(W, H), new T.MeshStandardMaterial({ map: inside, roughness: 1, emissive: '#ffffff', emissiveMap: inside, emissiveIntensity: 0.3 })); back.position.set(0, 0.18 + H / 2, 0); group.add(back);
+  const b = builder(paint({ roughness: 0.6 })), glass = builder(paint({ roughness: 0.06, metalness: 0.62, envMapIntensity: 1.5 }));
+  for (const s of [-1, 1]) {
+    const leaf = new T.Group(), mid = -s * W / 4; b.box('#2d6f9f', mid, H / 2, 0, W / 2 - 0.015, H, 0.06, 0.02); for (const q of [-1, 1]) { glass.plain('#54758f', mid, 1.52, q * 0.031, 0.72, 1.5, 0.012); b.stick('#f2e8cf', [-s * (W / 2 - 0.14), 0.87, q * 0.09], [-s * (W / 2 - 0.14), 1.57, q * 0.09], 0.028); }
+    b.mesh('leaf', leaf); glass.mesh('leaf glass', leaf); leaf.position.set(s * W / 2, 0.18, 0.045); group.add(leaf); leaves.push([leaf, s]);
+  }
+  const one = thing(scene, group); back.castShadow = false;
+  return { ...one, open(k) { for (const [leaf, s] of leaves) leaf.rotation.y = s * rad(104 * k); group.updateMatrixWorld(true); } };
+}
+
+/**
+ * A trombone for a child: the mouthpiece at the origin, the slide ahead (+x) with its bend at the far end, the bell beside the left cheek.
+ * `slide(k)` puts the slide k metres out; `line()` is the way of the air through it, points in the world.
+ */
+export function trombone(scene) {
+  const brass = paint({ roughness: 0.24, metalness: 0.82, envMapIntensity: 1.7 }), group = new T.Group(), outer = new T.Group(), b = builder(brass), o = builder(brass), gold = '#eab53c', pale = '#f3ead2', L = 0.6, GAP = 0.1, SIDE = -0.215, BACK = -0.36, r = 0.0125; let out = 0;
+  const arc = (x, y, z, R, from, to, n = 10) => Array.from({ length: n + 1 }, (_, i) => { const a = rad(from + (to - from) * i / n); return [x + R * cos(a), y + R * sin(a), z]; });
+  const tube = (into, tone, points, radius) => into.add(new T.TubeGeometry(new T.CatmullRomCurve3(points.map(p => v3(...p)), false, 'centripetal'), points.length * 5, radius, 12), tone);
+  b.can('#f6f2e6', 0, 0, 0, 0.011, 0.011, 0.001); b.stick(pale, [0.0, 0, 0], [0.02, 0, 0], 0.019, 0.017); b.stick(pale, [0.02, 0, 0], [0.07, 0, 0], 0.012, 0.009); b.stick(gold, [0.06, 0, 0], [L * 0.62, 0, 0], r * 0.82); b.stick(gold, [-0.02, -GAP, 0], [L * 0.62, -GAP, 0], r * 0.82);
+  for (const x of [0.09, 0.15]) b.stick(gold, [x, 0, 0], [x, -GAP, 0], 0.008); // where the left hand holds
+  // from the slide back past the cheek, round behind the head and forward to the bell
+  const REAR = [[-0.02, -GAP, 0], [-0.06, -GAP, 0.35 * SIDE], [-0.12, -GAP - 0.01, 0.85 * SIDE], [-0.2, -GAP - 0.015, SIDE], [BACK + 0.02, -GAP - 0.015, SIDE]], TURN = arc(BACK, -GAP + 0.045, SIDE, 0.06, 270, 90), FORE = [[BACK + 0.04, -GAP + 0.105, SIDE], [-0.1, -GAP + 0.105, SIDE], [0.36, -GAP + 0.105, SIDE]];
+  tube(b, gold, [...REAR, ...TURN, FORE[0]], r); for (const x of [-0.27]) b.stick(gold, [x, -GAP - 0.015, SIDE], [x, -GAP + 0.105, SIDE], 0.008);
+  const flare = []; for (let i = 0; i <= 30; i++) { const u = i / 30; flare.push(new T.Vector2(0.0125 + 0.012 * u + 0.082 * u ** 7, u * 0.72)); } for (let i = 30; i >= 0; i--) { const u = i / 30; flare.push(new T.Vector2(max(0.004, 0.0085 + 0.012 * u + 0.08 * u ** 7), u * 0.72 + 0.002)); }
+  b.add(new T.LatheGeometry(flare, 36).rotateZ(-PI / 2), gold, FORE[0][0], FORE[0][1], SIDE); b.add(new T.TorusGeometry(0.1065, 0.005, 8, 40).rotateY(PI / 2), pale, FORE[0][0] + 0.72, FORE[0][1], SIDE);
+  b.mesh('trombone', group);
+  o.stick(gold, [0.17, 0, 0], [L, 0, 0], r); o.stick(gold, [0.17, -GAP, 0], [L, -GAP, 0], r); tube(o, gold, [[L - 0.02, 0, 0], ...arc(L, -GAP / 2, 0, GAP / 2, 90, -90), [L - 0.02, -GAP, 0]], r); o.stick(gold, [0.21, 0, 0], [0.21, -GAP, 0], 0.009); for (const y of [0, -GAP]) o.stick(pale, [0.165, y, 0], [0.19, y, 0], r * 1.25);
+  o.ball(pale, L + GAP / 2 + 0.012, -GAP / 2, 0, 0.012); o.mesh('slide', outer); group.add(outer);
+  const one = thing(scene, group), world = p => group.localToWorld(v3(...p));
+  return {
+    ...one, slide(k) { out = k; outer.position.x = k; group.updateMatrixWorld(true); }, /** Where its hands go: the left at the mouthpiece, the right on the slide. */ grips: () => ({ left: world([0.12, -GAP / 2, 0]), right: world([0.21 + out, -GAP / 2, 0]) }),
+    line: () => [[0, 0, 0], [0.2, 0, 0], [L * 0.5 + out * 0.5, 0, 0], [L + out, 0, 0], ...arc(L + out, -GAP / 2, 0, GAP / 2, 90, -90, 8).slice(1), [L * 0.5 + out * 0.5, -GAP, 0], [0.1, -GAP, 0], ...REAR, ...TURN.slice(1), ...FORE, [0.42, -GAP + 0.105, SIDE], [0.62, -GAP + 0.1, SIDE]].map(world),
+  };
+}
+
+/**
+ * A way that cannot be seen from outside, drawn over whoever has it. `draw(points, { to, r, tone, alpha })`: a hollow tube along the points as
+ * far as `to` (0 to 1); `run(points, us, { size, tone, alpha })`: lights at the places `us` along them, each [u, size, angle, metres off the middle].
+ */
+export function airway(scene) {
+  const over = { transparent: true, depthTest: false, depthWrite: false }, group = new T.Group(); group.visible = false; scene.add(group);
+  const skins = [0, 1].map(n => { const m = new T.ShaderMaterial({ ...over, uniforms: { tone: { value: new T.Color() }, alpha: { value: 1 }, core: { value: 0.34 }, to: { value: 1 } }, vertexShader: 'varying vec3 vN, vV; varying float vU; void main() { vec4 p = modelViewMatrix * vec4(position, 1.); vN = normalMatrix * normal; vV = -p.xyz; vU = uv.x; gl_Position = projectionMatrix * p; }', fragmentShader: 'uniform vec3 tone; uniform float alpha, core, to; varying vec3 vN, vV; varying float vU; void main() { if (vU > to) discard; float edge = 1. - abs(dot(normalize(vN), normalize(vV))); gl_FragColor = vec4(mix(tone, vec3(1.), .35 * edge), alpha * (core + (1. - core) * edge * edge)); }' }), mesh = new T.Mesh(new T.BufferGeometry(), m); mesh.renderOrder = 6 + n; mesh.frustumCulled = false; mesh.visible = false; group.add(mesh); return mesh; });
+  const N = 420, lights = [0, 1].map(n => { const m = new T.InstancedMesh(new T.SphereGeometry(1, 16, 12), new T.MeshBasicMaterial({ ...over, opacity: n ? 1 : 0.2 }), N); m.renderOrder = 8 + n; m.frustumCulled = false; m.count = 0; group.add(m); return m; });
+  const at = new T.Matrix4(), q = new T.Quaternion(), s = v3(1, 1, 1), c = new T.Color(), X = v3(1, 0, 0); let used = 0, count = 0;
+  const curve = points => new T.CatmullRomCurve3(points, false, 'centripetal');
+  return {
+    draw(points, { to = 1, r = 0.07, tone = '#ff9fb4', alpha = 0.6, core = 0.34 } = {}) { const m = skins[used++ % 2]; group.visible = m.visible = true; m.geometry.dispose(); m.geometry = new T.TubeGeometry(curve(points), 150, r, 14); m.material.uniforms.tone.value.set(tone); m.material.uniforms.alpha.value = alpha; m.material.uniforms.core.value = core; m.material.uniforms.to.value = to; },
+    run(points, us, { size = 0.03, tone = '#eaf7ff', long = 1.7 } = {}) {
+      const way = curve(points); way.arcLengthDivisions = 400; group.visible = true;
+      for (const [u, k, a = 0, off = 0] of us) { if (u <= 0 || u >= 1 || k <= 0 || count >= N) continue; const p = way.getPointAt(u), t = way.getTangentAt(u); if (off) { const e = v3(0, 0, 1).cross(t).normalize(); p.addScaledVector(e, off * cos(a)).addScaledVector(e.cross(t), off * sin(a)); } q.setFromUnitVectors(X, t); lights.forEach((m, n) => { const w = size * (n ? 1 : 2.3) * k; m.setMatrixAt(count, at.compose(p, q, s.set(w * long, w, w))); m.setColorAt(count, c.set(tone)); }); count++; }
+      for (const m of lights) { m.count = count; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+    },
+    /** How far along the way its n-th point is (0 to 1). */
+    share(points, n) { const way = curve(points); way.arcLengthDivisions = 400; const l = way.getLengths(400), u = n / (points.length - 1); return l[Math.round(u * 400)] / l[400]; },
+    hide() { group.visible = false; used = count = 0; for (const m of skins) m.visible = false; for (const m of lights) m.count = 0; },
+  };
 }
 
 // ---- those who came without bones ---------------------------------------------------------------------------------------------------------------
