@@ -4,12 +4,13 @@ blender -b --factory-startup --python-exit-code 1 --python blender-forest-levels
 blender -b --factory-startup --python-exit-code 1 --python export-forest.py -- <art> --levels <out>
 node quantize-glb.mjs <out>/forest-raw.glb ../assets/forest/skogur.glb
 
-Run it after blender-forest.py. It reads <art>/<name>/worked.blend and writes <out>/<name>.blend with <name>-1 and -2;
-one to three minutes a tree. Everything comes from the original and the close level:
-the original's paint tells leaves from wood; each is closed to a smooth skin (voxels) and collapsed to its share of the
-triangles. The far level's wood is plain tubes along the original's own trunk and branches. Then the close level is
-looked at from 44 sides, and by least squares the corners move until outline and depth match, and the normals and colours
-become the ones nearest to its pixels.
+Run them in this order, after blender-forest.py. This one reads <art>/<name>/worked.blend and writes <out>/<name>.blend
+with <name>-1 and <name>-2, one to three minutes a tree; its last lines say how well the outlines overlap.
+
+Everything comes from the original and the close level. The original's paint tells leaves from wood; each is closed to a
+smooth skin (voxels) and collapsed to its share of the triangles. The far level's wood is plain tubes along the original's
+own trunk and branches. Then the close level is looked at from 44 sides, and by least squares the corners move until
+outline and depth match, and the normals and colours become the ones nearest to its pixels.
 """
 from pathlib import Path
 import heapq
@@ -189,7 +190,7 @@ def skins(P, T, leaf, hollow):
 
 
 def collapse(skin, count, least):
-    """To this many triangles, then without loose pieces of fewer than `least`."""
+    """To this many triangles (each pass comes only near its goal), then without loose pieces of fewer than `least`."""
     obj = copy(skin)
     select(obj)
     for goal in [4 * count] + [count] * 7:
