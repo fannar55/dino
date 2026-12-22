@@ -334,18 +334,17 @@ function touches(e, box) {
 }
 
 /**
- * How far off a character's mesh is as it stands now: the nearest and farthest metres from `position` along `forward`, by its bones
- * (engine/soft-focus.js). Null for a mesh without levels, whose bones' reaches are not known.
+ * How far off a skinned mesh is as it stands now: the nearest and farthest metres from `position` along `forward`, by its bones
+ * (engine/soft-focus.js). One without levels (the saddle) has its bones' reaches reckoned the first time it is asked for.
  */
 export function depthsOf(mesh, position, forward, out = { min: 0, max: 0 }) {
-  const e = entryOf.get(mesh);
-  if (!e) return null;
+  const reaches = entryOf.get(mesh)?.reaches ?? boneReaches(mesh);
   const { bones } = mesh.skeleton;
   out.min = Infinity;
   out.max = -Infinity;
   for (let b = 0; b < bones.length; b++) {
-    if (!(e.reaches[b] > 0)) continue;
-    const m = bones[b].matrixWorld, reach = e.reaches[b] * m.getMaxScaleOnAxis() * BONE_REACH + BONE_MARGIN;
+    if (!(reaches[b] > 0)) continue;
+    const m = bones[b].matrixWorld, reach = reaches[b] * m.getMaxScaleOnAxis() * BONE_REACH + BONE_MARGIN;
     const z = centre.setFromMatrixPosition(m).sub(position).dot(forward);
     out.min = Math.min(out.min, z - reach);
     out.max = Math.max(out.max, z + reach);

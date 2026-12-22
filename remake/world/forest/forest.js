@@ -526,8 +526,11 @@ function* forestSteps(world, layout) {
   let submitted = 0, casterTris = 0;
   // The triangles this frame has for a lush place's crowns: the tablet's, less all else the last frame drew (ground, grass, characters,
   // shadows). It is new after a cut and when somebody comes in, and then the crowns are chosen again though the camera stands.
+  let reckoned = -1; // the frame it was last reckoned from: until another is drawn (a seek steps on without) it stays as it is
   function crownRoom() {
-    const drawn = world.renderer?.info?.render?.triangles ?? 0;
+    const { frame = 0, triangles: drawn = 0 } = world.renderer?.info?.render ?? {};
+    if (frame === reckoned) return lush.room;
+    reckoned = frame;
     const twice = split && !split.blurred ? FOREST.lush.pull : 0; // a focus pull draws what crosses its cut twice, for under a second
     return FOREST.lush.triangles - (drawn > lush.drawn ? drawn - lush.drawn : FOREST.lush.others) + twice;
   }

@@ -105,7 +105,7 @@ export function createSoftFocus({ renderer, scene, camera, director, world }) {
     if (o.userData.close) return -1; // nobody misses it in the blur (a wayside flower)
     if (o.isSprite) return sphereSide(at.set(0, 0, 0), 0.5, o.matrixWorld);
     if (o.isSkinnedMesh) { // by its bones, which are where the pose has them
-      if (!depthsOf(o, camera.position, forward, reach)) return 0;
+      depthsOf(o, camera.position, forward, reach);
       return reach.max < depth ? -1 : reach.min > depth ? 1 : 0;
     }
     if (!o.geometry || (!o.frustumCulled && !o.isInstancedMesh)) return 0; // (its vertices move where no sphere follows)
@@ -155,6 +155,7 @@ export function createSoftFocus({ renderer, scene, camera, director, world }) {
   function update(dt) {
     const want = on ? director.soft : 0, cut = director.cuts !== cuts;
     cuts = director.cuts;
+    if (cut) sorted = 0; // somebody may have come in with it, or the place be another one: look the scene through again
     if (want) depth = cut || amount === 0 ? want : depth + (want - depth) * (1 - Math.exp(-3 * dt));
     amount = cut ? (want ? 1 : 0) : THREE.MathUtils.clamp(amount + (want ? dt : -dt) / PULL, 0, 1);
     world.forest?.setSoft?.(amount > 0 ? depth : 0, amount === 1);
@@ -221,6 +222,8 @@ export function createSoftFocus({ renderer, scene, camera, director, world }) {
 
   /** The pictures made and the passes drawn once, where nobody sees the frame: the first soft shot is then as quick as the next. */
   function warm() {
+    gather();
+    for (const o of parts) if (o.isSkinnedMesh) depthsOf(o, camera.position, forward, reach);
     const { far, a, b } = pictures(false);
     blur.uniforms.tPicture.value = far.texture;
     lay.uniforms.tFar.value = far.texture;
