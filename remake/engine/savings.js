@@ -1,5 +1,5 @@
-// What a frame saves without the picture changing, each a switch in the address so the tablet itself can say what it is worth
-// (?spar=0 turns all of them off, ?spar=skuggar,ljos has only those two on):
+// What a frame saves without the picture changing, for a chapter that asks for it (chapter.savings). Each has a switch in the address, so
+// the tablet itself can say what it is worth: ?spar=0 turns all of them off, ?spar=skuggar,ljos has only those two on, ?spar=-ljos all but it.
 //
 //   ljos      a point light that is out is not reckoned for every pixel (engine/dark-lights.js)
 //   litur     the shadow map's unused colour is neither loaded nor stored, and its casters write none (engine/shadows.js)
@@ -9,9 +9,10 @@
 //   skogur    a place's plants are drawn in two calls, near ones first (world/forest/join.js)
 const ALL = ['ljos', 'litur', 'skuggar', 'rammi', 'villur', 'skogur'];
 
-export function pickSavings(params) {
-  const asked = params?.get?.('spar'), names = asked == null ? ALL : asked.split(',');
-  return Object.fromEntries(ALL.map(n => [n, names.includes(n)]));
+export function pickSavings(params, own = false) {
+  const names = params?.get?.('spar')?.split(',') ?? [], less = names.filter(n => n.startsWith('-')).map(n => n.slice(1));
+  const on = names.length > less.length ? n => names.includes(n) : n => Boolean(own || less.length) && !less.includes(n);
+  return Object.fromEntries(ALL.map(n => [n, on(n)]));
 }
 
 const WALKS = 0.004; // m a frame: a root that moves more is walking, riding or falling

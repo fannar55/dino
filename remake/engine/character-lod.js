@@ -224,8 +224,8 @@ const entryOf = new WeakMap(); // a caster, or a mesh with levels -> its entry, 
 const casterMaterial = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
 casterMaterial.shadowSide = THREE.FrontSide; // as the characters' own skins (actor.js)
 // Their own material for the shadow pass: three's one is shared with casters that have no bones, and it looks its program up again at
-// every change between the two, some 0.1 ms each time. Only the depth is written, for only the depth is read (engine/shadows.js).
-const casterDepth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, colorWrite: false });
+// every change between the two, some 0.1 ms each time.
+const casterDepth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
 
 const shown = object => { for (let o = object.parent; o; o = o.parent) if (!o.visible) return false; return true; };
 function shadowOnly(light, object) {

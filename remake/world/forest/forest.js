@@ -359,8 +359,9 @@ function* forestSteps(world, layout) {
   const actors = { glsl: ACTOR_GLSL, uniforms: actorUniforms };
   const solid = createVegetationMaterial(shared, { side: THREE.FrontSide, key: 'forest-solid', low, actors, bark: Boolean(lush) && !low && !without.has('borkur') });
   const thin = createVegetationMaterial(shared, { side: THREE.DoubleSide, key: 'forest-thin', low, actors });
-  const solidDepth = createWindDepthMaterial(shared, 'forest-solid');
-  const thinDepth = createWindDepthMaterial(shared, 'forest-thin', { side: THREE.DoubleSide });
+  const colorWrite = !world.savings?.litur; // only the depth is read (engine/shadows.js)
+  const solidDepth = createWindDepthMaterial(shared, 'forest-solid', { colorWrite });
+  const thinDepth = createWindDepthMaterial(shared, 'forest-thin', { side: THREE.DoubleSide, colorWrite });
   // the trees past all the place's cameras as cards of themselves (layout.farCards; some ms for their pictures: a slice of its own)
   const [ccx, ccz] = layout.clearing.center;
   if (layout.farCards) yield FRESH;
@@ -391,7 +392,7 @@ function* forestSteps(world, layout) {
     cards: cards ? { material: cards.material, renderOrder: BAND_SETUP.deep.order, wind: true } : undefined,
   });
   // a lush place's plants in a few draw calls (join.js); `meshes` still choose what is seen
-  const joins = lush && world.savings?.skogur !== false;
+  const joins = lush && world.savings?.skogur;
   const plants = joins ? yield* joinSteps(meshes) : { drawn: meshes, joined: [] };
   const shade = joins ? yield* joinSteps(casterMeshes) : { drawn: casterMeshes, joined: [] };
   for (const m of plants.drawn) group.add(m);

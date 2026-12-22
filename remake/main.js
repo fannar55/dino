@@ -195,7 +195,7 @@ const look = pickLook(params.get('look') || chapter.look);
 renderer.toneMappingExposure = look.exposure;
 
 const lighting = createLighting(scene, look, q);
-const savings = pickSavings(params); // engine/savings.js: each has a switch in the address
+const savings = pickSavings(params, chapter.savings); // engine/savings.js: each has a switch in the address
 installDepthShadows(renderer, lighting.sun, { spare: savings.litur }); // before any material compiles
 if (savings.ljos) installDarkLights(); // before any material compiles
 if (savings.villur && !/^(localhost|127\.|\[::1\])/.test(location.hostname)) renderer.debug.checkShaderErrors = false; // a developer sees them, a child never
@@ -1311,6 +1311,14 @@ function starInTheBlack(now) {
       setTimeout(() => { if (show === starShows && star.classList.contains('done')) star.hidden = true; }, 600); // once it has faded
     }
   }
+}
+
+// The trial of the new look on the tablet (prufa.html; engine/prufa.js): its bar over the game, or its measuring.
+if (params.has('prufa') || params.has('maela')) {
+  import('./engine/prufa.js').then(({ installTrial }) => installTrial(params, {
+    renderer, q, draw: drawNow, softFocus, step(dt) { clock.step(dt); update(dt); }, advance: seconds => window.__advance(seconds),
+    elapsed: () => stage.elapsed, scale: () => display.resolutionScale, ready: () => window.__demoReady === true && Boolean(window.__advance),
+  })).catch(error => console.error('[prufa]', error));
 }
 
 let last = performance.now();

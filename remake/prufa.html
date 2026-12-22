@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="is">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#2f8f86">
+<title>Prufa: nýtt útlit í kafla 1</title>
+<link rel="icon" href="./assets/icons/stjarna-192.png">
+<style>
+/* The trial's own page, in the game's colours (style.css :root) and letters. */
+@font-face { font-family: "Nunito"; src: url("./assets/fonts/nunito-latin.woff2") format("woff2"); font-weight: 400 900; font-display: swap; }
+:root { --paper: #f6efdf; --card: #fffaf0; --ink: #3b2f25; --ink-soft: #6b5a4a; --accent: #e07a3f; --teal: #1f6f68; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 500 19px/1.45 "Nunito", system-ui, sans-serif; }
+main { max-width: 1120px; margin: 0 auto; padding: 28px max(24px, env(safe-area-inset-right)) 56px max(24px, env(safe-area-inset-left)); }
+h1 { font-size: 34px; line-height: 1.15; font-weight: 900; margin: 0 0 6px; }
+h2 { font-size: 25px; line-height: 1.2; font-weight: 900; margin: 44px 0 6px; }
+p { margin: 0 0 14px; max-width: 62ch; }
+.button { display: inline-grid; place-items: center; min-height: 60px; padding: 0 26px; border: 3px solid var(--ink); border-radius: 22px; background: var(--card); color: var(--ink);
+  font: 800 20px/1.1 "Nunito", system-ui, sans-serif; text-decoration: none; cursor: pointer; }
+.button.first { background: var(--accent); }
+.button:active { transform: translateY(2px); }
+.button:focus-visible { outline: 4px solid var(--teal); outline-offset: 3px; }
+.moments { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 22px; margin-top: 16px; }
+.moment { margin: 0; }
+.moment .pictures { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; border-radius: 16px; overflow: hidden; }
+.moment img { display: block; width: 100%; aspect-ratio: 8 / 5; object-fit: cover; }
+.moment h3 { font-size: 20px; margin: 10px 0 8px; font-weight: 800; }
+.moment .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.moment .button { min-height: 52px; font-size: 18px; padding: 0 10px; }
+table { border-collapse: collapse; width: 100%; background: var(--card); border-radius: 16px; overflow: hidden; font-variant-numeric: tabular-nums; }
+caption { text-align: left; padding: 0 0 10px; color: var(--ink-soft); }
+th, td { padding: 11px 14px; text-align: right; border-bottom: 1px solid #3b2f2522; }
+th { font-weight: 800; }
+tbody th, thead th:first-child { text-align: left; }
+tbody th { font-weight: 700; }
+tbody tr.main th, tbody tr.main td { background: #fff0c9; font-weight: 800; }
+td.wrong { color: #a2321b; text-align: left; }
+.scroll { overflow-x: auto; }
+#tafla .button { margin-top: 18px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Nýtt útlit í kafla 1</h1>
+  <p>Þetta er prufa á sinni eigin síðu. Leikurinn sjálfur og það sem er vistað í honum breytist ekki.</p>
+  <a class="button first" href="./index.html?chapter=kafli1&amp;prufa=1">Spila kafla 1 með nýja útlitinu</a>
+
+  <h2>Sama augnablik, gamla og nýja útlitið</h2>
+  <p>Veldu útlit. Kaflinn opnast á þessum stað og bíður þess að þú snertir skjáinn.</p>
+  <div class="moments" id="moments"></div>
+
+  <h2>Mæla spjaldtölvuna</h2>
+  <p>Tekur um fimm mínútur. Hún skiptir sjálf á milli útgáfa, svo best er að leggja hana frá sér á meðan. Í lokin kemur tafla hér fyrir neðan: taktu skjámynd af henni og settu í spjallið.</p>
+  <button class="button first" type="button" id="measure">Byrja mælingu</button>
+
+  <section id="tafla" hidden>
+    <h2>Niðurstaða</h2>
+    <div class="scroll"><table>
+      <caption id="device"></caption>
+      <thead><tr><th scope="col">Útgáfa</th><th scope="col">Vítt skot</th><th scope="col">Nærmynd</th><th scope="col">Örgjörvi, vítt</th><th scope="col">Örgjörvi, nær</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+    <button class="button" type="button" id="clear">Hreinsa töfluna</button>
+  </section>
+</main>
+<script type="module">
+import { OLD, KEPT, measureUrl } from './engine/prufa.js';
+
+const MOMENTS = [['Mosi kemur', 34], ['Egill og Mosi', 78], ['Í hnakknum', 123.4], ['Reiðin af stað', 224.4], ['Kambeðla', 297], ['Leitin', 317.4]];
+const open = (t, old) => `./index.html?chapter=kafli1&t=${t}&play=1&prufa=1${old ? `&${OLD}` : ''}`;
+const el = (tag, more = {}, ...children) => { const e = Object.assign(document.createElement(tag), more); e.append(...children); return e; };
+document.getElementById('moments').append(...MOMENTS.map(([name, t], i) => el('figure', { className: 'moment' },
+  el('div', { className: 'pictures' },
+    el('img', { src: `./prufa/${i + 1}-gamla.jpg`, alt: `${name}, gamla útlitið`, loading: 'lazy' }), el('img', { src: `./prufa/${i + 1}-nyja.jpg`, alt: `${name}, nýja útlitið`, loading: 'lazy' })),
+  el('h3', { textContent: name }),
+  el('div', { className: 'pair' }, el('a', { className: 'button', href: open(t, true), textContent: 'Gamla' }), el('a', { className: 'button', href: open(t, false), textContent: 'Nýja' })))));
+
+let kept = {};
+try { kept = JSON.parse(localStorage.getItem(KEPT)) ?? {}; } catch { /* nothing kept */ }
+const rows = (kept.rows ?? []).filter(Boolean), number = n => n.toFixed(1).replace('.', ',');
+// one number a cell: how long a frame takes, and how many a second that is
+const cell = m => (m ? `${number(m.ms)} ms (${Math.round(1000 / m.ms)} á sek.)` : '');
+if (rows.length) {
+  const { gpu, screen: size, canvas, memory, cores } = kept.device ?? {};
+  document.getElementById('device').textContent = [gpu, size && `skjár ${size}`, canvas && `mynd ${canvas}`, memory && `minni ${memory} GB eða meira`, cores && `${cores} kjarnar`].filter(Boolean).join(', ');
+  document.getElementById('rows').append(...rows.map((r, i) => el('tr', { className: i < 2 ? 'main' : '' }, el('th', { scope: 'row', textContent: r.name }),
+    ...(r.error ? [el('td', { className: 'wrong', colSpan: 4, textContent: r.error })]
+      : [cell(r.vitt), cell(r.naer), `${number(r.vitt.js)} ms`, `${number(r.naer.js)} ms`].map(textContent => el('td', { textContent }))))));
+  document.getElementById('tafla').hidden = false;
+  if (location.hash === '#tafla') document.getElementById('tafla').scrollIntoView();
+}
+document.getElementById('measure').onclick = () => { localStorage.removeItem(KEPT); location.href = measureUrl(0); };
+document.getElementById('clear').onclick = () => { localStorage.removeItem(KEPT); location.hash = ''; location.reload(); };
+</script>
+</body>
+</html>

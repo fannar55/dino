@@ -1525,7 +1525,8 @@ export const chapter = {
   title: titleOf('kafli1'),
   next: 'kafli2', // when its script ends, the book shows an "Áfram" into chapter 2 (main.js)
   look: 'clearMorning',
-  softFocus: true, // the forest behind a close shot is out of focus (RJODUR_SHOTS' `soft`)
+  softFocus: true,
+  savings: true, // engine/savings.js // the forest behind a close shot is out of focus (RJODUR_SHOTS' `soft`)
   start: 'rjodur',
   locations: {
     rjodur: {
