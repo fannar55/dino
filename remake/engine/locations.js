@@ -25,7 +25,10 @@
 //
 // A place that is not a forest gives its own builder instead of a layout: `{ build: (world, options) => place, shots }` (chapter 4's
 // Árdalurinn, world/ardalur/index.js). The place stands where a forest would: it has a `group`, `heightAt(x, z)` and, if it moves or
-// builds as the camera goes, `update(dt, time)`, which main.js calls each frame as it does a forest's.
+// builds as the camera goes, `update(dt, time)`, which main.js calls each frame as it does a forest's. Prepared ahead, its `options`
+// hold `slice`, main.js's slicer: a builder that can stop between its steps hands it to world/forest/slices.js runSliced and gives
+// the promise of its place (chapter 6's three: world/fjall); one that takes no notice of it is built at once. A place that waits for
+// frames adds itself to the scene only when it is whole, as a forest does.
 
 /**
  * Every shot of a chapter, wherever it is set, for the director: its own (`chapter.shots`) and, for a chapter in several places,

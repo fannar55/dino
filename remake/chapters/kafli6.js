@@ -1749,9 +1749,10 @@ export const chapter = {
   locations: {
     // Árdalurinn round the far pool, as chapter 5 leaves it, and the ford above the falls, with chapter 6's lines of sight kept clear
     ardalur: { build: world => buildPool(world, { pond: true, at: [FORD.centre], views: [...ARDALUR_VIEWS, ...FAREWELL_VIEWS], keep: ARDALUR_KEEP }), shots: SHOTS.ardalur },
-    hlid: { build: world => createSlope(world, { memories }), shots: SHOTS.hlid },
-    sky: { build: world => createBelt(world, { prints: PRINTS, printSize: PRINT_SIZE, reduced: reducedMotion(world), clear: BELT_CLEAR }), shots: SHOTS.sky },
-    toppur: { build: world => createTop(world), shots: SHOTS.toppur },
+    // `slice`: main.js builds them ahead a slice at a time, under the title and the first scenes; without it they are built at once
+    hlid: { build: (world, { slice } = {}) => createSlope(world, { memories, slice }), shots: SHOTS.hlid },
+    sky: { build: (world, { slice } = {}) => createBelt(world, { prints: PRINTS, printSize: PRINT_SIZE, reduced: reducedMotion(world), clear: BELT_CLEAR, slice }), shots: SHOTS.sky },
+    toppur: { build: (world, { slice } = {}) => createTop(world, { slice }), shots: SHOTS.toppur },
   },
   prepare: ['hlid', 'sky', 'toppur'],
   actors: {

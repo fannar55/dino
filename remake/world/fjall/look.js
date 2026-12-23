@@ -6,6 +6,7 @@
 //                                    the noise's patches) and the forest's plant materials (createPlantMaterials), made once a stage;
 //                                    its noise and leaf textures and its species library (world/forest/species.js) are made once for
 //                                    the stages of one seed alive at a time (the belt and the top: the same bytes), and let go with the last
+//                                    (createStageLookSteps and plantMeshesSteps: the same as steps, world/forest/slices.js)
 //   plantMeshes(placements, { library, materials }) -> { meshes, triangles, dispose() }
 //                                    the game's own plants and rocks (world/forest/species.js), each at its place, merged into two
 //                                    static meshes (their solid and their thin parts) as the forest's batcher bakes them: they sway in
@@ -17,8 +18,9 @@
 //                                    the light is in their colour, so any look (engine/light-blend.js lightTo) lights them, night too
 import * as THREE from 'three';
 import { createGroundMaterial, createPlantMaterials } from '../ardalur/look.js';
-import { createNoiseTexture, createLeafTexture } from '../forest/materials.js';
+import { createNoiseTexture, createNoiseTextureSteps, createLeafTexture } from '../forest/materials.js';
 import { createSpeciesLibrary } from '../forest/species.js';
+import { runSync } from '../forest/slices.js';
 import { FOREST } from '../forest/config.js';
 import { createWind } from '../../engine/wind.js';
 
@@ -29,14 +31,25 @@ const SHARED = new Map();
 const PAINTED = new WeakMap();
 
 /** The ground and plant materials of a stage. A world with no wind (a test's) gets one of its own. */
-export function createStageLook(world, { seed = 6 } = {}) {
+export function createStageLook(world, options) {
+  return runSync(createStageLookSteps(world, options));
+}
+
+/** createStageLook as steps: its noise a row at a time, when no stage of its seed is alive to share one. */
+export function* createStageLookSteps(world, { seed = 6 } = {}) {
   const assets = world.forestModels;
   if (assets && !PAINTED.has(assets)) PAINTED.set(assets, new Map());
   const cache = assets ? PAINTED.get(assets) : SHARED;
   let shared = cache.get(seed);
   if (!shared) {
-    shared = { noise: createNoiseTexture((seed * 7919) >>> 0), leaf: createLeafTexture(), library: null, users: 0 };
-    cache.set(seed, shared);
+    const made = yield* createNoiseTextureSteps((seed * 7919) >>> 0);
+    // another stage of this seed may have been built, whole, between two of those steps: then its textures serve both
+    shared = cache.get(seed);
+    if (shared) made.dispose();
+    else {
+      shared = { noise: made, leaf: createLeafTexture(), library: null, users: 0 };
+      cache.set(seed, shared);
+    }
   }
   shared.users++;
   const { noise, leaf } = shared;
@@ -65,11 +78,21 @@ export function createStageLook(world, { seed = 6 } = {}) {
  * world/forest/species.js, rot in radians, y its foot), merged into one mesh of their solid parts and one of their thin (fronds,
  * petals), with the forest's vertex data (aWind, aTree, aPivot: batch.js), drawn with `materials` (createPlantMaterials's).
  */
-export function plantMeshes(placements, { library, materials, name = 'Plants' }) {
+export function plantMeshes(placements, options) {
+  return runSync(plantMeshesSteps(placements, options));
+}
+
+const MERGE = 1500; // vertices merged a step, or a few more: a whole plant at a time
+/** plantMeshes as steps: a plant not met before (it is made then) or a few merged plants at a time. */
+export function* plantMeshesSteps(placements, { library, materials, name = 'Plants' }) {
   const parts = { solid: [], thin: [] };
+  const met = new Set();
   for (const p of placements) {
-    const model = library.get(p.name, p.variant ?? 0, p.lod ?? 0);
+    const model = yield* library.getSteps(p.name, p.variant ?? 0, p.lod ?? 0);
     for (const kind of ['solid', 'thin']) if (model[kind]?.count) parts[kind].push({ m: model[kind], p });
+    if (met.has(model)) continue;
+    met.add(model);
+    yield;
   }
   const meshes = [];
   let triangles = 0;
@@ -80,7 +103,7 @@ export function plantMeshes(placements, { library, materials, name = 'Plants' })
     const pos = new Float32Array(n * 3), nrm = new Float32Array(n * 3), col = new Uint8Array(n * 4);
     const wind = new Uint8Array(n * 4), tree = new Uint8Array(n), pivot = new Uint8Array(n * 4);
     const index = [];
-    let v = 0;
+    let v = 0, rested = 0;
     for (const { m, p } of items) {
       const c = Math.cos(p.rot ?? 0), s = Math.sin(p.rot ?? 0), sc = p.scale ?? 1, sky = p.sky ?? 0.9;
       const phase = Math.round(((p.phase ?? 0.5) % 1) * 255);
@@ -99,7 +122,11 @@ export function plantMeshes(placements, { library, materials, name = 'Plants' })
         tree[v] = Math.round(m.treeShare(m.wind[i * 3]) * 255);
       }
       for (const i of m.idx) index.push(base + i);
+      if (v - rested < MERGE) continue;
+      rested = v;
+      yield;
     }
+    yield;
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
@@ -108,6 +135,7 @@ export function plantMeshes(placements, { library, materials, name = 'Plants' })
     g.setAttribute('aTree', new THREE.BufferAttribute(tree, 1, true));
     g.setAttribute('aPivot', new THREE.BufferAttribute(pivot, 4, true)); // nothing moves about a pivot of its own here
     g.setIndex(index);
+    yield;
     g.computeBoundingSphere();
     g.boundingSphere.radius += 1; // the sway
     const mesh = new THREE.Mesh(g, kind === 'solid' ? materials.solid : materials.thin);
@@ -116,6 +144,7 @@ export function plantMeshes(placements, { library, materials, name = 'Plants' })
     mesh.receiveShadow = true;
     meshes.push(mesh);
     triangles += index.length / 3;
+    yield;
   }
   return { meshes, triangles, dispose() { for (const mesh of meshes) mesh.geometry.dispose(); } };
 }
