@@ -112,21 +112,22 @@ const FLOAT = 2.6; // s Egill takes to float into the saddle
 // the pool, from the reed's side); Flugeðla from close in front of her, Egill and Mosi behind her on the bank; her take-off from the
 // bank south of them, so she rises on the left and flies over Mosi and away east into the sky on the right; Egill floats up beside
 // Mosi's face; and "Komdu, Egill" (and the map over it) from over Mosi's left side, high enough that Egill in the saddle shows over his
-// frill. `tall`: as MEET_FRAMES. `looks`: whom each is for, whose lines of sight are kept clear of plants (FAREWELL_VIEWS).
+// frill. `tall`: as MEET_FRAMES. `soft`: past everybody in it, metres from the camera (engine/soft-focus.js; not where
+// all of them stand: bye_flugedla would be 269k triangles). `looks`: whom each is for, whose lines of sight are kept clear of plants (FAREWELL_VIEWS).
 const AT_POOL = (spot, up) => [spot[0], FAR_POOL.level + up, spot[1]];
 const FOR_ALL = [AT_POOL(SPOTS.egill, 1), AT_POOL(SPOTS.mosi, 2.5), AT_POOL(SPOTS.flugedla, 2)];
 const FAREWELL_FRAMES = {
   bye_sloedla: { ...POOL_SHOTS.sloedla_out, tall: { position: [-965.5, 7.0, 70.5], target: [-961, 6.6, 62.2], fov: 36 }, looks: [AT_POOL(WADE.at, 2)] },
   bye_flugedla: { position: [-947.5, 7.0, 85.2], target: [-936, 7.3, 89.6], fov: 44, tall: { position: [-946.2, 7.0, 86.4], target: [-937.5, 6.9, 89.6], fov: 36 }, looks: FOR_ALL },
   takeoff: { position: [-940, 7.4, 99], target: [-934, 10.5, 86], fov: 58, tall: { position: [-940, 7.2, 98.5], target: [-933.5, 10.5, 87], fov: 50 }, looks: FOR_ALL },
-  saddle_float: { position: [-939.8, 7.3, 82.8], target: [-932.4, 7.2, 87.9], fov: 42, tall: { position: [-938.4, 7.4, 84.2], target: [-932.6, 7.0, 87.9], fov: 36 }, looks: FOR_ALL.slice(0, 2) },
-  saddle_come: { position: [-937, 10.5, 81], target: [-932.6, 7.7, 87.7], fov: 44, tall: { position: [-936.6, 10.6, 81.3], target: [-932.3, 7.6, 87.6], fov: 38 }, looks: FOR_ALL.slice(0, 2) },
+  saddle_float: { position: [-939.8, 7.3, 82.8], target: [-932.4, 7.2, 87.9], fov: 42, soft: 16, tall: { position: [-938.4, 7.4, 84.2], target: [-932.6, 7.0, 87.9], fov: 36 }, looks: FOR_ALL.slice(0, 2) },
+  saddle_come: { position: [-937, 10.5, 81], target: [-932.6, 7.7, 87.7], fov: 44, soft: 16, tall: { position: [-936.6, 10.6, 81.3], target: [-932.3, 7.6, 87.6], fov: 38 }, looks: FOR_ALL.slice(0, 2) },
 };
 /** Scene 1's shot `name` (FAREWELL_FRAMES, its `tall` frame when `tall`), labelled. */
 function farewellFrame(name, tall = false) {
   const { tall: upright, looks, ...wide } = FAREWELL_FRAMES[name];
   const { position, target, fov } = tall && upright ? upright : wide;
-  return { position, target, fov, label: name };
+  return { position, target, fov, soft: wide.soft, label: name };
 }
 // Their lines of sight, kept clear of plants as the pool's own are (kafli5-place.js buildPool's `views`)
 const FAREWELL_VIEWS = Object.entries(FAREWELL_FRAMES).flatMap(([name, { tall, looks, ...wide }]) => [wide, tall].map(frame => ({
@@ -1743,6 +1744,7 @@ export const chapter = {
   id: 'kafli6',
   title: titleOf('kafli6'),
   next: 'hatid', // the festival (chapters/hatid.js): it follows Grameðla's star
+  softFocus: true, // behind the goodbyes' faces the banks are out of focus (a shot's `soft`: engine/soft-focus.js)
   look: 'kafli6Clear', // the sun's place, the sky's light on things, the fog's baked glow and the picture's colours; the light itself is kafli6-looks.js's from the first frame
   savings: ['ljos', 'litur', 'rammi', 'villur', 'skogur'], // the same picture for less work (engine/savings.js); the pool's crowds move and are no actors, so their shadows keep their rate
   theme: 'kafli2/theme.json', // Mosi's travelling theme, at the ford and on the slope; none in the cloud, and back, bigger, after the roar

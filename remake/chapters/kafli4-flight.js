@@ -518,7 +518,7 @@ function* beats(s, c) {
   mark('G');
   const gift = !c.reduced && c.riding?.wind;
   if (gift) {
-    camera.shot('side', { fromHead: true, targetHead: true, travel: flightShots.gift });
+    camera.shot('side', { fromHead: true, targetHead: true, travel: flightShots.gift, soft: 12 }); // (the two of them alone, so the land behind is out of focus)
     // Both targets are moving at flight speed. Keep his gaze relative to the
     // seat, so the usual world-space smoothing does not leave him looking back.
     c.egill.raw.setOverlay?.((_, pose) => pose.pitchHead(-17 * c.riding.wind.reach));

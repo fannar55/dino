@@ -156,10 +156,10 @@ const TREE_SHOTS = {
   // The tree from above: from 7 m up behind Mosi (as high as the director lets a camera go), the sun at our back, looking a little
   // down over him and Egill, below in the frame, to her on the top, above.
   tre_above: { position: [-10.5, 7.0, -9.5], target: [4.5, 6.0, 2.9], fov: 52 },
-  // At her height: from 7 m up, 16 m off, almost level with her on the top, the open fen behind her.
-  tre_her: { position: [-1.5, 7.0, -7.5], target: [9, 11.8, 6.3], fov: 40 },
+  // At her height: from 7 m up, 16 m off, almost level with her on the top, the open fen behind her. (`soft`: past her, wings and all)
+  tre_her: { position: [-1.5, 7.0, -7.5], target: [9, 11.8, 6.3], fov: 40, soft: 26 },
   // Mosi and Egill looking up at her, from low in front of them.
-  tre_talk: { position: [7.5, 1.4, -6], target: [0.8, 3.0, 0.4], fov: 48 },
+  tre_talk: { position: [7.5, 1.4, -6], target: [0.8, 3.0, 0.4], fov: 48, soft: 17 },
   // Scene 3, the wind: held still while the child strokes. From low on Mosi's right, ahead of him: his face and Egill at the right,
   // looking and blowing up at her, she on the top of the white trunk at the upper left, the sky behind her for the leaves to fly in.
   tre_wind: { position: [6, 2.65, -10.6], target: [5, 5.85, 3], fov: 58 },
@@ -353,10 +353,10 @@ function* goodbyeAtThePool(s, c) {
     leaveTree();
     s.target('thorsedla', nodTarget);
     yield s.camera.cut({
-      label: 'fen_bow', position: [-1.28, 6.53, -3.22], target: [6.26, 5.11, -6.51], fov: 37,
+      label: 'fen_bow', position: [-1.28, 6.53, -3.22], target: [6.26, 5.11, -6.51], fov: 37, soft: BOW_SOFT,
     });
     if (!c.reduced) s.camera.move({
-      position: [.06, 6.62, -3.85], target: [6.68, 4.14, -6.29], fov: 29, label: 'fen_goodbye',
+      position: [.06, 6.62, -3.85], target: [6.68, 4.14, -6.29], fov: 29, label: 'fen_goodbye', soft: BOW_SOFT,
     }, { duration: 2.9, ease: 'smooth' });
     yield mosi.lookAt(HER_HEAD, { weight: 0.8, maxPitch: 45 });
     yield egill.lookAt(HER_HEAD, { weight: 0.9, maxPitch: 50 });
@@ -386,6 +386,7 @@ function* goodbyeAtThePool(s, c) {
  */
 const BOW_EYES = 4.6; // m over her ground her eyes come down to as they go: a little over Egill's in the saddle
 const BOW_HOLD = 1.6; // seconds her head holds down there
+const BOW_SOFT = 14; // m: past her, Mosi and Egill the Fen is out of focus while they say goodbye
 function* goodbye(s, c, by) {
   const her = c.thorsedla.raw;
   c.goodbyes.push({ by, at: s.time });
@@ -404,7 +405,7 @@ function* goodbye(s, c, by) {
       if (lowering) lowering.paused = true; // and holds there
       yield s.wait(BOW_HOLD);
       if (!c.reduced) s.camera.move({
-        position: [-1.28, 6.72, -3.27], target: [6.1, 5.3, -6.5], fov: 38, label: 'fen_bow_up',
+        position: [-1.28, 6.72, -3.27], target: [6.1, 5.3, -6.5], fov: 38, label: 'fen_bow_up', soft: BOW_SOFT,
       }, { duration: 2.05, ease: 'smooth' });
     }
     her.play('idle', { fade: 1.8 });
@@ -446,7 +447,7 @@ function* atTheWhiteTree(s, c) {
   s.place('flugedla');
   yield flugedla.lookAt(MOSI_HEAD, { weight: 0.8, maxAngle: 60, maxPitch: 50 });
   c.breeze = breeze(c);
-  if (!c.reduced) s.camera.move({ fov: 32, label: 'tre_still' }, { duration: 6, ease: 'smooth' });
+  if (!c.reduced) s.camera.move({ fov: 32, label: 'tre_still', soft: TREE_SHOTS.tre_her.soft }, { duration: 6, ease: 'smooth' });
   yield* say(s, c, 'flugedla', 'k4_flugedla_calm');
   yield s.camera.cut('tre_talk');
   yield flugedla.lookAt(EGILL_HEAD, { weight: 0.8, maxAngle: 60, maxPitch: 55 });
@@ -1189,6 +1190,7 @@ export const chapter = {
   title: titleOf('kafli4'),
   next: 'kafli5', // Boð til Slóeðlu: the far pool, as this chapter leaves it (kafli5.js)
   look: 'kafli4Clear', // early afternoon in clear air (engine/looks.js)
+  softFocus: true, // behind the closest faces the place is out of focus (a shot's `soft`: engine/soft-focus.js)
   savings: true, // the same picture for less work (engine/savings.js); she and Mosi move, so the shadows keep their full rate then
   // Chapter 2's song, out from the take-off till the last look at the far reed: the flight has its own (kafli4-flight.js SONG)
   theme: 'kafli2/theme.json',
