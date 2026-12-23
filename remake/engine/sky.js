@@ -4,7 +4,7 @@ import { droppedSun, sunDropOf } from './sun-face.js';
 // Sky dome: a gradient from horizon to zenith, a soft sun glow and disc, drifting clouds from a
 // tileable noise texture made once at start-up, and a horizon band that uses the same tint as the
 // object fog so distant terrain melts into the sky. The same sky, rendered once through PMREM,
-// becomes the scene's image-based lighting.
+// becomes the scene's image-based lighting (skyLight).
 
 function tileableNoise(size = 256, seed = 7) {
   let s = seed >>> 0;
@@ -104,6 +104,41 @@ void main() {
 }`;
 
 /**
+ * The scene's image-based light from this exact sky (`dome`), drawn once; and again whenever the browser has taken the WebGL context
+ * away and given it back, as a tablet does after sleep or when memory runs low: three does not bring back what was drawn into a render
+ * target, and without this light the characters are far darker. Always from the sky as it is now, so from a copy of the dome's
+ * material: the clouds, the sunset and the chapters' evenings change the dome's own, and never this light.
+ */
+function skyLight(renderer, scene, dome) {
+  const material = dome.material.clone();
+  material.uniforms.uNoise.value = dome.material.uniforms.uNoise.value; // the same texture, not a copy of it
+  const sky = new THREE.Scene();
+  sky.add(new THREE.Mesh(dome.geometry, material));
+  const draw = () => {
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const target = pmrem.fromScene(sky, 0, 0.1, 1000);
+    pmrem.dispose();
+    return target;
+  };
+  let env = draw();
+  scene.environment = env.texture;
+  const drawAgain = () => {
+    const lost = env; // its memory went with the context: nothing to free
+    env = draw();
+    if (scene.environment === lost.texture) scene.environment = env.texture;
+  };
+  renderer.domElement?.addEventListener?.('webglcontextrestored', drawAgain);
+  return {
+    get texture() { return env.texture; },
+    dispose() {
+      renderer.domElement?.removeEventListener?.('webglcontextrestored', drawAgain);
+      material.dispose();
+      env.dispose();
+    },
+  };
+}
+
+/**
  * The dome in `scene` and, unless `environment` is false (a test's sky, with no renderer), the scene's light from it.
  *   setSunDrop(degrees)  the dome's own sun disc and glow turned that many degrees straight down from `sunDir` (the festival's
  *                        sunset: engine/sun-face.js drop does the same to the face); 0 gives `sunDir` back. sunDrop says it.
@@ -136,17 +171,8 @@ export function createSky({ renderer, scene, look, sunDir, environment = true })
   dome.renderOrder = 1000; // after opaque geometry: only pixels nothing covers pay for the sky shader
   scene.add(dome);
 
-  // Image-based lighting from this exact sky, rendered once.
-  let env = null;
-  if (environment) {
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    const envScene = new THREE.Scene();
-    envScene.add(new THREE.Mesh(dome.geometry, material));
-    env = pmrem.fromScene(envScene, 0, 0.1, 1000);
-    pmrem.dispose();
-    scene.environment = env.texture;
-    scene.environmentIntensity = look.envIntensity;
-  }
+  const light = environment ? skyLight(renderer, scene, dome) : null;
+  if (light) scene.environmentIntensity = look.envIntensity;
 
   // The sunset's drop (the look's own direction kept, so 0 gives it back to the last bit)
   const lookSun = sunDir.clone();
@@ -164,7 +190,7 @@ export function createSky({ renderer, scene, look, sunDir, environment = true })
       side = sign;
       uniforms.uBreeze.value.set(direction.x, direction.y, direction.z, 0);
     },
-    environment: env?.texture ?? null,
+    get environment() { return light?.texture ?? null; },
     update(time, camera) {
       cloudTime = cloudTime === null || time < lastTime ? time : cloudTime + (time - lastTime) * cloudSpeed;
       lastTime = time;
@@ -187,7 +213,7 @@ export function createSky({ renderer, scene, look, sunDir, environment = true })
       dome.geometry.dispose();
       material.dispose();
       noise.dispose();
-      env?.dispose();
+      light?.dispose();
     },
   };
 }

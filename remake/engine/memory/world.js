@@ -97,6 +97,9 @@ export async function createMemoryWorld({ canvas, onProgress = () => {}, basketP
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(SHOT.fov, 1.6, .1, 600);
   camera.name = 'Minnisspil · fast sjónarhorn';
   canvas.__drawNow = () => { if (!disposed) renderer.render(scene, camera); };
+  // The canvas is empty once a lost WebGL context is back (a tablet's sleep), and nothing is drawn every frame behind a card: once more,
+  // on the next frame, when the light and the shadows are back too.
+  canvas.addEventListener('webglcontextrestored', () => requestAnimationFrame(canvas.__drawNow));
   const lighting = createLighting(scene, look, q), depthShadow = installDepthShadows(renderer, lighting.sun);
   lighting.sun.shadow.radius = 1.65;
   installFog(scene, look, lighting.direction);

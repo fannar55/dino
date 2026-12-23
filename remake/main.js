@@ -1339,6 +1339,7 @@ function drawNow() {
 let canvasCleared = false;
 let drew = true;
 window.addEventListener('resize', () => { canvasCleared = true; }); // after the renderer's own, which does the clearing
+canvas.addEventListener('webglcontextrestored', () => { canvasCleared = true; }); // a lost WebGL context (a tablet's sleep) clears it too
 const sceneCovered = () => clock.paused && (villaOpen || book.isOpen || eitt.isOpen || veiddu.isOpen || junior.isOpen || sloedla.isOpen || minnisspil.isOpen) && !canvasCleared;
 function render() {
   if (hals.isOpen) { // the game draws its board on this canvas: the chapter waits
