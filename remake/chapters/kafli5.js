@@ -1280,7 +1280,9 @@ export const chapter = {
   id: 'kafli5',
   title: titleOf('kafli5'),
   next: 'kafli6', // "Áfram": the invitation for Grameðla
-  look: 'goldenAfternoon',
+  look: 'kafli5Clear', // the golden afternoon in clear air (engine/looks.js)
+  // the same picture for less work (engine/savings.js); not the shadows at half rate: the dancing crowds are no actors, and theirs would lag
+  savings: ['ljos', 'litur', 'rammi', 'villur', 'skogur'],
   // Her song's own tempo and key, and no file: the page plays no theme under this chapter (the band's loop and Flugeðla's set are
   // its music, below), and the forest dances and the effects ring on the song's beat and notes (engine/audio/theme.js).
   theme: 'kafli5/song/song.json',
@@ -1288,7 +1290,7 @@ export const chapter = {
   locations: {
     // Árdalurinn round the far pool only, in its real look, with the choir's frogs and turtles; built before the start button shows
     tjorn: {
-      build: world => buildPool(world), // (kafli5-place.js: its views and kept ground)
+      build: world => buildPool(world, { fresh: world.chapter?.id === 'kafli5' }), // (kafli5-place.js: its views and kept ground; the chapter's trees in the new look)
       shots: SHOTS,
       // every shot drawn once before the start (the first video stalled 165 ms at the cut west), the music video's too (its first
       // recording stalled 233 ms at a first cut)
@@ -1531,8 +1533,11 @@ function hush(s, c) {
   c.log({ type: 'hush' });
 }
 
+/** The pond and the show stand in the light and with the settings they were approved in: the new look is the chapter's own. */
+const AS_APPROVED = { look: 'goldenAfternoon', savings: false };
+
 export const pond = {
-  ...chapter, id:'tjornin', title:'Tjörnin mín', next:null, lines:{},
+  ...chapter, ...AS_APPROVED, id:'tjornin', title:'Tjörnin mín', next:null, lines:{},
   startShot:'choir_wide', startsItself:true, startButton:playStart,
   *script(s) {
     const c=setUp(s);
@@ -1553,6 +1558,7 @@ export const pond = {
 
 export const show = {
   ...chapter,
+  ...AS_APPROVED,
   id: 'djamm',
   title: 'Djamm skógarins',
   next: null, // the show alone hands over to no chapter (its end card has Aftur and Hætta)
