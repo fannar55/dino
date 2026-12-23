@@ -10,7 +10,7 @@ const { PI, sin, cos, max, min, abs } = Math, rad = d => d * PI / 180;
 const smooth = (a, b, x) => { const k = min(1, max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 
 /** A thing that is put somewhere and put away: `place` as the friends' pose (metres, degrees, yaw 0 faces +x). */
-function thing(scene, group) {
+export function thing(scene, group) {
   group.visible = false; group.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; } }); scene.add(group);
   return {
     group,
@@ -172,7 +172,7 @@ export function airway(scene) {
  * joint in a vertex there. It stands on the origin and faces +x, `tall` or `long` metres; one that was modelled askew is turned `straight`
  * (degrees about y) and moved `aside` first. Files: qa/remake/bekkjarmynd/modul (as fugl.js).
  */
-async function soft(scene, name, { tall, long, joints, weigh, ratio = 0.35, straight = 0, aside = 0 }) {
+export async function soft(scene, name, { tall, long, joints, weigh, ratio = 0.35, straight = 0, aside = 0 }) {
   const { scene: file } = await new GLTFLoader().loadAsync(new URL(`../../../qa/remake/bekkjarmynd/modul/${name}.glb`, import.meta.url).href);
   let source = null; file.updateMatrixWorld(true); file.traverse(o => { if (o.isMesh) source ??= o; });
   const g = source.geometry, n = g.attributes.position.count, v = new T.Vector3(), turn = new T.Matrix3().getNormalMatrix(source.matrixWorld), box = new T.Box3().setFromObject(file, true), middle = box.getCenter(new T.Vector3()), size = box.getSize(new T.Vector3());

@@ -52,18 +52,22 @@ try {
   const old = friends && await oldWorld({ scene, friends });
   /** Which world is seen: 'now', the school, or 'old', the cliff by the sea. */
   film.world = name => { stage.weather(name); now.visible = name === 'now'; if (old) old.group.visible = name === 'old'; };
+  const guests = {}; // those who come in lines 55-109 (gestir-a.js, gestir-b.js)
   /** Everything put away: nobody on the yard, no chalk, the goal and the seesaw in their places. */
   const clear = () => {
     for (const undo of afters.splice(0)) undo();
     friends?.begin(); if (pupils) pupils.begin();
     drawn.clear(); wind.clear(); props.bird.hide(); props.bough.hide(); props.cart.hide(); props.bone.hide(); old?.begin();
     for (const key of ['desk', 'lunchbox', 'plum', 'brain', 'boards', 'doorway', 'trombone', 'airway']) props[key].hide(); pabbi.begin(); systir.begin(); if (xrays) for (const one of Object.values(xrays)) one.off();
+    for (const one of Object.values(guests)) one.hide();
     props.bus.visible = props.bench.visible = props.ball.visible = false; props.goal.visible = true; props.goal.position.set(-3, 0, 17.4);
     things.seesaw.position.set(0, 0, 0); things.plank.rotation.z = 0.2; film.dry(false); film.world('now'); stage.fillTo(1);
   };
   /** Where the shadows are drawn: a ball round what the shot shows. */
   const light = (x, y, z, r) => { stage.focus.centre.set(x, y, z); stage.focus.radius = r; };
   Object.assign(film, { friends, pupils, old, lying, things, props, xrays, project, far, chalk: drawn, wind, clear, light, seesaw: things.seesaw, HOOP, SEESAW, air(t) { waves(t); old?.waves(t); things.update(t); } });
+  // each file on its own: guests(film, { now, scene }) gives { name: a thing with hide() }, and they are all in film.props
+  await Promise.all(['gestir-a', 'gestir-b'].map(file => import(`./${file}.js${location.search}`).then(m => m.guests(film, { now, scene })).then(all => { Object.assign(guests, all); Object.assign(props, all); }).catch(error => console.error(`${file}.js: ${error?.stack ?? error}`))));
   clear();
   window.__film = film;
   window.__shot = (type = 'image/jpeg', quality = 0.94) => canvas.toDataURL(type, quality).split(',')[1];
