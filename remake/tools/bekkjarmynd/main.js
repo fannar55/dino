@@ -46,7 +46,7 @@ try {
     params.has('empty') ? null : createFriends({ renderer: stage.renderer, scene, sun: stage.sun }),
     plants(now, [[SCHOOL.x0 - 0.4, SCHOOL.x1 + 0.4, SCHOOL.z0 - 0.4, SCHOOL.z1 + 0.4], [11, 22.2, -16.4, -12.2]]),
   ]);
-  const pupils = friends && params.get('class') !== '0' && await createClass({ world: friends.world, scene, height: friends.heights.egill });
+  const pupils = friends && params.get('class') !== '0' && await createClass({ world: friends.world, scene, height: friends.heights.egill, parts: friends.parts });
   const props = { bus: bus(now), goal: goal(now), bird: await goldcrest(scene), bench: bench(now), bough: bough(scene), cart: cart(now), ball: ball(now), bone: hollowBone(scene), desk: desk(now), lunchbox: lunchbox(now), plum: plum(now), brain: brain(scene), boards: boards(now), doorway: doorway(now), trombone: trombone(now), airway: airway(scene) };
   const [pabbi, systir] = await Promise.all([dad(now), sister(now)]); Object.assign(props, { dad: pabbi, sister: systir });
   const wind = air(scene), drawn = chalk(now);

@@ -5,8 +5,9 @@ import * as T from 'three';
 import { createCast } from '../../chapters/ferdin-cast.js';
 import { boxOf, LENGTH } from './friends.js';
 import { createChildren } from './krakkar.js';
+import { WET } from './vott.js';
 
-const HEAD = 'varying vec3 vDye; uniform vec3 uHair, uTop, uTrousers, uBoots, uSkin; uniform float uStripes; uniform vec3 uStripe; uniform sampler2D uParts; uniform vec4 uMean; uniform vec3 uEye[2], uAcross[2], uDown[2], uLid[2];\n';
+const HEAD = 'varying vec3 vDye; uniform vec3 uHair, uTop, uTrousers, uBoots, uSkin; uniform float uStripes; uniform vec3 uStripe; uniform sampler2D uParts; uniform float uWet; uniform vec4 uMean; uniform vec3 uEye[2], uAcross[2], uDown[2], uLid[2];\n';
 // The painted light and shade stay (the grey of what was there), the colour is new; one below zero leaves that part as it was painted.
 const DYE = `#include <map_fragment>
   {
@@ -64,8 +65,9 @@ export const PUPILS = [
 ];
 
 /** Seventeen classmates. pose(i, options) as the friends' pose, in Egill's own height unless `tall` says otherwise. */
-export async function createClass({ world, scene, height }) {
+export async function createClass({ world, scene, height, parts = {} }) {
   const children = await createChildren(world), bald = new T.Color(-1, -1, -1);
+  parts.value = children.get('egill').parts;
   const colour = tone => (!tone ? bald : Array.isArray(tone) ? new T.Color(...tone) : new T.Color(tone));
   const pupils = PUPILS.map((look, i) => {
     const child = children.get(look.who), cast = createCast({ actors: new Map([['egill', child.actor]]) }, scene);
@@ -74,7 +76,7 @@ export async function createClass({ world, scene, height }) {
     root.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; if (o.material.name === 'eyelids') lids = o; else if (o.isSkinnedMesh && !body) body = o; } });
     if (lids) lids.castShadow = false;
     const [at, lean, wide] = CAP[look.who], seat = new T.Matrix4().compose(new T.Vector3(...at), new T.Quaternion().setFromEuler(new T.Euler(0, 0, lean)), new T.Vector3(wide, wide, wide));
-    const press = { value: 0 }, material = body.material, before = material.onBeforeCompile, eyes = body.userData.face?.eyes ?? [], v3 = key => eyes.map(e => new T.Vector3(...e[key]));
+    const press = { value: 0 }, wet = { value: 0 }, material = body.material, before = material.onBeforeCompile, eyes = body.userData.face?.eyes ?? [], v3 = key => eyes.map(e => new T.Vector3(...e[key]));
     const key = material.customProgramCacheKey();
     material.customProgramCacheKey = () => `${key} bekkjarfélagi`;
     material.onBeforeCompile = (shader, renderer) => {
@@ -82,11 +84,11 @@ export async function createClass({ world, scene, height }) {
       Object.assign(shader.uniforms, {
         uHair: { value: colour(look.hair) }, uTop: { value: colour(look.top) }, uTrousers: { value: colour(look.trousers) }, uBoots: { value: colour(look.boots) },
         uSkin: { value: colour(look.skin) }, uStripes: { value: look.stripe ? 1 : 0 }, uStripe: { value: colour(look.stripe ?? '#ffffff') },
-        uPress: press, uCapIn: { value: seat.clone().invert() }, uCapOut: { value: seat }, uParts: { value: child.parts }, uMean: { value: new T.Vector4(...child.mean.map(m => m || 1)) },
+        uPress: press, uWet: wet, uCapIn: { value: seat.clone().invert() }, uCapOut: { value: seat }, uParts: { value: child.parts }, uMean: { value: new T.Vector4(...child.mean.map(m => m || 1)) },
         uEye: { value: v3('centre') }, uAcross: { value: v3('right') }, uDown: { value: v3('down') }, uLid: { value: eyes.map(e => new T.Vector3(e.halfWidth, e.top, e.bottom)) },
       });
       shader.vertexShader = 'varying vec3 vDye; uniform float uPress; uniform mat4 uCapIn, uCapOut;\n' + shader.vertexShader.replace('#include <begin_vertex>', PRESS);
-      shader.fragmentShader = HEAD + shader.fragmentShader.replace('#include <map_fragment>', DYE);
+      shader.fragmentShader = HEAD + shader.fragmentShader.replace('#include <map_fragment>', DYE).replace('#include <roughnessmap_fragment>', WET);
     };
     material.needsUpdate = true;
     if (lids && look.skin) lids.material.color.copy(colour(look.skin));
@@ -96,12 +98,12 @@ export async function createClass({ world, scene, height }) {
     root.visible = false;
     // no two the same height: a class of six-year-olds; the measure itself is always Egill's length
     const tall = 1 + 0.055 * Math.sin(i * 2.7 + 0.5);
-    return { cast, root, cap, tall, press, head, onHead, who: look.who };
+    return { cast, root, cap, tall, press, wet, head, onHead, who: look.who };
   });
   const place = new T.Matrix4();
   return {
     size: pupils.length,
-    begin() { for (const p of pupils) { p.cast.begin(); if (p.cap) p.cap.visible = false; p.press.value = 0; } },
+    begin() { for (const p of pupils) { p.cast.begin(); if (p.cap) p.cap.visible = false; p.press.value = 0; p.wet.value = 0; } },
     /** `cap: false` leaves the cap off (put it elsewhere with cap(i, matrix)). */
     pose(i, { tall = pupils[i].tall, cap = true, ...options } = {}) {
       const p = pupils[i], root = p.cast.pose('egill', { rim: 0, time: i * 0.77, ...options, h: height * tall });
@@ -114,6 +116,8 @@ export async function createClass({ world, scene, height }) {
     cap(i, matrix, press = 0) { const p = pupils[i]; p.cap.visible = true; p.cap.matrix.copy(matrix); p.press.value = press; },
     /** Lays this one's hair flat, as under a cap (somebody else's cap on its head). */
     press(i, amount) { pupils[i].press.value = amount; },
+    /** Wet through, 0 to 1. */
+    wet(i, amount) { pupils[i].wet.value = amount; },
     /** After its bones were moved on: the cap follows the head. */
     dress(i) { const p = pupils[i]; if (p.cap?.visible) p.cap.matrix.multiplyMatrices(p.head.matrixWorld, p.onHead); },
     capped: pupils.flatMap((p, i) => (p.cap ? [i] : [])),

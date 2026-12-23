@@ -3,6 +3,7 @@
 import * as T from 'three';
 import { createActor } from '../../engine/actor.js';
 import { createCast } from '../../chapters/ferdin-cast.js';
+import { WET } from './vott.js';
 
 const MODELS = {
   egill: 'egill', flugedla: 'pteranodon', kambedla: 'stegosaurus', mosi: 'mosi', sloedla: 'parasaurolophus',
@@ -44,10 +45,10 @@ export async function createFriends({ renderer, scene, sun }) {
   const cast = createCast(world, scene);
   // Egill speaks in this film: his film rig wears the skin he has in the game, with its wet eyes and its lips, and the two numbers that
   // move them are caught as the skin is compiled.
-  const face = { speech: null, expression: null };
+  const face = { speech: null, expression: null }, wet = { value: 0 }, parts = { value: null }; // how wet he is, and which part of him is hair and clothes (vott.js)
   { const skinOf = root => { let found = null; root.traverse(o => { if (o.isSkinnedMesh && o.material.name === 'Egill skin') found ??= o; }); return found; };
     const own = skinOf(world.actors.get('egill').model).material, skin = own.clone();
-    skin.onBeforeCompile = (shader, gl) => { own.onBeforeCompile(shader, gl); face.speech = shader.uniforms.uSpeech; face.expression = shader.uniforms.uExpression; };
+    skin.onBeforeCompile = (shader, gl) => { own.onBeforeCompile(shader, gl); face.speech = shader.uniforms.uSpeech; face.expression = shader.uniforms.uExpression; Object.assign(shader.uniforms, { uWet: wet, uParts: parts }); shader.fragmentShader = 'uniform float uWet; uniform sampler2D uParts;\n' + shader.fragmentShader.replace('#include <roughnessmap_fragment>', WET); };
     skin.customProgramCacheKey = () => 'bekkjarmynd-egill';
     skinOf(cast.pose('egill', { h: 1 })).material = skin; }
   const heights = {}; // the bind height that gives each its real length
@@ -61,8 +62,10 @@ export async function createFriends({ renderer, scene, sun }) {
   cast.begin();
   const clips = Object.fromEntries([...world.actors].map(([name, actor]) => [name, [...actor.clips.values()].map(c => [c.name, Math.round(c.duration * 100) / 100])]));
   return {
-    world, cast, heights, size, clips,
-    begin() { cast.begin(); this.face(0); },
+    world, cast, heights, size, clips, parts,
+    begin() { cast.begin(); this.face(0); wet.value = 0; },
+    /** Egill wet through, 0 to 1. */
+    soak(amount) { wet.value = amount; },
     /** Egill's face: how open his mouth is, his brows up, his smile (each 0 to 1), as engine/pose/egill-speech.js. */
     face(open, brow = 0, smile = 0) { if (!face.speech) return; face.speech.value = Math.min(1, Math.max(0, open) * 1.18) ** 1.18; face.expression.value[0] = brow; face.expression.value[1] = smile; },
     /** `scale` over 1 makes a friend larger than life (never used where anyone is measured). */
