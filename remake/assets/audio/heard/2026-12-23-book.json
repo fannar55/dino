@@ -1,0 +1,15 @@
+{
+  "set": "book",
+  "date": "2026-12-23",
+  "source": "jano-book-bekkjarmynd-37.json",
+  "verdicts": {
+    "book/book_myndband_bekkjarmynd_37": {
+      "verdict": "nei",
+      "key": "4408eb61ee23ce89fced4fde25f8a9aeb6fb29496252aadeaac16586098f3dfc",
+      "mp3": "f2797ada5abdf3aab98262ec1ca3eb1a88d2c2e037ea21efef4ae004d873bd6a",
+      "speaker": "narrator",
+      "text": "Hausinn á Mosa er lengri en pabbi er hár!",
+      "note": "Í spjalli 2026-12-23, um annan hluta myndbandsins: „hausin á mosa er rangt sagt“"
+    }
+  }
+}
