@@ -680,6 +680,7 @@ window.addEventListener('pointerup', () => {
 
 const shotName = params.get('shot');
 let startReady = true; // false while the start button waits for the warm-up (captures and review shots have none)
+let shadersAsked = false; // whether the start place's shaders are built (getReady): behind the black nothing is drawn before that (render)
 let warmedPlace = null; // the place last drawn by the warm-up; null: places are not warmed (captures, review shots, ?play=1)
 const tParam = params.get('t');
 const seekTo = tParam !== null ? Math.min(1800, Math.max(0, Number(tParam) || 0)) : null;
@@ -917,6 +918,7 @@ async function getReady() {
   const warm = chapter.warmUp?.(world, { place: world.location }) ?? { objects: [], shots: [], dispose() {} };
   try {
     const ahead = await shadersAhead([scene]);
+    shadersAsked = true;
     const drawn = warmViews(warm.shots ?? [], warm);
     warmed.push({ label: 'start', ...drawn, programs: ahead + drawn.programs });
   } finally {
@@ -1427,6 +1429,10 @@ function render() {
   if (hals.isOpen) { // the game draws its board on this canvas: the chapter waits
     drew = false;
     vignette?.drawn(false);
+    return;
+  }
+  if (!startReady && !shadersAsked) { // behind the black: a thing's first draw would build its shader while the page stands still, one after another
+    drew = false;
     return;
   }
   drew = !sceneCovered();

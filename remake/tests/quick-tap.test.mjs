@@ -177,6 +177,45 @@ test('a film that cannot be made ready is said once, and the places come after i
   assert.deepEqual(log, ['fetched', 'the rest', 'made', 'drawn', 'said', 'dalur']);
 });
 
+/** The black before the start button: the loop's own draw (render) and getReady, over fakes. `asked()`: the start place's shaders are built. */
+function blackRig({ startReady = false, warmUp = () => ({ shots: [], objects: [], dispose() {} }) } = {}) {
+  const cut = (from, to) => { const i = main.indexOf(from), j = main.indexOf(to, i); assert.ok(i > 0 && j > i, from); return main.slice(i, j); };
+  const log = [], { rest: built, done: asked } = drawing();
+  const page = {
+    startReady, shadersAsked: false, drew: true, canvasCleared: false, sceneCovered: () => false, vignette: null, softFocus: null, hals: { isOpen: false },
+    drawNow() { log.push('frame'); }, chapter: { warmUp }, world: { loading: null }, scene: {}, locations: null, slicing: {}, ui: { tray: {} },
+    characterLodsReady: async () => {}, nextFrames: async () => {}, settled: async () => {}, describeWarm: () => '', console: { info() {} },
+    shadersAhead: async () => { log.push('asked for'); await built; return 3; }, warmViews: () => { log.push('drawn ahead'); return { programs: 0 }; },
+  };
+  new Function('page', `with (page) { ${cut('async function getReady() {', 'const describeWarm')}; ${cut('function render() {', 'const stats = installStats(')}; page.render = render; page.getReady = getReady; }`)(page);
+  return { log, page, asked };
+}
+
+test('behind the black before the button nothing is drawn until its shaders have been built side by side: drawn first, each would hold the page still in turn', async () => {
+  const { log, page, asked } = blackRig();
+  page.render();
+  const ready = page.getReady();
+  await settled();
+  page.render();
+  assert.deepEqual(log, ['asked for'], 'not a frame yet');
+  assert.equal(page.drew, false, 'and the frame says so (the sharpness is not measured by it)');
+  asked();
+  await ready;
+  page.render();
+  assert.deepEqual(log, ['asked for', 'drawn ahead', 'frame', 'frame'], 'then all of it, and the loop goes on drawing');
+});
+
+test('a capture, which has no start button, draws from its first frame, and so does the game when the start could not be made ready', async () => {
+  const capture = blackRig({ startReady: true });
+  capture.page.render();
+  assert.deepEqual(capture.log, ['frame']);
+  const broken = blackRig({ warmUp: () => { throw new Error('no such shot'); } });
+  await assert.rejects(broken.page.getReady(), /no such shot/);
+  broken.page.startReady = true; // as main.js does then
+  broken.page.render();
+  assert.deepEqual(broken.log, ['frame']);
+});
+
 test('the frames the wait takes from the card do not lower the sharpness', () => {
   const loop = main.slice(main.indexOf('renderer.setAnimationLoop('));
   assert.match(loop, /if \(opening\) \{[\s\S]*?adapt\(real, villaOpen \|\| document\.hidden \|\| slicedInFrame\);\s*slicedInFrame = false;\s*return;/);
