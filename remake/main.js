@@ -7,6 +7,7 @@ import { createRenderer } from './engine/renderer.js';
 import { pickLook } from './engine/looks.js';
 import { createLighting } from './engine/lighting.js';
 import { installDepthShadows } from './engine/shadows.js';
+import { installDarkLights } from './engine/dark-lights.js';
 import { updateCharacterLods, whenReady as characterLodsReady } from './engine/character-lod.js';
 import { installFog } from './engine/fog.js';
 import { createSky } from './engine/sky.js';
@@ -193,6 +194,7 @@ renderer.toneMappingExposure = look.exposure;
 
 const lighting = createLighting(scene, look, q);
 installDepthShadows(renderer, lighting.sun); // before any material compiles
+installDarkLights(); // before any material compiles
 installFog(scene, look, lighting.direction); // before any material compiles
 const sky = createSky({ renderer, scene, look, sunDir: lighting.direction });
 const sunFace = createSunFace({ scene, lighting }); // the smiling sun, over the sky's own disc

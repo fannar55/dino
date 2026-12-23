@@ -63,7 +63,7 @@ export function makeFirefly(c, parent = null) {
   const hero = lantern(c.world);
   const bulb = hero ? new T.Object3D() : ball(-.073, 0, 0, .112, .105, .108, 0xfff69c, true);
   if (hero) {
-    bug.add(hero.model);
+    bug.add(hero.model, bulb);
     bulb.position.set(-.139,-.008,0);
   } else ball(.057, .066, 0, .115, .1, .104, 0x94461c);
   const wings = [];
@@ -82,12 +82,10 @@ export function makeFirefly(c, parent = null) {
   drop.material.emissive.setHex(0x244981);
   const sparkle = ball(0,0,0,.008,.008,.008,0xffffff,true);
   drop.renderOrder = sparkle.renderOrder = 10;
-  const lamp = new T.PointLight(0xffb636, .13, 1.08);
-  lamp.position.copy(bulb.position);
-  bug.add(lamp);
+  const lamp = c.lamps.borrow(0xffb636, 1.08, bulb);
   const dots = halo(bug, 1);
   const nose = c.thorsedla.raw.model.getObjectByName('Head');
-  const data = { ...life, mode: 'nose', weight: 1, wings: false, free: new V(), from: new V(), face: new V(),
+  const data = { ...life, dispose() { lamp.giveBack(); life.dispose(); }, mode: 'nose', weight: 1, wings: false, free: new V(), from: new V(), face: new V(),
     signal: -100, sunlight: Infinity, fade: 1, greeting: false };
   let t = 0, greeting = 0, tilt = 0;
   life.run((dt) => {

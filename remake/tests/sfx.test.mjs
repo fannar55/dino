@@ -6,7 +6,8 @@ import { createSfx, sampleReady, SAMPLES, KAFLI6_PICKED } from '../engine/audio/
 import { juniorSounds, JUNIOR_GAPS } from '../engine/yatzy-junior/sounds.js';
 import { PARTY_SOUNDS } from '../chapters/hatid-score.js';
 import { leafStar } from '../chapters/kafli3-island.js';
-import { PerspectiveCamera, Vector3 } from 'three';
+import { storyLamps } from '../engine/lamps.js';
+import { PerspectiveCamera, Scene, Vector3 } from 'three';
 import { createScene } from '../engine/scene/scene.js';
 import { DONE } from '../engine/handle.js';
 import { centsFromKey, createFakeContext, peakThrough, pitchesOf } from './fake-audio.mjs';
@@ -52,7 +53,7 @@ test('the firefly star quiets the Fen only on touch and restores it even on canc
   for (const reduced of [true, false]) {
     const calls = [];
     const s = { time: 0, sfx: (name, detail) => calls.push({ name, detail }) };
-    const star = leafStar({ s, world: { camera: new PerspectiveCamera() }, reduced }, { fade: 1 }).create({ from: new Vector3() });
+    const star = leafStar({ s, world: { camera: new PerspectiveCamera() }, reduced, lamps: storyLamps(new Scene(), 1) }, { fade: 1 }).create({ from: new Vector3() });
     const reveal = star.reveal();
     assert.deepEqual(calls, []);
     reveal.next();

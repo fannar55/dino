@@ -19,6 +19,7 @@ import { askFriend, canAskFriend, remembers } from '../engine/friends/story.js';
 import { VALLEY, visitValley, resumeValley, checkpoint, helpFirefly } from './kafli3-valley.js';
 import { lookoutBanks } from './kafli3-banks.js';
 import { islandTouch, landfall, stomp, breath, scent } from './kafli3-island.js';
+import { storyLamps } from '../engine/lamps.js';
 import { createSaddle, ride, floatDown } from '../engine/riding.js';
 import { preloadSamples } from '../engine/audio/sfx.js';
 import { createBasket } from '../world/props/basket.js';
@@ -733,6 +734,7 @@ export const chapter = {
     c.ring = ringsFor(world, { most: 3 });
     c.say = (speaker, id, options) => say(s, c, speaker, id, options); // for the Fen's and Þórseðla's pieces
     world.chapterState = c; // what the scenes share, for captures and probes
+    c.lamps = storyLamps(world.scene, 2); // the berries', the firefly's and her star's: never more than two at once
     // The two friends far out in the Fen, Uggeðla in her reed and Grameðla beyond it (kafli3-lookout.js): set up now, their models made later (chapter.later).
     c.farFriends = farFriends(s, c, { ...FEN_FAR, gramedla: GRAMEDLA_FAR });
     // As the trail ends: Þórseðla stands in her pool; Mosi, with Egill in the saddle on his back, where the trail comes into the Fen.
