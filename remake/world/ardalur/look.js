@@ -135,10 +135,12 @@ export const LEAF_FADE = [60, 90];
 /**
  * The plants' materials: the forest's (solid and double-sided thin parts), bending away under her, and each again fading into the far
  * trees' cards in the band round cardFrom (solidFade, thinFade: world/forest/batch.js CARD_BAND), by `cardFade`, the band's uniform
- * the cards' material shares (materials.js createCardFade; one of its own if none is given).
+ * the cards' material shares (materials.js createCardFade; one of its own if none is given). `fresh`: chapter 1's look of them, more
+ * sun through the leaves and the grain of the bark (world/forest/config.js FOREST.lush).
  */
-export function createPlantMaterials(world, { noise, leaf, cardFade = createCardFade() }) {
+export function createPlantMaterials(world, { noise, leaf, cardFade = createCardFade(), fresh = false }) {
   const shared = createSharedUniforms(world, noise, leaf, 0);
+  if (fresh) shared.uDapple.value = FOREST.lush.dapple;
   shared.uCardFade = cardFade;
   // no footprints in the valley: the ferns lean from nobody (the forest's capsules, none of them used)
   const actors = {
@@ -151,16 +153,16 @@ export function createPlantMaterials(world, { noise, leaf, cardFade = createCard
     },
   };
   const downwash = { value: new THREE.Vector4(0, 0, 0, 0) };
-  const low = world.q?.name === 'low';
+  const low = world.q?.name === 'low', bark = fresh && !low, grain = bark ? '-bark' : '';
   // far off the painted leaves fade to their mean tone, and past LEAF_FADE[1] their texture is not read (most of a crown seen from the
   // flight is that far)
   const leafFade = low ? null : { from: LEAF_FADE[0], to: LEAF_FADE[1] };
-  const solid = withDownwash(createVegetationMaterial(shared, { side: THREE.FrontSide, key: 'ardalur-solid', low, actors, leafFade }), `ardalur-solid${low ? '-low' : leafFade ? '-fade' : ''}`, downwash);
+  const solid = withDownwash(createVegetationMaterial(shared, { side: THREE.FrontSide, key: 'ardalur-solid', low, actors, leafFade, bark }), `ardalur-solid${low ? '-low' : leafFade ? '-fade' : ''}${grain}`, downwash);
   const thin = withDownwash(createVegetationMaterial(shared, { side: THREE.DoubleSide, key: 'ardalur-thin', low, actors }), `ardalur-thin${low ? '-low' : ''}`, downwash);
   // with MSAA (the preset's antialias: the canvas and the glasses' eye targets) the band shares each pixel's samples out, not its pixels
   const coverage = Boolean(world.q?.antialias);
   const by = coverage ? '-a2c' : '';
-  const solidFade = withDownwash(createVegetationMaterial(shared, { side: THREE.FrontSide, key: 'ardalur-solid', low, actors, leafFade, cardFade: true, coverage }), `ardalur-solid${low ? '-low' : leafFade ? '-fade' : ''}-card${by}`, downwash);
+  const solidFade = withDownwash(createVegetationMaterial(shared, { side: THREE.FrontSide, key: 'ardalur-solid', low, actors, leafFade, cardFade: true, coverage, bark }), `ardalur-solid${low ? '-low' : leafFade ? '-fade' : ''}-card${by}${grain}`, downwash);
   const thinFade = withDownwash(createVegetationMaterial(shared, { side: THREE.DoubleSide, key: 'ardalur-thin', low, actors, cardFade: true, coverage }), `ardalur-thin${low ? '-low' : ''}-card${by}`, downwash);
   return {
     solid, thin, solidFade, thinFade, cardFade, downwash: downwash.value,

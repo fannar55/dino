@@ -385,9 +385,10 @@ export function outcropProps(route, heightAt) {
  * is given where the valley lets a tree stand (not in water or on a steep, not in her way or under her, not in a still shot's view
  * or where something is kept clear), and no tree of the valley's own grows within a `treeless` circle ({ x, z, r }). Returns { group,
  * placements, meshes, left }: the placements as the forest's (world/forest/plan.js), the meshes merged a section at a time, and
- * the `trees` of this section that may not stand ({ name, x, z, why }).
+ * the `trees` of this section that may not stand ({ name, x, z, why }). `finest(x, z)`, if given, says where a tree has its finest leaves
+ * too (index.js `fresh`): where each stands, and what it costs its section, is settled without them.
  */
-export function* plantSteps({ terrain, index, route, ground, seed, library, materials, props = [], clear = [], low = [], views = [], atlas = null, cards = null, grove = null, trees = [], treeless = [], lush = null }) {
+export function* plantSteps({ terrain, index, route, ground, seed, library, materials, props = [], clear = [], low = [], views = [], atlas = null, cards = null, grove = null, trees = [], treeless = [], lush = null, finest: near0 = null }) {
   const MIX = lush ? lush.real : REAL;
   const lines = linesOf(views);
   const meadow = route.land?.meadow ?? null;
@@ -572,7 +573,7 @@ export function* plantSteps({ terrain, index, route, ground, seed, library, mate
     placements.push({
       name: prop.name, model: middle, models, variant: prop.variant, lod: 1, x: prop.x, y: prop.y - (middle.sink ?? 0) * prop.scale, z: prop.z,
       rot: prop.rot, scale: prop.scale, phase: prop.phase ?? 0.5, band: 'near', sector: aboveTheFalls(route, d) ? ABOVE_SECTOR : 0, sky: 0.9, d,
-      card: atlas?.cardOf?.(models.at(-1).model) ?? null,
+      card: atlas?.cardOf?.(models.at(-1).model) ?? null, ...(prop.shape ? { shape: prop.shape } : {}),
     });
   }
   // a chapter's own trees, those that stand in this section's own cells: each as it is given, where the valley lets a tree stand.
@@ -619,6 +620,14 @@ export function* plantSteps({ terrain, index, route, ground, seed, library, mate
       cost -= finest(p);
     }
     for (let k = placements.length - 1; k >= 0; k--) if (drop.has(placements[k])) placements.splice(k, 1);
+  }
+  if (near0) {
+    for (const p of placements) {
+      if (!TREES.has(p.name) || p.own || !near0(p.x, p.z)) continue;
+      const finer = [];
+      for (const level of [0, 1]) if (level < p.models[0].level) finer.push({ level, model: yield* library.getSteps(p.name, p.variant, level, p.shape ?? {}) });
+      p.models = [...finer, ...p.models];
+    }
   }
   // what has no card and no cut grows in from far off (FAR_CUT)
   for (const p of placements) if (!p.card && !CULL_DISTANCE[p.name]) p.cut = FAR_CUT;

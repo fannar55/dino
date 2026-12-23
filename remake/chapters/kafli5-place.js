@@ -78,6 +78,7 @@ export function poolOptions(world, { at = [], views = [], keep = [] } = {}) {
 /** The pool exactly as chapter 5 builds it, with `at`, `views` and `keep` more (poolOptions). */
 export async function buildPool(world, more = {}) {
   const options = poolOptions(world, more);
+  options.fresh = Boolean(more.fresh); // chapter 1's new look of the trees (world/ardalur/index.js), for the chapters that ask for it
   if (!more.at || more.pond) {
     options.lush = { takeOff: null, belt: null };
     options.garden = pondGarden;
