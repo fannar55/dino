@@ -282,7 +282,7 @@ test('main.js draws the chapter once before the start button shows, builds its l
   // the rest of the start place first of all, for it is what the child comes to first: everything in the scene, in parts, and the
   // things the story makes along the way (for a chapter that names them); what cannot be drawn ahead is said once and never keeps the
   // later places from being built
-  assert.match(later, /warmDrawing\(\);\s*if \(chapter\.things\) warmed\.push\(\{ label: 'rest', \.\.\.await warmTheRest\(\) \}\);\s*for \(const name of locations/);
+  assert.match(later, /warmDrawing\(\);\s*if \(chapter\.things\) warmed\.push\(\{ label: 'rest', \.\.\.await \(restDrawn = warmTheRest\(\)\) \}\);\s*for \(const name of locations/);
   const rest = main.slice(main.indexOf('async function warmTheRest()'), main.indexOf('/** Draw a place the chapter goes to later once'));
   assert.match(rest, /things\.push\(warmDust\(world\), await chapter\.things\(world\)\);/);
   assert.match(rest, /await warmInParts\(\[\], \[scene\]\)/);

@@ -846,7 +846,12 @@ async function warmChapterInParts(views, place, forest = null) {
  * The rest of the place the chapter starts in, once the button shows: all that is in the scene and was not in the views drawn before
  * it (what hides until the story shows it, the far side of the forest, the sun's face), the dust every walker kicks up, and the
  * things the story makes along the way there (chapter.things). What is drawn already is quick.
+ *
+ * A child who taps before it is done waits for it with the title standing (or behind the black), REST_WAIT ms at most: else the title
+ * would stop in its flight and the story's first scene in its first steps, wherever a shader was left to build.
  */
+const REST_WAIT = 4000;
+let restDrawn = null; // the drawing of the rest, from when it begins (prepareLater)
 async function warmTheRest() {
   const things = [];
   try {
@@ -925,7 +930,7 @@ async function prepareLater() {
   const warmed = (world.warmUps ??= []);
   chapter.later?.fetch?.(world);
   if (!stage.started) warmDrawing();
-  if (chapter.things) warmed.push({ label: 'rest', ...await warmTheRest() });
+  if (chapter.things) warmed.push({ label: 'rest', ...await (restDrawn = warmTheRest()) });
   for (const name of locations ? chapter.prepare ?? [] : []) {
     const began = performance.now();
     slicing.stats = { slices: 0, longest: 0 };
@@ -1131,8 +1136,11 @@ if (shotName || !chapter.script) {
       voice.unlock?.(); // prime reusable <audio> inside the user gesture for iOS Safari
       music.start(); // the first touch: the browser lets sound begin, and the theme with it
       const awake = soundAwake(audio, 2500); // keep frame-0 effects until the context is awake
+      // and, on a quick tap, until the rest of the place is drawn (warmTheRest); a show that starts itself has black of its own for it
+      const drawn = restDrawn && !chapter.startsItself
+        ? Promise.race([restDrawn, new Promise(resolve => setTimeout(resolve, REST_WAIT))]) : null;
       if (!automatic && !card) {
-        awake.then(() => stage.begin());
+        Promise.all([awake, drawn]).then(() => stage.begin());
         return;
       }
       // Prime the theme in the user gesture, then keep it and the chapter at rest until the last frame.
@@ -1171,7 +1179,7 @@ if (shotName || !chapter.script) {
       // A slow or offline request must still hand the page to the child.
       const titleReady = !automatic && card?.ready
         ? Promise.race([card.ready, new Promise(resolve => setTimeout(resolve, 1500))]) : null;
-      Promise.all([introduction, awake, titleReady]).then(async ([intro]) => {
+      Promise.all([introduction, awake, titleReady, drawn]).then(async ([intro]) => {
         if (!automatic) return finish(false);
         // A missing cover asset must not skip the child's first story.
         if (!intro) {
@@ -1321,7 +1329,8 @@ renderer.setAnimationLoop(now => {
   if (opening) {
     updateMusic(); // completes the pause of the theme primed by Byrja
     opening.tick(villaOpen);
-    if (real > 0 && real < .5) adapt(real, villaOpen || document.hidden);
+    if (real > 0 && real < .5) adapt(real, villaOpen || document.hidden || slicedInFrame);
+    slicedInFrame = false;
     return;
   }
   if (showOpen) return; // the show's frame covers the screen and the clock is held: the frame is the only thing drawing
