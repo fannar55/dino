@@ -8903,5 +8903,25 @@
   "src": "assets/audio/book/book_val_yatzy.mp3",
   "duration": 5.77,
   "mouth": "7fd06c830eeddebefeeccca00000cede60decc9ecbaeeeeffedda40cfda8700000000000005fe6f68afd06eb0bf600ee56ffa085200000000000"
+ },
+ "book_val_vinir": {
+  "src": "assets/audio/book/book_val_vinir.mp3",
+  "duration": 3.53,
+  "mouth": "6cf600c7300fbdeecb9840000000000000aef9400beeefea0cfdd9da500000000000000"
+ },
+ "book_val_kort": {
+  "src": "assets/audio/book/book_val_kort.mp3",
+  "duration": 4.89,
+  "mouth": "009ffeecfc5000dfedea70000000000000efece883db700eeeddc5037dd884d933be600aedffdeeb0cdec8600000000000"
+ },
+ "book_val_safn": {
+  "src": "assets/audio/book/book_val_safn.mp3",
+  "duration": 3.53,
+  "mouth": "000ffb400bb7000deedd63dfdbbcdc500adeda8eecaeefffdeceeccd9ca700000000000"
+ },
+ "book_val_kaflar": {
+  "src": "assets/audio/book/book_val_kaflar.mp3",
+  "duration": 3.85,
+  "mouth": "000ffb508eb97fec00efffddddc803bdef94bdcc8ddd04eeb0a9d008deeaff407530000000000"
  }
 }

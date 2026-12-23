@@ -19,6 +19,7 @@ import { createVideoPlayer } from './video-player.js';
 import { createFavourite } from './favourite.js';
 import { createShowPlayer } from './show-player.js';
 import { validateGame } from '../hals/rules.js';
+import { restoreSolo } from '../yatzy-junior/rules.js';
 
 // The living book (spec sections 3.1 and 4): Egill's journal opened over the paused game as a full-screen, illustrated two-page
 // spread, with Task 1's look (book.css). This is its shell: the spread, the ribbons that turn between its pages, the close, and the
@@ -681,8 +682,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     const hands = cards?.game?.hands;
     if (id === 'yatzy-junior') {
       try {
-        const kept = JSON.parse(win.localStorage.getItem('mosi.yatzy.junior.save.v1'));
-        return kept?.players?.[0]?.id === 'you' && kept.players?.[1]?.id === 'mosi' && kept.status !== 'finished';
+        return restoreSolo(win.localStorage.getItem('mosi.yatzy.junior.save.v1'))?.status === 'playing';
       } catch { return false; }
     }
     return id === 'hals' ? hasBoardRound(save.getHalsPlay?.()?.game)
@@ -870,6 +870,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
    */
   let tutorialTarget = null;
   function lockTutorial(target = null) {
+    stopPageHint();
     tutorialTarget = target;
     root.classList.toggle('guiding', target !== null);
     if (target?.startsWith('tab:')) ribbons.get(target.slice(4))?.scrollIntoView?.({ inline: 'center', block: 'nearest' });
@@ -1095,6 +1096,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
   // ---- What it does ------------------------------------------------------------------------------------------------------
 
   function turnTo(next) {
+    stopPageHint();
     ribbons.get(next)?.classList.remove('beckon');
     if (next === tab) return;
     const from = tab;
@@ -1195,6 +1197,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
   }
 
   function close() {
+    stopPageHint();
     closeEl.classList.remove('beckon');
     for (const ribbon of ribbons.values()) ribbon.classList.remove('beckon');
     if (!isOpen) return;
@@ -1252,10 +1255,42 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     return videoPlayer.open(video, null);
   }
 
+  // Only a deliberate turn and a pause invite Mosi to help. A quick look
+  // through the tabs neither speaks nor uses up the one hint for that page.
+  let hintTimer = null, hintVoice = null;
+  function stopPageHint() {
+    if (hintTimer !== null) win.clearTimeout(hintTimer);
+    hintTimer = null;
+    hintVoice?.cancel?.();
+    hintVoice = null;
+  }
+  function pageHint(name) {
+    if (!isOpen || tab !== name || holder !== 'child' || tutorialTarget !== null || doc.hidden ||
+        audio?.muted || isGameOpen?.() || spread.inert || cardViewer.isOpen || friends.front || keepsakes.isOpen) return;
+    const state = bookState(save);
+    if (storyComplete(state) || state.seen.includes('book-help/' + name)) return;
+    if (name === 'dinosaurs' && dinosaurs.hasNew()) return 'book_val_vinir';
+    if (name === 'map' && state.places.length) return 'book_val_kort';
+    if (name === 'contents' && state.stars.length) return 'book_val_kaflar';
+    if (name === 'fossils' && !inAwards && state.fossils.length && state.fossils.length < 8 && museum.hasNew()) return 'book_val_safn';
+  }
+  function offerPageHint(name) {
+    if (!win?.setTimeout || !audio?.narrate || !pageHint(name)) return;
+    hintTimer = win.setTimeout(() => {
+      hintTimer = null;
+      const line = pageHint(name);
+      if (!line) return;
+      hintVoice = audio.narrate(line);
+      save.addSeen('book-help/' + name);
+    }, 2400);
+  }
+
   for (const [name, ribbon] of ribbons) {
     pressable(ribbon, { audio, sound: null, win, onTap: () => {
-      if (name !== tab) turnTo(name);
-      else if (!backInBook()) audio?.sfx?.('tap');
+      if (name !== tab) {
+        turnTo(name);
+        offerPageHint(name);
+      } else if (!backInBook()) audio?.sfx?.('tap');
     } });
   }
   animalLeaves.forEach((leaf, i) => {
@@ -1290,6 +1325,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
   }
   pressable(closeEl, { audio, sound: null, win, onTap: () => close() }); // close() plays its own sound
   function claimControl(target) {
+    stopPageHint();
     if (tutorialTarget !== null) return; // a locked book tutorial never pauses the scene or lets stray taps claim the book
     if (target === closeEl || closeEl.contains?.(target)) return; // shutting a script's book does not make it the child's
     if ([...ribbons.values()].some(r => r.classList.contains('beckon') && (target === r || r.contains?.(target)))) return;
@@ -1297,6 +1333,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
   }
   root.addEventListener('pointerdown', event => claimControl(event.target), true);
   root.addEventListener('keydown', event => {
+    stopPageHint();
     if (event.repeat && (event.key === 'Enter' || event.key === ' ')) event.preventDefault();
   }, true);
   // A stale focus on the spread must never launch a second activity behind

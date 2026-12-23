@@ -94,8 +94,8 @@ export function pictureArt(doc, key) {
     case "kamba": img('K', 'pc-hero'); break;
     case "mosi": img('M', 'pc-hero'); break;
     case 'walk':
-      img(new URL('../../assets/ferdin/kambedla-2.webp', import.meta.url).href, 'pc-fill');
-      d = '<path stroke="#fff9cd" fill="none" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M92 70h51m-17-17 17 17-17 17"/>';
+      img(new URL('../../assets/ferdin/kambedla-1.webp', import.meta.url).href, 'pc-fill').style.objectPosition = 'center 72%';
+      d = '<path stroke="#fff9cd" fill="none" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M19 62h51m-17-17 17 17-17 17"/>';
       break;
     case 'glasses':
       img(new URL('../../assets/book/videos/gramedla3d-thumb.webp', import.meta.url).href, 'pc-fill');

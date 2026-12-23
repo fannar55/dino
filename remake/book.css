@@ -440,7 +440,10 @@
 }
 .book .pc-choice.latest .badge-new { background: #ffcd37; }
 .book .game-slot .last-game-mark { display: none; }
-.game-guide { grid-column: 1/-1; grid-row: 1/-1; width: 90%; height: 90%; object-fit: contain; place-self: center; }
+.game-guide {
+  grid-column: 1/-1; grid-row: 1/-1; width: 90%; height: 90%; object-fit: contain; place-self: center;
+  mask-image: radial-gradient(ellipse 66% 52% at 50% 45%, black 70%, transparent 100%);
+}
 .game-tile.has-round .pc-art::after {
   content: '▶'; inset: 5% auto auto 4%; display: grid; place-items: center;
   font: 800 clamp(16px, 4cqmin, 24px)/1 system-ui; color: #492817; background: #ffe083;
@@ -534,6 +537,9 @@
 }
 .film-grid .video-tile .video-3d-badge { top: 6%; left: 4%; }
 .film-grid .video-bonus { background: #2f285e; color: #ffefb9; }
+.film-grid .video-bonus .tile-picture { background: linear-gradient(#0b1742, #392561); }
+/* The sing-along poster includes lyrics at the left and Egill at the right. */
+.film-grid .video-bonus .tile-picture img { object-fit: contain; }
 .film-grid .video-bonus .tile-name { color: #fff9ea; }
 .video-bonus-time { color: #ffe492; font-size: clamp(13px, 4cqmin, 26px); padding: 0 .2em .5em; }
 .video-bonus-tag {
@@ -542,8 +548,8 @@
   color: #ffdf79; background: #161139;
 }
 .video-bonus-tag::before { content: '★ '; }
-.video-tile[data-video="ferdin"] .tile-name::before { content: '✦'; margin-right: .25em; color: #96552c; }
-.video-bonus[data-video="ferdin-til-baka"] .video-bonus-time::before { content: '♫ '; }
+.film-symbol { display: inline-block; vertical-align: -.2em; width: 1.24em; height: 1.24em; margin-right: .25em; color: #96552c; }
+.video-bonus-time .film-symbol { color: inherit; }
 .film-toolbar, .film-arrows, .award-switch {
   position: absolute;
   z-index: 2;
@@ -1115,8 +1121,10 @@ body:has(:is(.eitt, .veiddu, .hals, .junior-frame):not([hidden])) #book *::after
 }
 .card-video .book-icon { width: 54%; height: 54%; }
 .card-video .book-icon .icon-fill { fill: var(--book-card); stroke: var(--book-ink); stroke-width: 2.6; }
-.card-ask {
-  grid-column: 1; grid-row: 2 / 4; z-index: 1;
+.card-replay span { display: none; }
+.card:has(.card-ask:not([hidden])) .card-replay span { display: block; }
+.card-ask, .card:has(.card-ask:not([hidden])) .card-replay {
+  grid-column: 1; grid-row: 2; z-index: 1;
   justify-self: center; align-self: center;
   display: flex; flex-direction: column; justify-content: center; align-items: center;
   width: 100%; min-height: var(--book-target); padding: .2em;
@@ -1125,7 +1133,8 @@ body:has(:is(.eitt, .veiddu, .hals, .junior-frame):not([hidden])) #book *::after
   box-shadow: 0 4px #12423c, 0 5px var(--book-ink), 0 7px 10px #24171550;
   font-size: clamp(16px, 1.7cqw, 21px); line-height: 1.12; white-space: nowrap;
 }
-.card-ask svg { width: 2.4em; height: 2.4em; }
+.card:has(.card-ask:not([hidden])) .card-replay { width: var(--book-target); height: auto; }
+.card-ask svg, .card:has(.card-ask:not([hidden])) .card-replay svg { width: 2.4em; height: 2.4em; }
 @media (orientation: portrait) {
   .card-ask {
     position: absolute; grid-area: auto; top: var(--clear); width: auto;
@@ -1133,6 +1142,10 @@ body:has(:is(.eitt, .veiddu, .hals, .junior-frame):not([hidden])) #book *::after
     border-radius: 3em; font-size: clamp(14px, 4.1cqw, 29px);
   }
   .card-ask svg { width: 1.75em; height: 1.75em; }
+}
+@media (orientation: landscape) and (max-height: 480px), (orientation: portrait) and (max-width: 600px) {
+  .card:has(.card-ask:not([hidden])) .card-replay { font-size: 12px; }
+  .card:has(.card-ask:not([hidden])) .card-replay svg { width: 2em; height: 2em; }
 }
 @media (orientation: landscape) and (max-height: 480px) {
   .card-ask { font-size: 12px; }
@@ -1491,7 +1504,7 @@ body:has(:is(.eitt, .veiddu, .hals, .junior-frame):not([hidden])) #book *::after
 
 /* ---- The hand-over: "Áfram", into the next chapter (main.js), when a chapter's script has ended in the book --------- */
 
-.next-chapter { /* a big raised pill in the journal's orange on the open book's bottom right corner, where the page turns, bobbing a little */
+.next-chapter {
   min-width: var(--book-target); min-height: var(--book-target);
   position: fixed; z-index: 3; right: max(34px, env(safe-area-inset-right) + 22px); bottom: max(30px, env(safe-area-inset-bottom) + 18px);
   display: inline-flex; align-items: center; gap: .3em; padding: .1em .9em .14em 1.15em; margin: 0;
@@ -1500,7 +1513,7 @@ body:has(:is(.eitt, .veiddu, .hals, .junior-frame):not([hidden])) #book *::after
   background: radial-gradient(circle at 30% 20%, rgb(255 255 255 / .38), transparent 52%), var(--book-orange);
   box-shadow: 0 7px 0 var(--book-orange-deep), 0 7px 0 3px var(--book-ink), 0 14px 18px 2px rgb(40 24 10 / .4);
   -webkit-tap-highlight-color: transparent; touch-action: manipulation;
-  animation: next-rise .6s cubic-bezier(.3, 1.5, .5, 1) both, next-bob 1.9s ease-in-out .6s infinite;
+  animation: next-rise .5s cubic-bezier(.3, 1.5, .5, 1) both;
 }
 .next-chapter span { -webkit-text-stroke: .12em var(--book-ink); paint-order: stroke fill; }
 .next-chapter svg { width: 1.05em; height: 1.05em; display: block; overflow: visible; fill: none; stroke: var(--book-card); stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 2px 0 var(--book-ink)); }
@@ -1510,9 +1523,31 @@ body:has(:is(.eitt, .veiddu, .hals, .junior-frame):not([hidden])) #book *::after
   from { opacity: 0; transform: translateY(40px) scale(.7); }
   to { opacity: 1; transform: none; }
 }
-@keyframes next-bob {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-7px); }
+@media (prefers-reduced-motion: no-preference) {
+  .next-chapter svg { animation: next-nudge 2.4s ease-in-out .6s 3; }
+  @keyframes next-nudge {
+    0%, 45%, 100% { transform: translateX(0); }
+    20% { transform: translateX(.15em); }
+  }
+}
+/* Keep the same page geometry when a first press hides the chapter
+   button. No game tile should move out from under a child's finger. */
+#book:has(+ .next-chapter) .book-spread {
+  --gap-bottom: calc(clamp(78px, 13vmin, 122px) + env(safe-area-inset-bottom));
+}
+#book:not([hidden]) + .next-chapter {
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  min-height: clamp(52px, 10vmin, 88px);
+}
+@media (max-width: 930px) and (min-height: 391px) {
+  #book:has(+ .next-chapter) .book-spread:has(> .egill-keepsakes:not([hidden])) {
+    --gap-bottom: calc(clamp(78px, 13vmin, 122px) + 54px + env(safe-area-inset-bottom));
+  }
+  #book:not([hidden]) + .next-chapter { right: 50%; translate: 50% 0; white-space: nowrap; }
+}
+@media (max-height: 390px) {
+  #book:has(+ .next-chapter) .book-spread { --gap-bottom: calc(64px + env(safe-area-inset-bottom)); }
+  #book:not([hidden]) + .next-chapter { bottom: calc(12px + env(safe-area-inset-bottom)); min-height: 46px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .next-chapter { animation: next-fade .3s ease-out both; }

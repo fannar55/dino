@@ -94,7 +94,7 @@ export function createCardViewer(doc, root, { media = new Map(), models: modelIn
   const nextButton = control('card-arrow next', 'Áfram', ICONS.arrow);
   const done = control('card-done chunky', 'Aftur á dýrasíðuna', ICONS.animals);
   done.hidden = true;
-  const replay = control('card-replay chunky', 'Lesa aftur', ICONS.speaker);
+  const replay = control('card-replay chunky', 'Lesa aftur', ICONS.speaker + '<span>Hlusta</span>');
   const text = make('p', 'card-text');
   const words = make('div', 'card-words');
   words.append(replay, text);
