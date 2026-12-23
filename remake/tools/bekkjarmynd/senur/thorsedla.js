@@ -2,7 +2,7 @@
 // lie down beside him, two buses, a giant's seesaw with seven hundred children, a footprint with room for a lunch, his photograph.
 // Shots as in hluti1.js.
 import * as T from 'three';
-import { V, E, bend, chance, clamp, drift, hump, keys, lens, mix, ramp, way } from './leikur.js';
+import { V, E, bend, chance, clamp, cross, drift, hump, keys, lens, mix, ramp, way } from './leikur.js';
 import { topAt } from '../gamli.js';
 import { EGILL, company } from './hluti1.js';
 import { flyer } from './flugedla.js';
