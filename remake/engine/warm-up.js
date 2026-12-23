@@ -21,20 +21,9 @@ import { applyFog } from './fog.js';
 // Each draw renders the whole scene with the shadow pass, into the canvas: three picks the tone mapping and the output colour
 // space by render target, so a draw into a target of its own would build other programs than the ones the game draws with.
 // Afterwards every flag and the camera are as they were, and a 1-pixel read waits for the GPU, so what the draws cost is paid
-// here. `programs` is how many shader programs the draws built.
-//
-// What was built stays: three lets a program go with the last material that draws with it, and a burst of sparkles or a shower of
-// leaves throws its material away with itself, so every one of them built its shader again in view, 10 to 50 ms of a frame on the
-// laptop. So the warm-up counts as one more that draws with each (`usedTimes`).
+// here. `programs` is how many shader programs the draws built; they stay built when the throwaways are thrown away
+// (engine/keep-programs.js).
 const ownShadow = THREE.Object3D.prototype.onAfterShadow;
-const held = new WeakSet();
-function hold(programs) {
-  for (const program of programs ?? []) {
-    if (held.has(program)) continue;
-    held.add(program);
-    program.usedTimes++;
-  }
-}
 const vec = (value, out) => (Array.isArray(value) ? out.fromArray(value) : out.copy(value));
 
 export function warmUp(renderer, scene, camera, { objects = [], shots = [], shadow = true } = {}) {
@@ -79,7 +68,6 @@ export function warmUp(renderer, scene, camera, { objects = [], shots = [], shad
     }
     const gl = renderer.getContext();
     gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
-    hold(renderer.info.programs);
   } finally {
     if (!shadow && renderer.shadowMap && wasShadowAuto !== undefined) renderer.shadowMap.autoUpdate = wasShadowAuto;
     for (const [o, f] of flags) {

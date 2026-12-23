@@ -144,10 +144,6 @@ export const SPARKLE_LOOK = {
   core: CORE, blending: THREE.AdditiveBlending, floor: -0.6, span: 1.6,
 };
 
-// The last material thrown away of each kind (its defines). three lets a shader go with the last material that draws with it, and
-// then every burst would build it again as the child watches: 10 to 50 ms of a frame on the laptop, more on the tablet.
-const kept = new Map();
-
 // A set of `count` glints in the scene: their positions to fill in, their birth times and the shader's
 // uniforms. Seeded, so a capture shows the same sparkles every time.
 export function glints(world, { count, life, spread, fall, size, colour, seed, look = {} }) {
@@ -217,9 +213,7 @@ export function glints(world, { count, life, spread, fall, size, colour, seed, l
   points.frustumCulled = false; // the glints fly out of any bounds taken at the start
   points.renderOrder = 12;
   const viewport = new THREE.Vector2();
-  let drawn = false;
   points.onBeforeRender = (renderer, scene, camera) => {
-    drawn = true;
     renderer.getDrawingBufferSize(viewport);
     uniforms.uPixelScale.value = viewport.y / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
   };
@@ -229,11 +223,7 @@ export function glints(world, { count, life, spread, fall, size, colour, seed, l
     remove() {
       points.removeFromParent();
       geometry.dispose();
-      const kind = Object.keys(defines).join(), last = kept.get(kind);
-      if (last === material) return;
-      if (last && !drawn) return void material.dispose(); // it has no shader to keep
-      kept.set(kind, material);
-      last?.dispose();
+      material.dispose();
     },
   };
 }
