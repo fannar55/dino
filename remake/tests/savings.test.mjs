@@ -70,3 +70,9 @@ test('the dark corners are the scene\'s last triangle, and the page\'s layer com
   drawn(false);
   assert.equal(layer.style.visibility, '');
 });
+
+test('a chapter may ask for only some of them, by name', () => {
+  const some = pickSavings(new URLSearchParams(), ['ljos', 'skogur']);
+  assert.deepEqual(Object.keys(some).filter(n => some[n]), ['ljos', 'skogur']);
+  assert.ok(Object.values(pickSavings(new URLSearchParams('spar=0'), ['ljos'])).every(on => !on), 'the address still turns them all off');
+});

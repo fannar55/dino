@@ -11,7 +11,8 @@ const ALL = ['ljos', 'litur', 'skuggar', 'rammi', 'villur', 'skogur'];
 
 export function pickSavings(params, own = false) {
   const names = params?.get?.('spar')?.split(',') ?? [], less = names.filter(n => n.startsWith('-')).map(n => n.slice(1));
-  const on = names.length > less.length ? n => names.includes(n) : n => Boolean(own || less.length) && !less.includes(n);
+  const asked = n => (Array.isArray(own) ? own.includes(n) : Boolean(own)); // chapter.savings: true for all of them, or their names
+  const on = names.length > less.length ? n => names.includes(n) : n => (asked(n) || less.length > 0) && !less.includes(n);
   return Object.fromEntries(ALL.map(n => [n, on(n)]));
 }
 
