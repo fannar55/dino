@@ -117,7 +117,7 @@ test('locations as data: the Fen, who stands where in it, and the start in front
   assert.equal(chapter.id, 'kafli3');
   assert.equal(chapter.title, 'Þórseðla og minnsta ljósið');
   assert.equal(chapter.next, 'kafli4', 'Boð til Flugeðlu follows');
-  assert.equal(chapter.look, 'lateMorning');
+  assert.equal(chapter.look, 'kafli3Clear');
   assert.ok(LOOKS[chapter.look], 'a look engine/looks.js has, not the morning an unknown name falls back to');
   assert.equal(LOOKS[chapter.look].sun.azimuth, 150, "the sun a little further round than chapter 1's");
   assert.equal(LOOKS[chapter.look].sun.elevation, 26, 'and a little lower');
@@ -1034,7 +1034,7 @@ test('the sounds come where the script has them: the Fen\'s water, the berries, 
 
 test('the lookout\'s haze: 1.6 times the look\'s fog at the top, eased back for the slide, and the star in the look\'s own', async () => {
   const { seen } = await playIdle();
-  const density = LOOKS.lateMorning.fog.density;
+  const density = LOOKS.kafli3Clear.fog.density;
   const near = (a, b) => Math.abs(a - b) < 1e-9;
   assert.ok(near(seen.fog[3].min, .53 * density) && near(seen.fog[3].last, density), 'clear air over the lake, then morning mist');
   assert.ok(near(seen.fog.lookout.min, .39 * density), 'the lens brings the distant trees into focus');

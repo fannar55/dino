@@ -129,11 +129,11 @@ export function* helpFirefly(c) {
   c.travelling = true;
   yield s.camera.cut('fen_eyes');
   if (!c.reduced) s.camera.move({
-    position: [7.5, 1.17, -11.12], target: [7.03, 1.12, -9.03], fov: 40,
+    position: [7.5, 1.17, -11.12], target: [7.03, 1.12, -9.03], fov: 40, soft: 12.5,
   }, { duration: 4, ease: 'smooth' });
   yield* line(c, 'thorsedla_wait');
   if (!c.reduced) yield s.camera.cut({
-    label: 'fen_who', position: [6.3, 1.06, -10.47], target: [7.62, 1.09, -9], fov: 33,
+    label: 'fen_who', position: [6.3, 1.06, -10.47], target: [7.62, 1.09, -9], fov: 33, soft: 12,
   });
   yield* line(c, 'egill_who');
   // Hear "Ljósfluga" on Egill, then look back over his shoulder. Both

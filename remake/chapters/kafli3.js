@@ -112,12 +112,14 @@ const EGILL_FEN_WAY = [[10.4, -8.7], [EGILL_FEN.position[0], EGILL_FEN.position[
 const HER_HEAD = { actor: 'thorsedla', part: 'head' };
 const HER_MIDDLE = 'thorsedla';
 const EGILL_HEAD = 'egill.head';
+// A close shot's `soft` is where the fen behind goes out of focus: past everybody in the shot, tail and all, and in none where there is
+// something to look for or tap far off, the star or the sun's face (chapters/kafli1.js has the same rule).
 const FEN_SHOTS = {
   // Back across the water to the reed, then turn toward the sound of her foot.
   fen_reveal: { position: [14.2, 6.51, 4.3], target: [35.5, 1.65, 17.8], fov: 38 },
   fen_drops: { position: [15.8, 3.75, 14.8], target: [19.94, 2.97, 8.86], fov: 43 },
   fen_step: { position: [6, 0.73, 4], target: [-3.6, 0.5, -9], fov: 44 },
-  fen_eyes: { position: { actor: 'thorsedla', part: 'feet', offset: [9.63, 1.76, -2.1] }, target: [7.07, 1.01, -9], fov: 44 },
+  fen_eyes: { position: { actor: 'thorsedla', part: 'feet', offset: [9.63, 1.76, -2.1] }, target: [7.07, 1.01, -9], fov: 44, soft: 12.5 },
   fen_ride: { aerial: true, position: { actor: 'egill', part: 'feet', offset: [-3.8, 1.43, 5.21] }, target: 'egill', fov: 35 },
   fen_reveal_end: { position: [6, 3.8, 13], target: [-3.6, 2.6, -9], fov: 44 },
   // From below: her feet in the water like trunks, her head up in the swamp conifers.
@@ -163,7 +165,7 @@ const FEN_SHOTS = {
   // Hold on her face as she promises to wait for Egill.
   fen_star_rise: {
     position: { actor: 'thorsedla', part: 'feet', offset: [9.31, 6.52, 5.44] },
-    target: [5.49, 6.85, -8.79], fov: 34,
+    target: [5.49, 6.85, -8.79], fov: 34, soft: 13,
   },
   // Scene 8, once the star has landed: the sun's hug. From the north side of her pool, 4 m up over the channel, looking south-west
   // straight at the late morning sun's heading (150) and up 13 degrees (it is 26 up), on a 40-degree lens: her back and her tail's
@@ -407,7 +409,7 @@ function* theLure(s, c) {
   yield* say(s, c, 'thorsedla', 'k2_thorsedla_who');
   yield* say(s, c, 'egill', 'k2_egill_name');
   if (!c.reduced) s.camera.move({
-    position: [7.26, 1.23, -11.12], target: [7.2, 1.15, -9], fov: 34,
+    position: [7.26, 1.23, -11.12], target: [7.2, 1.15, -9], fov: 34, soft: 12.5,
   }, { duration: 4.7, ease: 'smooth' });
   yield* say(s, c, 'egill', 'k3_egill_eyes');
   yield* say(s, c, 'thorsedla', 'k3_thorsedla_eyes');
@@ -518,9 +520,9 @@ function* theSlide(s, c) {
     if (trail) trail();
   }
   yield s.camera.cut({
-    label: 'fen_last', position: [2.1, 4.12, -7.03], target: [4.43, 3.94, -5.45], fov: 32,
+    label: 'fen_last', position: [2.1, 4.12, -7.03], target: [4.43, 3.94, -5.45], fov: 32, soft: 9.5,
   });
-  if (!c.reduced) s.camera.move({ fov: 29 }, { duration: 2.5, ease: 'smooth' });
+  if (!c.reduced) s.camera.move({ fov: 29, soft: 9.5 }, { duration: 2.5, ease: 'smooth' });
   c.egill.lookAt(HER_HEAD, { weight: .84, maxAngle: 74, maxPitch: 44 });
   // No idle bite or glance at the conifer in the middle of the promise.
   c.life.hold();
@@ -529,7 +531,7 @@ function* theSlide(s, c) {
     yield* say(s, c, 'egill', 'k3_egill_last');
     yield s.wait(.85);
     yield s.camera.cut('fen_star_rise');
-    if (!c.reduced) s.camera.move({ fov: 30 }, { duration: 2.55, ease: 'smooth' });
+    if (!c.reduced) s.camera.move({ fov: 30, soft: 13 }, { duration: 2.55, ease: 'smooth' });
     yield* say(s, c, 'thorsedla', 'k3_thorsedla_promise');
     c.egill.raw.nod?.();
     c.mosi.blink();
