@@ -355,7 +355,7 @@ export const FEN = {
         { radius: 166, spacing: 5.5, gaps: 0.35 },
       ],
       scale: [0.95, 1.35], clear: 60, sky: 0.86, cell: 256, columns: 4, samples: 4, sight: { aside: 9, turn: 0.075 },
-      backdrop: [{ radius: 195, rows: 1, spacing: 5.5, height: [12, 16], crown: [9, 12], strip: [4, 6], color: ['#4b6a5e', '#6d8b7d'], haze: '#d0dfd8', topHaze: 0.6, araucaria: 0 }],
+      backdrop: [{ radius: 195, rows: 1, spacing: 5.5, height: [12, 16], crown: [9, 12], strip: [7.2, 8.4], color: ['#4b6a5e', '#6d8b7d'], haze: '#d0dfd8', topHaze: 0.6, araucaria: 0 }],
     },
   },
 };
