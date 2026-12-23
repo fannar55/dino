@@ -95,7 +95,9 @@ const STYLE = `
   font: 800 16px/1.1 Nunito, system-ui, sans-serif; color: #3b2f25; }
 .prufa > * { min-height: 44px; padding: 0 14px; border: 2px solid #3b2f25; border-radius: 16px; background: #f6efdf; color: inherit; font: inherit; display: grid; place-items: center; text-decoration: none; }
 .prufa button, .prufa a { cursor: pointer; }
-.prufa .prufa-tala { min-width: 158px; border-color: transparent; background: #f6efdfe0; font-weight: 700; }`;
+.prufa .prufa-tala { min-width: 158px; border-color: transparent; background: #f6efdfe0; font-weight: 700; }
+.prufa-bid { position: fixed; z-index: 90; left: 50%; bottom: 14%; transform: translateX(-50%); padding: 14px 26px; border: 3px solid #3b2f25; border-radius: 22px; background: #e07a3f;
+  font: 800 22px/1.15 Nunito, system-ui, sans-serif; color: #3b2f25; white-space: nowrap; pointer-events: none; }`;
 
 function bar(...children) {
   const style = document.createElement('style');
@@ -151,6 +153,10 @@ function playBar(params, game) {
     parts.splice(2, 0, soft);
   }
   bar(...parts);
+  // the chapter stands at its moment until the first touch (main.js, ?play=1): say so
+  const waits = made('div', 'Snertu skjáinn til að spila', { className: 'prufa-bid' });
+  document.body.append(waits);
+  addEventListener('pointerdown', () => waits.remove(), { once: true, capture: true });
   let frames = 0, since = performance.now();
   const tick = now => {
     frames++;
