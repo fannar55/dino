@@ -78,13 +78,13 @@ test('the page and the book name Nunito first, in the same stack', () => {
   assert.match(/^\.book\s*\{([^}]*)\}/m.exec(book)?.[1] ?? '', /font-family:\s*var\(--book-font\)/, 'and the book reads it');
 });
 
-test('no other typeface is named in either sheet, so Nunito shows everywhere (the debug readout keeps its monospace)', () => {
+test('no other typeface is named in either sheet, so Nunito shows everywhere but on the picture cards and their headings (the debug readout keeps its monospace)', () => {
   for (const sheet of ['style.css', 'book.css']) {
     const css = stripComments(read(sheet)).replace(/@font-face\s*\{[^}]*\}/g, '');
     const named = [...css.matchAll(/(?:^|[;{\s])(font-family|font)\s*:\s*([^;}]+)/g)].map(([, property, value]) => `${property}: ${value.trim()}`);
     assert.ok(named.length >= 2, `${sheet} sets fonts to check`);
     for (const declaration of named) {
-      assert.match(declaration, /: (inherit|var\(--book-font\)|"Nunito", .+|.*\bmonospace)$/, `${sheet} keeps to Nunito's stack, inherits it or is the readout: ${declaration}`);
+      assert.match(declaration, /: (inherit|var\(--book-font\)|"Nunito", .+|.*\bmonospace|(?:.* )?EgillCards, ?(?:system-ui, ?)?sans-serif)$/, `${sheet} keeps to Nunito's stack, inherits it, is a card's own face or the readout: ${declaration}`);
     }
   }
 });

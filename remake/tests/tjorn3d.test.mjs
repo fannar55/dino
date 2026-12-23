@@ -289,18 +289,17 @@ test('the shelf\'s judge: a name under another tile\'s card, tape, badge or twin
   assert.deepEqual(said((a, m) => { m.page = [0, 0, 400, 250]; m.videos = []; }), ['the column reaches out of its page', 'b reaches out of its page']);
 });
 
-test('the shelf is laid for the four shows it has: the measure\'s states name every one, and the page\'s rules are the ones measured', () => {
+test('the shelf has the four shows the measure\'s states name, and they stand in the grid every film stands in', () => {
   const ids = BOOK_3D.map(entry => entry.id);
-  assert.equal(ids.length, 4, 'four 3D shows in the book column');
+  assert.equal(ids.length, 4, 'four 3D shows in the book');
   assert.deepEqual(SHELF_STATES['none-new'], ids, 'the state with every show seen');
   assert.deepEqual(SHELF_STATES['all-new'], []);
   for (const [state, seen] of Object.entries(SHELF_STATES)) assert.ok(seen.every(id => ids.includes(id)), `${state} names only shows of the book`);
   assert.deepEqual([...SHELF_STATES.mix, ...SHELF_STATES['mix-other']].sort(), [...ids].sort(), 'the two mixes are each other\'s reverse');
   assert.deepEqual(SHELF_SIZES.split(','), ['1280x800', '1024x768', '820x1180', '800x1280']);
   const css = fs.readFileSync(new URL('../book.css', import.meta.url), 'utf8');
-  const five = '.video-3d-column:has(> .video-tile-3d:nth-of-type(5))';
-  assert.ok(css.includes(`${five} .video-tile-3d .tile-picture { aspect-ratio: 16 / 9;`), 'the pictures whole');
-  assert.match(css, /nth-of-type\(5\)\) \.video-tile-3d \.tile-name \{\s+min-height: 2\.16em; [^}]*font-size: clamp\(12px, /, 'a name\'s box of two lines, the names never under 12 px');
-  assert.ok(css.includes(`${five} .video-tile-3d.new::after { box-shadow: 0 0 0 3px var(--book-gold), 0 0 4px 1px `), 'the glow close round the card (the measure counts it as far as it is seen)');
-  assert.ok(!css.includes('nth-of-type(6)'), 'no rule for six');
+  // They have a spread of their own, "3D með gleraugum", two on each page; the narrow column beside the other films is gone.
+  assert.ok(!css.includes('video-3d-column'), 'no column of their own');
+  assert.match(css, /\.film-grid \.video-tile \.tile-picture \{ width: 100%; height: 100%;/, 'the picture fills its tile');
+  assert.match(css, /\n\.film-grid \.video-tile \.tile-name \{[^}]*font-size: clamp\(12px, /, 'the names never under 12 px, but on the smallest phones');
 });

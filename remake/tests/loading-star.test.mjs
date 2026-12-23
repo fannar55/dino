@@ -108,9 +108,10 @@ test('the festival says its story is over as the ride back leaves the screen bla
   const chapters = fs.readdirSync(new URL('../chapters/', import.meta.url)).filter(name => name.endsWith('.js'));
   const says = chapters.flatMap(name => (read(`chapters/${name}`).match(/storyOver\s*=/g) ?? []).map(() => name));
   assert.deepEqual(says, ['hatid.js']);
-  // and the page reads it nowhere but for the star
+  // and the page reads it in two places: for the star, and to go home to the front page once the story is over
   const code = read('main.js').split('\n').filter(line => !line.trim().startsWith('//')).join('\n');
-  assert.equal((code.match(/storyOver/g) ?? []).length, 1);
+  assert.equal((code.match(/storyOver/g) ?? []).length, 2);
+  assert.match(code, /if \(world\.storyOver && !atHome && playing && !syning && seekTo === null\) goHome\(true\);/);
 });
 
 // ---- from the first paint of the page -----------------------------------------------------------------------------------------

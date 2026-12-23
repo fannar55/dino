@@ -107,9 +107,10 @@ test('lines-source.json has every line the spec speaks in scenes 1 to 10, with e
   const texts = new Set(lines.map(line => line.text));
   const welcome = readJson(REAL.narration).welcome; // scene 3's greeting is the game's existing recording
   for (const text of quoted) assert.ok(texts.has(text) || text === welcome, `the spec says „${text}“ but lines-source.json does not`);
-  // Nothing is spoken that the script does not say, except the humming, which is not words.
-  const said = new Set(quoted);
-  for (const line of lines) assert.ok(said.has(line.text) || line.id === 'k1_mosi_hum', `${line.id} is not in the spec's scenes`);
+  // Nothing is spoken that the script does not say, except the humming, which is not words, and what came after it: the butterfly
+  // that flies into the book.
+  const said = new Set(quoted), besides = new Set(['k1_mosi_hum', 'k1_mosi_book_find']);
+  for (const line of lines) assert.ok(said.has(line.text) || besides.has(line.id), `${line.id} is not in the spec's scenes`);
   assert.ok(lines.some(line => line.id === 'k1_mosi_hum' && line.speaker === 'mosi'), 'Mosi hums the theme in scene 2');
 });
 
@@ -510,7 +511,7 @@ test('the chapters, book, games, conversations, invitations, 3D shows and finale
   assert.equal(REMAKE_AUDIO, SETS.kafli1, 'the chapter stays the default');
 });
 
-test("the book's lines-source.json holds the narrator, Mosi's prompts, Þórseðla's invitations and reminders, and the friends' own words in the class photo", () => {
+test("the book's lines-source.json holds the narrator, Mosi's prompts, Þórseðla's invitations and reminders, the friends' questions before a game, and their own words in the class photo", () => {
   const lines = readLines(REAL.repo, 'book');
   const byId = new Map(lines.map(line => [line.id, line]));
   assert.ok(byId.has('book_kalligrammatid_1'), "the Kalligrammatid card's first page, which the narrator's candidates read");
@@ -526,10 +527,16 @@ test("the book's lines-source.json holds the narrator, Mosi's prompts, Þórseð
   // "Stærsta bekkjarmynd í heimi": Egill and his friends speak for themselves; the narrator is the photographer.
   const PHOTO = Object.fromEntries(Object.entries({ egill: [4, 6, 29, 41, 79, 101], flugedla: [13], kambedla: [26], mosi: [33], sloedla: [44], uggedla: [66, 72], thorsedla: [78, 91, 109] })
     .flatMap(([who, numbers]) => numbers.map(n => [`book_myndband_bekkjarmynd_${n}`, who])));
-  for (const id of Object.keys(PHOTO)) assert.ok(byId.has(id), id);
+  // Before a game: Mosi or Slóeðla invites more players (fj), and the friend whose game it is asks how long it shall be (val).
+  const ASKS = Object.fromEntries(Object.entries({
+    mosi: ['fj_bjoda', 'fj_saman', 'fj_simar', 'fj_sima', 'fj_yatzy', 'fj_eitt', 'fj_veiddu', 'fj_hals', 'val_yatzy', 'val_myndir'],
+    sloedla: ['fj_hljom', 'fj_lag', 'val_tjorn'], thorsedla: ['val_hals_stutt', 'val_hals_allt'],
+    kambedla: ['val_eitt_stutt', 'val_eitt_allt'], uggedla: ['val_veiddu_stutt', 'val_veiddu_allt'],
+  }).flatMap(([who, ids]) => ids.map(id => [`book_${id}`, who])));
+  for (const id of [...Object.keys(PHOTO), ...Object.keys(ASKS)]) assert.ok(byId.has(id), id);
   for (const line of lines) {
     assert.match(line.id, /^book_[a-z0-9_]+$/, 'book_<card>_<page> or book_<what>');
-    assert.equal(line.speaker, PHOTO[line.id] ?? (line.id in MOSI ? 'mosi' : giant.has(line.id) ? 'thorsedla' : 'narrator'), line.id);
+    assert.equal(line.speaker, PHOTO[line.id] ?? ASKS[line.id] ?? (line.id in MOSI ? 'mosi' : giant.has(line.id) ? 'thorsedla' : 'narrator'), line.id);
   }
   for (const id of giant) assert.ok(byId.get(id)?.text, id);
   for (const [id, text] of Object.entries(MOSI)) assert.equal(byId.get(id)?.text, text, `${id} says exactly this`);
