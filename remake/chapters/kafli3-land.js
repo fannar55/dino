@@ -233,6 +233,25 @@ export function makePads(c, parent) {
   });
 }
 
+const foam = () => Object.assign(new T.MeshBasicMaterial({
+  vertexColors: true,
+  transparent: true,
+  side: T.DoubleSide,
+  depthWrite: false,
+  toneMapped: false,
+}), { forceSinglePass: true });
+const mud = () => new T.MeshBasicMaterial({
+  color: 0x704128,
+  transparent: true,
+  opacity: .59,
+  depthWrite: false,
+  polygonOffset: true,
+  polygonOffsetFactor: -1,
+  side: T.DoubleSide,
+});
+/** The waves on the pond, her prints and the leaves she kicks up: the chapter's stand-ins (engine/stand-ins.js). */
+export const landKinds = () => [[foam(), { alpha: true }], [mud(), { crowd: true }], [mat(0xfbce39), { crowd: true }]];
+
 // A scalloped crown around the foot and a curved, white-tipped wave behind
 // the chosen leaf. Both are reused for all six pushes and owned by the pond.
 export function makeSurge(parent, reduced) {
@@ -269,17 +288,7 @@ export function makeSurge(parent, reduced) {
     geometry.setAttribute('position', new T.Float32BufferAttribute(xyz, 3));
     geometry.setAttribute('color', new T.Float32BufferAttribute(rgba, 4));
     geometry.setIndex(indices);
-    const mesh = new T.Mesh(
-      geometry,
-      new T.MeshBasicMaterial({
-        vertexColors: true,
-        transparent: true,
-        side: T.DoubleSide,
-        depthWrite: false,
-        toneMapped: false,
-      }),
-    );
-    mesh.material.forceSinglePass = true;
+    const mesh = new T.Mesh(geometry, foam());
     mesh.name = crown ? 'Vatnskóróna' : 'Froskaalda';
     mesh.renderOrder = 10; // The transparent pond renders at 8, its bubbles at 9.
     mesh.visible = false;
@@ -359,19 +368,7 @@ export function makeBough(c, life) {
 
 // Press the same sauropod shape into the actual terrain under the feet. Recycle the oldest marks.
 function tracks(c, parent) {
-  const marks = new T.InstancedMesh(
-    new T.CircleGeometry(1, 21),
-    new T.MeshBasicMaterial({
-      color: 0x704128,
-      transparent: true,
-      opacity: .59,
-      depthWrite: false,
-      polygonOffset: true,
-      polygonOffsetFactor: -1,
-      side: T.DoubleSide,
-    }),
-    240,
-  );
+  const marks = new T.InstancedMesh(new T.CircleGeometry(1, 21), mud(), 240);
   parent.add(marks);
   marks.frustumCulled = false;
   marks.count = 0;

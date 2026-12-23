@@ -134,10 +134,9 @@ export function tracksInSoil(world, steps) {
   return batch;
 }
 
-function printBatch(world, max, actor, tracked) {
+function printMesh(max) {
   const geometry = buildPrint();
-  const born = new THREE.InstancedBufferAttribute(new Float32Array(max).fill(-1e6), 1);
-  geometry.setAttribute('aBorn', born);
+  geometry.setAttribute('aBorn', new THREE.InstancedBufferAttribute(new Float32Array(max).fill(-1e6), 1));
   const material = new THREE.ShaderMaterial({
     vertexShader: VERT,
     fragmentShader: FRAG,
@@ -157,6 +156,15 @@ function printBatch(world, max, actor, tracked) {
   mesh.visible = false;
   mesh.frustumCulled = false; // the prints lie all along a path
   mesh.renderOrder = 1; // after the ground they darken
+  return mesh;
+}
+
+/** A print, for a chapter's stand-ins (engine/stand-ins.js). */
+export const printKinds = () => [printMesh(1)];
+
+function printBatch(world, max, actor, tracked) {
+  const mesh = printMesh(max), { geometry, material } = mesh;
+  const born = geometry.attributes.aBorn;
   world.scene?.add(mesh);
 
   const p = new THREE.Vector3();

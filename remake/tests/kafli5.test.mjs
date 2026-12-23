@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import * as kafli5 from '../chapters/kafli5.js';
 import { playUnattended } from './chapter-harness.mjs';
+import { firstDraws } from './first-draws.mjs';
 import { createFakeContext } from './fake-audio.mjs';
 import { MELODY, GROUPS, TEMPO, LAYER_LEVELS, PHRASE_LAYERS, CALM } from '../chapters/kafli5-song.js';
 import { SONG } from '../chapters/kafli5-set.js';
@@ -93,10 +94,10 @@ function stageOf({ world, sunFace, pointer }) {
  * frame's pointer), with what the run sees on the way: the caption colours, every held shot's subjects out of frame, and the choir
  * shot's frames (the groups and the reed out of frame, the camera).
  */
-function playIt({ seeking = true, aspect = 1.6, reduced = false, eager = false, child = null, audio = null, savedWith = null } = {}) {
+function playIt({ seeking = true, aspect = 1.6, reduced = false, eager = false, child = null, audio = null, savedWith = null, draws = null } = {}) {
   const seen = { colours: [], out: [], choirFrames: [], wanted: null, taps: [], turtleLift: Infinity, her: [], west: [] };
   return playUnattended(kafli5, {
-    seeking, limit: 900, shaped: true, aspect, reduced, eager, audio, savedWith,
+    seeking, limit: 900, shaped: true, aspect, reduced, eager, audio, savedWith, draws,
     onFrame(frame) {
       const { world, ui, director, shot } = frame;
       if (!seen.wrapped) {
@@ -201,11 +202,12 @@ const play = (name, options, how = playIt) => {
   return once.get(name);
 };
 // in time, with the chapter's own sound playing (a fake context that throws on a non-finite value, as a browser does)
-const untouched = () => play('untouched', { seeking: false, audio: createFakeContext({ state: 'running' }) });
-const quick = () => play('eager', { eager: true, child: eagerChild });
+const draws = { untouched: firstDraws(), eager: firstDraws(), along: firstDraws() }; // what each of the plays builds in view
+const untouched = () => play('untouched', { seeking: false, audio: createFakeContext({ state: 'running' }), draws: draws.untouched });
+const quick = () => play('eager', { eager: true, child: eagerChild, draws: draws.eager });
 const wrong = () => play('wrong', { child: wrongChild });
 const slow = () => play('slow', { child: slowChild });
-const along = () => play('along', { child: alongChild });
+const along = () => play('along', { child: alongChild, draws: draws.along });
 const calm = () => play('reduced', { reduced: true });
 const upright = () => play('upright', { aspect: 0.625 });
 
@@ -258,6 +260,12 @@ test('one volunteer from the ledge, a gold answer for each of its notes, and one
   const blooms=logOf(run,'bloom');
   assert.deepEqual(blooms.map(row=>row.index),[0,1,2,3,4]);
   assert.ok(blooms[4].at>=sceneAt(run,6));
+});
+
+test('nothing in the chapter is built as the child watches: every shader it draws with was drawn before the story began', async () => {
+  await Promise.all([untouched(), quick(), along()]);
+  // (the sun's nightcap is drawn with the shader of Mosi's cloud: engine/sun-face.js; the harness's sky has no cloud)
+  for (const [play, { seen }] of Object.entries(draws)) assert.deepEqual(seen.filter(({ who }) => !who.startsWith('SunNightcap')), [], play);
 });
 
 test('a child who taps everything at once (eager) finishes the choir in under 90 s and no help is heard', async () => {

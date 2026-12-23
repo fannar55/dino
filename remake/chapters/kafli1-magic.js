@@ -9,15 +9,19 @@ const clamp = n => Math.min(1, Math.max(0, n));
 const smooth = n => THREE.MathUtils.smoothstep(n, 0, 1);
 const local = offset => ({ actor: 'kambedla', part: 'feet', offset, local: true });
 
-function circle(world, centre, radius, duration, colour, expand = false) {
+const starlight = colour => new THREE.MeshBasicMaterial({ color: colour, transparent: true, side: THREE.DoubleSide, depthWrite: false });
+const fleck = () => new THREE.MeshBasicMaterial({ color: '#fffbc4', transparent: true, depthWrite: false });
+/** The ring below, for the chapter's stand-ins (engine/stand-ins.js). */
+export const magicKinds = () => [[starlight('#ffcf52')], [fleck(), { crowd: true }]];
+
+/** A ring of starlight on the ground: { object, duration, step, end } (clip). */
+export function circle(world, centre, radius, duration, colour, expand = false) {
   const group = new THREE.Group();
   group.name = 'StarlightCircle';
   group.position.copy(centre);
-  const rim = new THREE.Mesh(new THREE.RingGeometry(0.973, 1.01, 72),
-    new THREE.MeshBasicMaterial({ color: colour, transparent: true, side: THREE.DoubleSide, depthWrite: false }));
+  const rim = new THREE.Mesh(new THREE.RingGeometry(0.973, 1.01, 72), starlight(colour));
   rim.rotation.x = -Math.PI / 2;
-  const flecks = new THREE.InstancedMesh(new THREE.OctahedronGeometry(1),
-    new THREE.MeshBasicMaterial({ color: '#fffbc4', transparent: true, depthWrite: false }), 36);
+  const flecks = new THREE.InstancedMesh(new THREE.OctahedronGeometry(1), fleck(), 36);
   const pose = new THREE.Object3D();
   for (let i = 0; i < flecks.count; i++) {
     const a = TAU * i / flecks.count;
@@ -43,6 +47,8 @@ export function magic(c) {
   const { camera, scene } = world;
   // One moving light, present from warm-up, so the star doesn't recompile
   // the whole forest. Share it between the saddle, the blooms and the star.
+  // It goes with the scene, not before: without it the chapter's last
+  // picture would have every shader built again.
   const glow = new THREE.PointLight(0xffbd54, 0, 6, 2);
   glow.name = 'Kafli1Glow';
   scene.add(glow);
@@ -190,7 +196,7 @@ export function magic(c) {
     },
     stop() {
       cinema(false);
-      glow.removeFromParent();
+      glow.intensity = 0;
       if (oldFog) scene.fog.density = oldFog;
       world.music?.setLevel?.(1, 0.4);
     },

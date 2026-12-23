@@ -80,6 +80,28 @@ function envelope(part, shape) {
   return aura;
 }
 
+const heartShape = () => {
+  const shape = new THREE.Shape();
+  shape.moveTo(0, 0.32);
+  shape.bezierCurveTo(-0.56, 1.17, -1.32, 0.11, 0, -0.73);
+  shape.bezierCurveTo(1.32, 0.11, 0.56, 1.17, 0, 0.32);
+  return shape;
+};
+/** What the heart is made of, each flat and lit by nothing: (geometry, colour, metres in front) -> its mesh, under `knot`. */
+const partsOf = knot => (geo, color, z) => {
+  const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, fog: false, toneMapped: false }));
+  mesh.position.z = z;
+  knot.add(mesh);
+  return mesh;
+};
+const heartKnot = () => Object.assign(new THREE.Group(), { name: 'FannarsHeart' });
+/** The heart with its envelope as it hangs on the tree, for the chapter's stand-ins (engine/stand-ins.js). */
+export function heartKinds() {
+  const knot = heartKnot();
+  envelope(partsOf(knot), heartShape());
+  return [knot];
+}
+
 // In the waiting shot the path passes a tree on the right. Pick the actual
 // bark at the current detail level; on a bare hill use a low wooden post.
 export function markTree(c) {
@@ -100,21 +122,11 @@ export function markTree(c) {
       break;
     }
   }
-  const knot = new THREE.Group();
-  knot.name = 'FannarsHeart';
+  const knot = heartKnot();
   knot.position.copy(at);
   knot.quaternion.copy(camera.quaternion);
   const size = at.distanceTo(camera.position) * 0.032;
-  const shape = new THREE.Shape();
-  shape.moveTo(0, 0.32);
-  shape.bezierCurveTo(-0.56, 1.17, -1.32, 0.11, 0, -0.73);
-  shape.bezierCurveTo(1.32, 0.11, 0.56, 1.17, 0, 0.32);
-  const part = (geo, color, z) => {
-    const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, fog: false, toneMapped: false }));
-    mesh.position.z = z;
-    knot.add(mesh);
-    return mesh;
-  };
+  const shape = heartShape(), part = partsOf(knot);
   if (!onTree) {
     const high = (at.y - world.heightAt(at.x, at.z)) / size;
     part(new THREE.BoxGeometry(0.39, high + 0.7, 0.35), '#75432b', -0.25).position.y = -high / 2;

@@ -539,8 +539,7 @@ export function mountainEffects(c) {
       land?.dispose();
       light.dispose();
       rings.dispose();
-      lantern.removeFromParent();
-      lantern.dispose();
+      lantern.intensity = 0; // out, but still in the scene: with a light fewer every shader would be built again (engine/lamps.js)
     },
   };
 }

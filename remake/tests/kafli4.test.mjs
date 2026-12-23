@@ -12,6 +12,7 @@ import { createSpeciesLibrary, SPECIES } from '../world/forest/species.js';
 import { PRESETS } from '../engine/quality.js';
 import { createLighting } from '../engine/lighting.js';
 import { playUnattended, chapterWorld } from './chapter-harness.mjs';
+import { firstDraws } from './first-draws.mjs';
 import { FLIGHT_WORDS, SONG, EGILL_ANSWERS, EGILL_ANSWER_AT } from '../chapters/kafli4-flight.js';
 import { PLAY } from '../chapters/kafli4-flight-play.js';
 import { FAR_POOL, POOL, BEATS, CALL_SHOTS, createRoute } from '../chapters/kafli4-route.js';
@@ -234,12 +235,12 @@ const SUBJECTS = {
  * The chapter played by nobody, or with a tap on Þórseðla (`tap`), or with a child's hands in the wind task (`hands`: 'up' strokes
  * or 'tap's anywhere on the screen, one every `every` seconds from a second into scene 3 on, `count` of them).
  */
-function playIt({ aspect = 1.6, tap = false, hands = null, savedWith = null, reduced = false } = {}) {
+function playIt({ aspect = 1.6, tap = false, hands = null, savedWith = null, reduced = false, draws = null } = {}) {
   const seen = { critters: [], rows: [], flyers: [], cuts: 0, lastShot: null, calls: [], heads: [], ledge: [], herdHeads: [], shots: new Map(), out: [], perch: [], wind: [], gusty: [], stirred: [], hands: [], circle: [], fades: [], switched: null, low: null, turns: [], posed: null, pool: [], flown: null, theme: null, songCue: null, songAtHorn: null, clips: new Map(), probed: { fen: 0, hvitatre: 0 }, sight: [], ground: [], treeCameras: [] };
   let where = null;
   const shells = new Map();
   return playUnattended(kafli4, {
-    limit: 720, shaped: true, aspect, earlyTap: tap ? { name: 'thorsedla', after: 1 } : null, savedWith, reduced,
+    limit: 720, shaped: true, aspect, earlyTap: tap ? { name: 'thorsedla', after: 1 } : null, savedWith, reduced, draws,
     onFrame({ world, director, pointer, ui, shot: label }) {
       const c = world.chapterState;
       // what the flight asks of its sound (the harness has no audio, so c.sounds is the silent one): the ground shots' dip, in flight
@@ -557,7 +558,8 @@ function birdSeen(mesh, from, m) {
   });
 }
 let wide = null, upright = null, tapped = null, tablet = null;
-const playWide = () => (wide ??= playIt());
+const draws = { wide: firstDraws(), untouched: firstDraws() }; // what each of the two plays builds in view
+const playWide = () => (wide ??= playIt({ draws: draws.wide }));
 const playUpright = () => (upright ??= playIt({ aspect: 0.625 }));
 const playTablet = () => (tablet ??= playIt({ aspect: 0.69 })); // a tablet held upright (820 by 1180)
 const playTapped = () => (tapped ??= playIt({ tap: true }));
@@ -1384,7 +1386,12 @@ test('the whole chapter plays unattended in order with no warnings, at 16:10 and
 
 // The chapter as it plays for a child who touches nothing, in time (not seeking, as a capture does): the sounds play only so.
 let untouched = null;
-const playUntouched = () => (untouched ??= playUnattended(kafli4, { seeking: false, limit: 720, shaped: true }));
+const playUntouched = () => (untouched ??= playUnattended(kafli4, { seeking: false, limit: 720, shaped: true, draws: draws.untouched }));
+test('nothing in the chapter is built as the child watches: every shader it draws with was drawn before the story began', async () => {
+  await Promise.all([playWide(), playUntouched()]);
+  for (const [play, { seen }] of Object.entries(draws)) assert.deepEqual(seen, [], play);
+});
+
 // The spec (section 1) asks about 7.5 minutes, never over 10, for a child who touches nothing. As built and approved, scenes 1 and 2 run
 // 31 and 38 s (the spec says about 45 each), the wind fills by itself in 38 s (its help, Task 13), the flight is 170 s and the pool
 // 43 s: some 6.3 minutes. Whether scenes 1 and 2 grow toward the spec's 45 s is the owner's (the ledger's ruling of Task 17).

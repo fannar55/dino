@@ -146,6 +146,9 @@ export function createFirstStar({ from, camera, reduced = false, water = false, 
   };
 }
 
+/** The star, whichever chapter's it is, for that chapter's stand-ins (engine/stand-ins.js). */
+export const starKinds = () => [createFirstStar({ from: new THREE.Vector3(), camera: new THREE.Object3D() }).object];
+
 export function firstStar({ s, world, reduced, magic }) {
   const { camera } = world;
   return {

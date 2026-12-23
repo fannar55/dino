@@ -17,6 +17,19 @@ const UP = new V(0, 1, 0);
 const DRAFT = 3.85;
 const level = c => c.world.forest?.water?.level ?? -0.06;
 const glint = hex => new T.MeshBasicMaterial({ color: hex, transparent: true, depthWrite: false, toneMapped: false });
+const spray = () => new T.MeshPhongMaterial({
+  color: 0x7dddff, emissive: 0x146f89, transparent: true, opacity: 0.8, depthWrite: false, shininess: 74,
+});
+const paint = () => new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide });
+/** What wave() and wet() below make on the spot, for a chapter's stand-ins (engine/stand-ins.js). */
+export const waterKinds = () => [[glint(0xccffff)], [spray(), { crowd: true, tinted: true }]];
+/**
+ * And the rest of the crossing: the foam and the bubbles, the lily, the frog who rides along, the water from below, the drops on the
+ * lens, the mist off the giant's shoulders.
+ */
+export const crossingKinds = world => [
+  ...waterKinds(), [glint(0xb9f6fc), { crowd: true }], [paint()], spottedFrog(world), [surfaceFromBelow()], [dropsOnTheLens({ value: 0 }, 1)], [mistBank()],
+];
 const ship = (geo, mat, count) => {
   const mesh = new T.InstancedMesh(geo, mat, count);
   mesh.frustumCulled = false;
@@ -33,9 +46,7 @@ function put(mesh, i, node) {
 export function wet(c, point, force = 1, key = 'spray') {
   if (!c.animate || c.reduced) return;
   const centre = point.clone(), dot = new T.Object3D();
-  const drops = ship(new T.SphereGeometry(1, 7, 5), new T.MeshPhongMaterial({
-    color: 0x7dddff, emissive: 0x146f89, transparent: true, opacity: 0.8, depthWrite: false, shininess: 74,
-  }), Math.ceil(26 * force));
+  const drops = ship(new T.SphereGeometry(1, 7, 5), spray(), Math.ceil(26 * force));
   for (let i = 0; i < drops.count; i++) drops.setColorAt(i, new T.Color(i % 5 ? 0x87e9ff : 0xffffff));
   c.animate(clip(c.world, drops, 1.24, (age, k) => {
     for (let i = 0; i < drops.count; i++) {
@@ -118,22 +129,23 @@ export function revealGiant(c) {
 
 // A flock startled out of the crowns, then a soft bank of mist lifting off
 // the giant's shoulders. Use the same windward light as the rest of the fen.
-export function aboveTheTrees(c) {
-  if (c.reduced) return;
-  const { world, s } = c;
-  const veil = new T.Mesh(new T.PlaneGeometry(25, 12), new T.ShaderMaterial({
-    uniforms: { t: { value: 0 } },
-    transparent: true, depthWrite: false,
-    vertexShader: `varying vec2 p;
+const mistBank = () => new T.ShaderMaterial({
+  uniforms: { t: { value: 0 } },
+  transparent: true, depthWrite: false,
+  vertexShader: `varying vec2 p;
       void main(){p=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader: `uniform float t; varying vec2 p;
+  fragmentShader: `uniform float t; varying vec2 p;
       void main(){
         float bank=sin(p.x*19.+t*1.3)*.035+sin(p.x*8.-t*.7)*.043;
         float h=p.y+bank+.51*smoothstep(0.,2.8,t);
         float veil=(1.-smoothstep(.59,.96,h))*smoothstep(0.,.28,h);
         gl_FragColor=vec4(.865,.939,.94,veil*.68*smoothstep(.0,.28,p.y)*(1.-smoothstep(1.,4.18,t)));
       }`,
-  }));
+});
+export function aboveTheTrees(c) {
+  if (c.reduced) return;
+  const { world, s } = c;
+  const veil = new T.Mesh(new T.PlaneGeometry(25, 12), mistBank());
   veil.position.set(62, 7.6, 45.4);
   veil.quaternion.copy(world.camera.quaternion);
   c.animate(clip(world, veil, 4.2, age => { veil.material.uniforms.t.value = age; }), 'fog');
@@ -374,21 +386,22 @@ export function critter(kind, size) {
 
 // A brief submerged cut using the same rig and the same camera as the crossing.
 // The light pattern is the underside of the water, with a curtain of bubbles behind the forefeet.
-export function underWater(c) {
-  const { world, s } = c;
-  const sea = new T.Group(), prev = world.scene.fog;
-  world.scene.fog = new T.FogExp2(0x319fa7, 0.11);
-  const ceiling = new T.Mesh(new T.PlaneGeometry(320, 320), new T.ShaderMaterial({
-    uniforms: { t: { value: 0 } },
-    vertexShader: 'varying vec2 p; void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `varying vec2 p; uniform float t;
+const surfaceFromBelow = () => new T.ShaderMaterial({
+  uniforms: { t: { value: 0 } },
+  vertexShader: 'varying vec2 p; void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader: `varying vec2 p; uniform float t;
       void main(){
         float caustic = abs(sin(1.8*p.x+sin(2.4*p.y+t)+t)+cos(2.26*p.y+sin(1.7*p.x-t)));
         vec3 col = mix(vec3(.048,.36,.41),vec3(.54,1.,.88),exp(-5.*caustic)*.61+.28);
         gl_FragColor=vec4(mix(col,vec3(.031,.348,.386),smoothstep(6.,18.,length(p))),1.);
         #include <colorspace_fragment>
       }`,
-  }));
+});
+export function underWater(c) {
+  const { world, s } = c;
+  const sea = new T.Group(), prev = world.scene.fog;
+  world.scene.fog = new T.FogExp2(0x319fa7, 0.11);
+  const ceiling = new T.Mesh(new T.PlaneGeometry(320, 320), surfaceFromBelow());
   ceiling.rotation.x = Math.PI / 2;
   const bubbles = ship(new T.SphereGeometry(1, 7, 5), glint(0xcefffa), 50);
   bubbles.material.opacity = 0.43;
@@ -429,14 +442,11 @@ export function underWater(c) {
 }
 
 // A transparent layer for beads on the lens. The middle stays clear of eyes and dialogue.
-function onGlass(c) {
-  if (c.reduced) return;
-  const age = { value: 0 };
-  const drops = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({
-    uniforms: { age, aspect: { value: c.world.camera.aspect } },
-    transparent: true, depthTest: false, depthWrite: false,
-    vertexShader: 'varying vec2 p; void main(){p=position.xy;gl_Position=vec4(p,0.,1.);}',
-    fragmentShader: `varying vec2 p; uniform float age, aspect;
+const dropsOnTheLens = (age, aspect) => new T.ShaderMaterial({
+  uniforms: { age, aspect: { value: aspect } },
+  transparent: true, depthTest: false, depthWrite: false,
+  vertexShader: 'varying vec2 p; void main(){p=position.xy;gl_Position=vec4(p,0.,1.);}',
+  fragmentShader: `varying vec2 p; uniform float age, aspect;
       void main(){
         float ink=0., shine=0.;
         for(int i=0;i<15;i++){
@@ -453,7 +463,11 @@ function onGlass(c) {
         }
         gl_FragColor=vec4(mix(vec3(.64,.9,1.),vec3(1.),shine),(ink+shine*.79)*(1.-smoothstep(.64,2.4,age)));
       }`,
-  }));
+});
+function onGlass(c) {
+  if (c.reduced) return;
+  const age = { value: 0 };
+  const drops = new T.Mesh(new T.PlaneGeometry(2, 2), dropsOnTheLens(age, c.world.camera.aspect));
   drops.frustumCulled = false;
   drops.renderOrder = 150;
   c.animate(clip(c.world, drops, 2.4, t => { age.value = t; }), 'glass');
@@ -504,7 +518,7 @@ function paintedParts() {
     parts.push(g);
   }
   function finish() {
-    const mesh = new T.Mesh(mergeGeometries(parts), new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide }));
+    const mesh = new T.Mesh(mergeGeometries(parts), paint());
     for (const piece of parts) piece.dispose();
     return mesh;
   }

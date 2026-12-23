@@ -5,6 +5,13 @@ import { FAR_POOL } from './kafli4-route.js';
 import { removeArt } from './kafli4-breeze.js';
 
 const { sin, cos, exp, PI } = Math;
+const souvenir = () => new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
+const rush = () => new T.MeshStandardMaterial({roughness:1});
+const ripple = () => new T.MeshBasicMaterial({
+  color:0xfff7ce,depthWrite:false,transparent:true,opacity:0,side:T.DoubleSide,
+});
+/** The leaves on Mosi's horn and the horn's echo below, for the chapter's stand-ins (engine/stand-ins.js). */
+export const shoreKinds = () => [[souvenir(),{crowd:true,tinted:true}],[rush(),{crowd:true,tinted:true}],[ripple()]];
 
 // Match their last two-shot at the landing on the other side of the
 // chapter break, while Egill is still on the same spot near the little flier.
@@ -57,7 +64,7 @@ export function tiredMosi(c) {
   blade.setIndex([0,6,1,1,6,2,2,6,3,3,6,4,4,6,5,5,6,0,7,8,9,7,9,10]);
   blade.setAttribute('color',new T.Float32BufferAttribute([1,.87,.94,1.23,.86,.75,1.07,.62,.62,1.27,1.27].flatMap(k=>[k,k,k]),3));
   blade.computeVertexNormals();
-  const leaves = new T.InstancedMesh(blade,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),4);
+  const leaves = new T.InstancedMesh(blade,souvenir(),4);
   leaves.name = 'Minjagripir úr skóginum';
   head.add(leaves);
   const leaf = new T.Object3D();
@@ -101,15 +108,13 @@ export function* hornEcho(c) {
   const rushes = new T.Group();
   rushes.name='Ómurinn yfir tjörninni';
   world.scene.add(rushes);
-  const blades = new T.InstancedMesh(new T.ConeGeometry(.074,1,5),new T.MeshStandardMaterial({roughness:1}),48);
+  const blades = new T.InstancedMesh(new T.ConeGeometry(.074,1,5),rush(),48);
   blades.frustumCulled=false;
   const pivot=new T.Object3D();
   for(let i=0;i<blades.count;i++) blades.setColorAt(i,new T.Color([0x617d2a,0xacb344,0x96a636,0xd3c961][i%4]));
   rushes.add(blades);
   const rings = [0,.62,1.46,2.38].map(delay=>{
-    const mesh=new T.Mesh(new T.RingGeometry(.972,1,72),new T.MeshBasicMaterial({
-      color:0xfff7ce,depthWrite:false,transparent:true,opacity:0,side:T.DoubleSide,
-    }));
+    const mesh=new T.Mesh(new T.RingGeometry(.972,1,72),ripple());
     mesh.position.set(x+dx*22.48,water+.049,z+dz*22.48);
     mesh.rotation.x=-PI/2;
     rushes.add(mesh);

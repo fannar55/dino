@@ -12,12 +12,7 @@ const local = (x, y, z = 0) => ({ actor: 'mosi', part: 'feet', offset: [x, y, z]
 // Local to Mosi in this chapter. His eyes and eyebrows are painted in the
 // skin. A very small displacement before skinning lets the brow lift and
 // the eyes converge on the leaf, without moving the eyelids or the jaw.
-export function expression(actor, reduced) {
-  const face = eyesOf(actor.model);
-  const pose = new THREE.Vector4();
-  if (reduced || !actor.world.renderer || !face?.mesh.material?.isMeshStandardMaterial) return { pose, stop() {} };
-  const { mesh } = face;
-  const source = mesh.material;
+function expressive(source, pose) {
   const material = source.clone();
   material.customProgramCacheKey = () => source.customProgramCacheKey() + '-mosi-expression';
   material.onBeforeCompile = (shader, renderer) => {
@@ -44,7 +39,20 @@ export function expression(actor, reduced) {
       }
     `);
   };
-  mesh.material = material;
+  return material;
+}
+/** His skin as expression() below dresses it, for a chapter's stand-ins (engine/stand-ins.js). */
+export function expressionKinds(actor) {
+  const mesh = eyesOf(actor.model)?.mesh;
+  return mesh?.material?.isMeshStandardMaterial ? [[expressive(mesh.material, new THREE.Vector4()), { skin: mesh }]] : [];
+}
+export function expression(actor, reduced) {
+  const face = eyesOf(actor.model);
+  const pose = new THREE.Vector4();
+  if (reduced || !actor.world.renderer || !face?.mesh.material?.isMeshStandardMaterial) return { pose, stop() {} };
+  const { mesh } = face;
+  const source = mesh.material;
+  const material = mesh.material = expressive(source, pose);
   return { pose, stop() { mesh.material = source; material.dispose(); } };
 }
 

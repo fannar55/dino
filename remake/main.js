@@ -7,6 +7,7 @@ import { createRenderer } from './engine/renderer.js';
 import { pickLook } from './engine/looks.js';
 import { createLighting } from './engine/lighting.js';
 import { installDepthShadows } from './engine/shadows.js';
+import { installDarkLights } from './engine/dark-lights.js';
 import { updateCharacterLods, whenReady as characterLodsReady } from './engine/character-lod.js';
 import { installFog } from './engine/fog.js';
 import { createSky } from './engine/sky.js';
@@ -43,7 +44,8 @@ import { createSfx } from './engine/audio/sfx.js';
 import { loadTheme } from './engine/audio/theme.js';
 import { createStoryHold, holdLater } from './engine/audio/hold.js';
 import { guard } from './engine/guard.js';
-import { warmUp, warmParts } from './engine/warm-up.js';
+import { castsShadow, warmParts, warmUp } from './engine/warm-up.js';
+import { warmDust } from './engine/footstep-dust.js';
 import { installConsoleLog } from './engine/console-log.js';
 import { createVilla } from './engine/villa/villa.js';
 import { createForrit } from './engine/offline/forrit.js';
@@ -204,6 +206,7 @@ renderer.toneMappingExposure = look.exposure;
 
 const lighting = createLighting(scene, look, q);
 installDepthShadows(renderer, lighting.sun); // before any material compiles
+installDarkLights(); // before any material compiles
 installFog(scene, look, lighting.direction); // before any material compiles
 const sky = createSky({ renderer, scene, look, sunDir: lighting.direction });
 const sunFace = createSunFace({ scene, lighting }); // the smiling sun, over the sky's own disc
@@ -803,7 +806,7 @@ function warmPart(views, meshes) {
   for (const o of added) o.layers.enable(WARM_LAYER);
   const mask = camera.layers.mask;
   camera.layers.set(WARM_LAYER);
-  const casts = meshes.some(m => m.castShadow);
+  const casts = meshes.some(castsShadow);
   try {
     return warmViews(views, { objects: meshes, shadow: casts });
   } finally {
@@ -850,6 +853,28 @@ async function warmChapterInParts(views, place, forest = null) {
   } finally {
     own.forEach((o, i) => { o.visible = shown[i]; });
     warm.dispose?.();
+  }
+}
+/**
+ * The rest of the place the chapter starts in, once the button shows: all that is in the scene and was not in the views drawn before
+ * it (what hides until the story shows it, the far side of the forest, the sun's face), the dust every walker kicks up, and the
+ * things the story makes along the way there (chapter.things). What is drawn already is quick.
+ *
+ * A child who taps before it is done waits for it with the title standing (or behind the black), REST_WAIT ms at most: else the title
+ * would stop in its flight and the story's first scene in its first steps, wherever a shader was left to build.
+ */
+const REST_WAIT = 4000;
+let restDrawn = null; // the drawing of the rest, from when it begins (prepareLater)
+async function warmTheRest() {
+  const things = [];
+  try {
+    things.push(warmDust(world), await chapter.things(world));
+    return await warmInParts([], [scene]);
+  } catch (error) {
+    // said once, here; the story draws it as it comes to it, and the later places are built all the same
+    console.warn('[warm-up] the rest of the start place could not be drawn ahead:', error?.message ?? error);
+  } finally {
+    for (const made of things) made?.dispose();
   }
 }
 /** Draw a place the chapter goes to later once (its built `forest`), shown for that in place of the one in view, in parts. */
@@ -918,6 +943,7 @@ async function prepareLater() {
   const warmed = (world.warmUps ??= []);
   chapter.later?.fetch?.(world);
   if (!stage.started) warmDrawing();
+  if (chapter.things) warmed.push({ label: 'rest', ...await (restDrawn = warmTheRest()) });
   for (const name of locations ? chapter.prepare ?? [] : []) {
     const began = performance.now();
     slicing.stats = { slices: 0, longest: 0 };
@@ -1191,8 +1217,11 @@ if (chapterId === 'heim') {
       voice.unlock?.(); // prime reusable <audio> inside the user gesture for iOS Safari
       music.start(); // the first touch: the browser lets sound begin, and the theme with it
       const awake = soundAwake(audio, 2500); // keep frame-0 effects until the context is awake
+      // and, on a quick tap, until the rest of the place is drawn (warmTheRest); a show that starts itself has black of its own for it
+      const drawn = restDrawn && !chapter.startsItself
+        ? Promise.race([restDrawn, new Promise(resolve => setTimeout(resolve, REST_WAIT))]) : null;
       if (!automatic && !card) {
-        awake.then(() => stage.begin());
+        Promise.all([awake, drawn]).then(() => stage.begin());
         return;
       }
       // Prime the theme in the user gesture, then keep it and the chapter at rest until the last frame.
@@ -1231,7 +1260,7 @@ if (chapterId === 'heim') {
       // A slow or offline request must still hand the page to the child.
       const titleReady = !automatic && card?.ready
         ? Promise.race([card.ready, new Promise(resolve => setTimeout(resolve, 1500))]) : null;
-      Promise.all([introduction, awake, titleReady]).then(async ([intro]) => {
+      Promise.all([introduction, awake, titleReady, drawn]).then(async ([intro]) => {
         if (!automatic) return finish(false);
         // A missing cover asset must not skip the child's first story.
         if (!intro) {
@@ -1392,7 +1421,8 @@ renderer.setAnimationLoop(now => {
   if (opening) {
     updateMusic(); // completes the pause of the theme primed by Byrja
     opening.tick(villaOpen);
-    if (real > 0 && real < .5) adapt(real, villaOpen || document.hidden);
+    if (real > 0 && real < .5) adapt(real, villaOpen || document.hidden || slicedInFrame);
+    slicedInFrame = false;
     return;
   }
   if (showOpen) return; // the show's frame covers the screen and the clock is held: the frame is the only thing drawing

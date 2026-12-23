@@ -8,6 +8,10 @@ const V = T.Vector3;
 const ease = T.MathUtils.smoothstep;
 const colour = hex => new T.Color(hex);
 
+const ridges = () => new T.MeshBasicMaterial({
+  side: T.DoubleSide, vertexColors: true, transparent: true, depthWrite: false, fog: false,
+});
+
 function skyline(group, at, world) {
   const positions = [], colours = [];
   const centre = new V(...at);
@@ -60,9 +64,7 @@ function skyline(group, at, world) {
   const geo = new T.BufferGeometry();
   geo.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
   geo.setAttribute('color', new T.Float32BufferAttribute(colours, 4));
-  const crags = new T.Mesh(geo, new T.MeshBasicMaterial({
-    side: T.DoubleSide, vertexColors: true, transparent: true, depthWrite: false, fog: false,
-  }));
+  const crags = new T.Mesh(geo, ridges());
   crags.name = 'Tindar yfir skýjum';
   crags.renderOrder = -3;
   group.add(crags);
@@ -148,33 +150,17 @@ const fragmentShader = `
   }
 `;
 
-export function cloudShadow(c, shot) {
-  const { world, s } = c;
-  if (!world.renderer?.setRenderTarget || !world.scene?.add || !world.effects?.add) return null;
-  const group = new T.Group();
-  group.name = 'Regnbogabaugur';
-  const peaks = skyline(group, shot.position,world);
-  const shadow = shadowPass(c);
-  const mist = new T.Mesh(new T.PlaneGeometry(1,1), new T.ShaderMaterial({
-    uniforms: { weight: { value: 0 }, age: { value: 0 }, castMap: { value: shadow.map } },
-    transparent: true, depthWrite: false,
-    vertexShader: `varying vec2 v; void main(){v=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader,
-  }));
-  const position = new V(...shot.position), direction = new V(...shot.target).sub(position).normalize();
-  const right = direction.clone().cross(new V(0,1,0)).normalize();
-  const up = right.clone().cross(direction).normalize();
-  const start = s.time;
-  mist.lookAt(direction.clone().negate());
-  // The cloud deck draws at 10 and the wisps at the rim at 11.
-  mist.renderOrder = 12;
-  mist.frustumCulled = false;
-  group.add(mist);
-  const shafts = new T.Mesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({
-    uniforms:{ sunlight:{value:0} },
-    transparent:true, depthWrite:false, depthTest:false, blending:T.AdditiveBlending,
-    vertexShader:`varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy*2.,.99,1.); }`,
-    fragmentShader:`
+const rainbow = castMap => new T.ShaderMaterial({
+  uniforms: { weight: { value: 0 }, age: { value: 0 }, castMap: { value: castMap } },
+  transparent: true, depthWrite: false,
+  vertexShader: `varying vec2 v; void main(){v=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader,
+});
+const sunrays = () => new T.ShaderMaterial({
+  uniforms:{ sunlight:{value:0} },
+  transparent:true, depthWrite:false, depthTest:false, blending:T.AdditiveBlending,
+  vertexShader:`varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy*2.,.99,1.); }`,
+  fragmentShader:`
       varying vec2 v;
       uniform float sunlight;
       void main(){
@@ -188,7 +174,40 @@ export function cloudShadow(c, shot) {
         float weight=sunlight*smoothstep(.22,.96,v.y)*(1.-smoothstep(.62,1.,v.x));
         gl_FragColor=vec4(1.,.764,.436,weight*(.11+.23*k));
       }`,
-  }));
+});
+
+/**
+ * The peaks, the ring and the rays below, for the chapter's stand-ins (engine/stand-ins.js). The shadow of the two of them is drawn
+ * into a picture of its own, which no stand-in in the scene is, so it is drawn once here.
+ */
+export function skyKinds(world) {
+  if (world.renderer?.setRenderTarget) {
+    const raw = name => ({ raw: world.actors.get(name) });
+    const shadow = shadowPass({ world, gramedla: raw('gramedla'), egill: raw('egill'), s: { seeking: false } });
+    shadow.draw(0);
+    shadow.dispose();
+  }
+  return [[ridges(), { alpha: true }], [rainbow(null)], [sunrays()]];
+}
+
+export function cloudShadow(c, shot) {
+  const { world, s } = c;
+  if (!world.renderer?.setRenderTarget || !world.scene?.add || !world.effects?.add) return null;
+  const group = new T.Group();
+  group.name = 'Regnbogabaugur';
+  const peaks = skyline(group, shot.position,world);
+  const shadow = shadowPass(c);
+  const mist = new T.Mesh(new T.PlaneGeometry(1,1), rainbow(shadow.map));
+  const position = new V(...shot.position), direction = new V(...shot.target).sub(position).normalize();
+  const right = direction.clone().cross(new V(0,1,0)).normalize();
+  const up = right.clone().cross(direction).normalize();
+  const start = s.time;
+  mist.lookAt(direction.clone().negate());
+  // The cloud deck draws at 10 and the wisps at the rim at 11.
+  mist.renderOrder = 12;
+  mist.frustumCulled = false;
+  group.add(mist);
+  const shafts = new T.Mesh(new T.PlaneGeometry(1,1),sunrays());
   shafts.name='Sólargeislar yfir skýjum';
   shafts.frustumCulled=false;
   shafts.renderOrder=13;

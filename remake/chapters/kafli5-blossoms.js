@@ -100,6 +100,7 @@ export function songGarden(c,root,{lights,rings,burst,wave}) {
     flowers.boundingSphere.radius+=2.2; // full petal spread, bobbing and the lit solo flower
     root.add(flowers);
     for(let i=0;i<5;i++)flowers.setColorAt(i,new T.Color([0xffcc98,0xff9dc6,0xd2aaff,0xffad86,0xfff0bc][i]));
+    flowers.setMorphAt(0,morph); // so three can draw them before the first one is out (the warm-up does)
   }
   let earned=0,glint=-100,peek=-100,wing=-100,solo=-100,angle=0;
   let previous=-Infinity;

@@ -60,6 +60,10 @@ const WADE = { every: [6, 10], reach: 2.6, speed: 0.55 };
 const FOUND_BURST = { count: 36, size: 2.2, spread: 4, duration: 1.8 };
 const REED = { blades: 11, width: 0.2, colours: ['#7d6d33', '#c9b45a', '#e3d08a'] }; // the Fen's reed and its tips (spec: útlit Fensins)
 
+const reed = () => new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+/** The reed below, for the chapter's stand-ins (engine/stand-ins.js). */
+export const reedKinds = () => [[reed()]];
+
 /**
  * A bed of reed round (x, z) on the ground `heightAt` gives: `clumps` tufts between radius[0] and radius[1] m from it, thickest
  * toward `toward` (a bearing, radians: the lookout's side), each a fan of curved, tapering blades from dark at the foot to pale at the
@@ -102,7 +106,7 @@ function reedBed({ x, z, heightAt, clumps = 9, near = 0.6, radius = [1.8, 4], he
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
   geometry.setIndex(index);
   geometry.computeVertexNormals();
-  const mesh = new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+  const mesh = new THREE.Mesh(geometry, reed());
   mesh.name = 'Far friend reed';
   mesh.castShadow = mesh.receiveShadow = false;
   return mesh;

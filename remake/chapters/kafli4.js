@@ -32,8 +32,12 @@ import { titleOf } from '../engine/book/story-titles.js';
 import { thorsedlaLife, leafWarm } from './kafli3-thorsedla.js';
 import { perch, holdHer, flyPath, watchHer, landingTime } from './kafli4-flugedla.js';
 import { theWind, leafPuff } from './kafli4-wind.js';
-import { breeze, windStar } from './kafli4-breeze.js';
-import { tiredMosi, hornEcho, answerToName, onTheBank } from './kafli4-shore.js';
+import { breeze, breezeKinds, windStar } from './kafli4-breeze.js';
+import { tiredMosi, hornEcho, answerToName, onTheBank, shoreKinds } from './kafli4-shore.js';
+import { wakeKinds } from './kafli4-wake.js';
+import { starKinds } from './kafli1-star.js';
+import { sparkleKinds } from '../world/props/sparkles.js';
+import { standIns } from '../engine/stand-ins.js';
 import { lineQueue, panOf } from './kafli4-flight-play.js';
 import { theFlight, TAKE_OFF_FACE, FLIGHT_WORDS, createFlightSong, lushValley } from './kafli4-flight.js';
 import { createRoute, BEATS, FAR_POOL, BODY_HEIGHT } from './kafli4-route.js';
@@ -1249,6 +1253,11 @@ export const chapter = {
     const shots = place === 'hvitatre' ? [] : ['fen_star_rise', ...FEN_WARM];
     return { objects, shots, dispose() { leaf.dispose(); drops?.dispose(); } };
   },
+  /**
+   * What the story makes along the way, by the tree, in the air and at the far pool: drawn once while the start button waits (main.js:
+   * warmTheRest).
+   */
+  things: async world => standIns(world, [...sparkleKinds(world), ...breezeKinds(), ...starKinds(), ...wakeKinds(world), ...shoreKinds()]),
   shots: {}, // every shot belongs to a place: chapter.locations[name].shots
 
   // The script: a generator that yields what it waits for (remake/engine/scene/scheduler.js).

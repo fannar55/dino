@@ -10,6 +10,12 @@ const { sin, cos, exp } = Math, { smoothstep: ease } = T.MathUtils;
 const basic = (color, opacity=1) => new T.MeshBasicMaterial({
   color, opacity, transparent:true, depthWrite:false, side:T.DoubleSide, toneMapped:false, fog:false,
 });
+const seedling = () => new T.MeshBasicMaterial({vertexColors:true,toneMapped:false,side:T.DoubleSide});
+const flake = () => new T.MeshBasicMaterial({
+  vertexColors:false, toneMapped:false, transparent:true, depthWrite:false, fog:false,
+});
+/** The seed and Egill's wind below, for the chapter's stand-ins (engine/stand-ins.js). */
+export const breezeKinds = () => [[seedling()],[basic(0xffe57a)],[flake(),{crowd:true,tinted:true}]];
 export function removeArt(group) {
   group.removeFromParent();
   const resources = new Set();
@@ -59,15 +65,13 @@ export function littleSeed() {
   geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
   geo.setAttribute('color',new T.Float32BufferAttribute(colours,3));
   removeArt(root);
-  const mesh=new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,toneMapped:false,side:T.DoubleSide}));
+  const mesh=new T.Mesh(geo,seedling());
   mesh.name=root.name;
   return mesh;
 }
 
 function flakes(n, gold=false) {
-  const parts=new T.InstancedMesh(new T.OctahedronGeometry(1),new T.MeshBasicMaterial({
-    vertexColors:false, toneMapped:false, transparent:true, depthWrite:false, fog:false,
-  }),n);
+  const parts=new T.InstancedMesh(new T.OctahedronGeometry(1),flake(),n);
   const colours=(gold?[0xffeb7c,0xffbd23,0xfffece,0xffda49]:[0xffed96,0xfffcd3,0xf5b94c,0xc0e457,0x88b13f]).map(h=>new T.Color(h));
   for(let i=0;i<n;i++)parts.setColorAt(i,colours[i%colours.length]);
   parts.frustumCulled=false;

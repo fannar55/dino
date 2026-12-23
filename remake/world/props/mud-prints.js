@@ -387,6 +387,14 @@ export function digitGeometry(number) {
  *   update(t)      pose everything for game time t (the registered effect does it every frame)
  *   dispose()
  */
+function digitPaint() {
+  const paint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0, fog: false });
+  paint.name = 'print digit';
+  return paint;
+}
+/** The number that pops up over a print, for a chapter's stand-ins (engine/stand-ins.js). */
+export const digitKinds = () => [[digitPaint()]];
+
 export function createMudPrints(world, { prints, heightAt = world.heightAt, seed = 12, size = 1, shape: shapeName = 'sauropod', colours = null } = {}) {
   if (!Array.isArray(prints) || !prints.length) throw new TypeError('createMudPrints takes `prints`: [{ position: [x, z], heading, foot }]');
   if (!(size > 0)) throw new TypeError(`A print's size is how many times a real one's it is drawn, above 0, not ${JSON.stringify(size)}`);
@@ -583,8 +591,7 @@ export function createMudPrints(world, { prints, heightAt = world.heightAt, seed
     if (!g) { g = digitGeometry(number); digits.set(number, g); }
     return g;
   };
-  const digitMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0, fog: false });
-  digitMaterial.name = 'print digit';
+  const digitMaterial = digitPaint();
   function count(k) {
     if (digit) endDigit();
     const mesh = new THREE.Mesh(getDigitGeometry(k + 1), digitMaterial);

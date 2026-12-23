@@ -32,6 +32,12 @@ export function keyAt(i,aspect) {
   return at(d,x*spread*d,tops[i]+heights[i]+(i%2 ? 0 : .38*narrow));
 }
 
+const bright = color=>new T.MeshBasicMaterial({color,toneMapped:false,side:T.DoubleSide});
+const underfoot = () => new T.MeshBasicMaterial({color:0x18263c,transparent:true,opacity:.32,depthWrite:false});
+const islandPaint = () => new T.MeshStandardMaterial({vertexColors:true, roughness:.89, flatShading:true});
+/** The soloists' islands, rings and stamps below, for the chapter's stand-ins (engine/stand-ins.js). */
+export const keyKinds = () => [[bright('#ffde56')],[underfoot()],[islandPaint()]];
+
 function form(parent,geo,mat,x,y,z,sx,sy,sz) {
   const o = new T.Mesh(geo,mat);
   o.scale.set(sx,sy,sz);
@@ -146,16 +152,15 @@ export function makeKeys(c) {
   const root = new T.Group();
   root.name = 'Tjörnin • einsöngvarar';
   world.scene.add(root);
-  const bright = color=>new T.MeshBasicMaterial({color,toneMapped:false,side:T.DoubleSide});
   const gold=bright('#ffde56'), white=bright('#fffadd');
-  const shadow=new T.MeshBasicMaterial({color:0x18263c,transparent:true,opacity:.32,depthWrite:false});
+  const shadow=underfoot();
   const disc = new T.CircleGeometry(1,48).rotateX(-PI/2);
   const ring = new T.TorusGeometry(1,.027,6,56).rotateX(-PI/2);
   const glyph = glyphGeometry();
   const stamps = soloistStamps();
   const colors = dyes.map(bright);
   const near = {};
-  const surface = new T.MeshStandardMaterial({vertexColors:true, roughness:.89, flatShading:true});
+  const surface = islandPaint();
   const players = GROUPS.map((group,i)=>{
     const island = new T.Group();
     root.add(island);
