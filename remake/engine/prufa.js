@@ -111,7 +111,7 @@ function bar(...children) {
 }
 const made = (tag, text, more = {}) => Object.assign(document.createElement(tag), { textContent: text }, more);
 
-/** `game`: { renderer, q, step(dt), draw(), advance(seconds), elapsed(), softFocus, scale(), ready() } (main.js). */
+/** `game`: { renderer, q, step(dt), draw(), advance(seconds), elapsed(), softFocus, scale(), ready(), warm() } (main.js). */
 export async function installTrial(params, game) {
   const nth = params.get('maela');
   if (nth === null) return playBar(params, game);
@@ -153,10 +153,18 @@ function playBar(params, game) {
     parts.splice(2, 0, soft);
   }
   bar(...parts);
-  // the chapter stands at its moment until the first touch (main.js, ?play=1): say so
-  const waits = made('div', 'Snertu skjáinn til að spila', { className: 'prufa-bid' });
+  // the chapter stands at its moment until the first touch (main.js, ?play=1): say so once everything has been drawn, as behind the game's own button
+  const waits = made('div', 'Sæki kaflann', { className: 'prufa-bid' });
   document.body.append(waits);
   addEventListener('pointerdown', () => waits.remove(), { once: true, capture: true });
+  (async () => {
+    while (!game.ready()) await frame();
+    await frame();
+    await frame(); // (the words above are on the screen: the draws hold the page for a while)
+    await game.warm();
+    waits.textContent = 'Snertu skjáinn til að spila';
+    window.__prufaReady = true;
+  })().catch(error => console.error('[prufa]', error));
   let frames = 0, since = performance.now();
   const tick = now => {
     frames++;

@@ -1290,7 +1290,17 @@ const stats = installStats({
 if (params.has('prufa') || params.has('maela')) {
   import('./engine/prufa.js').then(({ installTrial }) => installTrial(params, {
     renderer, q, draw: drawNow, softFocus, step(dt) { clock.step(dt); update(dt); }, advance: seconds => window.__advance(seconds),
-    elapsed: () => stage.elapsed, scale: () => display.resolutionScale, ready: () => window.__demoReady === true && Boolean(window.__advance),
+    elapsed: () => stage.elapsed, scale: () => display.resolutionScale, ready: () => window.__demoReady === true && (playing || Boolean(window.__advance)),
+    // a jump in time (?t=) goes past the draw behind the start button (getReady): without it the trial would stall wherever something shows
+    // for the first time, where the game does not
+    warm: async () => {
+      await characterLodsReady();
+      warmPlace(chapter.locations?.[world.location]?.warmUp ?? ['dawn', 'egillWaves', 'mountHigh', 'rideFeet']);
+      softFocus?.warm();
+      drawNow();
+      warmedPlace = world.location;
+      await prepareLater(); // the place the chapter goes to later is built before it plays on, not meanwhile
+    },
   })).catch(error => console.error('[prufa]', error));
 }
 
