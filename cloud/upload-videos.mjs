@@ -33,7 +33,7 @@ export const VIDEOS = [
   { id: 'krakkar', key: 'krakkar.mp4', file: 'krakkar.mp4' },
   { id: 'fuglar', key: 'fuglar.mp4', file: 'fuglar-sfx.mp4' },
   { id: 'raf', key: 'raf.mp4', file: 'raf-sfx.mp4' },
-  { id: 'steinn', key: 'steinn.mp4', file: 'steinn-sfx.mp4' },
+  { id: 'steinn', key: 'steinn.mp4', file: 'steinn-sfx-2.mp4' },
   { id: 'tennur', key: 'tennur.mp4', file: 'tennur.mp4' },
   { id: 'formali', key: 'formali.mp4', file: 'formali.mp4' }, // node remake/tools/formali/book-video.mjs
   { id: 'ferdin-til-baka', key: 'ferdin-til-baka.mp4', file: 'ferdin-til-baka.mp4' },
