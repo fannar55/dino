@@ -309,7 +309,7 @@ test('main.js draws the chapter once before the start button shows, builds its l
   // every warm-up asks for its shaders ahead, side by side, before the draws that need them: many at a time behind the black, a few
   // once the child sees the picture
   assert.match(main, /const shadersAhead = \(roots, alive\) => buildAhead\(renderer, scene, camera, roots, \{[\s\S]{0,60}atOnce: \(\) => \(startReady \? \d : \d\d\)/);
-  assert.match(ready, /const ahead = await shadersAhead\(\[scene\]\);\s*const drawn = warmViews\(warm\.shots \?\? \[\], warm\);/);
+  assert.match(ready, /const ahead = await shadersAhead\(\[scene\]\);\s*shadersAsked = true;\s*const drawn = warmViews\(warm\.shots \?\? \[\], warm\);/);
   // the start button waits only for the places the chapter names in readyFirst (cut to later with no black: chapter 4's Árdalurinn),
   // each built a slice at a time, made ready and drawn in parts; a place that fails is said once and left to the scene
   assert.doesNotMatch(ready, /chapter\.prepare/, 'the start button does not wait for the later places');
