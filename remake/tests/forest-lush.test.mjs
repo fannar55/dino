@@ -132,6 +132,21 @@ test('a view cut in two sorts each mesh by the part it belongs to, and draws in 
   assert.ok(meshes.every(m => !m.userData.split), 'and a view drawn whole has no parts');
 });
 
+test('the crowns are not chosen again because the sun\'s shadows rest every other frame, and are when somebody comes in', () => {
+  const { world, forest } = few, { render } = world.renderer.info;
+  // what the page draws in a frame: the crowns the forest gave it, all else, and in every other one the shadows (engine/savings.js)
+  const play = (frames, others, shadows) => Array.from({ length: frames }, (_, i) => {
+    forest.update(1 / 30, 0);
+    render.frame++;
+    render.triangles = forest.stats.crowns + others + (i % 2 ? shadows : 0);
+    return forest.stats.crownRoom;
+  });
+  play(4, 90000, 21000);
+  assert.deepEqual([...new Set(play(12, 90000, 21000))], [FOREST.lush.triangles - 111000], 'the heavier of two frames is the one that has to fit');
+  assert.equal(play(4, 150000, 21000).at(-1), FOREST.lush.triangles - 171000, 'less room with somebody in view');
+  assert.equal(play(5, 90000, 21000).at(-1), FOREST.lush.triangles - 111000, 'and more when they have gone');
+});
+
 test('a joined index has its parts in order, grows when a view needs more, and stands still when nothing changed', () => {
   const material = new THREE.MeshBasicMaterial(), boxes = [2, 6, 10, 30].map(z => { const g = new THREE.BoxGeometry(1, 1, 1); g.translate(0, 0, -z); return g; });
   const meshes = boxes.map((g, i) => {

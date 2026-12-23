@@ -525,15 +525,20 @@ function* forestSteps(world, layout) {
   const small = new Set(), view = new THREE.Frustum(), viewMatrix = new THREE.Matrix4(); // a chapter's small things (addInstances)
   let lastFov = 0, lastAspect = 0, lastRadius = 0;
   let submitted = 0, casterTris = 0;
-  // The triangles this frame has for a lush place's crowns: the tablet's, less all else the last frame drew (ground, grass, characters,
-  // shadows). It is new after a cut and when somebody comes in, and then the crowns are chosen again though the camera stands.
+  // The triangles this frame has for a lush place's crowns: the tablet's, less all else the last two frames drew (ground, grass, characters,
+  // shadows): the heavier of them, for the sun's shadows may rest every other frame (engine/savings.js), and a room that came and went
+  // with them had every crown chosen again in every frame. It is new after a cut and when somebody comes in, and then the crowns are
+  // chosen again though the camera stands.
   let reckoned = -1; // the frame it was last reckoned from: until another is drawn (a seek steps on without) it stays as it is
+  let othersBefore = 0;
   function crownRoom() {
     const { frame = 0, triangles: drawn = 0 } = world.renderer?.info?.render ?? {};
     if (frame === reckoned) return lush.room;
     reckoned = frame;
     const twice = split && !split.blurred ? FOREST.lush.pull : 0; // a focus pull draws what crosses its cut twice, for under a second
-    return lush.most - (drawn > lush.drawn ? drawn - lush.drawn : FOREST.lush.others) + twice;
+    const others = drawn > lush.drawn ? drawn - lush.drawn : FOREST.lush.others, most = Math.max(others, othersBefore);
+    othersBefore = others;
+    return lush.most - most + twice;
   }
   // A shot whose background is out of focus is drawn in two parts, near and far (engine/soft-focus.js): the culls then sort each mesh's
   // triangles by the part they belong to (batch.js cullBatches `split`). 0 is a view drawn whole.
