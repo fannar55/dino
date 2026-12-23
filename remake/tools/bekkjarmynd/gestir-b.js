@@ -1,8 +1,11 @@
 // Guests of lines 74-95 and the last photograph: the blue whale, and Þórseðla's giant cousin.
 import * as T from 'three';
 import { createCast } from '../../chapters/ferdin-cast.js';
-import { soft, thing } from './hlutir.js';
-import { builder, paint, painted, v3 } from './kit.js';
+import { simplify } from '../../engine/simplify.js';
+import { topAt } from './gamli.js';
+import { lunchbox, soft, thing } from './hlutir.js';
+import { builder, hills, paint, painted, slab, v3 } from './kit.js';
+import { act } from './senur/leikur.js';
 
 const { max, min, sin, cos, abs, PI } = Math, rad = d => d * PI / 180;
 const smooth = (a, b, x) => { const k = min(1, max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
@@ -127,10 +130,104 @@ function mug(scene) {
   };
 }
 
+// ---- 82 to 84: a giant's seesaw and seven hundred children -----------------------------------------------------------------------------------------------
+/**
+ * The seesaw of a giant: a tray of 13 by 13 m for the children (x -18.5 to -5.5 from the pivot), one of 8 by 5.8 m for Þórseðla (7.5 to
+ * 15.5), the plank between them on a blue stand, its top 2.2 m over the ground when it is level. `tilt(k)`: degrees, + is his end up.
+ */
+export const SEAT = { high: 2.2, left: [-18.5, -5.5], right: [7.5, 15.5], wide: 6.5, narrow: 2.9 };
+function giantSeesaw(scene) {
+  const group = new T.Group(), plank = new T.Group(), b = builder(paint({ roughness: 0.62 })), g = builder(paint({ roughness: 0.4 })), s = builder(paint({ roughness: 0.45 })), { high, left, right, wide, narrow } = SEAT;
+  const deck = (x0, x1, z, step = 0.5) => { for (let x = x0, i = 0; x < x1 - 0.01; x += step, i++) b.box(['#e2b063', '#d9a452', '#e6b86f', '#d69f4c'][i % 4], x + step / 2, -0.09, 0, step - 0.015, 0.18, z * 2, 0.02); };
+  deck(...left, wide); deck(...right, narrow); deck(left[1], right[0], 1.3);
+  const rim = (x0, x1, z) => { for (const k of [-1, 1]) g.box('#d8413f', (x0 + x1) / 2, -0.12, k * (z + 0.09), x1 - x0 + 0.36, 0.34, 0.18, 0.05); for (const x of [x0 - 0.09, x1 + 0.09]) g.box('#d8413f', x, -0.12, 0, 0.18, 0.34, z * 2, 0.05); };
+  rim(...left, wide); rim(...right, narrow); for (const k of [-1, 1]) g.box('#d8413f', 1, -0.12, k * 1.39, 13, 0.34, 0.18, 0.05);
+  for (const z of [-4.2, 0, 4.2]) g.box('#b93432', -12, -0.29, z, 13, 0.22, 0.5, 0.05); g.box('#b93432', 0, -0.31, 0, 30, 0.26, 1.5, 0.06);
+  for (const [x, tall, half] of [[-6.2, 1.15, 0.9], [8.1, 1.7, 1.1]]) { for (const k of [-1, 1]) g.stick('#f0b32f', [x, 0, k * half], [x, tall, k * half], 0.09); g.stick('#f0b32f', [x, tall, -half - 0.35], [x, tall, half + 0.35], 0.1); for (const k of [-1, 1]) g.ball('#3f86c4', x, tall, k * (half + 0.38), 0.15); }
+  b.mesh('seesaw deck', plank); g.mesh('seesaw rim', plank); plank.position.y = high; group.add(plank);
+  for (const z of [-0.95, 0.95]) s.add(slab([[-2.1, 0], [2.1, 0], [0.32, high - 0.42], [-0.32, high - 0.42]], 0.5, 0.08), '#2f6fb0', 0, 0, z); s.box('#24507f', 0, 0.06, 0, 4.8, 0.12, 3.2, 0.05); s.stick('#f0b32f', [0, high - 0.42, -1.6], [0, high - 0.42, 1.6], 0.2);
+  s.mesh('seesaw stand', group);
+  const one = thing(scene, group), p = new T.Vector3();
+  return { ...one, tilt(k) { plank.rotation.z = rad(k); group.updateMatrixWorld(true); }, /** A place on the deck, in the world. */ at: (x, y = 0, z = 0) => plank.localToWorld(p.set(x, y, z)).toArray() };
+}
+
+/**
+ * A crowd made of the class: thirteen of the children in a few fixed poses (eight of a run, then standing, both arms up, a wave, a fist),
+ * with thinner skins, drawn many at a time. begin(), then add(who, pose, x, y, z, yaw, size) for each, then done(). Made when first asked for.
+ */
+function crowd(film, scene) {
+  const WHO = [0, 2, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 16], RUN = 8, both = o => ({ right: o, left: o });
+  const POSES = [...Array.from({ length: RUN }, (_, k) => ({ clip: 'walk', time: k / RUN * 0.8, pitch: -7 })), { clip: 'idle', time: 0.4, relax: 1 }, { clip: 'idle', time: 1.1, relax: 1, hands: both({ up: 0.96 }) }, { clip: 'idle', time: 2.0, relax: 1, hands: { right: { up: 0.94, open: 1 } } }, { clip: 'idle', time: 1.6, relax: 1, hands: { left: { pump: 0.95 } } }];
+  let sets = null;
+  const make = () => {
+    const { pupils } = film, v = new T.Vector3();
+    sets = WHO.map(i => {
+      const stand = o => { const { relax = 0, hands = null, ...rest } = o, root = pupils.pose(i, { x: 0, z: 0, yaw: 0, cap: false, tall: 1, ...rest }); act(root, { relax, hands }); return root; };
+      let body = null; stand(POSES[8]).traverse(o => { if (o.isSkinnedMesh && o.material.name !== 'eyelids') body ??= o; });
+      const g = body.geometry, P = g.attributes.position, [thin] = simplify(P.array, g.index.array, { levels: [{ ratio: 0.09, maxError: 1 }], skin: { indices: g.attributes.skinIndex.array, weights: g.attributes.skinWeight.array } });
+      const place = new Map(), index = []; for (const c of thin.corners) { if (!place.has(c)) place.set(c, place.size); index.push(place.get(c)); }
+      const from = [...place.keys()], n = from.length, rest = new Float32Array(n * 3), uv = new Float32Array(n * 2), weld = new Map(), same = new Uint32Array(n);
+      from.forEach((c, k) => { rest.set([P.getX(c), P.getY(c), P.getZ(c)], k * 3); uv.set([g.attributes.uv.getX(c), g.attributes.uv.getY(c)], k * 2); const key = `${P.getX(c)} ${P.getY(c)} ${P.getZ(c)}`; if (!weld.has(key)) weld.set(key, k); same[k] = weld.get(key); });
+      const own = body.material, material = own.clone(); material.onBeforeCompile = (shader, renderer) => { own.onBeforeCompile(shader, renderer); shader.vertexShader = 'attribute vec3 rest;\n' + shader.vertexShader.replace('vDye = position;', 'vDye = rest;'); }; material.customProgramCacheKey = () => `${own.customProgramCacheKey()} margir`;
+      return POSES.map(pose => {
+        stand(pose); const at = new Float32Array(n * 3), normal = new Float32Array(n * 3), a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3();
+        from.forEach((k, m) => { body.getVertexPosition(k, v).applyMatrix4(body.matrixWorld).toArray(at, m * 3); });
+        for (let k = 0; k < index.length; k += 3) { a.fromArray(at, index[k] * 3); b.fromArray(at, index[k + 1] * 3).sub(a); c.fromArray(at, index[k + 2] * 3).sub(a); b.cross(c); for (let j = 0; j < 3; j++) { const m = same[index[k + j]] * 3; normal[m] += b.x; normal[m + 1] += b.y; normal[m + 2] += b.z; } }
+        for (let m = 0; m < n; m++) { v.fromArray(normal, same[m] * 3).normalize(); if (same[m] === m) v.toArray(normal, m * 3); } for (let m = 0; m < n; m++) if (same[m] !== m) normal.set(normal.subarray(same[m] * 3, same[m] * 3 + 3), m * 3);
+        const one = new T.BufferGeometry(); one.setAttribute('position', new T.BufferAttribute(at, 3)); one.setAttribute('normal', new T.BufferAttribute(normal, 3)); one.setAttribute('uv', new T.BufferAttribute(uv, 2)); one.setAttribute('rest', new T.BufferAttribute(rest, 3)); one.setIndex(index);
+        const mesh = new T.InstancedMesh(one, material, 220); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.count = 0; mesh.visible = false; scene.add(mesh); return mesh;
+      });
+    });
+    for (const i of WHO) { const root = pupils.pose(i, { x: 0, z: 0, cap: false }); root.visible = false; }
+    console.log('crowd', sets.map(s => s[0].geometry.index.count / 3).join(' '));
+  };
+  const hide = () => { if (sets) for (const set of sets) for (const m of set) { m.count = 0; m.visible = false; } };
+  return {
+    RUN, STAND: 8, UP: 9, WAVE: 10, FIST: 11, kinds: WHO.length, hide,
+    begin() { if (!sets) make(); hide(); },
+    add(who, pose, x, y, z, yaw, size = 1) { const m = sets[who % WHO.length][pose], c = cos(rad(yaw)) * size, s = sin(rad(yaw)) * size; if (m.count >= 220) return; m.instanceMatrix.array.set([c, 0, s, 0, 0, size, 0, 0, -s, 0, c, 0, x, y, z, 1], m.count * 16); m.count++; },
+    done() { for (const set of sets) for (const m of set) { m.visible = m.count > 0; if (m.visible) m.instanceMatrix.needsUpdate = true; } },
+    size: () => (sets ? sets[0][0].geometry.index.count / 3 : 0),
+  };
+}
+
+// ---- 85: wet clay with one footprint, and a sandwich ---------------------------------------------------------------------------------------------------
+/** A low bank of wet clay in the old world, 13 by 10 m. `place(x, z, press, yaw)`: how deep his foot is in it (0 to 1); `floor(x, z)`: the height of its top there. */
+function clay(scene) {
+  const W = 13, D = 10, NX = 230, NZ = 180, g = new T.PlaneGeometry(W, D, NX, NZ); g.rotateX(-PI / 2);
+  const p = g.attributes.position, n = p.count, tone = new Float32Array(n * 3), base = new Float32Array(n), dark = new T.Color('#5a3c26'), pale = new T.Color('#8a6545'), c = new T.Color(); let at = null, lies = 0;
+  for (let i = 0; i < n; i++) { const x = p.getX(i), z = p.getZ(i), edge = 1 - smooth(0.62, 1.0, Math.hypot(x / (W / 2), z / (D / 2)) + 0.16 * (hills(x * 0.5 + 3, z * 0.5, 3) - 0.5)); base[i] = -0.12 + 0.46 * edge + 0.035 * edge * (hills(x * 1.3, z * 1.3 + 7, 4) - 0.5); c.copy(dark).lerp(pale, smooth(0.3, 0.75, hills(x * 0.9 + 11, z * 0.9, 4))); tone.set([c.r, c.g, c.b], i * 3); }
+  g.setAttribute('color', new T.BufferAttribute(tone, 3));
+  const mesh = new T.Mesh(g, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.34, envMapIntensity: 0.9 })), group = new T.Group(); group.add(mesh); const one = thing(scene, group);
+  /** The print: how much lower (or higher, at the rim) the clay is `u` metres ahead of its middle and `v` beside it. */
+  const print = (u, v, k) => { const r = (abs(u / 0.72) ** 2.5 + abs(v / 0.62) ** 2.5) ** 0.4; if (r > 1.9) return 0; let d = -0.27 * (1 - smooth(0.86, 1.05, r)) + 0.075 * Math.exp(-(((r - 1.2) / 0.14) ** 2)); for (const s of [-1, 0, 1]) { const a = Math.hypot((u - 0.72 + 0.09 * abs(s)) / 0.17, (v - s * 0.34) / 0.15); d = min(d, -0.2 * (1 - smooth(0.7, 1.1, a))); } return d * k; };
+  return {
+    ...one, print,
+    place(x, z, press = 0, yaw = 0) {
+      group.visible = true; const key = `${x} ${z} ${press.toFixed(3)} ${yaw}`, a = rad(yaw), ca = cos(a), sa = sin(a); group.position.set(x, 0, z);
+      if (key !== at) { at = key; lies = topAt(x, z); for (let i = 0; i < n; i++) { const u = p.getX(i), v = p.getZ(i); p.setY(i, topAt(x + u, z + v) + base[i] + (press > 0 && Math.hypot(u, v) < 1.6 ? print(u * ca + v * sa, -u * sa + v * ca, press) : 0)); } p.needsUpdate = true; g.computeVertexNormals(); }
+      group.updateMatrixWorld(true); return lies + 0.34;
+    },
+  };
+}
+
+/** A sandwich, cut across: two slices with ham, cheese and salad. `bites(n)`: how many are gone (0 to 3). Its middle at the origin, held at +x. */
+function sandwich(scene) {
+  const group = new T.Group(), S = 0.13, meshes = [0, 1, 2, 3].map(n => {
+    const one = new T.Group(), b = builder(paint({ roughness: 0.8 })), layer = (tone, y, thick, grow) => {
+      const s = S + grow, points = [[-s / 2, -s / 2], [s / 2, -s / 2]]; // a triangle with its right angle held; bites are taken from the corner at -x +y
+      if (!n) points.push([-s / 2, s / 2]); else { const bite = [[0.028, 0.03], [0.05, 0.055], [0.07, 0.075]][n - 1], k = 7; for (let i = 0; i <= k; i++) { const u = i / k, x = -s / 2 + (bite[0] * 1.05 + 0.02) * (1 - u), y = s / 2 - bite[1] - (bite[0] + 0.02) * (1 - u) * 0.35 - 0.012 * abs(sin(u * PI * 2.5)); points.push([x, y]); } }
+      b.add(slab(points, thick, 0.004), tone, 0, y, 0, { rx: -PI / 2 });
+    };
+    layer('#e9c48c', -0.018, 0.016, 0); layer('#f3a6a0', -0.006, 0.007, 0.006); layer('#7cb342', 0.0, 0.006, 0.014); layer('#f6cf4a', 0.0055, 0.006, 0.006); layer('#e9c48c', 0.0165, 0.016, 0); b.mesh('sandwich', one); one.visible = n === 0; group.add(one); return one;
+  });
+  return { ...thing(scene, group), bites(n) { meshes.forEach((m, i) => { m.visible = i === n; }); } };
+}
+
 /** The other bus: the same things once more. */
 function second(film, scene) { const group = film.props.bus.clone(true); return thing(scene, group); }
 
 export async function guests(film, { now, scene }) {
   const [whale, kennari] = await Promise.all([blueWhale(now), teacher(now)]);
-  return { whale, giant: giant(film, scene), room: classroom(scene), kennari, pot: coffeePot(scene), mug: mug(scene), bus2: second(film, scene) };
+  return { whale, giant: giant(film, scene), room: classroom(scene), kennari, pot: coffeePot(scene), mug: mug(scene), bus2: second(film, scene), giantSeesaw: giantSeesaw(scene), crowd: crowd(film, scene), clay: clay(scene), sandwich: sandwich(scene), oldBox: lunchbox(scene) };
 }
