@@ -3,7 +3,8 @@
 // its western bank rising toward the low sun. Built alone (the festival builds it: `toppur: { build: world => createTop(world) }`),
 // with nothing of chapter 6's in it.
 //
-//   const top = createTop(world, { grey, seed, radius })
+//   const top = createTop(world, { grey, seed, radius })     built at once; with `slice` (world/forest/slices.js runSliced's options)
+//                                      a slice at a time over frames: a promise of the same top, in the scene only when it is whole
 //   top.group, top.heightAt(x, z), top.seenAt(x, z) (its mesh, what feet stand on), top.update(dt, time), top.dispose()
 //   top.centre ([0, 0]), top.radius
 //   top.edge(angle) -> [x, z]          the rim at `angle` (radians, from +x toward +z): where the ground meets the cloud
@@ -22,8 +23,9 @@
 import * as THREE from 'three';
 import { GREY } from '../ardalur/terrain.js';
 import { Handle } from '../../engine/handle.js';
-import { FJALL, groundMesh, linear, mixRGB, patchAt, seeded, smooth } from './ground.js';
-import { createStageLook, plantMeshes, createCloudCards } from './look.js';
+import { runSync, runSliced } from '../forest/slices.js';
+import { FJALL, groundMeshSteps, linear, mixRGB, patchAt, seeded, smooth } from './ground.js';
+import { createStageLookSteps, plantMeshesSteps, createCloudCards } from './look.js';
 
 const SHOULDER = 16; // metres past the flat over which the ground rounds over to under the sea
 const WAY = { under: 14, inside: 8 }; // a way up: from `under` m out past the rim (under the sea) to `inside` m inside it
@@ -57,7 +59,13 @@ export function topRooms() {
   });
 }
 
-export function createTop(world, { grey = false, seed = 6, radius = FJALL.top.radius, garden } = {}) {
+export function createTop(world, { slice = null, ...options } = {}) {
+  const steps = topSteps(world, options);
+  return slice ? runSliced(steps, slice) : runSync(steps);
+}
+
+/** createTop as steps: each part of it a little at a time; the last step puts it all in the scene. */
+function* topSteps(world, { grey = false, seed = 6, radius = FJALL.top.radius, garden }) {
   const s = seed * 0.37;
   const flat = (x, z) => 1.2 + 0.45 * Math.sin(x * 0.07 + s) * Math.sin(z * 0.06 - s) + 0.25 * Math.sin((x + z) * 0.13 + s * 2);
   const drop = 1.2 - FJALL.top.sea + 6;
@@ -84,7 +92,7 @@ export function createTop(world, { grey = false, seed = 6, radius = FJALL.top.ra
 
   const group = new THREE.Group();
   group.name = 'Fjall: the top';
-  const look = grey ? null : createStageLook(world, { seed });
+  const look = grey ? null : yield* createStageLookSteps(world, { seed });
   const C = Object.fromEntries(Object.entries(PAINT).map(([k, v]) => [k, linear(v)]));
   const paint = (x, z, y, ny) => {
     const n = patchAt(x, z, seed), m = patchAt(x * 1.8, z * 1.6, seed + 9);
@@ -93,7 +101,7 @@ export function createTop(world, { grey = false, seed = 6, radius = FJALL.top.ra
     const rock = smooth((0.8 - ny) / 0.2);
     return [...mixRGB(c, C.stone, rock * 0.6), rock * 0.5];
   };
-  const ground = groundMesh(heightAt, { radius: radius + SHOULDER + 10, step: grey ? 2.5 : 1.5, colour: GREY.ground, name: 'Top ground', paint: look && paint, material: look?.ground });
+  const ground = yield* groundMeshSteps(heightAt, { radius: radius + SHOULDER + 10, step: grey ? 2.5 : 1.5, colour: GREY.ground, name: 'Top ground', paint: look && paint, material: look?.ground });
   group.add(ground.mesh);
 
   // ---- grass and low plants, single rocks: none in a friend's room ----
@@ -103,6 +111,7 @@ export function createTop(world, { grey = false, seed = 6, radius = FJALL.top.ra
     const KINDS = [['flowers', 0.34, [0.8, 1.3]], ['fern', 0.24, [0.6, 1.0]], ['mossHummock', 0.04, [0.7, 1.0]], ['rockSmall', 0.14, [0.7, 1.5]], ['flowers', 0.1, [1.0, 1.4]], ['bush', 0.08, [0.6, 0.95]], ['rock', 0.06, [1.0, 1.8]]];
     const pick = () => { let k = rng(); for (const kind of KINDS) { if ((k -= kind[1]) <= 0) return kind; } return KINDS[0]; };
     for (let tries = 0; tries < 1500 && placements.length < PLANTS.count; tries++) {
+      if (tries % 64 === 63) yield;
       const a = rng() * Math.PI * 2, d = Math.sqrt(rng()) * (radius + 4);
       const x = Math.cos(a) * d, z = Math.sin(a) * d;
       const [name, , [lo, hi]] = pick();
@@ -115,7 +124,7 @@ export function createTop(world, { grey = false, seed = 6, radius = FJALL.top.ra
     }
   }
   const plants = look ? (garden?.(world, placements, heightAt) ??
-    plantMeshes(placements, { library: look.library, materials: look.plants, name: 'Top plants' })) : null;
+    (yield* plantMeshesSteps(placements, { library: look.library, materials: look.plants, name: 'Top plants' }))) : null;
   if (plants) group.add(...plants.meshes);
 
   // ---- the sea of cloud, its western bank and the veil ----
@@ -133,7 +142,9 @@ export function createTop(world, { grey = false, seed = 6, radius = FJALL.top.ra
         cards.push({ x: Math.cos(a) * d, z: Math.sin(a) * d, y: FJALL.top.sea + (rng() - 0.5) * 1.2 + Math.min(4, d / 300), w, h: w * (0.75 + 0.3 * rng()), opacity: 0.97, seed: rng() * 10, flat: true, turn: rng() * Math.PI });
       }
     }
+    yield;
     seaCards = createCloudCards(world, cards, { name: 'Sea of cloud', renderOrder: 10, seed, noise: look.noise, fogShare: 0.6 });
+    yield;
     // the bank: standing heaps toward the sun, higher the further they stand, so it rises to it
     const heaps = [];
     for (let row = 0; row < BANK.rows; row++) {
@@ -148,6 +159,7 @@ export function createTop(world, { grey = false, seed = 6, radius = FJALL.top.ra
       }
     }
     bank = createCloudCards(world, heaps, { name: 'Sea of cloud: western bank', renderOrder: 9, seed, noise: look.noise, fogShare: 0.25 });
+    yield;
     const rim = [];
     for (let i = 0; i < RIM.cards; i++) {
       const a = ((i + rng() * 0.7) / RIM.cards) * Math.PI * 2;
@@ -164,12 +176,14 @@ export function createTop(world, { grey = false, seed = 6, radius = FJALL.top.ra
     }
     rimCards = createCloudCards(world, rim, { name: 'Sea of cloud: round the rim and its heaps', renderOrder: 11, seed, noise: look.noise, fogShare: 0.4 });
     rimCards.setGlow(0.35, '#f6e4da'); // a pale light of their own: a standing heap against the low sun went brown
+    yield;
     veil = createCloudCards(world, Array.from({ length: VEIL.cards }, (_, k) => ({
       x: VEIL.at[0] + (rng() - 0.5) * 14, z: VEIL.at[1] + (rng() - 0.5) * 14, y: 0.5 + rng() * 2.5, w: 9 + rng() * 6, h: 5 + rng() * 4, opacity: 0.6, seed: k * 2.1 + 0.3,
     })), { name: 'Top veil', renderOrder: 13, seed, noise: look.noise, fogShare: 0.2 });
     veil.setOpacity(0);
     veil.setGlow(0.55, '#f6e4da'); // its own pale light: against the low sun a standing wisp went brown as smoke
     group.add(seaCards.mesh, bank.mesh, rimCards.mesh, veil.mesh);
+    yield;
   }
   // under the cards, so nothing shows through between them: a pale disc lit as they are (grey: the sea itself)
   const baseGeometry = new THREE.CircleGeometry(SEA.to * 1.1, 64).rotateX(-Math.PI / 2);

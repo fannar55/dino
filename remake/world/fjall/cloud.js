@@ -23,7 +23,8 @@ import * as THREE from 'three';
 import { Handle } from '../../engine/handle.js';
 import { LOOKS } from '../../engine/looks.js';
 import { createRng } from '../forest/random.js';
-import { createNoiseTexture } from '../forest/materials.js';
+import { createNoiseTextureSteps } from '../forest/materials.js';
+import { runSync } from '../forest/slices.js';
 
 export const CLOUD = { density: [0.02, 0.17], colour: '#f1f3f0', ease: 2.5, blow: 3 };
 const POOL = 64; // cards at most
@@ -125,7 +126,12 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
-export function createCloud(world, { centre = [0, 0], radius = 60, heightAt = world.heightAt, seed = 6, reduced = false } = {}) {
+export function createCloud(world, options) {
+  return runSync(createCloudSteps(world, options));
+}
+
+/** createCloud as steps (world/forest/slices.js): its noise a row at a time, all the rest in one. */
+export function* createCloudSteps(world, { centre = [0, 0], radius = 60, heightAt = world.heightAt, seed = 6, reduced = false } = {}) {
   const ground = (x, z) => (heightAt ? heightAt(x, z) : 0);
   const fog = world.scene?.fog ?? null;
   const rng = createRng(seed, 'cloud');
@@ -150,7 +156,7 @@ export function createCloud(world, { centre = [0, 0], radius = 60, heightAt = wo
   geometry.setAttribute('aCard', cardAttr);
   geometry.setAttribute('aBright', brightAttr);
   geometry.setIndex(index);
-  const noise = createNoiseTexture((seed ^ 0x51c7) >>> 0);
+  const noise = yield* createNoiseTextureSteps((seed ^ 0x51c7) >>> 0);
   const uniforms = {
     ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
     uLit: { value: new THREE.Color('#ffffff') },

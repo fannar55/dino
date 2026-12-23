@@ -4,7 +4,8 @@
 // a small stage of finer ground laid over the far land's (60 cm over it, sinking under it at the stage's rim), so the far land's
 // big triangles never show through it. The cloud lies above, up the ridge (the belt: belt.js, a place of its own).
 //
-//   const slope = createSlope(world, { grey, route, seed })
+//   const slope = createSlope(world, { grey, route, seed })     built at once; with `slice` (world/forest/slices.js runSliced's
+//                          options) a slice at a time over frames: a promise of the same slope, in the scene only when it is whole
 //   slope.far (its far land, shown), slope.ledge ([x, z]), slope.heightAt(x, z), slope.seenAt(x, z) (its mesh, what feet stand on),
 //   slope.update(dt, time), slope.dispose()
 //   slope.glade(on)        Kambeðla's lilac glow in her glade, held on (a slow breath) while Egill speaks of it; off by default
@@ -17,13 +18,14 @@
 import * as THREE from 'three';
 import { createRoute, FALLS } from '../../chapters/kafli4-route.js';
 import { createTerrain, GREY } from '../ardalur/terrain.js';
-import { createFarLand, createFarHaze, FAR } from '../ardalur/far-land.js';
+import { createFarLandSteps, createFarHaze, FAR } from '../ardalur/far-land.js';
 import { createFarFriends } from '../props/far-friends.js';
-import { FJALL, groundMesh, linear, mixRGB, patchAt, seeded, smooth } from './ground.js';
-import { createStageLook, plantMeshes, createCloudCards } from './look.js';
-import { viewForest } from './view.js';
+import { FJALL, groundMeshSteps, linear, mixRGB, patchAt, seeded, smooth } from './ground.js';
+import { createStageLookSteps, plantMeshesSteps, createCloudCards } from './look.js';
+import { viewForestSteps } from './view.js';
 import { createViewHaze } from './view-haze.js';
 import { LEAF_MEAN } from '../forest/materials.js';
+import { runSync, runSliced, FRESH } from '../forest/slices.js';
 
 const LEDGE = { east: 180, shelf: 12, up: 1, over: 0.6, radius: 70, rim: 20 }; // m: east of the ridge, the shelf's half width, ...
 // The brink: east of the ledge the shelf ends BRINK m from its middle (a few metres in front of Mosi as he stands looking east), and
@@ -64,14 +66,23 @@ const GLADE = { x: -832, z: -192, size: 340, colour: [0.5, 0.3, 0.95], above: 30
 const WATER = { widen: 2.4, more: 4, wide: [500, 1500], rise: 0.4, colour: '#8e9cc8', warm: 0.4, poolMore: 14, edge: [0.8, 0.84, 0.94], meander: [14, 95] };
 const SPRAY = { cards: 7, width: [26, 40], height: [22, 34] };
 
-export function createSlope(world, { grey = false, route = createRoute(), seed = 4, memories = null } = {}) {
+export function createSlope(world, { slice = null, ...options } = {}) {
+  const steps = slopeSteps(world, options);
+  return slice ? runSliced(steps, slice) : runSync(steps);
+}
+
+/** createSlope as steps: each part of it a little at a time; the last step puts it all in the scene. */
+function* slopeSteps(world, { grey = false, route = null, seed = 4, memories = null }) {
+  route ??= createRoute();
+  yield;
   const terrain = createTerrain(route, { seed });
+  yield;
   const haze = createFarHaze();
-  const far = createFarLand(world, route, { terrain, seed, haze });
+  const far = yield* createFarLandSteps(world, route, { terrain, seed, haze });
   far.show(true);
   const ledge = [FJALL.ridge[0] + LEDGE.east, FJALL.ridge[1]];
-  const deckCards = grey ? [] : deckOver(far, ledge, seed); // where the land rises into the cloud: before it is held under it
-  reshapeFar(far, ledge, seed);
+  const deckCards = grey ? [] : yield* deckOver(far, ledge, seed); // where the land rises into the cloud: before it is held under it
+  yield* reshapeFar(far, ledge, seed);
   // the far land takes the view's own haze, not the height fog: from 240 m up the fog lies thick on the valley floor 2 km off and
   // the whole forest was a white sea (view-haze.js)
   const view = createViewHaze();
@@ -93,7 +104,7 @@ export function createSlope(world, { grey = false, route = createRoute(), seed =
   };
   const group = new THREE.Group();
   group.name = 'Fjall: the slope';
-  const look = grey ? null : createStageLook(world, { seed });
+  const look = grey ? null : yield* createStageLookSteps(world, { seed });
   const fromPath = (x, z) => {
     let best = Infinity;
     for (let i = 0; i + 1 < PATH.length; i++) {
@@ -113,7 +124,7 @@ export function createSlope(world, { grey = false, route = createRoute(), seed =
     const rock = smooth((0.8 - ny) / 0.2);
     return [...mixRGB(c, C.stone, rock * 0.7), rock];
   };
-  const ground = groundMesh(heightAt, { centre: ledge, radius: LEDGE.radius, step: 2, colour: GREY.ground, name: 'Slope ground', paint: look && paint, material: look?.ground });
+  const ground = yield* groundMeshSteps(heightAt, { centre: ledge, radius: LEDGE.radius, step: 2, colour: GREY.ground, name: 'Slope ground', paint: look && paint, material: look?.ground });
   group.add(ground.mesh, far.group);
 
   // ---- low plants and rocks, on the stage and the far land's ground round it: none on the path, nor on the shelf ----
@@ -123,6 +134,7 @@ export function createSlope(world, { grey = false, route = createRoute(), seed =
     const KINDS = [['fern', 0.26, [0.8, 1.2]], ['flowers', 0.18, [0.8, 1.1]], ['rockSmall', 0.2, [0.8, 1.7]], ['rock', 0.12, [1.0, 1.9]], ['bush', 0.12, [0.7, 1.1]], ['mossHummock', 0.12, [0.8, 1.3]]];
     const pick = () => { let k = rng(); for (const kind of KINDS) { if ((k -= kind[1]) <= 0) return kind; } return KINDS[0]; };
     for (let tries = 0; tries < 3000 && placements.length < PLANTS.count; tries++) {
+      if (tries % 64 === 63) yield;
       const a = rng() * Math.PI * 2, d = LEDGE.shelf + Math.sqrt(rng()) * (PLANTS.reach - LEDGE.shelf);
       const x = ledge[0] + Math.cos(a) * d, z = ledge[1] + Math.sin(a) * d;
       const [name, , [lo, hi]] = pick();
@@ -135,6 +147,7 @@ export function createSlope(world, { grey = false, route = createRoute(), seed =
     // (none where Mosi stands and turns, nor on the path)
     const MEADOW = [['flowers', 0.65, [1.0, 1.5]], ['fern', 0.35, [0.6, 0.9]]];
     for (let tries = 0, made = 0; tries < 900 && made < MEADOW_COUNT; tries++) {
+      if (tries % 64 === 63) yield;
       const a = (rng() - 0.5) * Math.PI * 0.9, d = 4 + rng() * 52;
       const x = ledge[0] + 10 + Math.cos(a) * d, z = ledge[1] + 4 + Math.sin(a) * d;
       let k = rng(), kind = MEADOW[0];
@@ -158,7 +171,7 @@ export function createSlope(world, { grey = false, route = createRoute(), seed =
       p.lod = Math.max(p.lod, level);
     }
   }
-  const plants = look ? plantMeshes(placements, { library, materials: look.plants, name: 'Slope plants' }) : null;
+  const plants = look ? yield* plantMeshesSteps(placements, { library, materials: look.plants, name: 'Slope plants' }) : null;
   if (plants) group.add(...plants.meshes);
 
   // ---- the cloud's underside over the ridge, and its wisps where the path goes up into it ----
@@ -166,6 +179,7 @@ export function createSlope(world, { grey = false, route = createRoute(), seed =
   if (look) {
     const rng = seeded(seed * 53 + 2);
     deck = createCloudCards(world, deckCards, { name: 'Slope cloud deck', renderOrder: 12, seed, noise: look.noise, fogShare: 0.3 });
+    yield;
     // where the land goes up into it (or near it: a ridge's crest under it), nearest the slope first
     const rank = c => Math.hypot(c.x - ledge[0], c.z - ledge[1]);
     const lying = deckCards.filter(c => c.over && far.heightAt(c.x, c.z) > DECK.y - LYING.under).sort((a, b) => rank(a) - rank(b)).slice(0, LYING.count);
@@ -174,6 +188,7 @@ export function createSlope(world, { grey = false, route = createRoute(), seed =
       ...lying.map((c, k) => ({ x: c.x, z: c.z, y: Math.min(far.heightAt(c.x, c.z) + LYING.above, DECK.y - 4), w: LYING.w[0] + (LYING.w[1] - LYING.w[0]) * rng(), h: LYING.h[0] + (LYING.h[1] - LYING.h[0]) * rng(), opacity: 0.8, seed: k * 2.3 + 1.1 })),
     ], { name: 'Slope wisps', renderOrder: 13, seed, noise: look.noise });
     wisps.setGlow(0.45, '#f6e4da'); // a pale light of their own: against the low sun a standing wisp went brown as smoke (top.js's veil)
+    yield;
     // the falls' spray: a plume rising from the foot of the falls over its lip, white in the low sun (from the ledge, west of it and
     // above, the falls' face looks away: the spray over the lip is what shows them)
     spray = createCloudCards(world, Array.from({ length: SPRAY.cards }, (_, k) => {
@@ -181,28 +196,33 @@ export function createSlope(world, { grey = false, route = createRoute(), seed =
       return { x: FALLS.x + 18 + (rng() - 0.3) * 30, z: FALLS.z + (rng() - 0.5) * 34, y: FALLS.base + 14 + k * 7, w, h: SPRAY.height[0] + (SPRAY.height[1] - SPRAY.height[0]) * rng(), opacity: 0.55, seed: rng() * 10 };
     }), { name: 'Falls spray', renderOrder: 12, seed, noise: look.noise, fogShare: 0.6 });
     spray.setGlow(0.5, '#fff1e2'); // white in the low sun from here, not brown against the land
+    yield;
     // the water: the river and the far pool showing the sky over them, warm where the eye meets it low, in the haze
     const waterMaterial = skyWater(world, view, false);
     const riverMaterial = skyWater(world, view, true);
     const geometry = new THREE.CircleGeometry(route.pool.radius + WATER.poolMore, 48);
     geometry.rotateX(-Math.PI / 2);
     geometry.translate(route.pool.center[0], route.pool.level + WATER.rise, route.pool.center[1]);
-    drape(geometry, far.heightAt);
+    yield* drape(geometry, far.heightAt);
     pool = new THREE.Mesh(geometry, waterMaterial);
     pool.name = 'Far pool water';
     pool.renderOrder = 6;
+    yield;
     const ribbon = riverRibbon(route, ledge);
-    drape(ribbon, far.heightAt);
+    yield;
+    yield* drape(ribbon, far.heightAt);
     river = new THREE.Mesh(ribbon, riverMaterial);
     river.name = 'Slope view: the river';
     river.renderOrder = 6;
     halo = gladeHalo(far);
     group.add(deck.mesh, wisps.mesh, spray.mesh, pool, river, halo.mesh);
-    forest = viewForest(world, { far, terrain, route, haze: view.cards, library, from: ledge, seed, leafTone: world.q?.name === 'low' ? 1 : LEAF_MEAN, river: WATER });
+    forest = yield* viewForestSteps(world, { far, terrain, route, haze: view.cards, library, from: ledge, seed, leafTone: world.q?.name === 'low' ? 1 : LEAF_MEAN, river: WATER });
     group.add(forest.mesh);
+    yield;
   }
 
   // ---- Þórseðla, out of the Fen, on her way to the mountain ----
+  // From here to the end in one step: createFarFriends puts its group in the scene itself, and the place takes it into its own.
   const thorsedla = {
     walked: 0,
     at() {
@@ -297,7 +317,7 @@ const hash2 = (x, z) => { const s = Math.sin(x * 12.9898 + z * 78.233) * 43758.5
 const swell = (x, z, f, s) => 0.5 + 0.25 * Math.sin(x * f + s) * Math.sin(z * f * 1.13 - s * 0.7) + 0.25 * Math.sin((x * 0.71 - z * 0.69) * f * 1.9 + s * 2.3);
 
 /** The cloud's underside: its grid over the ridge, and a card over every place round the slope where the land rises into it. */
-function deckOver(far, ledge, seed) {
+function* deckOver(far, ledge, seed) {
   const rng = seeded(seed * 53 + 7);
   const cards = [];
   const card = (x, z) => {
@@ -316,6 +336,7 @@ function deckOver(far, ledge, seed) {
       card(DECK.centre[0] + x, DECK.centre[1] + z);
       cards.at(-1).over = rises(DECK.centre[0] + x, DECK.centre[1] + z);
     }
+    yield;
   }
   for (let x = ledge[0] - R; x <= ledge[0] + R; x += S) {
     for (let z = ledge[1] - R; z <= ledge[1] + R; z += S) {
@@ -323,16 +344,18 @@ function deckOver(far, ledge, seed) {
       if (x > ledge[0] - DECK.keep[0] && Math.abs(z - ledge[1]) < DECK.keep[1]) continue; // the sky over the ledge and the view east
       if (rises(x, z)) { card(x, z); cards.at(-1).over = true; }
     }
+    yield;
   }
   return cards;
 }
 
 /** The far land reshaped for the view: held under the cloud near the slope and green there, the Fen pale, low hills at its end. */
-function reshapeFar(far, ledge, seed) {
+function* reshapeFar(far, ledge, seed) {
   const geometry = far.ground.geometry;
   const position = geometry.attributes.position, colour = geometry.attributes.color;
   const greens = MOUNTAIN_GREEN.colours.map(linear), reed = linear(FEN.colour);
   for (let v = 0; v < position.count; v++) {
+    if (v % 128 === 127) yield;
     const x = position.getX(v), z = position.getZ(v);
     let y = position.getY(v);
     const d = Math.hypot(x - ledge[0], z - ledge[1]);
@@ -357,8 +380,10 @@ function reshapeFar(far, ledge, seed) {
     colour.setXYZ(v, c[0], c[1], c[2]);
   }
   position.needsUpdate = colour.needsUpdate = true;
+  yield FRESH;
   geometry.computeVertexNormals();
   geometry.computeBoundingSphere();
+  yield;
 }
 
 /**
@@ -446,9 +471,12 @@ function riverRibbon(route, from) {
   return geometry;
 }
 /** Lifts a flat water's vertices over the land where its banks rise over its level. */
-function drape(geometry, landAt, over = 0.6) {
+function* drape(geometry, landAt, over = 0.6) {
   const position = geometry.attributes.position;
-  for (let v = 0; v < position.count; v++) position.setY(v, Math.max(position.getY(v), landAt(position.getX(v), position.getZ(v)) + over));
+  for (let v = 0; v < position.count; v++) {
+    if (v % 256 === 255) yield;
+    position.setY(v, Math.max(position.getY(v), landAt(position.getX(v), position.getZ(v)) + over));
+  }
   position.needsUpdate = true;
   geometry.computeBoundingSphere();
 }

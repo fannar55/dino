@@ -13,6 +13,7 @@
 //   far.kambedla                  { glow, level(t), answerAt(t) }: answerAt, the flight's time of the big call (the blinks follow it)
 //   far.heightAt(x, z)            the far land's own surface (its triangles), mistAt(point) how deep in the mist a point is
 //   far.peaks, far.ground, far.group, far.dispose()
+//   createFarLandSteps(...)       the same as steps (world/forest/slices.js), for a place built a slice at a time (world/fjall/slope.js)
 //
 // - The ground: one mesh, a polar grid round CENTRE (where F and G fly) whose cells grow with the distance (18 m near her, about
 //   75 m at 1.3 km): the same few pixels everywhere, 7,800 vertices. Its heights are the valley's own ground (terrain.js), levelled
@@ -34,6 +35,7 @@ import { BEATS, FALLS } from '../../chapters/kafli4-route.js';
 import { CORRIDOR, createRouteIndex } from './terrain.js';
 import { groundPaint } from './look.js';
 import { createFarFriends } from '../props/far-friends.js';
+import { runSync, FRESH } from '../forest/slices.js';
 
 /** The flight's seconds while the far land shows: from the cut at the crest of E to the end of the flight. */
 export const FAR = { from: 116, to: BEATS.END };
@@ -160,8 +162,14 @@ function mountainsAt(x, z) {
 }
 
 /** The far land for the route, on the valley's `terrain` (terrain.js: createTerrain). */
-export function createFarLand(world, route, { terrain, seed = 4, haze = createFarHaze() } = {}) {
+export function createFarLand(world, route, options) {
+  return runSync(createFarLandSteps(world, route, options));
+}
+
+/** createFarLand as steps: a few vertices of its ground at a time (one in the valley's corridor asks for 25 heights), its normals in one. */
+export function* createFarLandSteps(world, route, { terrain, seed = 4, haze = createFarHaze() } = {}) {
   const index = createRouteIndex(route);
+  yield;
   const paint = groundPaint(terrain, route);
   const { river, pool } = route;
   const near = {};
@@ -215,6 +223,7 @@ export function createFarLand(world, route, { terrain, seed = 4, haze = createFa
   const reach = CORRIDOR + 400;
   const at = new THREE.Vector2();
   for (let v = 0; v < count; v++) {
+    if (v % 8 === 7) yield;
     const x = positions[v * 3];
     const z = positions[v * 3 + 2];
     const fromPath = bounds.distanceToPoint(at.set(x, z)) > reach ? Infinity : (index.nearest(x, z, reach, near), near.dist);
@@ -281,11 +290,13 @@ export function createFarLand(world, route, { terrain, seed = 4, haze = createFa
     }
   }
   const column = triangles.length / S; // indices a column
+  yield FRESH;
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
   geometry.setAttribute('color', new THREE.BufferAttribute(colours, 3));
   geometry.setIndex(triangles);
   geometry.computeVertexNormals();
+  yield;
   geometry.setIndex(triangles.concat(triangles));
   geometry.setDrawRange(0, triangles.length);
   // bare rock where the land stands steep (the escarpment the falls drop over, the mountains' sides)
@@ -296,6 +307,7 @@ export function createFarLand(world, route, { terrain, seed = 4, haze = createFa
     const c = mixRGB([colours[v * 3], colours[v * 3 + 1], colours[v * 3 + 2]], rock[mountain[v] > 200 ? 1 : 0], steep * 0.8);
     colours.set(c, v * 3);
   }
+  yield;
   geometry.computeBoundingSphere();
   const material = new THREE.MeshLambertMaterial({ vertexColors: true });
   material.name = 'far-land';

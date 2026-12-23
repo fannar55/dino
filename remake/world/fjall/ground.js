@@ -1,6 +1,7 @@
 // The mountain's stages' shared pieces (world/fjall): a stage's ground mesh and the small helpers its paint and its plants use.
 import * as THREE from 'three';
 import { GREY } from '../ardalur/terrain.js';
+import { runSync, FRESH } from '../forest/slices.js';
 
 /** Where the mountain is: its ridge (where Grameðla walked in chapter 4: far-land.js), and the top's flat and the sea of cloud's level. */
 export const FJALL = { ridge: [-2578, 120], top: { radius: 45, sea: -7 } };
@@ -12,7 +13,12 @@ export const FJALL = { ridge: [-2578, 120], top: { radius: 45, sea: -7 } };
  * It takes the sun's shadow. `seenAt(x, z)`: the mesh's own height there (its triangle's, which between the samples lies under a
  * rounded `heightAt` and over a hollow one), or null off its grid: what feet stand on (actor.followGround).
  */
-export function groundMesh(heightAt, { centre = [0, 0], radius, step = 2, colour = GREY.ground, name = 'Ground', paint = null, material: given = null }) {
+export function groundMesh(heightAt, options) {
+  return runSync(groundMeshSteps(heightAt, options));
+}
+
+/** groundMesh as steps (world/forest/slices.js): a row of its heights, of its cells or of its paint at a time, its normals in one. */
+export function* groundMeshSteps(heightAt, { centre = [0, 0], radius, step = 2, colour = GREY.ground, name = 'Ground', paint = null, material: given = null }) {
   const n = Math.ceil((radius * 2) / step);
   const [cx, cz] = centre;
   const pos = [], index = [];
@@ -21,6 +27,7 @@ export function groundMesh(heightAt, { centre = [0, 0], radius, step = 2, colour
       const x = cx - radius + i * step, z = cz - radius + j * step;
       pos.push(x, heightAt(x, z), z);
     }
+    yield;
   }
   const at = (i, j) => j * (n + 1) + i;
   for (let j = 0; j < n; j++) {
@@ -29,11 +36,14 @@ export function groundMesh(heightAt, { centre = [0, 0], radius, step = 2, colour
       if (Math.hypot(x - cx, z - cz) > radius + step) continue;
       index.push(at(i, j), at(i, j + 1), at(i + 1, j), at(i + 1, j), at(i, j + 1), at(i + 1, j + 1));
     }
+    if (j % 8 === 7) yield;
   }
+  yield FRESH;
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geometry.setIndex(index);
   geometry.computeVertexNormals();
+  yield;
   if (paint && given) {
     const normals = geometry.attributes.normal.array;
     const count = pos.length / 3;
@@ -41,6 +51,7 @@ export function groundMesh(heightAt, { centre = [0, 0], radius, step = 2, colour
     for (let i = 0; i < count; i++) {
       const [r, g, b, k] = paint(pos[i * 3], pos[i * 3 + 2], pos[i * 3 + 1], normals[i * 3 + 1]);
       col[i * 3] = r; col[i * 3 + 1] = g; col[i * 3 + 2] = b; rock[i] = k;
+      if (i % (n + 1) === n) yield;
     }
     geometry.setAttribute('color', new THREE.BufferAttribute(col, 3));
     geometry.setAttribute('aRock', new THREE.BufferAttribute(rock, 1));
