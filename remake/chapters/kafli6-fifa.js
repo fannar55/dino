@@ -13,12 +13,23 @@ const {sin,cos,PI}=Math, ease=T.MathUtils.smoothstep, V=T.Vector3;
 const white=[1,.94,.71], gold=[1,.66,.23];
 const water=FAR_POOL.level;
 
+const blossom=()=>new T.MeshStandardMaterial({
+  vertexColors:true,side:T.DoubleSide,roughness:.7,emissive:0x502e34,
+});
+function cottonSeed(){
+  const seed=littleSeed();
+  seed.name='Fífufræ';
+  seed.visible=false;
+  seed.material.fog=false;
+  return seed;
+}
+/** The seed and the flowers' farewell below, for the chapter's stand-ins (engine/stand-ins.js). */
+export const cottonKinds=()=>[cottonSeed(),[blossom(),{crowd:true,tinted:true}]];
+
 function songFlowers(world,root) {
   const geo=painted(world,'songblom',world.q?.name==='low'?2:1,[1.55,1.51,1.6]);
   if(!geo)return;
-  const f=new T.InstancedMesh(geo,new T.MeshStandardMaterial({
-    vertexColors:true,side:T.DoubleSide,roughness:.7,emissive:0x502e34,
-  }),5);
+  const f=new T.InstancedMesh(geo,blossom(),5);
   f.name='Kveðja söngblómanna';
   const drift=[[-950.8,65.3],[-952.6,64.8],[-954.3,64.1],[-956.55,63.45],[WADE.at[0]+2.09,WADE.at[1]+1.08]];
   const o=new T.Object3D();
@@ -49,10 +60,7 @@ function songFlowers(world,root) {
 
 export function cottonStory(c,light,burst){
   const {world,s,reduced,mosi}=c;
-  const seed=littleSeed();
-  seed.name='Fífufræ';
-  seed.visible=false;
-  seed.material.fog=false;
+  const seed=cottonSeed();
   world.scene.add(seed);
   const horn=onBone(mosi.raw,...POINTS.mosiHorn), nose=onBone(mosi.raw,...POINTS.mosiNose);
   const p=seed.position, start=new V(), end=new V(), v=new V();

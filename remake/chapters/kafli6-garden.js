@@ -28,6 +28,10 @@ const colours = {
 
 // The river and the falls are visible from opposite sides. Use one short
 // strip of the fourth chapter's basalt on each wall only for the aerial.
+const growth=emissive=>new T.MeshStandardMaterial({vertexColors:true,roughness:.87,emissive});
+/** The plants of the slope and the pass below, for the chapter's stand-ins (engine/stand-ins.js). */
+export const gardenKinds=()=>[[growth(0x151326),{crowd:true}]];
+
 function gorge(world,plant) {
   const falls=world.forest?.route?.falls;
   if(!falls || !world.forestModels.has('studlar')) return;
@@ -151,8 +155,7 @@ export function paintedLand(c) {
       }
     }
     const glow={fifa:0x312c21,lambagras:0x271720,fjallabirki:0x0b2018};
-    const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.87,emissive:glow[id]??0x151326});
-    const m=batch.mesh=new T.InstancedMesh(g,material,items.length);
+    const m=batch.mesh=new T.InstancedMesh(g,growth(glow[id]??0x151326),items.length);
     m.name=id+' · '+lod;
     batch.cliff=cliff;
     batch.bends=!cliff&&id!=='skard';

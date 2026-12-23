@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import * as kafli6 from '../chapters/kafli6.js';
 import { playUnattended } from './chapter-harness.mjs';
+import { firstDraws } from './first-draws.mjs';
 import { CLOUD_BY_PRINT, FORD, STEPS, CALL, callStand } from '../chapters/kafli6-route.js';
 import { SHAPE, STEP_OUT, SNIFF } from '../chapters/kafli6-gramedla.js';
 import * as kafli5 from '../chapters/kafli5.js';
@@ -32,10 +33,10 @@ const inFrame = (point, camera) => {
  * the run sees on the way: the big characters shown outside scene 1, every aimed target out of frame while its task waits, the
  * cloud's level, the handheld, the brightened swirl cards (less motion).
  */
-function playIt({ seeking = true, aspect = 1.6, reduced = false, child = null, pauses = [], limit = 620, savedWith = null } = {}) {
+function playIt({ seeking = true, aspect = 1.6, reduced = false, child = null, pauses = [], limit = 620, savedWith = null, draws = null } = {}) {
   const seen = { climb: { side: [], slide: { gramedla: 0, mosi: 0 }, seat: 0, top: null }, crowd: [], out: [], cloud: [], handheld: 0, bright: false, aimChecks: 0, around: {}, sky: [], ford: [], rings: [], mountain: { glade: [], hop: 0, summit: null, veil: [] }, her: [], music: [], farewell: {}, voices: [], disposed: {} };
   return playUnattended(kafli6, {
-    seeking, limit, shaped: true, aspect, reduced, pauses, savedWith,
+    seeking, limit, shaped: true, aspect, reduced, pauses, savedWith, draws,
     onFrame(frame) {
       const { world, director, t } = frame;
       // the harness has the smiling sun (createSunFace) but not main.js's Mosi cloud: the smallest stand-in, a sprite of its name
@@ -279,9 +280,10 @@ const play = (name, options) => {
   if (!once.has(name)) once.set(name, playIt(options));
   return once.get(name);
 };
-const untouched = () => play('untouched', { seeking: false });
-const quick = () => play('quick', { child: quickChild });
-const wrong = () => play('wrong', { child: wrongChild });
+const draws = { untouched: firstDraws(), quick: firstDraws(), wrong: firstDraws() }; // what each of the plays builds in view
+const untouched = () => play('untouched', { seeking: false, draws: draws.untouched });
+const quick = () => play('quick', { child: quickChild, draws: draws.quick });
+const wrong = () => play('wrong', { child: wrongChild, draws: draws.wrong });
 const calm = () => play('reduced', { reduced: true, child: wrongChild });
 const upright = () => play('upright', { aspect: 0.625 });
 /** Taps `name` once, a second after the chapter waits for a tap on her head or Egill (scene 7). */
@@ -359,6 +361,11 @@ test('a child who taps wrong every 2 s for ever (a wrong stone, the cloud, a wro
   assert.equal(logOf(run, 'stones', 'hop').filter(e => e.by === 'child').length, 0);
   assert.equal(logOf(run, 'prints', 'count').filter(e => e.by === 'child').length, 0);
   assert.equal(logOf(run, 'call', 'walk').filter(e => e.by === 'child').length, 0);
+});
+
+test('nothing in the chapter is built as the child watches: every shader it draws with was drawn before the story began', async () => {
+  await Promise.all([untouched(), quick(), wrong()]);
+  for (const [play, { seen }] of Object.entries(draws)) assert.deepEqual(seen, [], play);
 });
 
 test('the prints are six and the call three rounds, each from a new direction', async () => {

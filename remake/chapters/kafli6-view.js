@@ -27,20 +27,33 @@ export function slopeFrame(c, shot='slope_ride') {
   return { position: follow(10, 4.7, -6), target: follow(0, 2.1, -0.8), fov: 46, label: shot, aerial: true };
 }
 
+// Colours of their own whatever the haze: the far friends, the lake and the stars over them.
+const plain=(how)=>new T.MeshBasicMaterial({fog:false,...how});
+const lakeWater=()=>plain({color:0x538eb2,side:T.DoubleSide});
+const lakeGlow=()=>plain({color:0x97e9f4,side:T.DoubleSide,transparent:true,opacity:0.38});
+const canopyPaint=()=>plain({vertexColors:true});
+const budPaint=()=>plain({vertexColors:true,side:T.DoubleSide});
+const treePaint=world=>plain({map:world.storyModels.hjartatre.material.map});
+/** The friends in the valley below, for the chapter's stand-ins (engine/stand-ins.js). */
+export const valleyKinds=world=>[
+  [lakeWater()],[lakeGlow()],[plain()],[canopyPaint()],[budPaint(),{crowd:true}],
+  world.storyModels?.hjartatre && [treePaint(world)],
+];
+
 // Slightly oversized silhouettes in the valley. Only the far tree and
 // one batched row of blossoms are needed at this distance.
 function landmarks(world,root,anchors) {
   const tree=storyGeometry(world,'hjartatre',false);
   let heart,buds;
   if(tree){
-    heart=new T.Mesh(tree,new T.MeshBasicMaterial({map:world.storyModels.hjartatre.material.map,fog:false}));
+    heart=new T.Mesh(tree,treePaint(world));
     heart.position.copy(anchors[0]);
     heart.rotation.y=-PI/2;
     const leaves=painted(world,'lind',2,[.99,1.26,.72]);
     if(leaves){
       leaves.computeBoundingBox();
       const {min,max}=leaves.boundingBox;
-      const canopy=new T.Mesh(leaves,new T.MeshBasicMaterial({vertexColors:true,fog:false}));
+      const canopy=new T.Mesh(leaves,canopyPaint());
       canopy.scale.setScalar(1.31/(max.y-min.y));
       canopy.position.y=.23-min.y*canopy.scale.y;
       heart.add(canopy);
@@ -49,7 +62,7 @@ function landmarks(world,root,anchors) {
   }
   const g=painted(world,'songblom',2,[1.38,1.08,1.38]);
   if(g){
-    buds=new T.InstancedMesh(g,new T.MeshBasicMaterial({vertexColors:true,fog:false,side:T.DoubleSide}),5);
+    buds=new T.InstancedMesh(g,budPaint(),5);
     buds.position.copy(anchors[4]);
     buds.frustumCulled=false;
     root.add(buds);
@@ -88,15 +101,12 @@ export function* livingValley(c) {
   const lake = at(...LAKE);
   lake.y += 8;
   const disc = new T.CircleGeometry(1, 48);
-  const water = new T.Mesh(disc, new T.MeshBasicMaterial({ color: 0x538eb2, side: T.DoubleSide, fog: false }));
+  const water = new T.Mesh(disc, lakeWater());
   water.position.copy(lake);
   water.scale.set(180, 111, 1);
   water.rotation.x = -PI / 2;
   root.add(water);
-  const glow = new T.Mesh(
-    disc,
-    new T.MeshBasicMaterial({ color: 0x97e9f4, side: T.DoubleSide, fog: false, transparent: true, opacity: 0.38 })
-  );
+  const glow = new T.Mesh(disc, lakeGlow());
   glow.rotation.x = -PI / 2;
   root.add(glow);
   const [tx, tz] = forest.thorsedla?.at?.() ?? [-1710, -185];
@@ -118,8 +128,7 @@ export function* livingValley(c) {
   shape.closePath();
   const outline = new T.ExtrudeGeometry(shape, { depth: 0.09, bevelSegments: 2, bevelSize: 0.034, bevelThickness: 0.05 });
   const stars = anchors.map((p, i) => {
-    const material = new T.MeshBasicMaterial({ color: new T.Color().setRGB(...COLOURS[i], T.SRGBColorSpace), fog: false });
-    const star = new T.Mesh(outline, material);
+    const star = new T.Mesh(outline, plain({ color: new T.Color().setRGB(...COLOURS[i], T.SRGBColorSpace) }));
     star.position.copy(p);
     star.position.z += offsets[i][0];
     star.position.y += offsets[i][1];

@@ -10,6 +10,10 @@ const tau = 2 * PI,
 export const LAKE = [-495, 632];
 export const FLYBY = [-1570, 250];
 
+const stone = (bright = false) => new T.MeshStandardMaterial({ roughness: 0.89, flatShading: true, ...(bright && { emissive: 0x52353e }) });
+/** The rocks and the flowers below, for the chapter's stand-ins (engine/stand-ins.js). */
+export const landKinds = () => [[stone(), { crowd: true, tinted: true }]];
+
 export function mountainLand(c) {
   const painted = paintedLand(c);
   if (painted) return painted;
@@ -162,8 +166,7 @@ export function mountainLand(c) {
       geometry.dispose();
       return;
     }
-    const mat = new T.MeshStandardMaterial({ roughness: 0.89, flatShading: true, ...(bright && { emissive: 0x52353e }) });
-    const mesh = new T.InstancedMesh(geometry, mat, set.length);
+    const mesh = new T.InstancedMesh(geometry, stone(bright), set.length);
     set.mesh = mesh;
     set.forEach(({ matrix, color }, i) => {
       mesh.setMatrixAt(i, matrix);
