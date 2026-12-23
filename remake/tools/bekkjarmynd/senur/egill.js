@@ -32,9 +32,9 @@ export function egill(film, say, us = company(film, say)) {
     light(perch.x, perch.y, perch.z, 1.1);
     const f = clamp((t - land + 1.1) / 1.1), c = 1 - E.out(f), tweet = [749.6, 750.9, same + 0.62, same + 0.9].reduce((sum, at) => sum + hump(t, at, at + 0.05, at + 0.12, at + 0.24), 0), puff = hump(t, same - 0.1, same + 0.25, 755.2, 755.7);
     if (c > 0.012) props.bird.set(perch.x + 1.5 * c, perch.y + 0.9 * c * c + 0.12 * sin(PI * c), perch.z + 0.3 * c, 170, { size: 1.15, tail: 20 * sin(t * 60) * c, tilt: 12 * c });
-    else props.bird.sit(t, perch.x, perch.y, perch.z, mix(60, 34, ramp(t, same - 0.2, same + 0.2)), { size: 1.15, seed: 5, ...(tweet || puff ? { turn: 8 * sin(t * 2), look: 10 + 16 * puff + 10 * tweet, tilt: 10 * puff, tail: 8 * puff + 12 * tweet, crouch: 0 } : {}) });
+    else props.bird.sit(t, perch.x, perch.y, perch.z, mix(60, 34, hump(t, same - 0.2, same + 0.2, 754.75, 755.0)), { size: 1.15, seed: 5, ...(tweet || puff ? { turn: 8 * sin(t * 2), look: 10 + 16 * puff + 10 * tweet, tilt: 10 * puff, tail: 8 * puff + 12 * tweet, crouch: 0 } : {}) });
     // and the largest of its kin comes to see
-    const comes = ramp(t, 752.3, 753.7, E.io5); if (comes > 0) friends.pose('gramedla', { clip: 'idle', x: -9.2 + 3.35 * comes, z: -7.5, yaw: 9, look: -4 - 5 * hump(t, 754.0, 754.3, 754.6, 755.0), turn: 14, time: 0.8 + 0.3 * sin(t), blink: blinks(t, 754.6), y: -2.75 });
+    const comes = ramp(t, 752.3, 753.7, E.io5); if (comes > 0) friends.pose('gramedla', { clip: 'idle', x: -9.4 + 3.15 * comes, z: -7.5, yaw: 9, look: -4 - 5 * hump(t, 754.0, 754.3, 754.6, 755.0), turn: 14, time: 0.8 + 0.3 * sin(t), blink: blinks(t, 754.6), y: -2.75 });
     friends.face(0.35 * hump(t, land - 0.6, land, land + 0.5, land + 1) + 0.3 * talks, 0.9, 0.8);
     return { sharp: camera.position.distanceTo(eye), aperture: 0.0016, glare: hump(t, SNAP - 0.02, SNAP + 0.02, SNAP + 0.05, SNAP + 0.4), track: { meters: 1, ...(t > land - 0.1 ? { focus: project(at3(eye)) } : {}), lock: snap } };
   }
