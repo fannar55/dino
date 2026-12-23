@@ -321,6 +321,9 @@ const SHADOW_SOFT = `{
 			vec3 forestSc = vDirectionalShadowCoord[ i ].xyz / vDirectionalShadowCoord[ i ].w;
 			float forestEdge = smoothstep( 0.0, 0.12, min( min( forestSc.x, 1.0 - forestSc.x ), min( forestSc.y, 1.0 - forestSc.y ) ) );
 			directLight.color *= mix( 1.0, forestReal, forestEdge * gShadowUse );
+			#ifdef FOREST_BARK_FILL
+			gShaded = forestEdge * gShadowUse * ( 1.0 - forestReal );
+			#endif
 		}`;
 export function forestLightsBegin() {
   const chunk = THREE.ShaderChunk.lights_fragment_begin;
@@ -332,6 +335,18 @@ export const SRGB_GLSL = /* glsl */`
 vec3 forestSrgbToLinear( vec3 c ) {
   return mix( c / 12.92, pow( ( c + 0.055 ) / 1.055, vec3( 2.4 ) ), step( 0.04045, c ) );
 }`;
+
+// The light a sunny fen throws back at a trunk where the sun does not reach it: all of it on the side away from the sun and less at the edge
+// between the two, so the trunk reads as round; and on the sunny side as well where the shade of a crown lies on it (gShaded: what the
+// shadow map took of the sun). None where the sun shines on it.
+const BARK_FILL_GLSL = /* glsl */`
+  #if NUM_DIR_LIGHTS > 0
+  if ( vLeaf < 0.1 ) {
+    float away = 0.5 - 0.5 * dot( normalize( vNormal ), directionalLights[ 0 ].direction );
+    float close = 1.0 - smoothstep( uBarkNear.x, uBarkNear.y, distance( vForestPos, cameraPosition ) );
+    totalEmissiveRadiance += uBarkFill * diffuseColor.rgb * max( smoothstep( 0.1, 0.75, away ), gShaded ) * close;
+  }
+  #endif`;
 
 /** Shared uniform objects for every forest material (wind objects are the engine's own). leafShadow: the strength of the leaf shadows, 0 for none. */
 export function createSharedUniforms(world, noiseTexture, leafTexture, leafShadow = 0) {
@@ -477,7 +492,7 @@ export function createVegetationMaterial(shared, { side = THREE.FrontSide, key, 
       // last of all that moves it (a place's own pushes after the dance too: world/ardalur/look.js, her downwash), before it is drawn
       ['#include <project_vertex>', `${GROW_LINE}\n${fadeLine}#include <project_vertex>`],
     ],
-    fragmentHead: `uniform sampler2D uNoise;\nuniform sampler2D uLeaf;\nuniform float uDapple;\nuniform float uWindTime;\nvarying float vSun;\nvarying float vLeaf;\nvarying vec3 vForestPos;\n#if !defined( DOUBLE_SIDED ) && !defined( FOREST_LOW )\nvarying vec3 vForestNormal;\n${LEAF_GLSL}\n#endif\n${bark ? `${BARK_GLSL}\n${shared.uBarkFill ? 'uniform vec3 uBarkFill;\n' : ''}` : ''}${LIGHT_GLOBALS}${cardFade ? `\nvarying float vCardFade;\n${DITHER_GLSL}` : ''}`,
+    fragmentHead: `uniform sampler2D uNoise;\nuniform sampler2D uLeaf;\nuniform float uDapple;\nuniform float uWindTime;\nvarying float vSun;\nvarying float vLeaf;\nvarying vec3 vForestPos;\n#if !defined( DOUBLE_SIDED ) && !defined( FOREST_LOW )\nvarying vec3 vForestNormal;\n${LEAF_GLSL}\n#endif\n${bark ? `${BARK_GLSL}\n${shared.uBarkFill ? 'uniform vec3 uBarkFill;\nuniform vec2 uBarkNear;\nfloat gShaded = 0.0;\n' : ''}` : ''}${LIGHT_GLOBALS}${cardFade ? `\nvarying float vCardFade;\n${DITHER_GLSL}` : ''}`,
     fragmentAfter: [
       ...fadeAfter,
       ['#include <color_fragment>', `
@@ -529,16 +544,10 @@ export function createVegetationMaterial(shared, { side = THREE.FrontSide, key, 
     vec2 barkAt = vec2( bn.x > bn.y ? vForestPos.z : vForestPos.x, vForestPos.y ) * BARK_LAY;
     float grain = 0.6 * textureLod( uNoise, barkAt, barkLevel ).a + 0.4 * textureLod( uNoise, barkAt * 2.7 + 0.31, barkLevel + 1.4 ).a;
     diffuseColor.rgb *= 1.0 + BARK_DEPTH * ( grain - 0.5 ) * smoothstep( 0.0, 0.2, abs( bn.x - bn.y ) );
-    #if defined( FOREST_BARK_FILL ) && NUM_DIR_LIGHTS > 0
-    // the light a sunny fen throws back at a trunk: all of it on the side away from the sun, none on the sunny side, and less at the edge
-    // between them, so the trunk reads as round
-    float away = 0.5 - 0.5 * dot( normalize( vNormal ), directionalLights[ 0 ].direction );
-    float close = 1.0 - smoothstep( ${FEN.barkFill.near.map(m => m.toFixed(1)).join(', ')}, distance( vForestPos, cameraPosition ) );
-    totalEmissiveRadiance += uBarkFill * diffuseColor.rgb * smoothstep( 0.1, 0.75, away ) * close;
-    #endif
   }
   #endif
   #endif`],
+      ...(bark && shared.uBarkFill ? [['#include <lights_fragment_end>', BARK_FILL_GLSL]] : []),
     ],
   });
 }

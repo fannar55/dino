@@ -104,17 +104,38 @@ test('they are made a little at a time, for the story plays meanwhile: a tree\'s
   assert.equal(next.value.count, next.value.placements.length);
 });
 
-test('bark in an open lush fen takes the light the ground throws back; the trail out of the forest and every other place have the bark they had', async () => {
+test('bark in a lush fen takes the light the ground throws back, the trail out of the forest too; every other place has the bark it had', async () => {
   const barks = ({ group }) => {
     const out = new Set();
     group.traverse(o => { const key = o.isMesh && o.material.customProgramCacheKey?.(); if (key && key.includes('-bark')) out.add(/-bark-fill/.test(key)); });
     return [...out];
   };
-  const { light, near } = FEN.barkFill;
+  const { light, near, nearBlended } = FEN.barkFill;
   assert.ok(light.every(v => v > 0) && light[0] > light[2] && near[0] < near[1], 'a warm light, near the camera only');
+  assert.ok(nearBlended[0] < nearBlended[1] && nearBlended[0] >= near[1], 'and farther on the trail, whose camera stands farther from its trees');
   assert.deepEqual(barks(fen), [true]);
   assert.deepEqual(barks(await place(kafli3, 'fen', { lush: false })), [], 'no grain and no such light where the place is not lush');
-  assert.deepEqual(barks(await place(kafli2, 'fenjaslod')), [false], 'half forest, half fen: chapter 2\'s glade stands in it');
+  assert.deepEqual(barks(await place(kafli2, 'fenjaslod')), [true], 'the trunk beside Mosi\'s face at the second footprint was black');
+  assert.deepEqual(barks(await place(kafli2, 'burknalaut')), [false], 'chapter 2\'s glade is forest');
+});
+
+test('the shade of a crown on a trunk\'s sunny side is filled as well, and only bark reads what the shadow took', async () => {
+  const program = forest => {
+    let found = null;
+    forest.group.traverse(o => { if (!found && o.isMesh && o.material.customProgramCacheKey?.().includes('-bark')) found = o.material; });
+    const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.lambert.vertexShader, fragmentShader: THREE.ShaderLib.lambert.fragmentShader, defines: found.defines };
+    found.onBeforeCompile(shader);
+    return shader;
+  };
+  const filled = program(fen), { fragmentShader: f, uniforms, defines } = filled;
+  assert.ok('FOREST_BARK_FILL' in defines && uniforms.uBarkFill.value.x > 0);
+  assert.deepEqual(uniforms.uBarkNear.value.toArray(), FEN.barkFill.near);
+  assert.deepEqual(program(await place(kafli2, 'fenjaslod')).uniforms.uBarkNear.value.toArray(), FEN.barkFill.nearBlended);
+  const taken = f.indexOf('gShaded = forestEdge'), read = f.indexOf('max( smoothstep( 0.1, 0.75, away ), gShaded )'), sum = f.indexOf('vec3 outgoingLight');
+  assert.ok(taken > 0 && taken < read && read < sum, 'taken from the shadow map, then read by the bark, before the light is summed');
+  assert.equal(f.split('totalEmissiveRadiance += uBarkFill').length, 2, 'once');
+  const plain = program(await place(kafli2, 'burknalaut'));
+  assert.ok(!('FOREST_BARK_FILL' in plain.defines) && !plain.fragmentShader.includes('uBarkFill'), 'no such light in the forest');
 });
 
 test('chapter 1\'s far forest is the one it had', () => {
