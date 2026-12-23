@@ -131,6 +131,18 @@ test('a shot that fails still puts every flag and the camera back', () => {
   assert.ok(camera.position.equals(was));
 });
 
+test('what a warm-up has built stays built when its throwaways are thrown away', () => {
+  const { scene, camera, root } = stage();
+  const { renderer } = recordingRenderer([root]);
+  // three counts the materials that draw with a program and lets it go with the last of them
+  renderer.info.programs.push({ name: 'sparkles', usedTimes: 1 }, { name: 'forest', usedTimes: 9 });
+  warmUp(renderer, scene, camera, { objects: [root] });
+  const used = () => Object.fromEntries(renderer.info.programs.filter(p => p.usedTimes).map(p => [p.name, p.usedTimes]));
+  assert.deepEqual(used(), { sparkles: 2, forest: 10 }, 'one more than draw with it');
+  warmUp(renderer, scene, camera, { objects: [root] });
+  assert.deepEqual(used(), { sparkles: 2, forest: 10 }, 'and once only, however often it is drawn');
+});
+
 // main.js draws a place before the start button shows a part a frame (chapter.readyFirst), and a part's frame builds every shader its
 // meshes need: meshes that share a material but draw with other shaders (instanced, skinned, morph frames of their own) are parts of
 // their own. Chapter 4's crowds share one material over four kinds of critter, four shaders in a frame of 2 s.

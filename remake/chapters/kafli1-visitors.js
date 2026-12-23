@@ -5,7 +5,7 @@ import { BIRD, createModel } from '../world/critters/models.js';
 export function clip(world, object, duration, step) {
   world.scene.add(object);
   return {
-    duration, step,
+    object, duration, step,
     end() {
       object.removeFromParent();
       object.traverse(m => {

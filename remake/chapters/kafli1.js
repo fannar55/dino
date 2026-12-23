@@ -36,9 +36,11 @@ import { createFootprints } from '../world/props/footprints.js';
 import { sparkleBurst } from '../world/props/sparkles.js';
 import { WINK_SECONDS } from '../engine/sun-face.js';
 import { bringClearingToLife, shedLeaves } from './kafli1-touch.js';
-import { heartTree, markTree, readLetter, stamp } from './kafli1-storybook.js';
+import { heartSample, heartTree, markTree, readLetter, stamp } from './kafli1-storybook.js';
 import { befriend } from './kafli1-friend.js';
-import { magic, guideFlowers } from './kafli1-magic.js';
+import { circle, magic, guideFlowers } from './kafli1-magic.js';
+import { fruit, visitor } from './kafli1-visitors.js';
+import { birch } from './birch-leaf.js';
 import { undergrowth } from './kafli1-undergrowth.js';
 import { createFirstStar, firstStar } from './kafli1-star.js';
 import { tapOrWait } from '../engine/scene/tap-or-wait.js';
@@ -1443,6 +1445,10 @@ function setUpClearing(s, c) {
     })),
     onReact: (name, kind) => s.sfx(kind === 'bird' ? 'birds' : kind), // the birds Mosi's steps send up as well
   });
+  // the warm-up waits for their painted models, as for what else loads (world.loading): a stand-in is drawn with another shader
+  const loading = (world.loading ??= new Set()), painted = critters.loaded;
+  loading.add(painted);
+  painted.finally(() => loading.delete(painted));
   // The birds and the pale butterflies can be tapped from the start; the hero butterfly on Mosi's horn in scene 5 introduces
   // the book, after which birds and butterflies tapped go into the journal too.
   const stops = [];
@@ -1682,7 +1688,8 @@ export const chapter = {
    * eyelids as if shut, Mosi's saddle before it pops on, Kambeðla with her plate glow, out of sight in the clearing), the hero
    * butterfly's model (world/forest/butterflies.js: under the clearing's butterflies, wherever its loop has it) and
    * throwaways of what comes later: a glow flower glimmering, one of each critter and a bird, a print of Mosi's feet, a sparkle
-   * burst and a puff of pollen. `shots` are the views whose shadow passes draw what the story's do (the forest's casters as the
+   * burst and a puff of pollen, the leaf that finds Mosi, the bird on his horn, a fruit shaken from a tree, a circle of starlight and
+   * the heart on the tree. `shots` are the views whose shadow passes draw what the story's do (the forest's casters as the
    * camera rises with the float, the ride's critters); a place adds its own (locations[name].warmUp). `tray` is the tray's
    * pockets, which main.js builds once. dispose() takes the throwaways away again. The mouths need nothing: a jaw only turns.
    */
@@ -1703,13 +1710,20 @@ export const chapter = {
     });
     const prints = createFootprints(world, { actor: mosi, feet: MOSI_FEET });
     prints.mesh.count = 1; // one print: an instanced mesh with none draws nothing, and builds nothing
+    const right = new THREE.Vector3(1, 0, 0), leaf = birch().mesh;
+    world.scene.add(leaf);
+    const shown = [ // for a few seconds each, some of them where the child has just tapped
+      visitor(world, out => out.copy(from), 0.1, 1, true), fruit(world, from, right, 0.1, 1), circle(world, from, 1, 1, '#ffcf52'), heartSample(world),
+      { object: leaf, end() { leaf.removeFromParent(); leaf.geometry.dispose(); leaf.material.dispose(); } },
+    ];
     const bursts = [
       sparkleBurst(world, new THREE.Vector3(...ground(0, 0)), { count: 4, seed: 'warm-up' }),
       pollenBurst(world, new THREE.Vector3(...ground(0, 0)), { count: 4, seed: 'warm-up' }),
     ];
     return {
       objects: [
-        ...[...world.actors.values()].map(actor => actor.root), flower.group, critters.group, prints.mesh, star.object, leaves.object,
+        ...[...world.actors.values()].map(actor => actor.root), flower.group, prints.mesh, star.object, leaves.object, ...shown.map(o => o.object),
+        ...world.scene.children.filter(o => o.name === 'Critters'), // the throwaways, and the place's own with their painted models
         ...(world.forest?.butterflies?.hero ? [world.forest.butterflies.hero.group] : []),
       ],
       shots: ['dawn', 'egillWaves', 'mountHigh', 'rideFeet'],
@@ -1718,6 +1732,7 @@ export const chapter = {
         star.object.removeFromParent();
         star.dispose();
         leaves.end();
+        for (const o of shown) o.end();
         flower.dispose();
         critters.dispose();
         prints.dispose();

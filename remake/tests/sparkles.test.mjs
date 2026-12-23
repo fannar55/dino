@@ -36,6 +36,27 @@ test('a sparkle burst moves only with the game clock and can be cut short', () =
   assert.equal(world.effects.size, 0);
 });
 
+test('one burst\'s material stays after it, so the next one has its shader ready', () => {
+  const world = stage();
+  const gone = [], burst = seed => { // drawn once, and thrown away
+    const before = new Set(world.scene.children), handle = sparkleBurst(world, new THREE.Vector3(), { seed });
+    const points = world.scene.children.find(o => !before.has(o));
+    points.material.addEventListener('dispose', () => gone.push(seed));
+    return { points, handle, draw: () => points.onBeforeRender({ getDrawingBufferSize: v => v.set(1280, 800) }, world.scene, world.camera ?? new THREE.PerspectiveCamera()) };
+  };
+  const first = burst('first');
+  first.draw();
+  first.handle.cancel();
+  assert.deepEqual(gone, [], 'three lets a shader go with the last material that draws with it');
+  const second = burst('second');
+  second.draw();
+  second.handle.cancel();
+  assert.deepEqual(gone, ['first'], 'one is enough');
+  burst('never drawn').handle.cancel();
+  assert.deepEqual(gone, ['first', 'never drawn'], 'one that built no shader keeps none');
+  assert.equal(world.scene.children.length, 0);
+});
+
 test('a sparkle trail leaves its glints where the thing it follows was', () => {
   const world = stage();
   const at = new THREE.Vector3(0, 1, 0);
