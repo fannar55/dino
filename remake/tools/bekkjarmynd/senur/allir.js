@@ -184,21 +184,25 @@ export function allir(film, say, us = company(film, say)) {
   // a little too much, Uggeðla stands in the puddle, a whale waves out in the bay, and the bird comes down on Egill's head
   const LOKA = M.loka, PHOTO = { from: [1.6, 6.1, 34.5], to: [1.6, 3.8, 0], fov: 36 }, FRONT = 15.2;
   const POSED = { flugedla: { x: -14.1, z: 0.6, yaw: 92 }, kambedla: { x: -9.9, z: -0.9, yaw: 108 }, sloedla: { x: -0.5, z: -1.8, yaw: 114 }, gramedla: { x: 5.0, z: -1.2, yaw: 108 }, uggedla: { x: 10.6, z: 0.2, yaw: 106 }, thorsedla: { x: 20.0, z: -3.6, yaw: 167 } };
-  /** What the last picture is of; `only`: nobody but Þórseðla (for the tail that goes on outside it). */
+  /**
+   * The last picture. `film.tile` holds what differs in the still for the book's tile (bekkjarmynd/flis.js), which shows a low, wide band of it:
+   * photo (the lens), x and front (where the class is), mosi [x, z], whale [x, y, z], and any friend's own place.
+   */
   function lokamynd(t, s, long) {
-    lens(film, t, { ...PHOTO, shake: 0.7 * (1 - ramp(t, LOKA - 0.6, LOKA - 0.1)) });
-    light(3, 3, 2, 27);
+    const tile = film.tile ?? {}, AT = [tile.x ?? 2.4, tile.front ?? FRONT];
+    lens(film, t, { ...PHOTO, ...tile.photo, shake: 0.7 * (1 - ramp(t, LOKA - 0.6, LOKA - 0.1)) });
+    light(3, 3, tile.photo ? 6 : 2, 27);
     const eye = at3(camera.position), smile = ramp(t, w('allirBrosa', 2) - 0.2, w('allirBrosa', 2) + 0.5), more = ramp(t, w('allirBrosa', 4), w('allirBrosa', 4) + 0.5), snap = ramp(t, LOKA - 0.55, LOKA - 0.2);
-    friendsAt(t, { at: eye, leave: ['mosi'], spread: ramp(t, LOKA - 1.5, LOKA - 0.6), more: { ...POSED, gramedla: { ...POSED.gramedla, jaw: 0.3 * smile + 0.25 * more, tilt: 4 * smile, look: -2 }, uggedla: { ...POSED.uggedla, y: 0.05 * leap(t, 821.6, { high: 1, long: 0.5 }) } } });
+    friendsAt(t, { at: eye, leave: ['mosi'], spread: ramp(t, LOKA - 1.5, LOKA - 0.6), more: { ...POSED, gramedla: { ...POSED.gramedla, jaw: 0.3 * smile + 0.25 * more, tilt: 4 * smile, look: -2 }, uggedla: { ...POSED.uggedla, y: 0.05 * leap(t, 821.6, { high: 1, long: 0.5 }) }, ...tile.friends } });
     film.pool(10.8, 1.0, 3.6, 2.0);
-    const on = my.stroll('mosi', t, [[818.3, -4.9, 4.4], [821.7, -3.5, 9.6]], { faces: 80, look: -4 + 2 * drift(t, 4), turn: 5 * snap, tilt: 5 * hump(t, 821.9, 822.3, 823.2, 823.6), blink: blinks(t, 820.2, 822.4) });
-    for (const i of ALL) { const p = ROW.get(i), sees = hump(t, 820.4 + 0.5 * chance(i), 820.8 + 0.5 * chance(i), 822.0, 822.4); kid(i, t, { ...p, x: p.x + 2.4, z: p.z + FRONT, at: [[eye, 1 - 0.8 * sees], [[-3.5, 3, 12], 0.8 * sees]], ...my.strike(i + 3, snap) }); }
-    props.bench.visible = true; props.bench.position.set(2.2, 0, 1.63 + FRONT);
+    const on = my.stroll('mosi', t, [[818.3, -4.9, 4.4], [821.7, ...(tile.mosi ?? [-3.5, 9.6])]], { faces: 80, look: -4 + 2 * drift(t, 4), turn: 5 * snap, tilt: 5 * hump(t, 821.9, 822.3, 823.2, 823.6), blink: blinks(t, 820.2, 822.4) });
+    for (const i of ALL) { const p = ROW.get(i), sees = hump(t, 820.4 + 0.5 * chance(i), 820.8 + 0.5 * chance(i), 822.0, 822.4); kid(i, t, { ...p, x: p.x + AT[0], z: p.z + AT[1], at: [[eye, 1 - 0.8 * sees], [[-3.5, 3, 12], 0.8 * sees]], ...my.strike(i + 3, snap) }); }
+    props.bench.visible = true; props.bench.position.set(AT[0] - 0.2, 0, 1.63 + AT[1]);
     // the bird
     const head = headOf(EGILL), top = V(head.x, head.y + 0.215, head.z + 0.03), lands = 822.3, f = clamp((t - lands + 1.3) / 1.3); if (f > 0) { const c = 1 - E.out(f); if (c > 0.01) props.bird.set(top.x - 5 * c, top.y + 2.6 * c * c + 0.5 * sin(PI * f), top.z - 3 * c, 40, { size: 3.4, tail: 10, tilt: 10 * sin(t * 26) }); else my.bird.on(t, top, { yaw: 75, size: 3.8 }); }
-    const rise = ramp(t, 821.4, 822.8, E.out3); props.whale.place(41, -15 - 24 * (1 - 0.62 * rise), -196, { yaw: -82, pitch: -58, size: 2 }); props.whale.sway(1.4 * sin((t - 822) * 2.4) * rise, 24);
+    const rise = ramp(t, 821.4, 822.8, E.out3); props.whale.place(...(tile.whale ?? [41, -15 - 24 * (1 - 0.62 * rise), -196]), { yaw: -82, pitch: -58, size: 2 }); props.whale.sway(1.4 * sin((t - 822) * 2.4) * rise, 24);
     friends.face(0.12 * smile, 0.4, 1);
-    return { sharp: 19, aperture: 0.002, glare: hump(t, LOKA - 0.02, LOKA + 0.02, LOKA + 0.05, LOKA + 0.4), track: { meters: away([1.6, 1.4, 0]), focus: faceOf(EGILL), lock: snap } };
+    return { sharp: tile.sharp ?? 19, aperture: tile.aperture ?? 0.002, glare: hump(t, LOKA - 0.02, LOKA + 0.02, LOKA + 0.05, LOKA + 0.4), track: { meters: away([1.6, 1.4, 0]), focus: faceOf(EGILL), lock: snap } };
   }
 
   return { brekka, allir, fotur, haelo, argentino, thyngsta, sjor, hvalur, lokamynd };
