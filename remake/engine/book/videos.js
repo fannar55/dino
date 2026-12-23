@@ -146,7 +146,7 @@ export const BOOK_VIDEOS = [
     id: 'steinn',
     name: 'Bein verður að steini',
     title: 'Hvernig verður bein að steini?',
-    src: '/myndbond/steinn.mp4',
+    src: '/myndbond/steinn.mp4?v=5b1005b5',
     poster: videoUrl('steinn-thumb.webp'),
     hue: '#b9824a',
     unlock: { fossil: 'skeleton' },
