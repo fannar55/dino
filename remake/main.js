@@ -1286,6 +1286,14 @@ const stats = installStats({
   extra: () => `scene ${stage.elapsed.toFixed(1)} s  camera ${director.mode}`,
 });
 
+// The trial of the new look on the tablet (prufa.html; engine/prufa.js): its bar over the game, or its measuring.
+if (params.has('prufa') || params.has('maela')) {
+  import('./engine/prufa.js').then(({ installTrial }) => installTrial(params, {
+    renderer, q, draw: drawNow, softFocus, step(dt) { clock.step(dt); update(dt); }, advance: seconds => window.__advance(seconds),
+    elapsed: () => stage.elapsed, scale: () => display.resolutionScale, ready: () => window.__demoReady === true && Boolean(window.__advance),
+  })).catch(error => console.error('[prufa]', error));
+}
+
 // A black the scene holds for longer than a moment (it waits for a place's build, or for models it makes there) shows the start's
 // small gold star breathing in its middle (style.css: .loading), as the black before the start button does; it fades with the black.
 const STAR_AFTER = 1000; // ms of black before the star shows
@@ -1311,14 +1319,6 @@ function starInTheBlack(now) {
       setTimeout(() => { if (show === starShows && star.classList.contains('done')) star.hidden = true; }, 600); // once it has faded
     }
   }
-}
-
-// The trial of the new look on the tablet (prufa.html; engine/prufa.js): its bar over the game, or its measuring.
-if (params.has('prufa') || params.has('maela')) {
-  import('./engine/prufa.js').then(({ installTrial }) => installTrial(params, {
-    renderer, q, draw: drawNow, softFocus, step(dt) { clock.step(dt); update(dt); }, advance: seconds => window.__advance(seconds),
-    elapsed: () => stage.elapsed, scale: () => display.resolutionScale, ready: () => window.__demoReady === true && Boolean(window.__advance),
-  })).catch(error => console.error('[prufa]', error));
 }
 
 let last = performance.now();
