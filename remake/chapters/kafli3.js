@@ -75,10 +75,10 @@ const FEN_FAR = { sloedla: [-70, -38], flugedla: [-52, -88], uggedla: [78, 40] }
 // Grameðla, seen once after the third find and not found (she comes in a later chapter): at the edge of the forest beyond the Fen,
 // 144 m west of the lookout and 5 m in front of the far treeline (150 m round the Fen's middle), toward where the book's map has her
 // beyond the mountains (engine/book/map-page.js: the map's Fen is the Fen's own ground, north up, about 3.9 px a metre, and her slot
-// lies west by north of Þórseðla's, 192 degrees). Here, 207.5 degrees from the search camera, is the nearest gap that way between
-// the Fen's conifers wide enough for all 12 m of her side-on. She is not in the layout's farFriends: the planner keeps tall plants out
+// lies west by north of Þórseðla's, 192 degrees). Here, 206 degrees from the search camera, is the nearest gap that way between
+// the Fen's conifers wide enough for all 12 m of her side-on, their crowns as full as a lush place has them (tests/far-trees.test.mjs). She is not in the layout's farFriends: the planner keeps tall plants out
 // of their sight lines, and one more would re-deal the Fen's plants.
-const GRAMEDLA_FAR = [-125.7, -72.2];
+const GRAMEDLA_FAR = [-127.1, -69.5];
 
 const FEN_WATER = {
   lake: true,

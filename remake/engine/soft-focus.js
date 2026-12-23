@@ -31,18 +31,20 @@ void main() {
   gl_FragColor = vec4( c, 1.0 );
 }`;
 // the far picture where the softness begins, the blurred one farther off, by the picture's own depth. Both are read at four points round
-// the pixel, so the few pixels they have do not show as squares or as dots along the grass. `uAmount` is 1, or less in a focus pull.
+// the pixel, so the few pixels they have do not show as squares or as dots along the grass; and each point is sharp or soft by its own
+// depth, so the bright sky beside a tree does not stand as a pale dotted line along its edge. `uAmount` is 1, or less in a focus pull.
 const LAY = `uniform sampler2D tFar, tSoft, tDepth; uniform vec2 uClip, uTexel, uFar; uniform float uDepth, uFade, uAmount; varying vec2 vUv;
-vec3 round4( sampler2D t, vec2 r ) {
-  return 0.25 * ( texture2D( t, vUv + r ).rgb + texture2D( t, vUv - r ).rgb + texture2D( t, vUv + vec2( r.x, - r.y ) ).rgb + texture2D( t, vUv + vec2( - r.x, r.y ) ).rgb );
-}
-void main() {
-  float z = texture2D( tDepth, vUv ).r * 2.0 - 1.0;
+vec4 at( vec2 r ) {
+  float z = texture2D( tDepth, vUv + r ).r * 2.0 - 1.0;
   float metres = 2.0 * uClip.x * uClip.y / ( uClip.y + uClip.x - z * ( uClip.y - uClip.x ) );
   float soft = smoothstep( uDepth, uDepth + uFade, metres ) * uAmount;
-  vec3 blurred = round4( tSoft, uTexel );
-  vec3 sharp = round4( tFar, uFar );
-  gl_FragColor = vec4( mix( sharp, blurred, soft ), 1.0 );
+  return vec4( texture2D( tFar, vUv + r ).rgb * ( 1.0 - soft ), soft );
+}
+void main() {
+  vec2 s = vec2( uTexel.x, - uTexel.y );
+  vec3 blurred = 0.25 * ( texture2D( tSoft, vUv + uTexel ).rgb + texture2D( tSoft, vUv - uTexel ).rgb + texture2D( tSoft, vUv + s ).rgb + texture2D( tSoft, vUv - s ).rgb );
+  vec4 four = 0.25 * ( at( uFar ) + at( - uFar ) + at( vec2( uFar.x, - uFar.y ) ) + at( vec2( - uFar.x, uFar.y ) ) );
+  gl_FragColor = vec4( four.rgb + blurred * four.a, 1.0 );
 }`;
 
 export function createSoftFocus({ renderer, scene, camera, director, world }) {

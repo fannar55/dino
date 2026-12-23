@@ -63,6 +63,7 @@ export const VALLEY = {
     keepOut: (x, z) => Math.abs(x) < 48 && z > -4 && z < 19 ? 1 : 0,
     leaveOut: ({ x, z, height, name }, placement) => {
       if (placement?.paint) return false;
+      if (name === 'swampConifer' && Math.hypot(x + 8, z - 20) < 1) return true; // right before the camera over her way back, its crown on her head (PAST_THE_TREES)
       if (name === 'swampConifer' && z >= 18) return false;
       if (x > 11 && x < 52 && z < -4 && z > -36 && height > 3) return true;
       if (x > -22 && x < -11 && z > .5 && z < 7 && name === 'waterLily') return true;

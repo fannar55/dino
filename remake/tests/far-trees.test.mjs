@@ -3,7 +3,10 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { loadGlb } from './glb.mjs';
 import { chapter as kafli2 } from '../chapters/kafli2.js';
-import { chapter as kafli3 } from '../chapters/kafli3.js';
+import { chapter as kafli3, GRAMEDLA_FAR } from '../chapters/kafli3.js';
+import { SIKI_SHOTS } from '../chapters/kafli2-siki.js';
+import { TEASE } from '../chapters/kafli3-lookout.js';
+import { PAST_THE_TREES } from '../chapters/kafli3-valley.js';
 import { PRESETS } from '../engine/quality.js';
 import { pickLook } from '../engine/looks.js';
 import { sunDirection } from '../engine/lighting.js';
@@ -75,6 +78,40 @@ test('no far tree stands in water, or before or behind a friend the lookout look
   assert.equal(kafli3.locations.fen.layout.farOpen.length, 1, 'Grameðla, whom the planner does not know of, has her line open too');
 });
 
+// The forest as the game plants it, and which of its plants have a point of their own in `box` ([left, top, right, bottom] of 1280 by 800), up to
+// `within` metres from the camera.
+const asPlayed = (chapter, name) => forestOf({ ...chapter.locations[name].layout, shots: chapter.locations[name].shots });
+function inTheWay(forest, { position, target, fov, zoom = 1 }, [left, top, right, bottom], within) {
+  const camera = new THREE.PerspectiveCamera(fov, 1.6, 0.1, 1200), at = new THREE.Vector3();
+  camera.zoom = zoom; camera.position.fromArray(position); camera.lookAt(...target); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+  return forest.placements.filter(({ model, scale, rot = 0, x, y, z }) => [model.solid, model.thin].some(part => {
+    const c = Math.cos(rot), s = Math.sin(rot), pos = part?.pos ?? [];
+    for (let k = 0; k < pos.length; k += 3) {
+      at.set(x + (pos[k] * c + pos[k + 2] * s) * scale, y + pos[k + 1] * scale, z + (pos[k + 2] * c - pos[k] * s) * scale);
+      if (at.distanceTo(camera.position) > within) continue;
+      at.project(camera);
+      const px = (at.x + 1) * 640, py = (1 - at.y) * 400;
+      if (Math.abs(at.z) < 1 && px > left && px < right && py > top && py < bottom) return true;
+    }
+    return false;
+  })).map(p => `${p.name} at ${p.x.toFixed(1)}, ${p.z.toFixed(1)}`);
+}
+
+test('no planted tree stands before a friend the shot is there to show, now that their crowns are full', async () => {
+  const [siki, dalur, here] = await Promise.all([asPlayed(kafli2, 'siki'), asPlayed(kafli3, 'dalur'), asPlayed(kafli3, 'fen')]);
+  assert.deepEqual(inTheWay(siki, SIKI_SHOTS.ferry_back, [860, 420, 1115, 790], 20), [], 'chapter 2, over the trees from the ferry: Þórseðla in the mist, no young pine without mist in front of her');
+  assert.deepEqual(inTheWay(dalur, PAST_THE_TREES, [380, 540, 760, 790], 15), [], 'chapter 3, past the trees: Þórseðla’s head as she turns and comes toward the camera');
+  // Grameðla in the spyglass, from the search's camera on Þórseðla's head: side-on, 7 m of her behind where she stands and 5.4 m before it as she
+  // roars, up to 5.5 m tall. The gap between the pines holds the whole of her, and there are pines on her right to go behind.
+  const glass = { position: [0.56, 10.8, -6.6], target: TEASE.aim, fov: TEASE.fov, zoom: TEASE.zoom }, ahead = [Math.cos(-62.5 * Math.PI / 180), Math.sin(-62.5 * Math.PI / 180)];
+  const camera = new THREE.PerspectiveCamera(glass.fov, 1.6, 0.1, 1200);
+  camera.zoom = glass.zoom; camera.position.fromArray(glass.position); camera.lookAt(...glass.target); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+  const [tail, snout] = [-7, 5.4].map(m => (new THREE.Vector3(GRAMEDLA_FAR[0] + ahead[0] * m, 4, GRAMEDLA_FAR[1] + ahead[1] * m).project(camera).x + 1) * 640);
+  assert.ok(tail > 300 && snout < 980, `all of her in the glass (${tail.toFixed(0)} to ${snout.toFixed(0)})`);
+  assert.deepEqual(inTheWay(here, glass, [tail, 305, snout, 480], 138), [], 'chapter 3, Grameðla far off: her head free as she roars');
+  assert.ok(inTheWay(here, glass, [snout, 305, snout + 160, 480], 138).length >= 2, 'and pines beside her, to walk in behind');
+});
+
 test('they are made a little at a time, for the story plays meanwhile: a tree\'s picture, a drawing of them all, a few dozen planted', () => {
   let drawings = 0, baked = 0, planted = 0;
   const renderer = {
@@ -134,6 +171,7 @@ test('the shade of a crown on a trunk\'s sunny side is filled as well, and only 
   const taken = f.indexOf('gShaded = forestEdge'), read = f.indexOf('max( smoothstep( 0.1, 0.75, away ), gShaded )'), sum = f.indexOf('vec3 outgoingLight');
   assert.ok(taken > 0 && taken < read && read < sum, 'taken from the shadow map, then read by the bark, before the light is summed');
   assert.equal(f.split('totalEmissiveRadiance += uBarkFill').length, 2, 'once');
+  assert.match(f, /float wood = 1\.0 - smoothstep\( 0\.1, 0\.45, vLeaf \);\s+totalEmissiveRadiance \+= uBarkFill [^;]*\* wood;/, 'eased out where a trunk runs up into its crown: in chapter 3 it ended in a black zigzag over Egill');
   const plain = program(await place(kafli2, 'burknalaut'));
   assert.ok(!('FOREST_BARK_FILL' in plain.defines) && !plain.fragmentShader.includes('uBarkFill'), 'no such light in the forest');
 });

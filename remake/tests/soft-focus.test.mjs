@@ -114,6 +114,19 @@ test('behind the start button the far picture is made and drawn into as well as 
   assert.equal(last, null, 'and the screen is drawn to again after it');
 });
 
+test('the edge of a tree does not take the bright sky beside it: each point read round a pixel is sharp or soft by its own depth', () => {
+  const { director, soft, draw, renderer, scene } = stand(SHOTS), laid = [];
+  const own = renderer.render;
+  renderer.render = function (s, c) { if (s !== scene) laid.push(s.children[0].material.fragmentShader); own.call(this, s, c); };
+  director.cut('close');
+  soft.update(1 / 60);
+  assert.ok(draw());
+  const shader = laid.find(f => f.includes('tDepth')), reads = shader.match(/vec4 at\( vec2 r \) \{[\s\S]*?\n\}/)[0];
+  assert.ok(/texture2D\( tDepth, vUv \+ r \)/.test(reads) && /texture2D\( tFar, vUv \+ r \)\.rgb \* \( 1\.0 - soft \)/.test(reads), 'depth and colour from the same point');
+  assert.equal(shader.match(/ at\( /g).length - 1, 4, 'at four points');
+  assert.ok(!/texture2D\( tDepth, vUv \)/.test(shader), 'never by the pixel\'s own depth alone');
+});
+
 test('in a move the focus is pulled over most of a second, the picture then as large as the canvas', () => {
   const { director, soft, passes, box, draw, split } = stand(SHOTS);
   box('hero', 0);

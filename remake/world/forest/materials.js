@@ -341,10 +341,12 @@ vec3 forestSrgbToLinear( vec3 c ) {
 // shadow map took of the sun). None where the sun shines on it.
 const BARK_FILL_GLSL = /* glsl */`
   #if NUM_DIR_LIGHTS > 0
-  if ( vLeaf < 0.1 ) {
+  if ( vLeaf < 0.45 ) {
     float away = 0.5 - 0.5 * dot( normalize( vNormal ), directionalLights[ 0 ].direction );
     float close = 1.0 - smoothstep( uBarkNear.x, uBarkNear.y, distance( vForestPos, cameraPosition ) );
-    totalEmissiveRadiance += uBarkFill * diffuseColor.rgb * max( smoothstep( 0.1, 0.75, away ), gShaded ) * close;
+    // the faces that run from the trunk up into the crown lose it on the way, or a black patch ends in a sharp zigzag across the trunk
+    float wood = 1.0 - smoothstep( 0.1, 0.45, vLeaf );
+    totalEmissiveRadiance += uBarkFill * diffuseColor.rgb * max( smoothstep( 0.1, 0.75, away ), gShaded ) * close * wood;
   }
   #endif`;
 

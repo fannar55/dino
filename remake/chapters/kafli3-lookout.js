@@ -65,7 +65,7 @@ const PACE = { hintAfter: 12, helpAfter: 3 };
 const QUICK = { hintAfter: 6, helpAfter: 3 };
 const SETTLE = 1.6; // seconds the camera turning out over the Fen has to come to rest before the free look starts from it
 // The glass closes between opposite shores instead of panning across empty forest.
-const TEASE = { fov: 30, back: 3 };
+export const TEASE = { fov: 30, zoom: 3.03, aim: [-127.5, 2.59, -68.9], back: 3 };
 // As the camera settles on her she roars, and Mosi's line comes `line` s into her roar; as the roar ends (`walk` s before its last
 // frame, the walk blending out of its last head shake) she turns away and walks into the trees at `speed` m/s (her walk clip's own is
 // 1.12: a brisk walk), `ahead` m on along the tree line and `out` m away from the lookout, past the conifers on her right and behind
@@ -73,7 +73,7 @@ const TEASE = { fov: 30, back: 3 };
 // by then.
 // The roar is the recorded one (2.4 s, engine/audio/sfx.js SAMPLES), and her breath out comes as it ends; Mosi's line waits for
 // the roar's peak, so the roar is heard and not talked over (the owner, 2026-10-27).
-const ROAR = { line: 1.8, exhale: 2.3, walk: 0.5, speed: 2.0, ahead: 6, out: 10 };
+const ROAR = { line: 1.8, exhale: 2.3, walk: 0.5, speed: 2.3, ahead: 9, out: 10 };
 const HAZE = { up: 1.6, rise: 4 }; // the fog 1.6 times as thick at the lookout (twice washed the friends out), eased in over the lift's first 4 s
 const SCRATCH_FEET = new THREE.Vector3();
 const SCRATCH_PROJ = new THREE.Vector3();
@@ -277,7 +277,7 @@ function* farOff(s, c) {
   if (!her) return;
   c.world.music?.setLevel?.(.25, .6);
   haze(c, .39, .87);
-  yield* c.glass.turn(new THREE.Vector3(-126.1, 2.59, -71.56), 3.03, TEASE.fov, () => {
+  yield* c.glass.turn(new THREE.Vector3(...TEASE.aim), TEASE.zoom, TEASE.fov, () => {
     c.teaser = { turn: s.time };
     // The line across the clearing grazes the near pond. Keep its tail out of the lens.
     far.withhold('sloedla', true);

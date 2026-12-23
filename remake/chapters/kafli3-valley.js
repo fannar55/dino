@@ -12,6 +12,8 @@ import { makeFirefly, makeFlock, mist } from './kafli3-fireflies.js';
 import { attach, feet, kickLeaves, leafFan, makeBough, makePads, makeSurge, passTrees, steerNeck, VALLEY } from './kafli3-land.js';
 import { animate, ask, bone, cue, here, line, mosiLane, shot, spot, stretch, travel, walkView } from './kafli3-play.js';
 export { VALLEY };
+/** From above the south bank as she backs out of the trees and comes round toward the camera (its bank is kept clear below: VALLEY.leaveOut). */
+export const PAST_THE_TREES = { position: [-6, 16.8, 25.1], target: [-6.8, 2.4, 6.7], fov: 49, aerial: true, label: 'Fram hjá trjánum' };
 
 const V = T.Vector3, { sin, cos, PI } = Math;
 const { lerp, smoothstep } = T.MathUtils;
@@ -467,7 +469,7 @@ function* forest(c) {
   yield* shot(c, { position: [6.7, 2.54, 1.16], target: [-4, 3.49, 0], fov: 43, label: 'Til baka milli stofnanna' });
   const around = mosi.walkTo([[-9.65, 11.12], [-5.4, 13.07], [1.3, 12.5]], { speed: 2.46 });
   yield her.walkTo([-14.3, 0], { speed: 1.72, backwards: true });
-  yield* shot(c, { position: [-6, 16.8, 25.1], target: [-6.8, 2.4, 6.7], fov: 49, aerial: true, label: 'Fram hjá trjánum' });
+  yield* shot(c, PAST_THE_TREES);
   yield her.turnTo(78, { rate: 34 });
   yield around;
   yield her.walkTo([[-13.16, 5.85], [-10.2, 7.12], [-5.2, 7.12]], { speed: 1.96, turnRate: 42 });

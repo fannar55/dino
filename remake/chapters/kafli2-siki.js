@@ -279,6 +279,8 @@ export const SIKI_LAYOUT = {
     { center: [56, 34], radius: 5, height: 0.35 },
   ],
   plants: [...reedBed(), ...lilies(), ...herTrees(), ...mossAtTheEnd(), ...islandGroves()],
+  // the young pine on the landing that stood 10 m before the camera, dark against the mist, right in front of Þórseðla (ferry_back)
+  leaveOut: ({ name, x, z }) => name === 'swampConifer' && Math.hypot(x - 58.7, z - 44.7) < 1,
   mist: [{ center: ahead(10, 4), radius: 24, height: 1.1 }], // one, as the Fen has: each card is additive over the water, and the water is most of a wide shot
   // Þórseðla is seen from the last stretch of the ferry's way only: tall plants keep out of the corridor from there to her
   farFriends: { thorsedla: [THORSEDLA_FAR.position[0], THORSEDLA_FAR.position[2]] },
