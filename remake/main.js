@@ -31,6 +31,7 @@ import { travelLeaf } from './engine/book/travel-leaf.js';
 import { createJournal } from './engine/scene/journal.js';
 import { createBook, halsOpen } from './engine/book/book.js';
 import { createBookAudio } from './engine/book/book-audio.js';
+import { offerBookReminder, reminderAudio } from './engine/book/reminder.js';
 import { createGameExit } from './engine/book/game-exit.js';
 import { installBookBack } from './engine/book/back.js';
 import { createGameInvite } from './engine/book/game-invite.js';
@@ -567,6 +568,16 @@ if (syning) window.addEventListener('message', e => {
 });
 if (syning) journal.show(false); // the book is the page round the frame
 const stage = createScene({ world, director, ui, voice, lines, cast: chapter.cast, locations, pointer, journal, sun: sunFace, sfx, screening: syning });
+const reminder = playing && !syning && !playedAgain && !params.has('t') && !params.has('shot') && reminderAudio(chapterId, save.get());
+if (reminder) {
+  if (chapterId === 'kafli3') voice.preload([lines[reminder]?.src]);
+  else bookAudio.preload(reminder);
+  world.remindBook = () => offerBookReminder(document, {
+    chapter: chapterId, save, book, audio: bookAudio, scene: stage.s,
+    quiet: () => !clock.paused && !stage.seeking && !lineSounding && !anyGameOpen() && !showOpen && !villaOpen &&
+      document.getElementById('caption').hidden && !document.querySelector('dialog[open]'),
+  });
+}
 if (world.friendTalk && /^kafli[1-6]$/.test(chapterId)) {
   let stepSide = .09;
   world.onEgillLaugh = actor => {
@@ -1066,6 +1077,7 @@ function handOver() {
   pictureOn(button, onward);
   button.addEventListener('click', () => goToChapter(`?${next}`));
   document.getElementById('book').after(button);
+  if (chapterId !== 'kafli3') world.remindBook?.();
 }
 
 // The small gold star (style.css: .loading) has breathed in the middle of the black since the page's first paint (index.html shows

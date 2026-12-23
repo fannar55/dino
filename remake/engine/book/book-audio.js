@@ -141,12 +141,14 @@ export function createBookAudio({ context = null, output = null, theme = null, l
 
   return {
     narrate,
+    preload: id => voice.preload([lines[id]?.src]),
     stop,
     sfx(name, detail) {
       wake();
       return effects.play(name, detail);
     },
     get muted() { return muted; },
+    get speaking() { return line !== null; },
     set muted(value) {
       muted = Boolean(value);
       if (muted) stop();

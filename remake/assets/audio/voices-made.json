@@ -775,6 +775,12 @@
    "duration": 2.091,
    "model": "eleven_v4"
   },
+  "book/book_mosi_kikja": {
+   "key": "b342b61ab3dc8833e907677cbeab70c7340306f049f083e72e8ffdc59eedccaa",
+   "mp3": "e27562004069ec7ca6b0386c03dabc9e94286e88689d96c7c0255b7f4b7c6529",
+   "duration": 4.41,
+   "model": "eleven_v4"
+  },
   "book/book_mosi_later": {
    "key": "e13d274aa20fa6045cd162dcf407c49de47e7db569f139a259777ae9ad683f79",
    "mp3": "cba242839ab8c6eeb1ac1ebb8177ae83f3572abb879851401a36b0a9aeee1e5b",
@@ -785,6 +791,18 @@
    "key": "3b46272bea30373d45bd41a57fc771b36eb2f90de5c2c5d179932950e0f57af0",
    "mp3": "9208d92f67d91b4686e8abe0e1510c47240110ac4f05168f283574f7dc9ba282",
    "duration": 3.77,
+   "model": "eleven_v4"
+  },
+  "book/book_mosi_punktur": {
+   "key": "38fb907d8c3d6c520fb32fa31a60310c9afd5faf3dc8c083b3a7e4b4b7f29c8a",
+   "mp3": "a9f5eb9001a1271009b9c3b5ff315b9af029295a5d9b69b2f348d250b227065e",
+   "duration": 4.33,
+   "model": "eleven_v4"
+  },
+  "book/book_mosi_tonleikar": {
+   "key": "d7de2991a9a1c3d87ca90c421ad9c5d4f8124397b4770a2eb8e8391d997a607b",
+   "mp3": "531e3bf72087389b4e5555537504cc241f08081c5e2d122f10ba629b26872669",
+   "duration": 4.57,
    "model": "eleven_v4"
   },
   "book/book_myndband_bekkjarmynd_1": {

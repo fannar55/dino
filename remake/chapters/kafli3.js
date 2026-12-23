@@ -484,11 +484,20 @@ function* theSlide(s, c) {
   mark(c, 7);
   haze(c, 1, 3); // the lookout's haze eases off again for the ground
   yield* slideDown(s, c);
+  // The saddle is still for up to eight seconds. Leave both choices live
+  // throughout and retire the aside as soon as the child makes a choice.
+  let stopReminder = !s.seeking && !c.trek.replay ? c.world.remindBook?.() : null;
   while (!s.seeking) {
-    const next = yield s.race(s.choose([
-      { label: 'Aftur!', value: 'again', picture: new URL('../assets/ferdin/thorsedla-2.webp', import.meta.url).href, arrow: '↻' },
-      { label: 'Áfram', value: 'go', picture: new URL('../assets/ferdin/kambedla-1.webp', import.meta.url).href, arrow: '➜' },
-    ]), s.wait(8));
+    let next;
+    try {
+      next = yield s.race(s.choose([
+        { label: 'Aftur!', value: 'again', picture: new URL('../assets/ferdin/thorsedla-2.webp', import.meta.url).href, arrow: '↻' },
+        { label: 'Áfram', value: 'go', picture: new URL('../assets/ferdin/kambedla-1.webp', import.meta.url).href, arrow: '➜' },
+      ]), s.wait(8));
+    } finally {
+      stopReminder?.();
+      stopReminder = null;
+    }
     if (next !== 'again') break;
     yield* say(s, c, 'egill', 'k3_egill_again');
     yield* slideDown(s, c, true);

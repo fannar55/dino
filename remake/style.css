@@ -786,18 +786,26 @@ body.byrjun:has(#book:not([hidden])) :is(#start, .byrjun-aftur, #byrjun-dyr, .by
 .star-slot.unknown path { stroke: color-mix(in srgb, var(--hue) 50%, var(--ink)); opacity: .75; } /* the lime alone is faint on the paper */
 @keyframes star-slot-unknown { 0%, 100% { border-color: var(--hue); } 50% { border-color: rgb(200 255 94 / .25); } }
 @media (prefers-reduced-motion: reduce) { .star-slot.unknown { animation: none; } }
-.journal-badge { /* a new animal is in the book: a twinkle on the button until the book is opened */
-  position: absolute; top: -11px; left: 31px; width: 32px; height: 32px; display: grid; place-items: center;
-  border: 2.5px solid var(--card); border-radius: 50%; background: var(--accent); box-shadow: 0 2px 6px rgba(40, 30, 15, .35);
-  animation: journal-badge 1.6s ease-in-out infinite;
+.journal-badge {
+  position: absolute; top: -4px; right: calc(100% - 1.65em); rotate: -9deg;
+  display: flex; align-items: center; gap: .16em; padding: .18em .52em .2em .33em;
+  font-weight: 900; font-size: clamp(15px, 2.6vmin, 20px); line-height: 1; color: #482608;
+  background: linear-gradient(#fff48b, #ffcb36); border: 2px solid var(--ink); border-radius: 999px;
+  box-shadow: inset 0 2px #fffac9, 0 2px #ae591e, 0 3px 0 1px var(--ink), 0 5px 8px #2c16064d;
 }
-.journal-badge svg { width: 68%; height: 68%; display: block; }
-.journal-badge path { fill: var(--card); }
-@keyframes journal-badge {
-  0%, 100% { transform: scale(1) rotate(0deg); }
-  50% { transform: scale(1.14) rotate(14deg); }
+.journal-badge svg { width: .87em; height: .87em; display: block; fill: #fff; stroke: #8e4713; stroke-width: 3px; }
+body:has(#book:not([hidden])) .journal-badge { visibility: hidden; }
+@media (max-width: 420px) {
+  .journal-badge { right: calc(100% - 2.55em); }
 }
-@media (prefers-reduced-motion: reduce) { .journal-badge { animation: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .journal-badge { animation: journal-badge .64s ease-out; }
+  @keyframes journal-badge {
+    from { transform: scale(.65) rotate(-8deg); }
+    46% { transform: scale(1.1) rotate(4deg); }
+    to { transform: none; }
+  }
+}
 
 /* ...the star, or a new animal's picture, on its way into it. The book itself is book.css's: engine/book/book.js opens it. */
 .journal-flights { position: fixed; inset: 0; overflow: hidden; pointer-events: none; }
