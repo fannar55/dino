@@ -523,6 +523,13 @@
   inset: auto 5% 9% auto; width: 19%; height: auto; aspect-ratio: 1;
   border-width: 1.5px; box-shadow: 0 1px 0 #b88418, 0 2px 0 1px var(--book-ink);
 }
+/* The biggest class photo in the world takes two places: as high as its neighbours, twice as wide, with a short piece of tape and only a
+   little tilt. The seven friends stand all the way across the picture, so its play button keeps to the corner. */
+.tile.video-tile-wide { grid-column: span 2; width: calc(2 * var(--tile-w) + var(--gap)); --tilt: -1deg; }
+.video-tile-wide::before { width: 22%; }
+.video-tile-wide .tile-picture { aspect-ratio: auto; height: calc(var(--tile-w) * .6675); }
+.video-tile-wide .tile-picture img { object-position: 50% 40%; }
+.video-tile-wide .video-play-badge { inset: auto 2.5% 8% auto; width: calc(var(--tile-w) * .24); height: calc(var(--tile-w) * .24); }
 /* "3D myndbönd" (videos.js BOOK_3D): the right page's last column, set apart by a dashed rule and a faint wash, headed in the
    book's hand with "3D" in the glasses' two colours (a red copy to the left, a cyan one to the right: plain letters, no drawing).
    The right page is then a grid: its four videos in two columns and two rows, the column on the third, with room for two tiles. */

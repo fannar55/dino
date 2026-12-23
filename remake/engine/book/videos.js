@@ -6,8 +6,9 @@ import { FLIGHT } from '../save.js';
 import { titleOf, OPENING_MIX } from './story-titles.js';
 import { videoUrl } from './video-assets.js';
 
-// Myndbönd has nine story videos on the left. The right page holds four fossil videos, the game's four live shows
-// (BOOK_SHOWS), two recordings after the story ends and a column of shows for red/cyan glasses (BOOK_3D).
+// Myndbönd has eight story videos on the left, in nine places: the biggest class photo in the world takes two of them. The right page
+// holds four fossil videos, the game's four live shows (BOOK_SHOWS), two recordings after the story ends and a column of shows for
+// red/cyan glasses (BOOK_3D). Each friend's own piece of the class photo's film (FRIEND_CLIPS) has no tile: it plays from the friend's card.
 // Only "Heimur risaeðlanna" and "Fiðrildadansinn" (3D) are open from the start (without a "Nýtt!" badge) so the child can try both
 // a video and 3D glasses immediately without spoiling later chapters; every other video, 3D show and game show unlocks progressively
 // through play, and linked cards in the card viewer get a button to open their video directly.
@@ -18,7 +19,7 @@ const SAME_TAP_MS = 500;
 const LEFT_PLACES = 9; // the left page's tiles: three rows of three (book.css)
 
 export const BOOK_VIDEOS = [
-  // ---- Left page (9): story progression in chapter order (start -> K1 -> K2 -> K3 -> K3 -> K4 -> K5 -> K6 -> Festival) ----
+  // ---- Left page (8): story progression in chapter order (start -> K1 -> K2 -> K3 -> K4 -> K5 -> K6 -> Festival) ----
   {
     id: 'heimur',
     name: 'Heimur risaeðlanna',
@@ -51,17 +52,6 @@ export const BOOK_VIDEOS = [
     unlock: { place: 'uggedla' },
     altUnlock: { star: 'k2_uggedla' },
     cards: ['uggedla'],
-    findMe: 'book_mosi_later',
-  },
-  {
-    id: 'thorsedla',
-    name: 'Lengd Þórseðlu',
-    title: 'Hversu langur var Þórseðla?',
-    src: '/myndbond/thorsedla.mp4?v=5553936f',
-    poster: videoUrl('thorsedla-thumb.webp'),
-    hue: '#e9b14d',
-    unlock: { star: 'k2_thorsedla' },
-    cards: ['thorsedla'],
     findMe: 'book_mosi_later',
   },
   {
@@ -101,16 +91,19 @@ export const BOOK_VIDEOS = [
     findMe: 'book_mosi_later',
   },
   {
-    id: 'gramedla',
-    name: 'Stærð Grameðlu',
-    title: 'Hversu stór var Grameðla?',
-    src: '/myndbond/gramedla.mp4',
-    poster: videoUrl('gramedla-thumb.webp'),
-    hue: '#b37955',
+    // all seven friends, measured in children and photographed: opens with chapter 6, when the child has met them all. It took the
+    // place of two films, "Lengd Þórseðlu" and "Stærð Grameðlu", and their two places on the page.
+    id: 'bekkjarmynd',
+    name: 'Stærsta bekkjarmynd í heimi',
+    title: 'Stærsta bekkjarmynd í heimi',
+    src: '/myndbond/bekkjarmynd.mp4',
+    poster: videoUrl('bekkjarmynd-thumb.webp'),
+    hue: '#e4484d',
     unlock: { star: 'k6_gramedla' },
     altUnlock: { star: 'k3_gramedla' },
-    cards: ['gramedla'],
+    cards: [],
     findMe: 'book_mosi_later',
+    wide: true,
   },
   {
     id: 'loftsteinn', // the asteroid: the story's end, unlocked once the Star Festival has been seen
@@ -201,6 +194,28 @@ export const BOOK_VIDEOS = [
     label: 'Bónusefni, Ferðin til baka, myndband með söngtexta, 3 mínútur og 32 sekúndur',
   },
 ];
+
+/**
+ * The friends' own pieces of "Stærsta bekkjarmynd í heimi", one for each of the seven: played from the friend's card, so the child sees
+ * something new on the day they meet, long before the whole film opens. A card is only there once its friend is met.
+ */
+export const FRIEND_CLIPS = [
+  ['flugedla', 'Hversu stór var Flugeðla?', '#d97a8c'],
+  ['kambedla', 'Hversu stór var Kambeðla?', '#8f6aa3'],
+  ['mosi', 'Hversu stór er Mosi?', '#7da24a'],
+  ['sloedla', 'Hversu stór var Slóeðla?', '#5b6fb5'],
+  ['gramedla', 'Hversu stór var Grameðla?', '#b37955'],
+  ['uggedla', 'Hversu stór var Uggeðla?', '#47908a'],
+  ['thorsedla', 'Hversu langur var Þórseðla?', '#e9b14d'],
+].map(([friend, title, hue]) => ({
+  id: `bekkjarmynd-${friend}`,
+  name: title,
+  title,
+  src: `/myndbond/bekkjarmynd-${friend}.mp4`,
+  hue,
+  unlock: { start: true },
+  cards: [friend],
+}));
 
 /** "3D myndbönd": shows for red/cyan glasses, in story order. Fiðrildadansinn is open from the start; the others unlock with their friends. */
 export const BOOK_3D = [
@@ -343,6 +358,7 @@ export function createVideosPage(leaf, { save, favourite = null, audio = null, w
     tile.setAttribute('type', 'button');
     tile.setAttribute('data-video', video.id);
     tile.style.setProperty('--hue', video.hue);
+    if (video.wide) tile.classList.add('video-tile-wide');
     const picture = make('span', 'tile-picture');
     const img = doc.createElement('img');
     img.decoding = 'async';
@@ -390,10 +406,11 @@ export function createVideosPage(leaf, { save, favourite = null, audio = null, w
   const [left, right] = leaf.tiles;
   left.classList.add('video-tiles');
   right.classList.add('video-tiles');
-  // Only the educational videos count towards the nine places on the left and four on the right.
+  // Only the educational videos count towards the places on the left (a wide one takes two) and the four on the right.
   // Both bonus films share a row, so unlocking them never moves the fossil videos to another page.
   const leftCount = threeDs.length ? Math.max(regular.length - 4, Math.ceil(regular.length / 2)) : 4;
-  const showsOnLeft = !ownShows.length || leftCount + ownShows.length <= LEFT_PLACES;
+  const wide = regular.slice(0, leftCount).filter(item => item.video.wide).length;
+  const showsOnLeft = !ownShows.length || leftCount + wide + ownShows.length <= LEFT_PLACES;
   left.append(...regular.slice(0, leftCount).map(item => item.tile), ...(showsOnLeft ? ownShows : []).map(item => item.tile));
   right.append(...regular.slice(leftCount).map(item => item.tile), ...(showsOnLeft ? [] : ownShows).map(item => item.tile));
   if (!showsOnLeft) right.classList.add('with-show');

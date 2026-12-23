@@ -32,10 +32,10 @@ test('the whole book opens on a story-only playthrough, even after reloading bet
   const chapters = [
     [['kambedla', 'kalligrammatid', 'beetle', 'frog', 'snail', 'birds'], ['grannar']],
     [['uggedla', 'waterbeetle', 'waterstrider', 'salamander', 'dragonfly'], ['landrek', 'tjorn3d']],
-    [['thorsedla', 'turtle', 'fish', 'earlybird'], ['thorsedla', 'fuglar', 'mary']],
+    [['thorsedla', 'turtle', 'fish', 'earlybird'], ['fuglar', 'mary']],
     [['flugedla'], ['krakkar', 'raf', 'vaengir', 'flugedla3d']],
     [['sloedla'], ['fundur', 'steinn', 'djamm']],
-    [['gramedla'], ['gramedla', 'tennur', 'gramedla3d']],
+    [['gramedla'], ['bekkjarmynd', 'tennur', 'gramedla3d']],
   ];
   for (const [i, row] of MAP_CHAPTERS.entries()) {
     createSave(storage).addStar(row.star);

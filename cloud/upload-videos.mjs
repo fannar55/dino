@@ -21,6 +21,11 @@ export const VIDEOS = [
   { id: 'grannar', key: 'grannar.mp4', file: 'grannar-sfx.mp4' },
   { id: 'thorsedla', key: 'thorsedla.mp4', file: 'thorsedla-tal.mp4' },
   { id: 'gramedla', key: 'gramedla.mp4', file: 'gramedla-hljod.mp4' },
+  // the biggest class photo in the world and the friends' own pieces of it: node tools/bekkjarmynd-bok.mjs in myndband-gramedla.
+  // (thorsedla and gramedla above, which it replaced, stay for books that were installed before it.)
+  { id: 'bekkjarmynd', key: 'bekkjarmynd.mp4', file: 'bekkjarmynd/bok/bekkjarmynd.mp4' },
+  ...['flugedla', 'kambedla', 'mosi', 'sloedla', 'gramedla', 'uggedla', 'thorsedla']
+    .map(friend => `bekkjarmynd-${friend}`).map(id => ({ id, key: `${id}.mp4`, file: `bekkjarmynd/bok/${id}.mp4` })),
   { id: 'landrek', key: 'landrek.mp4', file: 'landrek.mp4' },
   { id: 'loftsteinn', key: 'loftsteinn.mp4', file: 'loftsteinn.mp4' },
   { id: 'fundur', key: 'fundur.mp4', file: 'fundur.mp4' },

@@ -881,18 +881,18 @@ test('her star stars the map: her slot done, piece f reached, nothing ahead, the
   assert.equal(before.mistOpen(), false);
 });
 
-test('the book has her card and her video after the star, and not before', async () => {
+test('the book has her card and the class photo’s film after the star, and not before', async () => {
   const run = await fromFive();
   ended(run, 'from chapter 5');
   const cards = parseCards(JSON.parse(fs.readFileSync(new URL('../assets/book/cards.json', import.meta.url), 'utf8')));
   const card = cards.find(entry => entry.id === 'gramedla');
-  const video = BOOK_VIDEOS.find(entry => entry.id === 'gramedla');
+  const video = BOOK_VIDEOS.find(entry => entry.id === 'bekkjarmynd');
   const was = bookState(saveWith(FIVE));
   const now = bookState(run.save);
   assert.equal(isUnlocked(card, was), false, 'her card waits before her star');
-  assert.equal(isVideoUnlocked(video, was), false, 'and so does her video');
+  assert.equal(isVideoUnlocked(video, was), false, 'and so does the film of them all');
   assert.equal(isUnlocked(card, now), true, 'her card opens with k6_gramedla');
-  assert.equal(isVideoUnlocked(video, now), true, 'and her video');
+  assert.equal(isVideoUnlocked(video, now), true, 'and the film');
 });
 
 test('played again with k6_gramedla already in the save: no second star, map-route-f once in seen', async () => {

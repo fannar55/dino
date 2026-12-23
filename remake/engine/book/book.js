@@ -13,7 +13,7 @@ import { createContents } from './contents-page.js';
 import { chapterAsked, hasAllChapterStars, storyComplete, STORY_COMPLETE } from './map-chapters.js';
 import { placeHue } from '../scene/journal-data.js';
 import { createMuseumPage } from './museum-page.js';
-import { BOOK_VIDEOS, BOOK_3D, BOOK_SHOWS, createVideosPage, isVideoUnlocked, videoSeenId } from './videos.js';
+import { BOOK_VIDEOS, BOOK_3D, BOOK_SHOWS, FRIEND_CLIPS, createVideosPage, isVideoUnlocked, videoSeenId } from './videos.js';
 import { createVideoPlayer } from './video-player.js';
 import { createFavourite } from './favourite.js';
 import { createShowPlayer } from './show-player.js';
@@ -430,7 +430,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
   cardViewer = createCardViewer(doc, root, {
     media,
     models,
-    videos: BOOK_VIDEOS,
+    videos: [...FRIEND_CLIPS, ...BOOK_VIDEOS], // a friend's card plays the friend's own clip
     save,
     audio,
     zoom,
@@ -1197,7 +1197,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
 
   /** Opens a video by id in the video player (used by the lab and tests). */
   function openVideo(id) {
-    const video = BOOK_VIDEOS.find(v => v.id === id);
+    const video = [...BOOK_VIDEOS, ...FRIEND_CLIPS].find(v => v.id === id);
     if (!video || !isOpen || friends.front || (video.bonus && !isVideoUnlocked(video, bookState(save)))) return false;
     friends.stop();
     videoPlayer.close(true);

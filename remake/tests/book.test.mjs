@@ -15,7 +15,7 @@ import { createBookAudio } from '../engine/book/book-audio.js';
 import { createCardViewer } from '../engine/book/card-viewer.js';
 import { createZoom } from '../engine/book/zoom.js';
 import { createShowPlayer, showAddress, leaveShow, SHOW_CLOSE } from '../engine/book/show-player.js';
-import { BOOK_3D, BOOK_VIDEOS, BOOK_SHOWS, videoSeenId } from '../engine/book/videos.js';
+import { BOOK_3D, BOOK_VIDEOS, BOOK_SHOWS, FRIEND_CLIPS, videoSeenId } from '../engine/book/videos.js';
 import { endCard } from '../chapters/fidrildi3d.js';
 import { playStart } from '../engine/book/show-cards.js';
 import { ICONS } from '../engine/book/icons.js';
@@ -122,13 +122,23 @@ function checkVideoAsset(src, name) {
   if (name.endsWith('.webp')) assert.deepEqual(imageSize(bytes), { width: 640, height: 360 });
 }
 
-test('the two revised films and the new Þórseðla poster bypass the previous day’s copies', () => {
+test('the revised film bypasses the previous day’s copy, and the class photo has a poster of its own', () => {
   const film = id => BOOK_VIDEOS.find(video => video.id === id);
-  checkVideoAsset(film('thorsedla').poster, 'thorsedla-thumb.webp');
-  for (const id of ['thorsedla', 'tennur']) {
-    const url = new URL(film(id).src, 'https://example.test');
-    assert.equal(url.pathname, '/myndbond/' + id + '.mp4');
-    assert.match(url.searchParams.get('v'), /^[0-9a-f]{8}$/);
+  const url = new URL(film('tennur').src, 'https://example.test');
+  assert.equal(url.pathname, '/myndbond/tennur.mp4');
+  assert.match(url.searchParams.get('v'), /^[0-9a-f]{8}$/);
+  const poster = fs.readFileSync(new URL(film('bekkjarmynd').poster));
+  assert.deepEqual(imageSize(poster), { width: 640, height: 360 });
+});
+
+test('every friend has a clip of the class photo’s film, and the upload list has them all', async () => {
+  const friends = parseCards(JSON.parse(fs.readFileSync(new URL('../assets/book/cards.json', import.meta.url), 'utf8')))
+    .filter(card => card.group === 'dinosaur').map(card => card.id);
+  assert.deepEqual(FRIEND_CLIPS.flatMap(clip => clip.cards).sort(), [...friends].sort(), 'one clip for each friend’s card');
+  const { VIDEOS } = await import('../../cloud/upload-videos.mjs');
+  const uploaded = new Set(VIDEOS.map(video => '/myndbond/' + video.key));
+  for (const { src } of [...BOOK_VIDEOS, ...FRIEND_CLIPS]) {
+    assert.ok(uploaded.has(new URL(src, 'https://example.test').pathname), src + ' is uploaded');
   }
 });
 
@@ -2662,12 +2672,12 @@ test('with all eight fossils found, Safnið is celebrated the first time the chi
 // ---------------------------------------------------------------------------------------------
 // Myndbönd (videos.js, video-player.js) and card video links (card-viewer.js)
 
-test('the Myndbönd page starts with nine story videos on the left and four fossil videos on the right, unlocking progressively', () => {
+test('the Myndbönd page starts with eight story videos on the left and four fossil videos on the right, unlocking progressively', () => {
   const { save, book, root, narrated, sounds, tap } = fenRig();
   const leaf = root.findAll(e => e.classList.contains('book-leaf') && e.getAttribute('data-tab') === 'videos')[0];
   const onPage = side => leaf.findAll(e => e.classList.contains('book-page') && e.classList.contains(side))[0]
     .findAll(e => e.classList.contains('video-tile') && !e.hidden).map(e => e.getAttribute('data-video'));
-  assert.deepEqual(onPage('left'), ['heimur', 'grannar', 'landrek', 'thorsedla', 'fuglar', 'krakkar', 'fundur', 'gramedla', 'loftsteinn'], 'nine on the left page in story order');
+  assert.deepEqual(onPage('left'), ['heimur', 'grannar', 'landrek', 'fuglar', 'krakkar', 'fundur', 'bekkjarmynd', 'loftsteinn'], 'eight on the left page in story order');
   assert.deepEqual(onPage('right'), ['mary', 'raf', 'steinn', 'tennur', 'vaengir', 'djamm', 'veisla', 'ferdin', 'fidrildi3d', 'tjorn3d', 'flugedla3d', 'gramedla3d'], 'four fossil videos, four shows and the 3D column in story order');
 
   const vtile = id => leaf.findAll(e => e.getAttribute('data-video') === id)[0];
@@ -2675,7 +2685,8 @@ test('the Myndbönd page starts with nine story videos on the left and four foss
     .findAll(e => e.classList.contains('ribbon-new')).map(e => e.textContent);
 
   assert.ok(vtile('heimur').classList.contains('found') && !vtile('heimur').classList.contains('new'), 'Heimur risaeðlanna is open from the start without Nýtt!');
-  for (const id of ['grannar', 'landrek', 'thorsedla', 'fuglar', 'krakkar', 'fundur', 'gramedla', 'loftsteinn', 'mary', 'raf', 'steinn', 'tennur']) {
+  assert.ok(vtile('bekkjarmynd').classList.contains('video-tile-wide'), 'the biggest class photo in the world takes two places');
+  for (const id of ['grannar', 'landrek', 'fuglar', 'krakkar', 'fundur', 'bekkjarmynd', 'loftsteinn', 'mary', 'raf', 'steinn', 'tennur']) {
     assert.ok(vtile(id).classList.contains('unfound'), `${id} waits for its unlock`);
   }
   assert.deepEqual(videoRibbonDots(), [], 'the ribbon waits until a new video is unlocked');
@@ -2706,7 +2717,7 @@ test('the Myndbönd page starts with nine story videos on the left and four foss
 
   book.open('videos', 'child');
   sounds.length = 0;
-  tap(vtile('thorsedla')); // still locked: wiggles and says Mosi's later line
+  tap(vtile('bekkjarmynd')); // still locked: wiggles and says Mosi's later line
   assert.deepEqual(sounds, ['wiggle']);
   assert.equal(narrated.at(-1), 'book_mosi_later');
   assert.equal(book.videoPlayer.isOpen, false);
@@ -2825,7 +2836,7 @@ test('"Djamm skógarins" stands under the right Myndbönd page\'s four videos: w
   const leaf = root.findAll(e => e.classList.contains('book-leaf') && e.getAttribute('data-tab') === 'videos')[0];
   const page = side => leaf.findAll(e => e.classList.contains('book-page') && e.classList.contains(side))[0];
   const left = page('left').findAll(e => e.classList.contains('video-tile'));
-  assert.equal(left.length, 9, 'the left page\'s nine places hold nine videos');
+  assert.equal(left.length + left.filter(e => e.classList.contains('video-tile-wide')).length, 9, 'the left page\'s nine places are full: eight videos, one of them two places wide');
   assert.equal(left.filter(e => e.classList.contains('video-tile-show')).length, 0, 'so the show is not there');
   const grid = page('right').findAll(e => e.classList.contains('video-tiles'))[0];
   assert.ok(grid.classList.contains('with-show'), 'the right page is laid for a show under its videos (book.css)');
@@ -3170,11 +3181,24 @@ test('cards linked to an unlocked video show the card-video button and open the 
   assert.equal(videoBtn().hidden, true, 'no video for kalligrammatid');
   book.cardViewer.close(true);
 
-  // Kambeðla has the grannar video (unlocked via k1_kambedla): card-video button shows and opens the video.
+  // Kambeðla's card plays her own piece of the class photo's film, long before the whole film opens.
   book.open('dinosaurs', 'child');
   tap(tile('kambedla'));
   assert.equal(book.cardViewer.isOpen, true);
   assert.equal(videoBtn().hidden, false, 'Kambeðla shows the video button');
+  assert.equal(videoBtn().getAttribute('aria-label'), 'Horfa á myndband: Hversu stór var Kambeðla?');
+  tap(videoBtn());
+  assert.equal(book.videoPlayer.isOpen, true);
+  assert.equal(book.videoPlayer.video.id, 'bekkjarmynd-kambedla');
+  assert.equal(book.videoPlayer.screen.src, '/myndbond/bekkjarmynd-kambedla.mp4');
+  book.videoPlayer.close(true);
+  book.cardViewer.close(true);
+
+  // The dragonfly has the grannar video (unlocked via k1_kambedla): card-video button shows and opens the video.
+  book.open('animals', 'child');
+  book.openCard('dragonfly');
+  assert.equal(book.cardViewer.isOpen, true);
+  assert.equal(videoBtn().hidden, false, 'the dragonfly shows the video button');
   tap(videoBtn());
   assert.equal(book.videoPlayer.isOpen, true);
   assert.equal(book.videoPlayer.video.id, 'grannar');
