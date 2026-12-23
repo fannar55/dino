@@ -238,6 +238,20 @@ test('models that come while the scene stands in view are shown once their shade
   assert.deepEqual(log.slice(1), ['draws a', 'the view', 'frame', 'draws b,c', 'the view', 'frame']);
   assert.equal(friends.visible, true);
   assert.equal(page.world.warmUps.length, 1);
-  const chapter3 = fs.readFileSync(new URL('../chapters/kafli3.js', import.meta.url), 'utf8');
-  assert.match(chapter3, /far\.load\(\)\.then\(\(\) => world\.warmObjectsInParts\?\.\(\[far\.group\]\)\)/, 'as chapter 3\'s far friends do');
+});
+
+test('chapter 3: the far friends are put out in the Fen when they have been drawn once, for they show themselves in the next frame', async () => {
+  const chapter3 = fs.readFileSync(new URL('../chapters/kafli3.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+  const from = chapter3.indexOf('function arriveInTheFen('), lines = chapter3.slice(from, chapter3.indexOf('\n}\n', from) + 2);
+  const arrive = async (isReady, seeking = false) => {
+    const log = [], far = { isReady, group: {}, show: on => log.push(`show ${on}`), load: async () => { log.push('made'); far.isReady = true; } };
+    const world = { warmObjectsInParts: async ([group]) => { assert.equal(group, far.group); log.push('warming'); await settled(); log.push('warmed'); } };
+    const holding = new Function('fenAnimals', 'berryBushes', 'createBasket', `${lines}; return arriveInTheFen;`)(() => {}, () => {}, () => {})({ sfx() {}, seeking }, { world, farFriends: far });
+    log.push(holding ? 'held' : 'on');
+    await holding;
+    return log;
+  };
+  assert.deepEqual(await arrive(false), ['made', 'held', 'warming', 'warmed', 'show true']);
+  assert.deepEqual(await arrive(true), ['show true', 'on'], 'made behind the start button: at once');
+  assert.deepEqual(await arrive(false, true), ['show true', 'on'], 'a capture holds nothing');
 });
