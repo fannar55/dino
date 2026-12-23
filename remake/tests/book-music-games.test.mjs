@@ -18,7 +18,7 @@ test('all 64 ensembles can handle 0–16 stars, including a one-star chord and n
   }
 });
 
-test('playing the drawing gives one response by the chosen band and stops on a tab change', () => {
+test('playing the drawing gives one response by the chosen band and stops on returning to the three choices', () => {
   const doc = new FakeDocument(), heard = [], points = [[.2,.8], [.5,.2], [.91,.5]];
   const create = doc.createElement.bind(doc);
   doc.createElement = tag => {
@@ -36,11 +36,21 @@ test('playing the drawing gives one response by the chosen band and stops on a t
   const ui = studioControls(c, doc);
   const tap = el => el.dispatchEvent(new Event('click'));
   const time = t => { c.s.time = t; ui.frame(.02); };
-  const tabs = doc.body.querySelector('.fest-tabs').children;
+  const menu = doc.body.querySelector('.fest-tabs'), tabs = menu.children;
+  const back = doc.body.querySelector('.fest-back');
   const lamps = doc.body.querySelector('.fest-lamps');
+  assert.equal(tabs.length, 3);
+  assert.ok(tabs.every(el => el.querySelector('.pc-art')));
+  assert.equal(doc.body.querySelector('.fest-band').hidden, true);
+  assert.equal(doc.body.querySelector('.fest-drawing').hidden, true);
+  assert.equal(doc.body.querySelector('.fest-photo').hidden, true);
+  tap(tabs[0]);
+  assert.ok(menu.hidden && !doc.body.querySelector('.fest-band').hidden);
   tap(doc.body.querySelector('.fest-pads').children[5]);
   tap(doc.body.querySelector('.fest-pads').children[1]);
   heard.length = 0;
+  tap(back);
+  assert.ok(!menu.hidden && doc.body.querySelector('.fest-band').hidden);
   tap(tabs[1]);
   const play = doc.body.querySelector('.fest-drawing').querySelector('.fest-tools').children[1];
   tap(play);
@@ -60,6 +70,7 @@ test('playing the drawing gives one response by the chosen band and stops on a t
   assert.deepEqual(heard.slice(3).map(([,options]) => options.frequency), points.map(pitchOf));
   tap(play);
   time(40.01);
+  tap(back);
   tap(tabs[2]);
   time(50);
   assert.equal(heard.length, 7);

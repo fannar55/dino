@@ -77,6 +77,30 @@ export function mountainEffects(c) {
     if (active.length >= 20) active.shift();
     active.push({ p: p.clone(), color, size, kind, duration, born: s.time });
   }
+
+  // The actual three-toed outline in the mud, repeated on the flat rock and
+  // where the answer comes from. Face the child and use the existing light
+  // batch. A dark rim against bright fog keeps this readable with no sound.
+  const stampAt = new V(), point = new V();
+  function footprint(at, t, strength = 1, above = 0) {
+    stampAt.copy(at);
+    stampAt.y += above;
+    const distance = stampAt.distanceTo(camera.position);
+    if (distance < .5) return;
+    const breath = reduced ? 0 : .055 * sin(t * 3);
+    const size = distance * Math.tan(camera.fov * PI / 360) * .19 * (1 + breath);
+    for (let i = 0; i < edges.length; i += 2) {
+      // Work a little in front of the surface, even on a sloping stone.
+      const [up, side] = edges[i];
+      point.set(side, up - .04, 0).multiplyScalar(size).applyQuaternion(camera.quaternion).add(stampAt).lerp(camera.position, .065);
+      light.add(point.x, point.y, point.z, size * .2, .15, .12, .09, strength * .64, 1);
+    }
+    for (let i = 0; i < edges.length; i += 2) {
+      const [up, side] = edges[i];
+      point.set(side, up - .04, 0).multiplyScalar(size).applyQuaternion(camera.quaternion).add(stampAt).lerp(camera.position, .065);
+      light.add(point.x, point.y, point.z, size * .105, 1, .63, .12, strength * .88, .91);
+    }
+  }
   const cotton=cottonStory(c,light,burst);
   function waves(p, color = ice, size = 1) {
     burst(p, color, size, 'wave', 2.45);
@@ -138,6 +162,12 @@ export function mountainEffects(c) {
   function ford(t) {
     const [x, z] = FORD.centre,
       h = FORD.level + 0.06;
+    const step = c.stoneTask?.state();
+    if (step?.waiting) {
+      const flat = c.steps[step.step]?.stones.find(stone => stone.right);
+      const target = flat && c.stones.targets.find(tile => tile.name === flat.id);
+      if (target) footprint(target.point, t, .85, .3);
+    }
     for (let i = 0; i < 90; i++) {
       const px = x - 15 + 30 * ((prng(i) + t * (0.049 + 0.04 * prng(i + 14))) % 1);
       const pz = z + 17 * (prng(i + 102) - 0.5);
@@ -213,6 +243,7 @@ export function mountainEffects(c) {
     const k = c.printTask?.state().next;
     if (k < 6 && c.prints) {
       const p = c.prints.targets[k].point;
+      if (c.printTask.state().waiting) footprint(p, t, .87, .4);
       for (let j = 0; j < 13; j++) {
         const a = t * 0.7 + (tau * j) / 13;
         light.add(p.x + cos(a) * 1.49, p.y + 0.54 + 0.27 * sin(a * 2.7), p.z + sin(a) * 1.42, 0.235, ...gold, 0.6);
@@ -277,6 +308,7 @@ export function mountainEffects(c) {
     if (!reply) return;
     const age = t - reply.born;
     const start = reply.target;
+    footprint(start, t, .96);
     const head = c.mosi.raw.headPosition(scratch);
     const end = v.copy(start).sub(head);
     const right = new V(-end.z, 0, end.x).normalize();

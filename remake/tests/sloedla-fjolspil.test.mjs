@@ -75,7 +75,7 @@ test('clock: a stamp from the future or two seconds old is no tap', () => {
 // ---- „Spilum saman“: the band host in the menu (fjolspil-song.js) and the stage's QR card (band-lobby.js) ----------------
 
 /** A room as the band host sees it (fjolspil.js's): real seats, every call kept, acts sent by the test. */
-function fakeRoom() {
+function fakeRoom({ allowStart = () => true } = {}) {
   const doc = new FakeDocument();
   doc.add('saman', 'section');
   const calls = [];
@@ -84,7 +84,7 @@ function fakeRoom() {
   const seats = createSeats();
   const lobby = createBandLobby(doc, {
     seats: { list: () => seats.list(), bySeat: n => seats.bySeat(n) },
-    onStart: () => calls.push(['start']),
+    onStart: () => { calls.push(['start']); return allowStart(); },
     onClose: () => calls.push(['close']),
   });
   const fjolspil = {
@@ -107,6 +107,30 @@ function fakeRoom() {
   const join = (guestId, name, avatar) => { seats.join({ guestId, name, avatar }); lobby.refresh(); };
   return { doc, calls, seats, lobby, fjolspil, act, alive, join };
 }
+
+test('band lobby stays open until a connected friend and the room both accept Start', () => {
+  let allowed = false;
+  const room = fakeRoom({ allowStart: () => allowed });
+  const host = createBandHost({ fjolspil: room.fjolspil, lobby: room.lobby });
+  host.open({ lanes: 2, mine: 'a', level: 'barn' });
+  assert.equal(host.start(), false);
+  room.join('anna', 'Anna', 'thorsedla');
+  assert.equal(host.start(), false, 'the session rejected Start');
+  assert.equal(room.lobby.isOpen, true);
+  assert.equal(room.doc.getElementById('saman').hidden, false);
+  allowed = true;
+  room.seats.presence(1, false);
+  assert.equal(host.start(), false, 'last phone disconnected while unlocking sound');
+  room.seats.presence(1, true);
+  room.lobby.needsNet(true);
+  assert.equal(host.start(), false);
+  room.lobby.needsNet(false);
+  assert.equal(host.start(), true);
+  assert.equal(room.lobby.isOpen, false);
+  assert.equal(host.start(), true, 'replay with the same guest');
+  room.seats.presence(1, false);
+  assert.equal(host.start(), false, 'no replay without a guest');
+});
 
 test('the song lobby offers the free dinosaurs, asks a level and closes at three', () => {
   const room = fakeRoom();
@@ -412,10 +436,18 @@ test('the band card says Fjölspil þarf net in place of the code while the netw
   lobby.needsNet(true);
   assert.equal($('.sl-saman-qr').hidden, true);
   assert.equal($('.sl-saman-code').hidden, true);
+  assert.equal($('.sl-saman-ask').hidden, true);
   assert.equal($('.sl-saman-needs-net').textContent, 'Fjölspil þarf net');
   assert.equal($('.sl-saman-needs-net').hidden, false);
   lobby.needsNet(false);
   assert.equal($('.sl-saman-qr').hidden, false);
   assert.equal($('.sl-saman-code').hidden, false);
+  assert.equal($('.sl-saman-ask').hidden, false);
+  assert.equal($('.sl-saman-ask').textContent, 'Skannaðu með símanum');
   assert.equal($('.sl-saman-needs-net').hidden, true);
+  lobby.show({ joinUrl: 'http://localhost:4231/remake/spil.html', code: 'GULL', lanMissing: true });
+  assert.equal($('.sl-saman-ask').textContent, 'Bara á þessari tölvu');
+  lobby.needsNet(false);
+  assert.equal($('.sl-saman-qr').hidden, true, 'a loopback URL is not scannable from another device');
+  assert.equal($('.sl-saman-code').hidden, false);
 });

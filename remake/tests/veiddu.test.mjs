@@ -1029,8 +1029,9 @@ test('Veiddu\'s tile is Uggeðla\'s, shows with her star, is new until opened, a
   const { save, book, played, sounds, tap, tile, slot, slots } = bookRig(s => s.addStar('k1_kambedla'));
   book.open('games', 'child');
   assert.equal(slot('veiddu').hidden, true, 'no Veiddu without Uggeðla\'s star');
-  assert.deepEqual(slots().map(s => s.findAll(e => e.getAttribute('data-game'))[0].getAttribute('data-game')), ['eitt', 'veiddu', 'hals', 'yatzy-junior', 'minnisspil', 'sloedla'], 'six slots: the two card games side by side, then the board, the dice, Flugeðla\'s memory game and Slóeðla\'s song');
-  assert.equal(tile('veiddu').parentNode.parentNode.getAttribute('data-open'), '2', 'Eitt! and Litla Yatzy are the two open');
+  assert.equal(slots().length, 8, 'six games and two creative activities');
+  assert.deepEqual(slots().filter(s => !s.hidden).map(s => s.querySelector('.game-tile').getAttribute('data-game')), ['yatzy-junior', 'eitt']);
+  assert.equal(tile('yatzy-junior').parentNode.parentNode.getAttribute('data-open'), '2');
   assert.ok(tile('veiddu').classList.contains('unfound'));
   sounds.length = 0;
   tap(tile('veiddu'));
@@ -1041,14 +1042,14 @@ test('Veiddu\'s tile is Uggeðla\'s, shows with her star, is new until opened, a
   save.addStar(VEIDDU_STAR);
   book.refresh();
   assert.equal(slot('veiddu').hidden, false, 'Veiddu appears with k2_uggedla');
-  assert.equal(slot('veiddu').parentNode.getAttribute('data-open'), '3', 'and is counted in data-open');
+  assert.equal(slot('veiddu').parentNode.getAttribute('data-count'), '1', 'she has the other page to herself');
   const t = tile('veiddu');
   assert.ok(t.classList.contains('new') && !t.classList.contains('found') && !t.classList.contains('unfound'), 'new until opened');
   assert.deepEqual(t.findAll(e => e.classList.contains('badge-new')).map(e => e.textContent), ['Nýtt!']);
   assert.equal(t.getAttribute('aria-label'), 'Veiddu, spil við Uggeðlu');
-  assert.equal(t.findAll(e => e.classList.contains('tile-name'))[0].textContent, 'Veiddu');
-  assert.match(t.findAll(e => e.tagName === 'IMG')[0].src, /assets\/book\/images\/uggedla-render\.webp$/, 'her picture');
-  assert.ok(t.style['--hue'], 'in her colour');
+  assert.equal(t.querySelector('.pc-label').textContent, 'Veiddu');
+  assert.ok(t.findAll(e => e.tagName === 'IMG').some(el => /uggedla-render-thumb\.webp$/.test(el.src)), 'her picture');
+  assert.ok(t.classList.contains('pc-lake'), 'in her colour');
 
   tap(t);
   assert.deepEqual(played, ['veiddu'], 'a tap hands the game over');
@@ -1063,12 +1064,13 @@ test('with Uggeðla\'s star alone the Leikir page shows Veiddu and Litla Yatzy; 
   const { save, book, slot } = bookRig(s => s.addStar(VEIDDU_STAR));
   book.open('games', 'child');
   assert.deepEqual(['eitt', 'hals', 'veiddu', 'yatzy-junior', 'minnisspil', 'sloedla'].map(game => slot(game).hidden), [true, true, false, false, true, true]);
-  assert.equal(slot('veiddu').parentNode.getAttribute('data-open'), '2');
+  assert.equal(slot('veiddu').parentNode.getAttribute('data-count'), '1');
   save.addStar('k1_kambedla');
   save.addStar('k2_thorsedla');
   book.refresh();
   assert.deepEqual(['eitt', 'hals', 'veiddu', 'yatzy-junior', 'minnisspil', 'sloedla'].map(game => slot(game).hidden), [false, false, false, false, true, true]);
-  assert.equal(slot('veiddu').parentNode.getAttribute('data-open'), '4');
+  assert.equal(slot('veiddu').parentNode.getAttribute('data-count'), '2');
+  assert.equal(slot('yatzy-junior').parentNode.getAttribute('data-count'), '2');
 });
 
 test('Uggeðla\'s stickers follow Kambeðla\'s on the sheet, one for each win, and the sheet is ready from the start', () => {

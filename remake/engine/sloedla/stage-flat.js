@@ -54,13 +54,14 @@ export function createFlatStage({ root, asset }) {
       const spot = project(layout[friend.id].x, layout[friend.id].z, portrait ? CAMERA.tall : CAMERA.wide, width, height);
       friend.x = spot.x;
       friend.y = spot.y;
-      const size = HEIGHTS[friend.id] * spot.unit * 1.15;
-      Object.assign(friend.img.style, { left: `${spot.x - size / 2}px`, top: `${spot.y - size}px`, width: `${size}px`, height: `${size}px` });
+      const size = Math.min(HEIGHTS[friend.id] * spot.unit * 1.15, width * (portrait ? .34 : .28));
+      Object.assign(friend.img.style, { left: `${spot.x - size / 2}px`, top: `${spot.y - size * .82}px`, width: `${size}px`, height: `${size}px` });
     }
   }
   resize();
 
   return {
+    flat: true,
     setChoice({ lanes, level }) {
       const next = { lanes, level };
       const list = reactions(choice, next);

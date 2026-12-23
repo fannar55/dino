@@ -138,7 +138,7 @@ test('the question: the friend\'s sticker, "Viltu fara í kafla 2?", "Já!" and 
   assert.equal(ask.isOpen, true);
   assert.equal(ask.el.hidden, false);
   assert.equal(ask.el.getAttribute('role'), 'dialog');
-  assert.equal(ask.el.getAttribute('aria-label'), 'Viltu fara í kafla 2?');
+  assert.equal(ask.el.getAttribute('aria-label'), 'Halló, bátur · Viltu fara í kafla 2?');
   const words = ask.el.findAll(e => e.classList.contains('map-ask-words'))[0];
   assert.equal(words.textContent, 'Viltu fara í kafla 2?', 'the owner\'s own words');
   assert.match(ask.el.findAll(e => e.tagName === 'IMG')[0].src, /uggedla-render-thumb\.webp$/, 'Uggeðla on the card, the map\'s own picture of her');

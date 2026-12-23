@@ -198,20 +198,24 @@ img{-webkit-user-drag:none}
 .panel-actions{display:grid;justify-items:center;gap:18px;width:100%;margin-top:4px}
 .panel-actions .big{min-width:min(100%,320px)}
 .panel-row{display:flex;flex-wrap:wrap;justify-content:center;gap:16px 14px}
-#welcome #start{min-width:min(100%,320px);margin-top:4px}
-/* The level cards of the welcome card: one for each level, its own picture, its number and name; the one being played is ringed in gold, a
-   locked one is dimmed under a padlock and says what opens it. */
-.level-cards{display:grid;grid-template-columns:1fr 1fr;gap:16px;justify-self:stretch;margin:0}
-.level-card{position:relative;display:flex;flex-direction:column;align-items:stretch;min-height:var(--target);padding:0 0 10px;border:3px solid var(--ink);border-radius:20px;background:var(--card);box-shadow:var(--raise);overflow:hidden;font:inherit;color:var(--ink);text-align:center;cursor:pointer;touch-action:manipulation;transition:transform .28s cubic-bezier(.3,1.7,.5,1),filter .15s}
-.level-card:hover{filter:brightness(1.04)}.level-card:active{transform:translateY(3px) scale(1.04,.94);transition-duration:.07s,.15s}
-.level-card[aria-current="true"]{box-shadow:0 0 0 5px var(--gold),0 6px 0 3px var(--ink),0 0 24px 8px rgb(255 214 110 / .55)}
-.level-picture{display:block;width:100%;height:auto;aspect-ratio:640/330;object-fit:cover;background:var(--card-deep);border-bottom:3px solid var(--ink)}
+/* Two illustrated destinations, each a direct start. */
+#welcome{width:min(92vw,920px);gap:clamp(8px,2vh,20px)}
+#welcome h2{font:650 clamp(30px,min(6vw,7.2vh),58px)/1.04 EgillCards,system-ui,sans-serif}
+.memory-pair{width:min(38vw,26vh,220px);aspect-ratio:1.6;margin:-1vh 0}
+.memory-pair .pc-art{height:100%;background:none;overflow:visible}
+.memory-pair .pc-art::before,.memory-pair .pc-art::after{display:none}
+.level-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;justify-self:stretch;
+  --pc-height:clamp(92px,min(22vw,30vh),226px);--pc-size:clamp(16px,min(3.4vw,4.2vh),32px)}
+.level-cards .pc-label{align-self:stretch}
+.level-cards button[aria-disabled=true]{cursor:not-allowed}
+.level-card[aria-disabled=true] .pc-art{filter:grayscale(.82) brightness(.62)}
+.level-lock{position:absolute;inset:0 0 auto;display:grid;place-items:center;height:var(--pc-height);font-size:clamp(28px,6vmin,54px);line-height:1;text-shadow:0 2px 6px #0007;pointer-events:none}
 .level-number{position:absolute;left:7px;top:7px;display:grid;place-items:center;width:34px;height:34px;border:3px solid var(--ink);border-radius:50%;background:var(--gold);color:var(--ink);font-size:18px;font-weight:900;box-shadow:0 3px 0 var(--gold-deep)}
-.level-title{display:block;margin:8px 6px 0;font-size:19px;font-weight:900;line-height:1.15}
-.level-note{display:block;margin:4px 8px 0;font-size:15px;font-weight:800;line-height:1.2;color:var(--ink-soft)}
-.level-card[aria-disabled="true"]{cursor:not-allowed;background:var(--paper)}
-.level-card[aria-disabled="true"] .level-picture{filter:grayscale(.8) brightness(.62)}
-.level-lock{position:absolute;left:0;right:0;top:0;display:grid;place-items:center;aspect-ratio:640/330;font-size:40px;line-height:1;text-shadow:0 2px 6px #0007;pointer-events:none}
+@media(max-width:560px) and (orientation:portrait){
+  #welcome{padding:14px 18px 22px;overflow:auto}
+  .memory-pair{width:min(40vw,19vh)}
+  .level-cards{grid-template-columns:1fr;--pc-height:min(39vw,20vh);--pc-size:clamp(18px,5.6vw,24px)}
+}
 .level-card.nope{animation:level-nope .45s ease}@keyframes level-nope{20%{transform:translateX(-5px)}45%{transform:translateX(5px)}70%{transform:translateX(-3px)}}
 
 /* ---- The ending card at the bottom: the level's mark, the title, one sentence, the gifts line, "Spila aftur" and the other level; the
@@ -290,7 +294,6 @@ img{-webkit-user-drag:none}
   .panel{width:calc(100vw - 28px);padding-left:20px;padding-right:20px}
   .panel p{font-size:20px}
   .level-cards{gap:12px}
-  .level-title{font-size:17px}
   .ending{flex-wrap:wrap;gap:10px 14px;padding:36px 22px 24px;text-align:left}
   .ending-berries{width:54px;height:54px}
   .ending h2{font-size:28px}.ending p{font-size:16px}
@@ -298,7 +301,7 @@ img{-webkit-user-drag:none}
   .ending-actions{width:100%}.ending-actions>button{width:100%}
   .credits-toggle{right:-22px}
 }
-/* ---- A phone or a small tablet held wide (a low screen): the cards lie lower, the pictures go from the level cards ---- */
+/* A phone or a small tablet held wide */
 @media(max-height:560px) and (min-width:561px){
   .topbar{top:10px}
   .tally{min-height:50px;padding:4px 14px}
@@ -313,10 +316,8 @@ img{-webkit-user-drag:none}
   .panel-mosi,.panel::before{display:none}
   .panel h2{font-size:32px}
   .panel p{font-size:18px}
-  .level-picture{display:none}
-  .level-lock{position:static;display:inline;aspect-ratio:auto;font-size:18px;text-shadow:none;margin-right:4px}
-  .level-number{position:static;display:inline-grid;align-self:center;width:28px;height:28px;font-size:15px;margin:8px 0 0}
-  .level-title{margin-top:2px}
+  .memory-pair{position:absolute;top:3%;left:2%;width:14vw}
+  .level-number{width:28px;height:28px;font-size:15px}
   .ending{bottom:12px;padding:12px 20px}
 }
 /* In the book on a phone the band is shorter: the chip tightens so the pause still clears the book's X */
@@ -339,10 +340,7 @@ img{-webkit-user-drag:none}
   .panel[open]{gap:8px}
   .panel h2{font-size:26px}
   .panel p{font-size:15px;line-height:1.2}
-  .level-cards{gap:10px}
-  .level-card{min-height:54px;padding:6px 8px 8px;border-radius:14px}
-  .level-title{font-size:15px}
-  .level-note{font-size:12px}
+  .level-cards{gap:12px;--pc-height:min(21vw,33vh)}
   .big,.plain,.primary{min-height:48px;font-size:20px;padding:0 .95em}
 }
 @media(prefers-reduced-motion:reduce){

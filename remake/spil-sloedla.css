@@ -1,0 +1,91 @@
+/* Only the band's guest chooses a level. The room code, other games and
+   the live lane keep their own styles when the lobby leaves .spil-main. */
+@font-face {
+  font-family: Fredoka;
+  src: url("./assets/fonts/fredoka-latin.woff2") format("woff2");
+  font-weight: 300 700;
+  font-display: swap;
+}
+
+.spil:has(.spil-levels:not([hidden])) {
+  --spil-font: Fredoka, Nunito, system-ui, sans-serif;
+  --spil-gap: clamp(14px, 3.1dvh, 30px);
+  --teal: #6afff4;
+  --ink-soft: #ffecab;
+  color: #fff6db;
+  background:
+    radial-gradient(ellipse at 10% 47%, #2f7bbc99, transparent 56%),
+    radial-gradient(ellipse at 95% 35%, #c749a588, transparent 55%),
+    linear-gradient(#100d3d, #473380 60%, #110d32);
+
+  .spil-page { background: transparent; box-shadow: none; }
+  .spil-page::before, .spil-status:empty, .spil-level-face { display: none; }
+  .spil-ask, .spil-words {
+    color: #fff3c9; text-shadow: 0 .065em #9c4487, 0 .13em #1d153f;
+    font-size: clamp(33px, 9.5vw, 48px);
+  }
+  .spil-ask::before, .spil-words::before {
+    content: ""; display: block; margin: 0 auto .55em;
+    width: 7px; height: 30px; border-radius: 6px; background: #ff8bcc;
+    box-shadow: -12px 0 #60fff3, 12px 0 #60fff3, -24px 0 0 -1px #ff8bcc, 24px 0 0 -1px #ff8bcc,
+                -34px 0 0 -2px #60fff3, 34px 0 0 -2px #60fff3;
+  }
+  .spil-name, .spil-me, .spil-seat, .spil-level, .spil-avatar {
+    background: #191444cc; color: #fff9e9; rotate: none; border: 2px solid #a692e8;
+    box-shadow: 0 5px #0f092bd9;
+  }
+  .spil-name { max-width: 430px; min-height: clamp(60px, 9dvh, 82px); }
+  .spil-name:focus { border-color: var(--teal); box-shadow: 0 0 18px #3cf9ff44; }
+  .spil-name::placeholder { color: #d7cdf8; }
+  .spil-avatars { gap: 18px; padding: 0; grid-template-columns: repeat(var(--spil-columns, 2), minmax(0, 144px)); }
+  .spil-avatar {
+    aspect-ratio: auto; padding: 8% 2% 5%;
+    background: linear-gradient(165deg, color-mix(in srgb, var(--c) 64%, #462968), #171038 90%);
+  }
+  .spil-avatar::before { content: attr(aria-label); position: absolute; bottom: 6%; inset-inline: 0; font-size: clamp(16px, 5vw, 22px); }
+  .spil-avatar .spil-face { margin: 0 auto 25%; width: 77%; }
+  .spil-face { box-shadow: 0 0 0 2px #eee6ff, 0 4px 12px #10083999; }
+  .spil-avatar[aria-pressed=true], .spil-seat.mine, .spil-hero {
+    border-color: #fff4ad; box-shadow: 0 0 0 3px #ffc546, 0 0 22px #ffb13c88;
+  }
+  .spil-avatar[aria-pressed=true]::after {
+    width: 33px; height: 33px; background-color: #b04f15; box-shadow: 0 0 0 2px #ffe58d;
+  }
+  .spil-levels { padding: 0; gap: 12px; }
+  .spil-level { min-height: clamp(54px, 8dvh, 74px); border-radius: 18px; }
+  .spil-level[aria-pressed=true] {
+    color: #10193a; border-color: #c2fff9; background: linear-gradient(#a7fff5, #30d9db); box-shadow: 0 4px #147691;
+  }
+  .spil-ready {
+    min-height: clamp(60px, 9.2dvh, 85px); font-weight: 700;
+    color: #491735; border: 2px solid #fff3c0; background: linear-gradient(#ffef9f, #ffae21);
+    box-shadow: 0 5px #ae3c49, 0 0 26px #ffb54266;
+  }
+  .spil-ready span { -webkit-text-stroke: 0; }
+  .spil-ready path { fill: currentColor; stroke: currentColor; }
+  .spil-lobby { gap: clamp(12px, 2.4dvh, 26px); }
+  .spil-me { font-size: 24px; }
+  .spil-hero { width: clamp(104px, 19dvh, 175px); }
+  .spil-lobby-note { color: var(--teal); }
+  .spil-words::before { display: none; }
+  @media (orientation: landscape) and (max-height: 560px) {
+    --spil-gap: 12px;
+    .spil-join {
+      grid-template-columns: 1fr 1fr;
+      grid-template-areas: "ask avatars" "name avatars" "ready levels";
+      column-gap: 26px; row-gap: 12px;
+    }
+    .spil-ask::before { display: none; }
+    .spil-ask, .spil-words { font-size: clamp(24px, 4.4vw, 34px); }
+    .spil-avatars { grid-template-columns: repeat(var(--spil-columns, 2), minmax(0, 110px)); }
+    .spil-avatar::before { font-size: 16px; }
+    .spil-join .spil-levels { grid-area: levels; }
+    .spil-levels { gap: 7px; }
+    .spil-level, .spil-level-ask { font-size: clamp(16px, 2.6vw, 22px); }
+    .spil-ready { min-width: 90%; font-size: 26px; }
+    .spil-lobby { grid-template-columns: repeat(2, 1fr); gap: 10px 24px; }
+    .spil-lobby .spil-hero { grid-row: span 2; }
+    .spil-lobby-note { font-size: 20px; }
+    .spil-me-face, .spil-seat-face { width: 42px; }
+  }
+}

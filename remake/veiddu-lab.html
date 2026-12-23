@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="./book.css">
 <link rel="stylesheet" href="./veiddu.css">
 <link rel="stylesheet" href="./fjolspil.css">
+<link rel="stylesheet" href="./fjolspil-intro.css">
 <script type="importmap">{"imports":{"three":"../dist/vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
 <!-- "Veiddu" on a page of its own, never linked from the game. With no ?state= (or state=live) a real round is played with Uggeðla and Mosi
      (engine/veiddu/table.js), on a save held in the page (the game's own comes with the book, Task 8), and a round that is shut deals the
@@ -69,6 +70,8 @@
     }
     if (params.has('skill')) kept.skill = Number(params.get('skill'));
     const save = {
+      get: () => ({ seen: kept.seen ?? [], stars: [] }),
+      addSeen: id => save.setVeiddu({ seen: [...(kept.seen ?? []), id] }),
       getVeiddu: () => ({ ...kept }),
       setVeiddu: changes => {
         Object.assign(kept, changes);

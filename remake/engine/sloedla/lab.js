@@ -1,12 +1,13 @@
+import { createMultiplayerIntro } from '../fjolspil/intro.js';
 // Slóeðla's concert, played inside the book or directly from sloedla-lab.html.
 // Each song owns everything it plays (v2/format.js, v2/songs/) and is played
 // by a player of its own (v2/player.js), so a hit or a miss changes what is heard. The menu (menu.js, menu-view.js) asks who plays,
 // then shows the songs as cards; the DJ speaks once the first tap has woken the sound (a browser lets sound begin only from a
-// touch). "Spila!" plays a round; at its end, the stars and "Spilum aftur" or "Annað lag". The choices are kept on the device.
+// touch). Tapping a song asks "Spila þetta lag?" before the round. Afterward come the stars, "Spilum aftur" and "Annað lag".
 //
 // The address says how (all optional):
 //   lag=<id>              which song is picked (v2/songs/index.js)
-//   aftur=1               from the book: replay the last performance, including its length, level and lanes
+//   aftur=1               from the book: replay the last performance, including its level and lanes
 //   stig=barn|fullordinn  the child's notes (marked in the song, two beats apart at least) or the grown-ups' (every part's notes)
 //   brautir=3|2           three lanes (Kambeðla, Slóeðla, Þórseðla) or two (Slóeðla and Þórseðla; Kambeðla then just plays along)
 //   seinkun=<ms>          sound heard this much later than the browser knows (a Bluetooth speaker): kept for the next visit
@@ -28,9 +29,9 @@
 // "Spilum saman" in step 1 opens a room for guests' phones (Fjölspil, fjolspil-song.js): the QR card on the stage, Egill taps
 // his dinosaur, guests take the others from their phones, each at her own level.
 // Keys for a grown-up at a computer: A S D (or J K L, or the arrows) for the lanes, F and J with two; space or Enter goes on
-// in the menu (to the songs, then plays the picked one) and plays again at the end.
+// in the menu (to the songs, then confirms the picked one) and plays again at the end.
 
-import { createAudioContext, createOutput, soundAwake } from '../audio/output.js';
+import { createAudioContext, createOutput, soundAwake, wakeOnTouch } from '../audio/output.js';
 import { seededRandom } from '../random.js';
 import { LEVELS } from './chart.js';
 import { groupsOf, laneRules, lineupOf, mineFor, roleOf, rolesOf } from './lineup.js';
@@ -58,9 +59,9 @@ import { createFlatStage } from './stage-flat.js';
 import { BACKDROP, FRIENDS } from './friends.js';
 import { keepScreenAwake } from '../wake-lock.js';
 import { awardSticker } from '../save.js';
-import { concertSong, recordId, replayChoice } from './concert.js';
+import { replayChoice } from './concert.js';
 import { timelineOf } from './v2/format.js';
-import { concertAudio, createRehearsal, countIn } from './concert-audio.js';
+import { countIn } from './concert-audio.js';
 
 const asset = path => new URL(`../../assets/${path}`, import.meta.url).href;
 
@@ -85,7 +86,7 @@ const saved = readChoices();
 const invited = params.get('tutorial') === '1' && !params.has('sjalf') && !params.has('lokaskjar');
 const wantsReplay = params.get('aftur') === '1' && !invited && !params.has('sjalf') && !params.has('lokaskjar');
 const replay = wantsReplay ? replayChoice(saved, SONGS_V2) : null;
-const lengthChoice = { short: replay?.short ?? (params.get('stutt') === '1') };
+params.delete('stutt'); // A bookmark from an older concert still opens the full song.
 const wantedSong = replay?.song ?? params.get('lag') ?? (invited ? 'sloedla' : saved.song);
 const options = {
   song: SONGS_V2.find(s => s.id === wantedSong)?.id ?? SONGS_V2[0].id,
@@ -122,7 +123,7 @@ function readChoices() {
 }
 function saveChoices({ level, lanes, song }) {
   try {
-    localStorage.setItem(CHOICES_KEY, JSON.stringify({ level, lanes, song, short: lengthChoice.short, rehearsed: saved.rehearsed, played: saved.played }));
+    localStorage.setItem(CHOICES_KEY, JSON.stringify({ level, lanes, song, played: saved.played }));
   } catch { /* kept for the visit only */ }
 }
 
@@ -187,7 +188,6 @@ function talkOver(at, seconds) {
 }
 const dj = mix && options.dj ? createDj({ context, output: mix, crowd: crowd?.bus, src: id => asset(`audio/sloedla/dj/${id}.mp3`), level: DJ_LEVEL, onTalk: talkOver }) : null;
 dj?.load();
-const voice = concertAudio(context, mix, asset);
 
 function loadImage(src) {
   return new Promise(resolve => {
@@ -236,6 +236,7 @@ let recorder = null;
 /** A round of the chosen song: the menu's loading show (menu-view.js showLoading) while its stems load, then the play. */
 async function start({ again = false } = {}) {
   if (!images || !context || disposed) return;
+  brot?.stop();
   const token = ++startToken;
   try { await context.resume(); } catch { /* the game goes on silent */ }
   if (disposed || token !== startToken) return;
@@ -245,14 +246,12 @@ async function start({ again = false } = {}) {
   window.__sloedlaResult = null;
   stopRoundLoop();
   const entry = SONGS_V2.find(each => each.id === options.song) ?? SONGS_V2[0];
-  voice.stop();
-  const show = view.showLoading(entry, { again });
-  // "Spilum saman": the room closes to new guests and every phone shows „Tilbúin!“ (and measures its clock) while the song loads
+  // A phone can leave while AudioContext.resume() is pending. Recheck the chosen
+  // lanes and wait for the room to accept the start before loading or announcing it.
   const together = options.together;
-  if (together) {
-    band.start();
-    band.ready(entry.id);
-  }
+  if (together && (!menu.ready() || !band.start())) return view.openBand();
+  const show = view.showLoading(entry, { again });
+  if (together) band.ready(entry.id);
   dj?.loadRound();
   if ((entry.id === 'froskadjamm' || entry.id === 'jordin-hristist') && !portraits.frog) {
     loadImage(asset('sloedla/froskadjamm.webp')).then(image => { portraits.frog = image; });
@@ -292,9 +291,12 @@ async function start({ again = false } = {}) {
   }
   show.progress(1);
   await show.finished;
+  const stars3d = await starView;
   if (disposed || token !== startToken) return;
-  const roles = options.lanes === 2 ? ['a', 'c'] : ['b', 'a', 'c'];
-  const song = concertSong(master, lengthChoice.short);
+  // A phone can disconnect while a song downloads. Keep the chosen song and reopen the same room.
+  if (together && !menu.ready()) return view.openBand();
+  const roles = rolesOf(options.lanes);
+  const song = master;
   const cast = roles.map(role => ({ ...FRIENDS[role], image: images[role] }));
   const windows = LEVELS[options.level];
   // the band: each guest who is there on her dinosaur at her level, Egill on the rest (lineupOf); or ?gestur=, one lane a
@@ -319,15 +321,13 @@ async function start({ again = false } = {}) {
     onDecide: together ? band.decided : null,
   });
   const root = rootHz(song.key.root) * 2;
-  const stars3d = await starView;
-  if (disposed || token !== startToken) return;
   stars3d?.clear();
   const game = createSongGame({
     canvas, cast, conductor, fall, clock, windows, lineup, crowd, claps, dj, backdrop, hands, debug: options.debug,
     festival: createFestival({ song, sounds, root, clock, crowd, claps, portraits, reduced, closeInset,
       soloChild: options.level === 'barn' && !lineup, preview: !!options.self || options.endNow !== null }),
     onJudged: together ? band.judged : null,
-    stars3d, bestBefore: best.get(recordId(options.song, lengthChoice.short), options.level), endNow: options.endNow,
+    stars3d, bestBefore: best.get(options.song, options.level), endNow: options.endNow,
     chimes: { star: n => sounds.star(n, root), sparkle: () => sounds.sparkle(root * 2), tick: () => sounds.tick(root * 8) },
     onEnd: result => finish(result),
   });
@@ -335,7 +335,7 @@ async function start({ again = false } = {}) {
   if (options.record) startRecording(stars3d);
   conductor.start(0.4);
   if (!options.self && options.endNow === null && !options.record) {
-    saved.played = { song: song.id, lanes: options.lanes, level: options.level, short: lengthChoice.short };
+    saved.played = { song: song.id, lanes: options.lanes, level: options.level };
     saveChoices(saved.played);
   }
   if (together) {
@@ -383,7 +383,7 @@ function finish(result) {
   // a look at the end (?lokaskjar=) is no record
   // the band's stars are Egill's record too, under his song and level (spec §9)
   // a round the stray taps took every star from is no record either (chart.js mashed): the end says no "Nýtt met!" of it
-  const rose = options.endNow === null && !options.self && !result.mashed && best.record(recordId(options.song, lengthChoice.short), options.level, { stars: result.stars, points: result.points });
+  const rose = options.endNow === null && !options.self && !result.mashed && best.record(options.song, options.level, { stars: result.stars, points: result.points });
   if (earned) awardSticker('sloedla', window, { song: options.song, stars: result.stars, best: result.best, share: result.share });
   if (options.together) band.endRound(result); // each phone: the band's stars and her own line
   view.showEnd(result, rose);
@@ -458,10 +458,6 @@ canvas.addEventListener('contextmenu', event => event.preventDefault());
 addEventListener('keydown', event => {
   if (event.repeat || counting || confirmingExit || document.hidden) return;
   const key = event.key.toLowerCase();
-  if (lesson?.active()) {
-    if (KEYS[3][key] !== undefined) lesson.tap(['b', 'a', 'c'][KEYS[3][key]]);
-    return;
-  }
   if (event.target?.closest?.('button') && [' ', 'enter'].includes(key) && event.target.matches(':focus-visible')) return;
   if ((key === ' ' || key === 'enter') && (!$('start').hidden || !$('end').hidden)) {
     event.preventDefault();
@@ -540,7 +536,7 @@ function syncPause() {
   } else if (counting) return;
   else if (round && pausedRound === round && !options.together && !options.self && round.game.state().phase === 'play') {
     countBack();
-  } else if (round || lesson?.active() || menu.state().heard || context.state === 'running') {
+  } else if (round || menu.state().heard || brot?.bpm || context.state === 'running') {
     pausedRound = null;
     resumeSong();
   }
@@ -550,12 +546,19 @@ document.addEventListener('visibilitychange', syncPause);
 // The menu: who plays, then the songs (menu.js, menu-view.js); the songs' best stars on this device (best.js); their previews
 // into the music bus, so the DJ dips them (brot.js). The choices go into the address too, so a reload keeps them.
 const best = createBest();
-const brot = context ? createBrot({ context, output: music, src: id => asset(`audio/sloedla/v2/${id}/brot.mp3`), bpmOf: id => SONGS_V2.find(song => song.id === id)?.bpm ?? null }) : null;
-const menu = createMenu({ songs: SONGS_V2, level: options.level, lanes: options.lanes, song: options.song, self: Boolean(options.self || wantsReplay) });
+const brot = context && params.get('hljod') !== '0' ? createBrot({
+  context, output: music,
+  src: id => asset(id === 'svid' ? 'audio/sloedla/svid.mp3' : `audio/sloedla/v2/${id}/brot.mp3`),
+  bpmOf: id => id === 'svid' ? 120 : SONGS_V2.find(song => song.id === id)?.bpm ?? null,
+}) : null;
+wakeOnTouch(context, window, () => !disposed && !document.hidden && !counting && !confirmingExit);
+const menu = createMenu({
+  songs: SONGS_V2, level: options.level, lanes: options.lanes, song: options.song, self: Boolean(options.self || wantsReplay),
+  seats: () => bandRoom.seats.list(),
+});
 function keep({ level, lanes, song }) {
   saveChoices({ level, lanes, song });
   params.delete('aftur');
-  params.set('stutt', lengthChoice.short ? '1' : '0');
   for (const [name, value] of [['stig', level], ['brautir', lanes], ['lag', song]]) if (value !== null) params.set(name, String(value));
   history.replaceState(null, '', `?${params}`);
   bandChanged(); // "Spilum saman": the phones see the lanes, Egill's dinosaur and the song as they are now
@@ -563,20 +566,19 @@ function keep({ level, lanes, song }) {
 // the menu's bells (sounds.js: a sparkle at a pick, ticks while a song loads, the star's chord at "Byrjum!")
 const chimes = mix ? createSongSounds({ context, output: mix }) : null;
 const view = createMenuView({
-  menu, songs: SONGS_V2, best, dj, brot, asset, chimes, reduced, lengthChoice, claps, context,
+  menu, songs: SONGS_V2, best, dj, brot, asset, chimes, reduced, claps, context,
   onTry(role) {
-    if (lesson?.active()) return lesson.tap(role);
     view.pick(role);
     chimes?.instrument(role);
   },
   sparks: createSparks(document.querySelector('[data-sparks]')),
   onUnlock: () => { if (!counting && !confirmingExit) context?.resume().catch(() => {}); },
   save: keep,
-  onTogether: () => {
-    const { lanes, mine, level } = menu.state();
-    band.open({ lanes, mine, level }).catch(error => console.error('Slóeðla: the room could not be opened', error));
+  onTogether() {
+    if (!bandLobby.isOpen) band.open(menu.state()).catch(error => console.error('Slóeðla: the room could not be opened', error));
     bandChanged();
   },
+  onOther: anotherSong,
   onAlone: () => {
     band.close();
     bandChanged();
@@ -599,33 +601,33 @@ const view = createMenuView({
   },
 });
 
-const lesson = context && createRehearsal({ context, voice, view, chimes, dj, menu, setReady() {
-  saved.rehearsed = true;
-  lessonButton.textContent = '♫ Hljóðprufa';
-  lessonButton.classList.remove('invited');
-  saveChoices(menu.state());
-  document.querySelector('[data-to-songs]').click();
-} });
-const lessonButton = document.querySelector('[data-lesson-go]');
-lessonButton.addEventListener('click', () => lesson?.begin());
-if (invited && !saved.rehearsed && lesson) {
-  lessonButton.textContent = '♫ Prófum saman!';
-  lessonButton.classList.add('invited');
-}
-
+const multiplayerIntro = createMultiplayerIntro(document, 'sloedla', { muted: () => params.get('hljod') === '0' });
 // The menu's stage: the cast in 3D (stage.js, loaded with import() so the game never needs three.js), or in pictures
 // (stage-flat.js) with ?3d=0, without WebGL, or when a model cannot be loaded
+// The same three friends are tappable while the models arrive and if WebGL is lost.
 let activeStage = null;
-const flatStage = () => createFlatStage({ root: document.querySelector('[data-flat]'), asset });
-if (!options.stars3d) view.useStage(flatStage());
-else {
+const flatRoot = document.querySelector('[data-flat]');
+const pictures = createFlatStage({ root: flatRoot, asset });
+function showPictures() {
+  activeStage = null;
+  flatRoot.hidden = false;
+  view.useStage(pictures);
+}
+showPictures();
+if (options.stars3d) {
   import('./stage.js')
-    .then(m => m.createStage({ canvas: document.querySelector('[data-stage]'), asset, reduced, onLost: () => { activeStage = null; view.useStage(flatStage()); } }))
-    .then(stage => {
-      if (disposed) { stage?.dispose?.(); return; }
+    .then(m => disposed ? null : m.createStage({
+      canvas: document.querySelector('[data-stage]'), asset, reduced,
+      onLost: () => { if (!disposed) showPictures(); },
+    }))
+    .then(async stage => {
+      if (!stage) return;
+      if (disposed) { stage.dispose(); return; }
       activeStage = stage;
-      view.useStage(stage ?? flatStage());
-    }, () => { if (!disposed) view.useStage(flatStage()); });
+      if (!await stage.ready || disposed || activeStage !== stage) return;
+      flatRoot.hidden = true;
+      view.useStage(stage);
+    }).catch(() => { if (!disposed) showPictures(); });
 }
 
 // "Spilum saman": the room for the guests' phones (Fjölspil), kept apart from the book's, its lobby the QR card on the stage
@@ -635,6 +637,16 @@ const bandRoom = createFjolspil(document, {
   storageKey: BAND_STORAGE_KEY,
   lobby: (doc, lobbyOptions) => (bandLobby = createBandLobby(doc, lobbyOptions)),
   audio: { sfx: () => chimes?.sparkle(880) },
+});
+// The lobby stops refreshing as soon as the song starts loading. Listen to the seats until the
+// performance begins, then the DJ's usual cover and reconnect rules take over.
+bandRoom.seats.onChange(() => {
+  if (menu.state().step !== 'hlada') return;
+  queueMicrotask(() => {
+    if (disposed || menu.state().step !== 'hlada' || menu.ready()) return;
+    startToken++;
+    view.openBand();
+  });
 });
 const band = createBandHost({
   fjolspil: bandRoom,
@@ -663,20 +675,18 @@ function bandChanged({ seatsOnly = false } = {}) {
   view.setBand({ together, mine, seats: bandRoom.seats.list() });
 }
 
-// "Annað lag" after a song: stop the finished round and clear its stars; in a band, open the lobby on the same seats
-document.querySelector('[data-other]')?.addEventListener('click', () => {
+// The first concert takes the place of the old rehearsal. Offer the spoken invitation only on the way to
+// another song from the book's tutorial, so the results stay on screen as long as Egill wants.
+async function anotherSong() {
   startToken++;
-  voice.stop();
   round?.conductor.stop();
   round = null;
   stopRoundLoop();
   activeStarView?.clear();
   window.__sloedla.round = null;
-  const { together, lanes, mine, level } = menu.state();
-  if (!together) return;
-  band.open({ lanes, mine, level }).catch(error => console.error('Slóeðla: the room could not be opened', error));
-  bandChanged();
-});
+  const invite = invited && !options.together && !options.record && await multiplayerIntro.show();
+  return disposed ? null : Boolean(invite);
+}
 
 // for a look from outside (captures, and a meter of the mix: `audio`)
 window.__sloedla = { start, bandRoom, band, state: () => round?.game.state() ?? null, latency: () => round?.clock.latency() ?? null, options, audio: { context, mix, glue, music, crowd: crowd?.bus ?? null, dj: dj?.bus ?? null } };
@@ -685,11 +695,14 @@ Promise.all([loading, backdropLoading]).then(([loaded]) => {
   $('play').disabled = false;
   $('play').classList.add('ready');
   window.__sloedlaReady = true;
+  if (options.self && !menu.state().heard) view.askToPlay();
   if (replay && context && !disposed && !document.hidden && !confirmingExit) {
-    // When the frame needs its own touch, leave the same song selected with “Spila!” enabled.
+    // The book already asked for a replay. Only ask here if the browser needs a tap to enable sound.
     soundAwake(context).then(awake => {
       const choice = menu.state();
-      if (awake && !choice.heard && choice.step === 'lag' && !disposed && !document.hidden && !confirmingExit) view.enter();
+      if (choice.heard || choice.step !== 'lag' || disposed || document.hidden || confirmingExit) return;
+      if (awake) view.playReplay();
+      else view.askToPlay();
     });
   }
 }).catch(error => {
@@ -708,6 +721,7 @@ if (inBook) {
 addEventListener('pagehide', () => {
   if (disposed) return;
   disposed = true;
+  multiplayerIntro.cancel();
   stopCount();
   startToken++;
   stopRoundLoop();
@@ -719,7 +733,6 @@ addEventListener('pagehide', () => {
   }
   wakeLock?.dispose?.();
   view.stop?.();
-  lesson?.stop();
   brot?.stop?.();
   dj?.dispose?.();
   try { band.close(); } catch {}

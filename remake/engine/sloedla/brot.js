@@ -43,6 +43,7 @@ export function createBrot({ context, output, src, bpmOf = () => null }) {
   }
 
   return {
+    get bpm() { return playing?.bpm ?? null; },
     /** True on start, false on failure, undefined if superseded by a newer tap. */
     async play(id) {
       const ticket = ++asked;

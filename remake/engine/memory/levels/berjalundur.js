@@ -149,8 +149,7 @@ export const BERJALUNDUR = freezeLevel({
   copy: {
     welcome: {
       title: 'Saman getum við það!',
-      lines: ['Finndu tvo eins vini.', 'Saman opnum við leiðina í berjalundinn!'],
-      start: 'Leikum saman',
+      prompt: 'Finndu tvo eins vini.',
     },
     ending: {
       title: 'Öll komumst við!',

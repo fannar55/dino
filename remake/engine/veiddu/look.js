@@ -20,6 +20,16 @@ function kindFor(cardOrKind) {
   return kind;
 }
 
+// Leave the animal visible at the seat being asked, even after speech ends.
+export function markRequest(doc, table, target, id) {
+  table.querySelector('.veiddu-request')?.remove();
+  if (!target || !id) return;
+  const kind = kindFor(id);
+  const badge = make(doc, 'img', 'veiddu-request', { src: asset(kind.image), alt: kind.name });
+  badge.style.setProperty('--c', kind.colour);
+  target.append(badge);
+}
+
 // About how wide Nunito's heavy letters are, in ems: the narrow ones, the wide ones, and the rest.
 const letterWidth = ch => ('iíjl'.includes(ch) ? 0.3 : 'tf'.includes(ch) ? 0.4 : 'rs'.includes(ch) ? 0.46 : 'mwæ'.includes(ch) ? 0.9 : ch === ch.toUpperCase() && ch !== ch.toLowerCase() ? 0.66 : 0.58);
 

@@ -1,6 +1,7 @@
 import { GROUPS, TEMPO } from './kafli5-song.js';
 import { GROUP_COLOURS } from './kafli5-show-score.js';
-import { keyNames } from './kafli5-keys.js';
+import { keyNames, soloistOutlines } from './kafli5-keys.js';
+import { Vector3 } from 'three';
 import { TUNE_LENGTH } from '../engine/save.js';
 import { leaveShow } from '../engine/book/show-player.js';
 
@@ -11,6 +12,13 @@ const icons={
   back:'M10 4L2 12 10 20M2 12H22',
   restore:'M3 4V10H9M3 10A9 9 0 1 1 5 18M14 8V15Q10 13 10 16T14 15M14 8L17 9',
 };
+
+// Reuse the silhouettes on the five islands so every beat looks like its singer.
+const stamps=GROUPS.map(group=>{
+  const outline=soloistOutlines[group].map(([x,y])=>[x,-y]).join(' ');
+  const face=group==='frogs' ? '<circle cx="-6" cy="-6" r="2.6"/><circle cx="6" cy="-6" r="2.6"/><path d="M-8 1Q0 15 8 1Q0 7-8 1Z"/>' : '';
+  return '<svg viewBox="-16 -16 32 32" aria-hidden="true"><polygon points="'+outline+'" fill="currentColor"/><g fill="var(--key)">'+face+'</g></svg>';
+});
 
 // One sixteen-beat bar strip. No recording permissions or unsynchronised timers.
 // Editing on the pads stops playback, leaving everything just heard in the score.
@@ -41,7 +49,9 @@ export function* composeTune(c, sing) {
     el.setAttribute('aria-label',title);
     el.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="'+(['play','stop'].includes(name)?'currentColor':'none')+'" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"><path d="'+icons[name]+'"/></svg>';
   }
-  control(top,'back',()=>leaveShow());
+  // Inside the book, the frame already has one close button and exit confirmation.
+  const win=doc.defaultView;
+  if (!win?.parent || win.parent===win || new URLSearchParams(win.location.search).get('syning')!=='1') control(top,'back',()=>leaveShow());
   top.append(heading);
   const undo=control(buttons,'undo',()=>{
     index=selected=-1;
@@ -87,15 +97,20 @@ export function* composeTune(c, sing) {
     const empty=!notes.length;
     const restore=empty && backup.length>0;
     hint.textContent=selected>=0?'Veldu dýr':restore?'Fá lagið aftur':empty?'Snertu dýrin':notes.length===TUNE_LENGTH?'Lagið er tilbúið!':notes.length+' / '+TUNE_LENGTH;
-    clear.disabled=play.disabled=empty;
-    undo.disabled=empty && !restore;
+    clear.hidden=clear.disabled=play.disabled=empty;
+    undo.hidden=undo.disabled=empty && !restore;
     undo.classList.toggle('restore',restore);
     setIcon(undo,restore?'restore':'undo');
     setIcon(play,index<0?'play':'stop');
     cells.forEach((cell,i)=>{
       const key=notes[i];
       cell.disabled=key===undefined;
-      cell.textContent=cell.disabled?'·':'♪';
+      const stamp=GROUPS[key]??'empty';
+      if (cell.dataset.singer!==stamp) {
+        cell.dataset.singer=stamp;
+        cell.getAnimations?.().forEach(motion=>motion.cancel());
+        cell.innerHTML=cell.disabled?'·':stamps[key];
+      }
       cell.classList.toggle('sounding',i===now);
       cell.setAttribute('aria-pressed',String(i===selected));
       cell.style.setProperty('--key',GROUP_COLOURS[GROUPS[key]]??'transparent');
@@ -116,6 +131,18 @@ export function* composeTune(c, sing) {
     if(history.length>TUNE_LENGTH)history.shift();
     notes[slot]=i;
     change(slot);
+    const cell=cells[slot], origin=c.keys?.near[GROUPS[i]];
+    if (c.reduced || !origin || !world.camera || !cell.animate || !win) return;
+    const point=new Vector3().fromArray(origin).project(world.camera);
+    const rect=cell.getBoundingClientRect();
+    const x=(1+point.x)*win.innerWidth/2-rect.x-rect.width/2;
+    const y=(1-point.y)*win.innerHeight/2-rect.y-rect.height/2;
+    cell.animate([
+      {transform:`translate(${x}px,${y}px) scale(1.45)`,opacity:.7},
+      {transform:`translate(${x*.47}px,${y*.37}px) scale(1.24)`},
+      {transform:'translate(0,0) scale(1)'},
+    ],{duration:420,easing:'cubic-bezier(.15,.55,.3,1)'});
+    if (notes.length===1) play.animate([{scale:'.84'},{scale:'1.13'},{scale:'1'}],{duration:320,delay:260});
   }
   const offs=GROUPS.map((g,i)=>s.onTap('choir-'+g,()=>add(i)));
   function keydown(event) {

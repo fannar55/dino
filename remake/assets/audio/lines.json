@@ -8218,5 +8218,105 @@
   "src": "assets/audio/book/book_net.mp3",
   "duration": 2.57,
   "mouth": "05fe0cfcbfffefddc6000000b98458049a852000000000000000"
+ },
+ "book_fj_bjoda": {
+  "src": "assets/audio/book/book_fj_bjoda.mp3",
+  "duration": 4.73,
+  "mouth": "0eeeed70000000000bf80d90feece300effebdde650bdecb970000000000affd30e9afc03bec9960794000000000000"
+ },
+ "book_fj_sima": {
+  "src": "assets/audio/book/book_fj_sima.mp3",
+  "duration": 4.97,
+  "mouth": "5befeede706ffee7030dedddd3095ddccaededed400cdeffeec84bbbccd500000ceb9cdcdddb95ed75eeeca7730000000000"
+ },
+ "book_fj_yatzy": {
+  "src": "assets/audio/book/book_fj_yatzy.mp3",
+  "duration": 4.33,
+  "mouth": "00ed3a9ed2000eca0da70000000000009bfffddda4edc098dc0000fdda857decffffeb5cdb6400000000000"
+ },
+ "book_fj_eitt": {
+  "src": "assets/audio/book/book_fj_eitt.mp3",
+  "duration": 4.89,
+  "mouth": "0bdb84ec60050deedeffc8eec9ec63000000000006bffeefe80bccc9008ed302dec0600dddcccc37dfffc9530000000000"
+ },
+ "book_fj_veiddu": {
+  "src": "assets/audio/book/book_fj_veiddu.mp3",
+  "duration": 6.17,
+  "mouth": "00ee7fb47eefa5ef04afffda76000000000008ffb008a6000000000adffdcebddfda5000000000000eea57de900dee708dc9904ddeeed698500000000000"
+ },
+ "book_fj_hals": {
+  "src": "assets/audio/book/book_fj_hals.mp3",
+  "duration": 6.33,
+  "mouth": "4cffeffd9bfed08ada000ddb003eeeffa3efff409efffca42000000000000cf03cefeb000fedbb7ea089d005eeed00cbbcae800edea0edd9eb8600000000000"
+ },
+ "book_fj_hljom": {
+  "src": "assets/audio/book/book_fj_hljom.mp3",
+  "duration": 5.37,
+  "mouth": "0af008d0cfebdfffff59f900b94873000000000000fe000cdd9000eedefa309a8987ba0006ccba6dca00b05a749b9740000000000000"
+ },
+ "book_fj_lag": {
+  "src": "assets/audio/book/book_fj_lag.mp3",
+  "duration": 5.61,
+  "mouth": "08bffffd00cff0006beec0030bbb4779ab9009ed8530003400000000000000008ba3000baab000068660068304bec968ba600000000000000"
+ },
+ "book_fj_saman": {
+  "src": "assets/audio/book/book_fj_saman.mp3",
+  "duration": 5.45,
+  "mouth": "6ffffb34000000000af30d90dfed9ecbcfddeeddc000adeca772000000000007dfc00fd8c850000000030ceddee80bffda74000000000"
+ },
+ "book_fj_simar": {
+  "src": "assets/audio/book/book_fj_simar.mp3",
+  "duration": 4.81,
+  "mouth": "0af900c7505eeccd9dbbacfffec70beefbefa009ded976000000000000008eec60bc0dfeded4008deeda7600000000000"
+ },
+ "book_val_hals_stutt": {
+  "src": "assets/audio/book/book_val_hals_stutt.mp3",
+  "duration": 4.89,
+  "mouth": "09fadfd000bf400ddddec00f6000ba00600000000000003f70dfbdfffeffeaaa73000000000cb4700fd600000000000000"
+ },
+ "book_val_hals_allt": {
+  "src": "assets/audio/book/book_val_hals_allt.mp3",
+  "duration": 3.85,
+  "mouth": "020cf88dfd7aa00edddca00000000000000ae00ffbefeeeefddc60005b66f6055000000000000"
+ },
+ "book_val_eitt_stutt": {
+  "src": "assets/audio/book/book_val_eitt_stutt.mp3",
+  "duration": 5.05,
+  "mouth": "00daafa08a04dfbaa7300000000000000006ddbaa90000cc9687588800000000000004cfff90bc8006b800006000000000000"
+ },
+ "book_val_eitt_allt": {
+  "src": "assets/audio/book/book_val_eitt_allt.mp3",
+  "duration": 5.53,
+  "mouth": "0000cebeffffa27a000bf000bbaa9962300000000000007bda70007abab749ac00050000000079ef904c0009e9000006800000000000000"
+ },
+ "book_val_veiddu_stutt": {
+  "src": "assets/audio/book/book_val_veiddu_stutt.mp3",
+  "duration": 3.85,
+  "mouth": "43eec5bffaa000da00ec76740000000000000000adfefb0000cffc00000bdd700000000000000"
+ },
+ "book_val_veiddu_allt": {
+  "src": "assets/audio/book/book_val_veiddu_allt.mp3",
+  "duration": 4.57,
+  "mouth": "04ffc9ee0000dfbcec04fd998500000000000004effc50004fa000cb9ea700005e00000005de9000000000000000"
+ },
+ "book_val_tjorn": {
+  "src": "assets/audio/book/book_val_tjorn.mp3",
+  "duration": 4.89,
+  "mouth": "0ce00e004ffbeefa77530000000000000ddfb0cdca989aac00ce70eefc70000000cb9abaa8438c6098ba00543000000000"
+ },
+ "book_val_myndir": {
+  "src": "assets/audio/book/book_val_myndir.mp3",
+  "duration": 4.73,
+  "mouth": "6fe30c87cd9655ddddda7640000000000befeebefc0afeedec0000000006cccedc000febcd38dddcdb7650000000000"
+ },
+ "k1_mosi_book_find": {
+  "src": "assets/audio/kafli1/k1_mosi_book_find.mp3",
+  "duration": 5.37,
+  "mouth": "008effdadda008fddec0000000000000afdabdea0ed5000cddedaaded90ded60afee6ab97500000000000fffeabc0bde500000000000"
+ },
+ "book_val_yatzy": {
+  "src": "assets/audio/book/book_val_yatzy.mp3",
+  "duration": 5.77,
+  "mouth": "7fd06c830eeddebefeeccca00000cede60decc9ecbaeeeeffedda40cfda8700000000000005fe6f68afd06eb0bf600ee56ffa085200000000000"
  }
 }

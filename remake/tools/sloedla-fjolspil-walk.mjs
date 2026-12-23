@@ -181,20 +181,28 @@ try {
   if (!(await big.until('window.__sloedlaReady === true', 30000))) throw new Error('the big screen did not get ready');
   await sleep(3500);
   await big.tap('[data-together]');
+  await sleep(650);
+  await big.tap('[data-option="stig=barn"]');
+  await sleep(650);
+  await big.tap('[data-option="brautir=3"]');
   await sleep(1500);
-  await big.tap('[data-tag="a"]', -96); // Slóeðla, over her feet
+  await big.tap('[data-tag="a"]');
   await sleep(1200);
   const code = await big.ev('window.__sloedla.bandRoom.code');
   check('„Spilum saman“ opens a room with a code', /^[A-Z]{4}$/.test(code ?? ''), code);
+  const waiting = () => big.ev(`document.querySelector('[data-to-songs]').disabled && !document.querySelector('[data-wait-for-friend]').hidden`);
+  check('Egill waits for a friend before choosing a song', await waiting());
 
   const anna = await open('anna', `${BASE}spil.html?r=${code}&taeki=simi`, 390, 844, { mobile: true });
+  check('opening the QR link alone does not unlock songs', await waiting());
   await join(anna, { name: 'Anna', avatar: 'kambedla', level: 'fullordinn' });
-  await big.until(`document.querySelector('.sl-tag[data-tag="b"]')?.textContent === 'Anna'`, 15000);
+  await big.until(`document.querySelector('[data-tag="b"] [data-player]')?.textContent === 'Anna'`, 15000);
+  check('one confirmed friend unlocks the button but leaves the room open', await big.ev(`document.querySelector('[data-to-songs]:not(:disabled)')?.offsetWidth > 0`));
   const bjarni = await open('bjarni', `${BASE}spil.html?r=${code}`, 1180, 820, { mobile: true });
   await join(bjarni, { name: 'Bjarni', avatar: 'thorsedla', level: 'barn' });
-  await big.until(`document.querySelector('.sl-tag[data-tag="c"]')?.textContent === 'Bjarni'`, 15000);
+  await big.until(`document.querySelector('[data-tag="c"] [data-player]')?.textContent === 'Bjarni'`, 15000);
   await sleep(1200);
-  const tags = await big.ev(`Object.fromEntries([...document.querySelectorAll('.sl-tag[data-tag]')].map(tag => [tag.dataset.tag, tag.textContent]))`);
+  const tags = await big.ev(`Object.fromEntries([...document.querySelectorAll('[data-tag]')].map(tag => [tag.dataset.tag, tag.querySelector('[data-player]').textContent]))`);
   check('the big screen\'s tags: Anna, Egill, Bjarni under their dinosaurs', tags.b === 'Anna' && tags.a === 'Egill' && tags.c === 'Bjarni', tags);
   await big.shot('01-saman.png');
   await anna.shot('01-anna-lobby.png');

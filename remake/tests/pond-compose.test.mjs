@@ -44,6 +44,19 @@ const press = button => {
   button.dispatchEvent(new Event('click'));
 };
 
+test('the first frog fills a beat with its own face and wakes the controls', () => {
+  const p = open(slot());
+  assert.ok(p.undo.hidden && p.clear.hidden && p.play.disabled);
+  p.add(GROUPS.indexOf('frogs'));
+  assert.equal(p.cells[0].dataset.singer, 'frogs');
+  assert.match(p.cells[0].innerHTML, /<circle/);
+  assert.ok(!p.undo.hidden && !p.clear.hidden && !p.play.disabled);
+  press(p.undo);
+  assert.ok(p.undo.hidden && p.clear.hidden && p.play.disabled);
+  assert.equal(p.cells[0].dataset.singer, 'empty');
+  p.close();
+});
+
 test('a cleared tune survives closing the game and book writes, and plays every note in order when recovered', () => {
   const storage = slot(), book = createSave(storage), tune = [0, 1, 4, 1, 3];
   const first = open(storage);

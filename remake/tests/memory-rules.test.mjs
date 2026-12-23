@@ -362,8 +362,7 @@ test("level 1's words are the markup's own words, on the new screen: the pause, 
   const { copy, friends, gifts } = BERJALUNDUR, { welcome, ending, loading, aria } = copy;
   const inMarkup = [
     '<h1 class="sr-only">Saman getum við það!</h1>', '<title>Saman getum við það! · Mosi</title>', 'aria-label="Saman getum við það! Minnisspil með Mosa"',
-    `<h2>${welcome.title}</h2>`, `<p>${welcome.lines.join('<br>')}</p>`,
-    `type="button">${welcome.start} <span aria-hidden="true">→</span></button>`,
+    `<h2>${welcome.title}</h2>`, `<p>${welcome.prompt}</p>`, '<div class="memory-pair" aria-hidden="true"></div>',
     `<h2>${ending.title}</h2><p id="ending-copy">${ending.text}</p>`,
     `type="button">${ending.again} <span aria-hidden="true">↻</span></button>`,
     `<h2>${loading.title}</h2><p id="loading-copy">${loading.copy}</p>`,
@@ -553,14 +552,19 @@ test("level 2's world loads and answers the shared stage with every member the i
   assert.ok(plants.every(plant => Math.hypot(plant.position[0] - STEINAGLJUFUR.mosiSpot.x, plant.position[1] - STEINAGLJUFUR.mosiSpot.z) >= 3.6), 'nothing grows where Mosi stands');
 });
 
-test("the welcome card has the level picker: a card for each level with its picture, the lock's words and the start button in focus", async () => {
+test('the two illustrated boards start directly and the locked one explains how to open it', async () => {
   const html = readFileSync(new URL('../minnisspil.html', import.meta.url), 'utf8'), { existsSync } = await import('node:fs');
   assert.ok(html.includes('<div id="level-cards" class="level-cards" role="group" aria-label="Veldu borð"></div>'), 'the cards are made from LEVELS by game.js into this');
-  assert.ok(html.includes('<button id="start" class="primary" autofocus type="button">'), 'the dialog opens with the start button in focus, not the first card');
+  assert.doesNotMatch(html, /Leikum saman|<button id="start"/, 'no second start action next to the level buttons');
   assert.ok(!html.includes('intro-pairs'), "level 1's three badges are not on the card of the other level");
   for (const level of LEVELS) assert.ok(existsSync(new URL(`../assets/memory/levels/${level.id}.webp`, import.meta.url)), `${level.id}: the picture of its world`);
   assert.equal(STEINAGLJUFUR.copy.locked, 'Kláraðu Berjalundinn fyrst'); assert.equal(BERJALUNDUR.copy.locked, undefined, 'level 1 is never locked');
   const game = readFileSync(new URL('../engine/memory/game.js', import.meta.url), 'utf8');
+  assert.match(game, /pictureArt\(document, 'pairs'\)/);
+  assert.match(game, /if \(here\) \{ card\.id = 'start'; card\.autofocus = true;/);
+  assert.match(game, /if \(here\) \{ start\(\); return; \}\s*goToLevel\(item\);/);
+  assert.match(game, /next\.set\('play', '1'\)/, 'the other board starts on arrival');
+  assert.match(game, /params\.get\('play'\) === '1'\) start\(\)/);
   // (what finishing does is finishLevel's, tested above; here only that the win calls it, unconditionally, and refreshes the picker and the ending card)
   assert.match(game, /function unlockNext\(\) \{ finishLevel\(level, locked\); reflectPicker\(\); \}/, 'a level finished opens itself and the next');
   assert.match(game, /celebrated = true; world\.celebrate\(\); audio\.win\(\); unlockNext\(\);/, 'at the win');

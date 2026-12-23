@@ -179,7 +179,7 @@ export const EGILL_JUMPS = [
   ...phraseHops(P.anthem.from, P.anthem.to).map(b => [b, 0.05, 1]),
   [BENDS.freeze.from - FROZEN, 0.2, 1], // in the air when "Stopp!" comes
   [BENDS.freeze.to - FROZEN, 0.2, 1], // and on "Dansa!" he comes down out of that very jump
-  [378.75, 0.05, 1], [384.75, 0.05, 1], ...HOPP.map(b => [b, 0.15, 1]),
+  [378.75, 0.05, 1], [384.75, 0.05, 1], ...HOPP.map(b => [b, 0.24, 1.16]),
   [412, 0.12, 1], [416, 0.25, 1], // the forest answers him
   [P.lastchorus.from, 0.3, 1.4], ...phraseHops(P.lastchorus.from, P.lastchorus.to).map(b => [b, 0.08, 1]),
   [END, 0.3, 1.2],
@@ -214,7 +214,9 @@ export function egillAt(clock, { reduced = false } = {}) {
   const side = Math.sin(Math.PI * d); // right on one beat, left on the next
   if (reduced) {
     out.roll = 2.5 * e * Math.sin((TAU * d) / 4);
-    out.arms.right.up = out.arms.left.up = 0.7 * span(b, 266.5, 294, 1.5);
+    // Even with feet planted he can show the child when to reach up.
+    out.arms.right.up = out.arms.left.up = 0.7 * span(b, 266.5, 294, 1.5)
+      + .77 * maxHumpInWindow(HOPP, b, .34, .54, 1.62);
     return out;
   }
   // the jump that is on now: the one furthest into its clip's weight
@@ -263,7 +265,8 @@ export function egillAt(clock, { reduced = false } = {}) {
     const v = size * span(b, from, to, 0.7, 0.4);
     if (v > cup) cup = v;
   }
-  out.lean = 14 * cup + 8 * quiet * free * (1 - cup);
+  // A small bend before the two calls makes the jump easy to anticipate.
+  out.lean = 14 * cup + 8 * quiet * free * (1 - cup) + 7 * maxHumpInWindow(HOPP, b, 1.17, -.41, .05);
   const upClamped = clamp(handsUp);
   right.up = left.up = upClamped * free * (1 - cup);
   right.cup = left.cup = cup;

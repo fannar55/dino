@@ -2255,6 +2255,34 @@ function fenRig({ fill = () => {}, animate = false, cards = CARDS } = {}) {
   return { doc, save, book, root, narrated, sounds, animations, tap, leaves, leaf, page, tilesOn, corner, tile, shows };
 }
 
+test('swiping only turns to a discovered spread and stays out of the tutorial and card viewer', () => {
+  const { root, save, book } = fenRig();
+  book.open('animals', 'child');
+  const swipe = (from, x, y = 0) => {
+    const leaf = root.querySelector('.book-leaf[data-spread="' + from + '"]');
+    leaf.dispatchEvent(pointerEvent('pointerdown', { x: 120 }));
+    leaf.dispatchEvent(pointerEvent('pointerup', { x, y }));
+  };
+  swipe(1, 25);
+  assert.equal(book.spread, 1);
+  save.addFinding('waterBeetle');
+  book.refresh();
+  book.lockTutorial('none');
+  swipe(1, 25);
+  book.lockTutorial(null);
+  swipe(1, 85);
+  swipe(1, 25, 115);
+  assert.equal(book.spread, 1);
+  swipe(1, 25);
+  assert.equal(book.spread, 2);
+  book.openCard('waterbeetle');
+  swipe(2, 220);
+  assert.equal(book.spread, 2);
+  book.cardViewer.close();
+  swipe(2, 220);
+  assert.equal(book.spread, 1);
+});
+
 test('the Dýrin page has a second spread for the Fen, turned at the page corner', () => {
   const { save, book, narrated, sounds, tap, leaves, leaf, tilesOn, corner, tile } = fenRig();
   assert.deepEqual(leaves().map(e => e.getAttribute('data-spread')), ['1', '2'], 'a spread for the forest and one for the Fen');
@@ -2662,13 +2690,14 @@ test('with all eight fossils found, Safnið is celebrated the first time the chi
 // ---------------------------------------------------------------------------------------------
 // Myndbönd (videos.js, video-player.js) and card video links (card-viewer.js)
 
-test('the Myndbönd page starts with nine story videos on the left and four fossil videos on the right, unlocking progressively', () => {
+test('Myndbönd starts with just two playable films and groups the growing collection by subject', () => {
   const { save, book, root, narrated, sounds, tap } = fenRig();
   const leaf = root.findAll(e => e.classList.contains('book-leaf') && e.getAttribute('data-tab') === 'videos')[0];
   const onPage = side => leaf.findAll(e => e.classList.contains('book-page') && e.classList.contains(side))[0]
     .findAll(e => e.classList.contains('video-tile') && !e.hidden).map(e => e.getAttribute('data-video'));
-  assert.deepEqual(onPage('left'), ['heimur', 'grannar', 'landrek', 'thorsedla', 'fuglar', 'krakkar', 'fundur', 'gramedla', 'loftsteinn'], 'nine on the left page in story order');
-  assert.deepEqual(onPage('right'), ['mary', 'raf', 'steinn', 'tennur', 'vaengir', 'djamm', 'veisla', 'ferdin', 'fidrildi3d', 'tjorn3d', 'flugedla3d', 'gramedla3d'], 'four fossil videos, four shows and the 3D column in story order');
+  assert.deepEqual(onPage('left'), ['heimur']);
+  assert.deepEqual(onPage('right'), ['fidrildi3d']);
+  assert.equal(leaf.querySelector('.film-group'), null);
 
   const vtile = id => leaf.findAll(e => e.getAttribute('data-video') === id)[0];
   const videoRibbonDots = () => root.findAll(e => e.classList.contains('ribbon') && e.getAttribute('data-tab') === 'videos')[0]
@@ -2705,6 +2734,9 @@ test('the Myndbönd page starts with nine story videos on the left and four foss
   assert.equal(vtile('loftsteinn').findAll(e => e.classList.contains('tile-name'))[0].textContent, 'Hvað varð um risaeðlurnar?');
 
   book.open('videos', 'child');
+  tap(leaf.querySelector('[data-films="learn"]'));
+  assert.ok(onPage('left').includes('grannar'));
+  assert.equal(vtile('thorsedla').hidden, true);
   sounds.length = 0;
   tap(vtile('thorsedla')); // still locked: wiggles and says Mosi's later line
   assert.deepEqual(sounds, ['wiggle']);
@@ -2752,14 +2784,13 @@ test('the Myndbönd page starts with nine story videos on the left and four foss
   assert.equal(book.videoPlayer.screen.src, '', 'stream unloaded on close');
 });
 
-test('the Myndbönd page ends in a "3D myndbönd" column: Fiðrildadansinn open from start, the others unlocking with chapters 2, 4 and 6', () => {
+test('Fiðrildadansinn is open from the start, then the 3D collection grows with chapters 2, 4 and 6', () => {
   const { save, book, root, tap, shows, sounds } = fenRig();
   const leaf = root.findAll(e => e.classList.contains('book-leaf') && e.getAttribute('data-tab') === 'videos')[0];
-  const right = leaf.findAll(e => e.classList.contains('book-page') && e.classList.contains('right'))[0];
-  const column = right.findAll(e => e.classList.contains('video-3d-column'))[0];
-  assert.ok(column, 'the right page has the 3D column');
-  const head = column.findAll(e => e.classList.contains('video-3d-head'))[0];
-  assert.equal(head.findAll(e => e.classList.contains('glasses-3d'))[0].textContent, '3D', 'headed "3D myndbönd", the 3D in the colours of the glasses');
+  const column = leaf;
+  const visibleShows = () => column.findAll(el => el.classList.contains('video-tile-3d') && !el.hidden)
+    .map(el => el.getAttribute('data-video'));
+  assert.deepEqual(visibleShows(), ['fidrildi3d']);
   const show = column.findAll(e => e.getAttribute('data-video') === 'fidrildi3d')[0];
   assert.ok(show.classList.contains('video-tile-3d'));
   assert.equal(show.findAll(e => e.classList.contains('video-3d-badge'))[0].textContent, '3D');
@@ -2772,7 +2803,7 @@ test('the Myndbönd page ends in a "3D myndbönd" column: Fiðrildadansinn open 
   assert.ok(pond3d?.classList.contains('video-tile-3d') && pond3d.classList.contains('unfound'), 'Uggeðla í tjörninni waits for k2_uggedla');
   assert.ok(flug3d?.classList.contains('video-tile-3d') && flug3d.classList.contains('unfound'), 'Flugeðla og fiðrildið waits for k4_flugedla');
   assert.ok(gram3d?.classList.contains('video-tile-3d') && gram3d.classList.contains('unfound'), 'Grameðla kemur! waits for k6_gramedla');
-  assert.equal(column.findAll(e => e.classList.contains('video-tile')).length, 4, 'four 3D tiles in story order');
+  assert.equal(column.findAll(e => e.classList.contains('video-tile-3d')).length, 4, 'four 3D tiles in story order');
   const dots = () => root.findAll(e => e.classList.contains('ribbon') && e.getAttribute('data-tab') === 'videos')[0]
     .findAll(e => e.classList.contains('ribbon-new')).map(e => e.textContent);
   assert.deepEqual(dots(), [], 'open-from-start 3D puts no Nýtt! on the ribbon');
@@ -2791,6 +2822,8 @@ test('the Myndbönd page ends in a "3D myndbönd" column: Fiðrildadansinn open 
   assert.deepEqual(dots(), ['Nýtt!']);
 
   book.open('videos', 'child');
+  tap(leaf.querySelector('[data-films="glasses"]'));
+  assert.deepEqual(visibleShows(), ['fidrildi3d', 'tjorn3d', 'flugedla3d', 'gramedla3d']);
   sounds.length = 0;
   tap(show);
   assert.equal(book.showPlayer.isOpen, true, 'the show player opens');
@@ -2820,24 +2853,17 @@ test('the Myndbönd page ends in a "3D myndbönd" column: Fiðrildadansinn open 
   assert.equal(again.classList.contains('new'), false, 'and the tile is not new');
 });
 
-test('"Djamm skógarins" stands under the right Myndbönd page\'s four videos: waits for k5_sloedla, opens with Nýtt!, and plays djamm in the frame over the book', () => {
+test('Djamm skógarins waits for k5_sloedla, opens with Nýtt! and plays djamm in the frame', () => {
   const { save, book, root, tap, shows, sounds } = fenRig();
   const leaf = root.findAll(e => e.classList.contains('book-leaf') && e.getAttribute('data-tab') === 'videos')[0];
-  const page = side => leaf.findAll(e => e.classList.contains('book-page') && e.classList.contains(side))[0];
-  const left = page('left').findAll(e => e.classList.contains('video-tile'));
-  assert.equal(left.length, 9, 'the left page\'s nine places hold nine videos');
-  assert.equal(left.filter(e => e.classList.contains('video-tile-show')).length, 0, 'so the show is not there');
-  const grid = page('right').findAll(e => e.classList.contains('video-tiles'))[0];
-  assert.ok(grid.classList.contains('with-show'), 'the right page is laid for a show under its videos (book.css)');
-  const beside = grid.children.filter(e => e.classList.contains('video-tile') && !e.hidden);
-  const show = beside.at(-3);
-  assert.equal(beside.length, 8, 'four videos and the four shows after them');
-  assert.ok(grid.children.at(-1).classList.contains('video-3d-column'), 'and the 3D column after the shows');
+  const show = leaf.querySelector('[data-video="djamm"]');
+  assert.equal(show.hidden, true);
+  assert.equal(leaf.querySelector('[data-films="story"]'), null);
   assert.equal(show.getAttribute('data-video'), 'djamm');
   assert.ok(show.classList.contains('video-tile-show'), 'marked as a show of the game');
   assert.equal(show.classList.contains('video-tile-3d'), false, 'not a 3D show');
   assert.equal(show.findAll(e => e.classList.contains('video-3d-badge')).length, 0, 'no glasses mark on it');
-  assert.equal(leaf.findAll(e => e.classList.contains('video-3d-column'))[0].findAll(e => e.getAttribute('data-video') === 'djamm').length, 0, 'and it is not under "3D myndbönd"');
+  assert.equal(leaf.querySelectorAll('[data-video="djamm"]').length, 1);
   assert.ok(show.classList.contains('unfound'), 'locked until chapter 5 (k5_sloedla)');
   assert.equal(show.findAll(e => e.classList.contains('tile-name'))[0].textContent, '?');
   assert.equal(show.findAll(e => e.classList.contains('video-play-badge'))[0].hidden, true);
@@ -2855,6 +2881,9 @@ test('"Djamm skógarins" stands under the right Myndbönd page\'s four videos: w
   assert.deepEqual(dots(), ['Nýtt!']);
 
   book.open('videos', 'child');
+  const group = leaf.querySelector('[data-films="story"]');
+  if (group) tap(group);
+  assert.equal(show.hidden, false);
   sounds.length = 0;
   const before = JSON.stringify({ ...save.get(), seen: null });
   tap(show);

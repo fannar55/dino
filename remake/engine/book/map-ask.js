@@ -1,5 +1,6 @@
 import { pressable, reducedMotion } from './fx.js';
 import { askLine, askText } from './map-chapters.js';
+import { titleOf } from './story-titles.js';
 
 // The map's question (the owner, 2026-11-23): a tap on the place of a chapter the child can go to (map-chapters.js) asks first,
 // "Viltu fara í kafla 2?", and only a yes starts the chapter. It is a small paper card over the map, in #book as an animal's card
@@ -49,6 +50,7 @@ export function createMapAsk(doc, root, { audio = null, win = globalThis.window,
   image.alt = '';
   image.draggable = false;
   sticker.append(image);
+  const title = make('strong', 'map-ask-title');
   const words = make('p', 'map-ask-words');
   const answers = make('div', 'map-ask-answers');
   const yes = make('button', 'map-ask-answer yes');
@@ -58,7 +60,7 @@ export function createMapAsk(doc, root, { audio = null, win = globalThis.window,
   no.setAttribute('type', 'button');
   no.textContent = 'Nei';
   answers.append(yes, no);
-  card.append(sticker, words, answers);
+  card.append(sticker, title, words, answers);
   el.append(card);
   root.append(el);
 
@@ -78,8 +80,10 @@ export function createMapAsk(doc, root, { audio = null, win = globalThis.window,
     image.src = picture;
     if (hue) el.style.setProperty('--hue', hue);
     const festival = row.chapter === 'hatid';
+    title.hidden = !!festival;
+    title.textContent = festival ? '' : titleOf(row.chapter);
     words.textContent = festival ? 'Viltu fara á Stjörnuhátíðina?' : askText(row.number);
-    el.setAttribute('aria-label', words.textContent);
+    el.setAttribute('aria-label', festival ? words.textContent : title.textContent + ' · ' + words.textContent);
     el.classList.remove('going');
     el.hidden = false;
     if (typeof card.animate === 'function' && !reducedMotion(win)) {

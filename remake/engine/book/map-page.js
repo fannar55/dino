@@ -1,6 +1,8 @@
 import { pressable, reducedMotion } from './fx.js';
 import { createLiveMap } from './map-life.js';
-import { storyComplete } from './map-chapters.js';
+import { storyComplete, MAP_CHAPTERS } from './map-chapters.js';
+import { defaultChapter } from '../save.js';
+import { travelLeaf, leafStage } from './travel-leaf.js';
 import { medallion, RELIEFS } from './medallions.js';
 import { FRIENDS, STAR_SVG, friendOf, placeHue } from '../scene/journal-data.js';
 
@@ -356,6 +358,7 @@ export function renderMap(leaf, { save, onTap = null, asks = null, audio = null,
   }
 
   const markers = new Map(); // id -> { el, sticker, star, glitter }
+  let bookmark = null;
   const states = new Map(); // id -> 'empty' | 'found' | 'done'
   const asking = new Set(); // the slots that ask about a chapter now (asks)
   let found = new Set(); // the save's places, as update() last read them
@@ -662,6 +665,18 @@ export function renderMap(leaf, { save, onTap = null, asks = null, audio = null,
       if (piece.state !== state) setState(piece, state);
     });
     for (const [id, { el }] of markers) el.classList.toggle('next', next >= 0 && ROUTE[next].end === id);
+    const stage = !home && leafStage(snapshot);
+    const chapter = stage && defaultChapter(save);
+    const current = chapter && MAP_CHAPTERS.find(row => row.chapter === chapter);
+    const owner = current && markers.get(current.place)?.el;
+    if (bookmark && (bookmark.parentNode !== owner || bookmark.getAttribute('data-season') !== stage)) {
+      bookmark.remove();
+      bookmark = null;
+    }
+    if (owner && !bookmark) {
+      bookmark = travelLeaf(doc, stage, 'leaf-current');
+      owner.append(bookmark);
+    }
     // the mist: once she is reached and it was seen drawn back (or with less motion, which draws nothing), it is simply open
     if (!mistIsOpen && states.get('gramedla') !== 'empty' && (seen.includes(MIST_SEEN) || reducedMotion(win))) openMist(null);
   }

@@ -299,6 +299,20 @@ export function createStageUI(doc = document) {
       button.type = 'button';
       button.textContent = option.label;
       if (i === 0) button.className = 'primary';
+      if (option.picture) {
+        const image = doc.createElement('img');
+        image.alt = '';
+        image.draggable = false;
+        image.src = option.picture;
+        button.prepend(image);
+        button.classList.add('choice-picture');
+        if (option.arrow) {
+          const arrow = doc.createElement('span');
+          arrow.setAttribute('aria-hidden', 'true');
+          arrow.textContent = option.arrow;
+          button.append(arrow);
+        }
+      }
       button.addEventListener('click', () => onPick?.(option.value));
       return button;
     }));

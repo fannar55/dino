@@ -1,3 +1,5 @@
+import { pictureButton } from '../book/picture.js';
+import { createMultiplayerIntro } from '../fjolspil/intro.js';
 import {createYatzyWorld} from '../yatzy-table/world.js';
 import {createMosiOpponent} from '../yatzy-table/opponent.js';
 import {createDiceAndCup,DINO_FACES} from '../yatzy-table/dice.js';
@@ -52,7 +54,9 @@ function diceMargins(width,height){
 const TABLE_LAYOUT=Object.freeze({home:[-1.75,.85,.55],park:[-1.85,.6],held:{left:-1.0,step:.58,near:1.2}});
 const prefs=read(PREFS)||{},EXAMPLES={pair:[2,2],twoPairs:[2,2,4,4],threeKind:[3,3,3],smallStraight:[1,2,3,4,5],yatzy:[5,5,5,5,5]};
 // Every line Mosi may say: the solo script, which the startup requires recorded, and Fjölspil's optional lines (voice.js).
-const LINES=Object.freeze({...VOICE_LINES,...MULTI_LINES});
+const LINES=Object.freeze({...VOICE_LINES,...MULTI_LINES,
+  welcomeMenu:{text:'Viltu spila við mig eða bjóða vini að spila? Ég get líka sýnt þér hvernig!'},
+});
 // Full Icelandic speech is separate from its brief reading support.
 const CAPTIONS={welcomeMenu:'Hæ! Spilum saman.',yourTurn:'Þú átt leik!',mosiTurn:'Mosi á leik.',hold:'Geymdur!',release:'Laus aftur.',choose:'Veldu kort.',lastRoll:'Eitt kast eftir.',noRolls:'Veldu laust kort.',allHeld:'Allir geymdir!',zero:'Nota kortið fyrir 0 stig?',scored:'Stigin þín!',mosiScored:'Stigin hans Mosa!',good:'Gott kast!',great:'Vá!',bad:'Prófum aftur.',youWin:'Þú vannst!',mosiWin:'Mosi vann!',tie:'Jafntefli!',help:'Kasta · geyma · velja kort',pause:'Mosi bíður.',resume:'Höldum áfram!',pairHelp:'Par = 2 eins.',twoPairsHelp:'Tvö pör = 2 eins + 2 aðrir eins.',threeKindHelp:'Þrír teningar eins.',smallStraightHelp:'Röð: 1 · 2 · 3 · 4 · 5',yatzyHelp:'Yatzy = 5 eins.',yourTotal:'Þú fékkst',mosiTotal:'Mosi fékk'};
 // Only silent previews start muted. A previous pause-menu choice must not silence future games.
@@ -60,6 +64,7 @@ const muted=new URLSearchParams(location.search).get('hljod')==='0';
 let reduced=typeof prefs.reduced==='boolean'?prefs.reduced:matchMedia('(prefers-reduced-motion: reduce)').matches;
 const audio=createJuniorAudio();audio.mute(muted);
 let world,opponent,dice,effects,pick,voice,voiceManifest={},state=createGame(),saved=soloSave(read(SAVE));
+const multiplayerIntro = createMultiplayerIntro(document, 'yatzy-junior', { muted: () => muted });
 let phase='intro',timer=0,elapsed=0,last=performance.now(),frame=0,started=false,paused=true,disposed=false,qaFrozen=false,resizeObserver;
 let pendingDiceView=-1,aiDecision=null,zeroCategory=null,recent=null,lesson=null,lessonReturn=null,lessonAdvance=-1,readyLast=false,captionTime=0,modalNarration=false;
 let lessonFocus='';const chipHold=[null,null,null,null]; // a total held back while its score flies, one for each player
@@ -425,16 +430,62 @@ function beginLesson(){
   voice.stop();audio.cancel();effects.clear();juice.cancel();clearFlights();chipHold.fill(null);later=null;opponent.reset();lesson={index:0,awards:{},faces:{}};state=createGame({seed:606});started=true;phase='human';timer=0;recent=null;aiDecision=null;zeroCategory=null;
   dice.sync(state.dice,state.held,0);view('table',true);$('controls').hidden=false;closeDialogs();audio.unlock();enterStep();
 }
-function leaveLesson(play=false){
-  if(!lesson)return;voice.stop();lessonAdvance=-1;const previous=lessonReturn;lesson=null;lessonReturn=null;audio.cancel();effects.clear();juice.cancel();clearFlights();chipHold.fill(null);later=null;opponent.reset();state=previous.state;started=previous.started;recent=null;aiDecision=null;zeroCategory=null;
+async function leaveLesson(play=false){
+  if(!lesson || multiplayerIntro.active)return;
+  voice.stop();
+  lessonAdvance=-1;
+  let together = false;
+  if (play) {
+    const current = lesson;
+    const guide = multiplayerIntro.show({ offer: !lessonReturn.started });
+    if (guide) {
+      syncPause();
+      together = await guide;
+      if (disposed || current !== lesson) return;
+      syncPause();
+    }
+  }
+  const previous=lessonReturn;lesson=null;lessonReturn=null;audio.cancel();effects.clear();juice.cancel();clearFlights();chipHold.fill(null);later=null;opponent.reset();state=previous.state;started=previous.started;recent=null;aiDecision=null;zeroCategory=null;
   phase=!started?'intro':state.status==='finished'?'finished':state.currentPlayer===0?'human':'ai-wait';timer=.9;
   dice.sync(state.dice,state.held,state.currentPlayer);view(state.rollCount>0?'dice':'table',true);$('controls').hidden=!started;coach.hidden=true;closeDialogs();renderUI();$('score-rows').scrollTo({top:previous.scoreScroll,behavior:'instant'});
-  if(!started){if(play)start(Boolean(saved));else welcome();}else if(state.status==='finished'){resultCopy();openDialog('win-dialog');}else say('resume');
+  if (together) return openMulti();
+  if(!started){if(play)start(saved?.status==='playing');else welcome();}else if(state.status==='finished'){resultCopy();openDialog('win-dialog');}else say('resume');
 }
 // Every game starts from a quiet table: no line, sound, flight or glow left from the one before, and no lesson.
 function hush(){voice.stop();resetIdle();audio.cancel();effects.clear();juice.cancel();clearFlights();chipHold.fill(null);later=null;opponent.reset();lesson=null;lessonReturn=null;lessonAdvance=-1;zeroCategory=null;aiDecision=null;recent=null;}
-// The welcome card, with "Halda áfram" when a solo game is kept and "Halda áfram (Fjölspil)" when a game of seats is.
-function welcome(){$('continue').hidden=!saved;$('continue-multi').hidden=!readFjolspil(local());openDialog('welcome');}
+// The saved dice are a picture of the actual roll, including any held dice.
+function previewRoll(button, game) {
+  button.querySelector('.kept-dice')?.remove();
+  if (!game || !game.rollCount) return;
+  const roll = document.createElement('span');
+  roll.className = 'kept-dice';
+  game.dice.forEach((face, i) => {
+    const die = document.createElement('span');
+    die.className = game.held[i] ? 'kept-die held' : 'kept-die';
+    die.textContent = '⚀⚁⚂⚃⚄⚅'[face - 1];
+    roll.append(die);
+  });
+  button.querySelector('.pc-art').append(roll);
+}
+function welcome({ fresh = false } = {}) {
+  const solo = saved?.status === 'playing' ? saved : null;
+  const together = readFjolspil(local())?.state;
+  const resume = !fresh && Boolean(solo || together);
+  for (const [id, game] of [['continue', solo], ['continue-multi', together]]) {
+    const button = $(id);
+    button.hidden = !resume || !game;
+    if (button.hidden) continue;
+    const sub = (id === 'continue' ? 'Við Mosa' : 'Spilum saman') + ' · ' + roundOf(game) + ' af 5';
+    button.querySelector('small').textContent = sub;
+    button.setAttribute('aria-label', 'Halda áfram. ' + sub);
+    previewRoll(button, game);
+  }
+  $('new-round').hidden = !resume;
+  $('saved-round').hidden = !fresh || !(solo || together);
+  for (const id of ['start', 'multi', 'learn']) $(id).hidden = resume;
+  openDialog('welcome', resume ? null : 'welcomeMenu');
+  $('yatzy-options').querySelector('button:not([hidden])')?.focus({ preventScroll: true });
+}
 function start(continuing=false){
   multiToken++;
   if(multi)endMulti();
@@ -502,10 +553,10 @@ async function openMulti(){
   if(lobbyUp||multiBusy)return;
   const token=++multiToken;
   if(multi)endMulti();
-  closeDialogs();lobbyUp=true;syncPause();let opened=null;
+  hush();closeDialogs();lobbyUp=true;syncPause();let opened=null;
   try{opened=await fjolspil.openLobby({ai:MOSI_AI});}catch(error){console.error('[yatzy-junior] lobby',error);}finally{lobbyUp=false;syncPause();}
   if(disposed||token!==multiToken){if(opened)fjolspil.closeGame();return;}
-  if(!opened){welcome();return;}
+  if(!opened){welcome({fresh:true});return;}
   startMulti(opened.seats);
 }
 // "Halda áfram (Fjölspil)": the room again with the kept seats; when this tab cannot have it (another took it), the seats there are
@@ -527,6 +578,20 @@ async function continueMulti(){
   }finally{multiBusy=false;}
 }
 
+for (const [id, art, color, label, sub] of [
+  ['continue', 'dice', 'green', 'Halda áfram', 'Við Mosa'],
+  ['continue-multi', 'phone', 'plum', 'Halda áfram', 'Spilum saman'],
+  ['new-round', 'dice', 'gold', 'Nýr leikur'],
+  ['start', 'dice', 'green', 'Við Mosa'],
+  ['multi', 'phone', 'plum', 'Spilum saman'],
+  ['learn', 'mosi', 'lake', 'Mosi sýnir'],
+]) {
+  const button = pictureButton(document, { art, color, label, sub });
+  button.id = id;
+  $('yatzy-options').append(button);
+}
+$('new-round').addEventListener('click',()=>welcome({fresh:true}));
+$('saved-round').addEventListener('click',()=>welcome());
 $('start').addEventListener('click',()=>start());$('continue').addEventListener('click',()=>start(true));$('continue-multi').addEventListener('click',()=>{if(fjolspil)continueMulti();});$('multi').addEventListener('click',()=>{if(fjolspil)openMulti();});
 $('play-again').addEventListener('click',()=>{if(multi)startMulti(fjolspil.seats.list());else start();}); // a game of seats plays again in the same seats
 $('welcome-voice')?.addEventListener('click',()=>{enableNarration();openDialog('welcome','welcomeMenu');});
@@ -554,10 +619,10 @@ document.addEventListener('visibilitychange',syncPause);
 document.querySelectorAll('dialog').forEach(dialog=>dialog.addEventListener('close',()=>audio.cue('dialogClose',{id:dialog.id})));
 // The raised buttons tap (the dice, the cards and the cup have sounds of their own, and the lobby's buttons tap through its audio).
 document.addEventListener('click',event=>{const button=event.target.closest?.('button');if(button&&!button.matches('.die-target,.card-select,#cup-target')&&!button.closest('#fjolspil'))audio.cue('tap');});
-document.addEventListener('keydown',event=>{if(event.repeat||event.ctrlKey||event.altKey||event.metaKey||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName))return;
+document.addEventListener('keydown',event=>{if(lobbyUp||multiplayerIntro.active||event.repeat||event.ctrlKey||event.altKey||event.metaKey||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName))return;
   if(/^[1-5]$/.test(event.key)&&isHuman()){event.preventDefault();toggleHold(Number(event.key)-1);}else if(event.code==='Space'&&isHuman()&&document.activeElement?.tagName!=='BUTTON'){event.preventDefault();beginRoll();}else if(event.code==='Escape'){const open=document.querySelector('dialog[open]');if(open){event.preventDefault();if(open.id==='welcome'&&!started){if($('game')?.dataset.inbook==='1')parent?.postMessage({type:'yatzy-junior:close'},location.origin);}else open.close();}else if(started&&!paused){event.preventDefault();openDialog('pause-dialog');}}});
 function cleanupScene(){pick?.dispose();effects?.dispose();dice?.dispose();opponent?.dispose();world?.dispose();}
-function dispose(){if(disposed)return;disposed=true;multiToken++;wakeLock.dispose();cancelAnimationFrame(frame);frame=0;juice.cancel();clearFlights();resizeObserver?.disconnect();voice?.dispose();audio.dispose();cleanupScene();}
+function dispose(){if(disposed)return;disposed=true;multiplayerIntro.cancel();multiToken++;wakeLock.dispose();cancelAnimationFrame(frame);frame=0;juice.cancel();clearFlights();resizeObserver?.disconnect();voice?.dispose();audio.dispose();cleanupScene();}
 // The page goes (the book closes its frame, a reload): the phones wait for the next lobby, but the kept game stays, for "Halda áfram
 // (Fjölspil)" when the page is back; a wait for a guest that this ends ('closed') ends nothing more here.
 addEventListener('pagehide',()=>{if(multi){multi=null;fjolspil.closeGame();}});
@@ -574,6 +639,7 @@ export async function initialize({signal,onStage=()=>{}}={}){
     check();onStage('voice');
     const response=await fetch('./assets/audio/yatzy-junior/manifest.json',{signal});if(!response.ok)throw new Error('Mosi voice recordings are missing');voiceManifest=await response.json();check();
     for(const id of Object.keys(VOICE_LINES))if(!voiceManifest[id]?.src)throw new Error(`Missing recorded line: ${id}`);
+    voiceManifest.welcomeMenu={src:'assets/audio/book/book_val_yatzy.mp3'};
     voice=createJuniorVoice({lines:LINES,manifest:voiceManifest,
       onLine(id,text){if(coach.hidden){audio.cue('bubble');juice.bubble(coach);}coach.hidden=false;captionTime=0;coach.dataset.voice='pending';$('voice-recovery').hidden=true;$('lesson-line').textContent=lesson?step().caption:captionFor(id)||text;paintCoach();markDirty(.5);},
       onUnavailable(){lessonAdvance=-1;coach.dataset.voice='unavailable';syncVoiceRecovery();renderUI();},
@@ -598,7 +664,10 @@ export async function initialize({signal,onStage=()=>{}}={}){
     if(world.renderer.getContext().isContextLost())throw new Error('WebGL context lost while drawing the board');
     // "Fjölspil": the page's own room, apart from the book's in the same tab (STORAGE_KEY); the lobby's taps are the page's tap.
     fjolspil=createFjolspil(document,{storageKey:STORAGE_KEY,audio:{sfx:()=>audio.cue('tap')}});fjolspil.onAct(guestAct);
-    $('loading').hidden=true;$('game').inert=false;savePrefs();renderUI();welcome();
+    $('loading').hidden=true;$('game').inert=false;savePrefs();renderUI();
+    const params = new URLSearchParams(location.search);
+    if (params.get('tutorial') === '1') beginLesson();
+    else welcome();
     dirty=true;const measure=()=>{targetWidth=canvas.clientWidth;targetHeight=canvas.clientHeight;tagKey='';barEnd();};measure();resizeObserver=new ResizeObserver(()=>{measure();markDirty(.2);updateTargets();});resizeObserver.observe(canvas);
     document.querySelectorAll('dialog').forEach(dialog=>dialog.addEventListener('close',()=>{markDirty(.2);}));
     const tick=now=>{

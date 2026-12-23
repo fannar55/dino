@@ -1,0 +1,95 @@
+.game-setup:not([hidden]) {
+  padding: 2vmin;
+  place-items: center;
+  text-align: center;
+  color: #442b27;
+  font: 600 clamp(17px, 3.8vmin, 42px)/1.08 EgillCards, system-ui, sans-serif;
+}
+.game-setup .round-sheet {
+  position: relative;
+  box-sizing: border-box;
+  width: min(94vw, 109vh, 930px);
+  padding: 3vmin 3.6vmin 4.7vmin;
+  border-radius: 4vmin;
+  background: radial-gradient(ellipse at 50% 20%, #fffef1, #ffe5b4);
+  border: .6vmin solid #fff3cf;
+  box-shadow: inset 0 0 0 .23vmin #ce9062, 0 1vmin 0 #af714b, 0 3vmin 7vmin #260e0970;
+}
+.game-setup .round-name { font-size: .79em; color: #92522e; }
+.game-setup .round-title {
+  color: inherit;
+  font: 700 1.53em/1.1 EgillCards, system-ui, sans-serif;
+  text-wrap: balance;
+  margin: .1em 8% .48em;
+}
+.game-setup .round-options {
+  display: grid;
+  gap: 2.4vmin;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  --pc-height: min(29vh, 26vw, 250px);
+  --pc-size: min(3.8vmin, 34px);
+}
+.game-setup .round-sheet:has(.pc-choice:nth-child(3)) { width: min(95vw, 135vh, 1170px); }
+.game-setup .round-options:has(.pc-choice:nth-child(3)) { --pc-height: min(28vh, 20vw, 245px); }
+.game-setup .round-confirm {
+  grid-template-columns: 1.15fr 1fr;
+  align-items: stretch;
+  --pc-size: clamp(16px, 3.4vmin, 32px);
+  --pc-height: min(23vh, 21vw, 194px);
+}
+.game-setup .round-answers { display: grid; align-content: center; gap: 2.4vmin; }
+.game-setup :is(.round-back, .round-yes, .round-no) {
+  display: grid;
+  place-items: center;
+  position: relative;
+  cursor: pointer;
+  border-radius: 99px;
+  min-height: max(47px, 11vmin);
+  border: .45vmin solid #795034;
+  font: 600 1.2em/1.08 EgillCards, system-ui, sans-serif;
+  background: #fff8df;
+  color: #593126;
+  box-shadow: 0 .6vmin 0 #795034;
+  touch-action: manipulation;
+}
+.game-setup .round-back {
+  position: absolute;
+  left: 2vmin;
+  top: 2vmin;
+  min-height: 0;
+  width: clamp(44px, 8vmin, 72px);
+  aspect-ratio: 1;
+  padding: 0;
+  font: bold clamp(28px, 5vmin, 45px)/1 sans-serif;
+}
+.game-setup .round-yes {
+  border-color: #145545;
+  background: linear-gradient(#2c9b73, #037559);
+  color: #fff;
+  box-shadow: 0 .6vmin 0 #145545;
+}
+.game-setup button:focus-visible { outline: 4px solid #591ebe; outline-offset: 3px; }
+
+@media (max-aspect-ratio: 9/10) {
+  .game-setup .round-sheet { padding-top: 5vmin; }
+  .game-setup .round-title { margin: .1em 12% .5em; }
+  .game-setup .round-options {
+    grid-auto-flow: row;
+    grid-template-columns: 1fr;
+    gap: 3vmin;
+    --pc-height: min(21vh, 38vw);
+    --pc-size: clamp(18px, 5vmin, 31px);
+  }
+  .game-setup .round-options:has(.pc-choice:nth-child(3)) { --pc-height: min(14vh, 24vw); }
+  .game-setup .round-options:has(.pc-choice:nth-child(3)) .pc-choice {
+    grid-template-columns: 44% 1fr; grid-template-rows: auto;
+  }
+  .game-setup .round-answers { grid-template-columns: 1fr 1fr; }
+  .game-setup .round-confirm { --pc-size: clamp(18px, 4.6vmin, 31px); }
+}
+@media (max-height: 410px) {
+  .game-setup .round-options { --pc-size: 17px; }
+  .game-setup .round-title { font-size: 1.29em; margin-left: 12%; margin-right: 12%; }
+  .game-setup .round-confirm { --pc-size: 15px; }
+}

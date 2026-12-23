@@ -45,7 +45,9 @@ test('the lobby shows the QR, the code, four seats and a start that waits for a 
 test('without --lan the lobby says so', () => {
   const { lobby, root } = rig();
   lobby.show({ joinUrl: 'http://127.0.0.1:4198/remake/spil.html', code: 'GULL', ai: null, lanMissing: true });
-  assert.equal($(root, '.fjolspil-note').textContent, 'Keyrðu þjóninn með --lan svo símar nái í hann.');
+  assert.equal($(root, '.fjolspil-note').textContent, 'Hér er bara hægt að tengjast á þessari tölvu.');
+  assert.equal($(root, '.fjolspil-qr').hidden, true, 'do not direct the phone to its own localhost');
+  assert.equal($(root, '.fjolspil-code').hidden, false, 'another tab can still use the room code');
   assert.equal($(root, '.fjolspil-ai').hidden, true);
 });
 

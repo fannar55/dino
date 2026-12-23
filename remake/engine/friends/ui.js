@@ -2,7 +2,7 @@
 // Only these fixed SVG paths are markup. Labels and captions are text nodes.
 const ART = {
   oak: '<path fill="#8cb940" d="M12 32C0 34 1 19 8 18Q6 10 16 10C18 1 32 1 33 11Q43 10 41 21C51 28 40 37 32 32Q24 38 12 32Z"/><path fill="#c68045" d="M14 44Q24 38 20 30l-7-8 9 5 2-11 2 11 10-7-8 11Q25 37 34 44Z"/><path d="M11 17q0-4 5-4m6-4q4-3 7 0" fill="none" stroke="#efef85"/>',
-  ear: '<path fill="none" stroke="currentColor" stroke-width="4" d="M7 22a16 16 0 1 1 28 10l-6 8a9 9 0 0 1-16-5m3-14a7 7 0 1 1 13 3l-6 7"/>',
+  speaker: '<path d="M5 17h8L26 7v34L13 31H5Z" fill="currentColor" stroke="none"/><path d="M32 16q8 8 0 16M38 9q13 15 0 30" fill="none" stroke="currentColor" stroke-width="4"/>',
   leaf: '<path fill="#9dc74a" d="M7 39Q-2 14 41 5Q47 43 7 39Z"/><path fill="none" d="M3 45L33 13M21 27L20 18M14 34L29 32"/>',
   star: '<path fill="#ffcd3c" d="M24 3 31 16 46 19 35 30 37 44 24 37 10 44 13 30 2 19 17 16Z"/><path stroke="#fff4b1" stroke-width="3" d="M15 22l6-1 4-9" fill="none"/>',
   note: '<path fill="#e986a3" d="M14 12 41 4v30c0 10-17 13-17 4q0-7 12-8V15l-17 5v17C16 48 2 46 3 39q1-7 11-7Z"/>',
@@ -20,6 +20,47 @@ const ART = {
   eye: '<path d="M3 24Q22-4 45 24 22 53 3 24Z" fill="#fff4df"/><circle cx="24" cy="24" r="10" fill="#66b6b5"/><circle cx="24" cy="24" r="5" fill="#503726"/><circle cx="21" cy="21" r="2.5" stroke="none" fill="#fff"/>',
   go: '<path d="M6 24h34M26 10l14 14-14 14" stroke="currentColor" stroke-linecap="round" fill="none" stroke-width="6"/>',
 };
+
+// Same small stills on the questions and when recalling an answer.
+export const PICTURES = {
+  mosi_wait: ['bidin-eik', 'Egill og Mosi líta upp í eik sem gnæfir yfir skóginum.'],
+  mosi_alone: ['samtal-sniglaslod', 'Slóð snigilsins glitrar í grasinu.'],
+  kambedla_song: ['samtal-plotur', 'Plöturnar á baki Kambeðlu lýsa.'],
+  uggedla_frog: ['samtal-froskur', 'Lítill froskur bíður á vatnalilju.'],
+  uggedla_fish: ['samtal-litli-fiskur', 'Fiskur stekkur upp úr vatninu.'],
+  thorsedla_blink: ['samtal-blik', 'Egill horfir á ljósfluguna við auga Þórseðlu.'],
+  thorsedla_slow: ['samtal-lauf', 'Laufblað svífur í augnhæð Egils.'],
+  flugedla_wing: ['samtal-vaengir', 'Flugeðla hallar sér með Egil á bakinu.'],
+  flugedla_wind: ['samtal-kinnar', 'Egill í hnakknum á Flugeðlu.'],
+  sloedla_hum: ['samtal-raul', 'Slóeðla lyftir höfðinu við vatnaliljurnar.'],
+  gramedla_softer: ['samtal-hvisl', 'Egill og Mosi hlusta á Grameðlu hvísla.'],
+};
+
+const BIRD = '<g class="fq-bird"><path d="M18 22Q12 17 2 17l5 8-4 4 14 1Q29 44 38 27Q44 8 27 13Q21 14 18 22" fill="#61c9d8"/><path d="M21 27Q12 32 7 11Q29 14 24 24" fill="#acf1ec"/><path d="m37 18 9 4-9 4Z" fill="#ffb332"/><circle cx="31" cy="19" r="2" fill="#412e2b" stroke="none"/></g>';
+const SKY = {
+  pila: '<path d="M3 9h12M1 34h17M9 39h15" stroke="#3084aa" stroke-width="3"/>',
+  fifa: '<path d="M5 15 9 9l2 5m23 22 3 7 5-6" fill="none" stroke="#548785"/><path d="M12 38q6-9 12-4" stroke="#548785" fill="none"/>',
+  neisti: '<g class="fq-sparks" fill="#ffcb31"><path d="m6 3 2 5 5 2-5 2-2 5-2-5-5-2 5-2Z M30 0l2 4 4 2-4 1-2 4-1-4-4-1 4-2Z M38 29l2 6 6 2-6 2-2 6-2-6-6-2 6-2Z"/></g>',
+};
+function subjectPicture(doc, item) {
+  const { id, icon } = item;
+  const art = picture(doc, icon);
+  if (SKY[id]) {
+    art.classList.add('fq-sky');
+    art.innerHTML = '<svg viewBox="0 0 48 48">' + SKY[id] + BIRD + '</svg>';
+  } else if (id === 'uggedla_fish') {
+    art.innerHTML = '<svg viewBox="0 0 64 48"><g transform="translate(24,-1) scale(.8)">' + ART.fish +
+      '</g><g transform="translate(3,0) scale(.42)">' + ART.fish +
+      '</g><g transform="translate(0,20) scale(.6)">' + ART.fish + '</g></svg>';
+  } else if (PICTURES[id]) {
+    const img = el(doc, 'img', 'fq-thumb');
+    img.alt = '';
+    img.draggable = false;
+    img.addEventListener('load', () => art.replaceChildren(img), { once: true });
+    img.src = new URL('../../assets/book/images/' + PICTURES[id][0] + '.webp', import.meta.url).href;
+  }
+  return art;
+}
 
 export function el(doc, tag, css, text) {
   const node = doc.createElement(tag);
@@ -59,25 +100,30 @@ export function questionPreview(doc, { canRead, read, show }) {
       current = null;
     }
   }
-  function bind(button, item) {
+  function bind(button, item, speaker) {
     let consumed = false;
-    const ear = picture(doc, 'ear');
-    ear.classList.add('fq-ear');
-    button.append(ear);
     button.setAttribute('aria-description', 'Haltu inni til að hlusta. Ýttu stutt til að velja.');
+    function listen() {
+      if (!button.isConnected || doc.hidden || !canRead()) return release();
+      if (current && current.item === item && !current.finished) return;
+      current?.sound?.cancel?.();
+      current?.button.classList.remove('fq-listening');
+      button.classList.add('fq-listening');
+      show(item);
+      current = { item, button, sound: read(item) };
+    }
+    speaker.addEventListener('click', event => {
+      event.stopPropagation();
+      release();
+      listen();
+    });
     function down(key, event) {
       if (held || !canRead()) return;
       consumed = false;
       button.classList.add('fq-holding');
       const timer = win.setTimeout(() => {
         consumed = true;
-        if (!button.isConnected || doc.hidden || !canRead()) return release();
-        if (current && current.item === item && !current.finished) return;
-        current?.sound?.cancel?.();
-        current?.button.classList.remove('fq-listening');
-        button.classList.add('fq-listening');
-        show(item);
-        current = { item, button, sound: read(item) };
+        listen();
       }, 460);
       held = { button, timer, key, x: event.clientX, y: event.clientY };
     }
@@ -133,13 +179,23 @@ export function choiceButton(doc, item, onChoose, heard = false, preview = null)
     button.classList.add('fq-heard');
     button.setAttribute('aria-label', label + ' — hlusta aftur');
   }
-  button.append(picture(doc, icon), el(doc, 'span', 'fq-label', label));
-  const consumed = preview?.bind(button, item);
+  button.append(subjectPicture(doc, item), el(doc, 'span', 'fq-label', label));
+  let consumed;
+  let topic;
+  if (preview) {
+    topic = el(doc, 'span', 'fq-topic');
+    const speaker = el(doc, 'button', 'fq-hear');
+    speaker.type = 'button';
+    speaker.setAttribute('aria-label', 'Hlusta á Egil · ' + label);
+    speaker.append(picture(doc, 'speaker'));
+    consumed = preview.bind(button, item, speaker);
+    topic.append(button, speaker);
+  }
   button.addEventListener('click', event => {
     event.stopPropagation();
     if (!button.disabled && !consumed?.()) onChoose(id);
   });
-  return button;
+  return topic ?? button;
 }
 
 export function createFriendTalk(doc, { preload, canChoose } = {}) {
@@ -156,10 +212,20 @@ export function createFriendTalk(doc, { preload, canChoose } = {}) {
       const bar = el(doc, 'div', 'fq-choices');
       const progress = el(doc, 'span', 'fq-count');
       const before = doc.activeElement;
-      let choice = null, last = -1, heard;
+      let choice = null, last = -1, heard, engaged = false;
+      function thinking() {
+        engaged = true;
+        progress.hidden = true;
+      }
+      // A glance at an untouched menu can time out. Once Egill explores a
+      // question he has all the time he needs, including after the sound ends.
+      for (const type of ['pointerdown', 'keydown', 'click']) row.addEventListener(type, thinking, true);
       const preview = read && questionPreview(doc, {
         canRead: () => !choice && canChoose?.() !== false, read,
-        show(item) { label.textContent = item ? caption(item) : title; },
+        show(item) {
+          if (item) thinking();
+          label.textContent = item ? caption(item) : title;
+        },
       });
       const interrupt = () => { if (doc.hidden) preview?.release(); };
       doc.addEventListener('visibilitychange', interrupt);
@@ -180,11 +246,12 @@ export function createFriendTalk(doc, { preload, canChoose } = {}) {
         if (event.key === 'Escape' && !event.repeat) choose('continue');
       });
       doc.body.append(row);
-      if (before === doc.body) bar.firstElementChild.focus({ preventScroll: true });
+      if (before === doc.body) bar.querySelector('.fq-choice')?.focus({ preventScroll: true });
       return {
         get choice() { return choice; },
         get heard() { return heard; },
         get listening() { preview?.refresh(); return preview?.listening; },
+        get engaged() { return engaged; },
         countdown(remaining) {
           const fraction = Math.max(0, Math.ceil(remaining * 10)) / (seconds * 10);
           if (fraction === last) return;

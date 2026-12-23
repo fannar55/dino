@@ -2,7 +2,7 @@
 // "Fjölspil" is tapped: the QR code a phone scans (the phone page's address with the room's code, `spil.html?r=GULL`), the
 // four letters under it for a PC to type, the four seats with Egill in the first, the game's own character to add or take
 // out ("Bæta við Þórseðlu" / "Taka Þórseðlu út", the words the game passes, already declined) and "Byrjum!", which waits for
-// two seats that are there. The waiting card is the one a game shows over its board when the guest whose turn it is has gone
+// a connected guest. The waiting card is the one a game shows over its board when the guest whose turn it is has gone
 // (spec §4 step 6): "Bíðum eftir Anna…" with her picture, the same QR code and letters, and after COVER_AFTER_MS the button
 // "Halda áfram án Anna". Names are shown as they were typed, never declined, and always put in as text, never as markup.
 //
@@ -13,12 +13,12 @@
 // Taps are the book's (book/fx.js: the squash, the sparkle and the sound `tap` through audio.sfx, as the games pass it), and
 // the look is fjolspil.css, of one family with Háls og hali's setup card.
 //
-// A game whose hands must be hidden (Veiddu) shows the lobby with `hostOnPhone`: Egill's seat is waiting for his own phone
+// A private-hand setup shows the lobby with `hostOnPhone`: Egill's seat is waiting for his own phone
 // (data-state "waiting", his picture dim, "Egill…") until one is bound to it (host.guestId), "Byrjum!" waits for that phone too,
 // and the waiting card for his seat says "Bíðum eftir Agli…" and "Halda áfram án Egils", the names in their cases.
 
 import { COVER_AFTER_MS, MAX_SEATS } from './protocol.js';
-import { avatarOf } from './seats.js';
+import { avatarOf, canStartTogether } from './seats.js';
 import { qrSvg } from './qr.js';
 import { pressable, sparkle } from '../book/fx.js';
 
@@ -26,7 +26,7 @@ const REMAKE = new URL('../../', import.meta.url);
 const asset = path => new URL(path, REMAKE).href;
 const TITLE_PICTURE = asset('assets/book/images/mosi-kambedla-render-thumb.webp'); // two friends playing together
 
-const CROSS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" fill="none" stroke="#3b2f25" stroke-width="4" stroke-linecap="round"/></svg>';
+const BACK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H3m8-8-8 8 8 8" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5l12 7.5-12 7.5z" fill="#fffaf0" stroke="#3b2f25" stroke-width="2.6" stroke-linejoin="round"/></svg>';
 
 // Wrapped, so a page's timers are called as functions and never as methods of another object.
@@ -65,7 +65,7 @@ export function createLobby(doc, {
   };
   let isOpen = false;
   let ai = null; // the game's character: { name, avatar, add, remove }, or null when it offers none
-  let hostOnPhone = false; // Egill plays from a phone of his own in this game (Veiddu's)
+  let hostOnPhone = false, localOnly = false;
   let waiting = null; // the waiting card while it is up: { el, who, seat, name, timer, done, block }
   let netNeeded = false; // the room was never reached: "Fjölspil þarf net" stands in the QR code's place
 
@@ -83,7 +83,7 @@ export function createLobby(doc, {
   }
 
   function showNet({ qr, need, letters }) {
-    qr.hidden = netNeeded;
+    qr.hidden = netNeeded || localOnly;
     letters.hidden = netNeeded;
     need.hidden = !netNeeded;
   }
@@ -111,13 +111,18 @@ export function createLobby(doc, {
 
   const lobbyEl = make('div', 'fjolspil-lobby');
   const lobbyCard = make('div', 'fjolspil-card');
-  const closeEl = make('button', 'fjolspil-close', CROSS);
-  closeEl.setAttribute('aria-label', 'Aftur í bókina');
-  const titleEl = make('h2', 'fjolspil-title', `<img src="${TITLE_PICTURE}" alt=""><span>Fjölspil</span>`);
+  const closeEl = make('button', 'fjolspil-close', BACK);
+  closeEl.setAttribute('aria-label', 'Til baka');
+  const titleEl = make('h2', 'fjolspil-title', `<img src="${TITLE_PICTURE}" alt="">`);
+  const greeting = make('span', 'fjolspil-greeting');
+  greeting.setAttribute('role', 'status');
+  titleEl.append(greeting);
   const join = joinBlock();
   const noteEl = make('p', 'fjolspil-note');
-  noteEl.textContent = 'Keyrðu þjóninn með --lan svo símar nái í hann.';
-  join.el.append(noteEl);
+  const hint = make('p', 'fjolspil-scan');
+  hint.textContent = 'Vinur skannar með síma';
+  noteEl.textContent = 'Hér er bara hægt að tengjast á þessari tölvu.';
+  join.el.append(hint, noteEl);
   const tableEl = make('div', 'fjolspil-table');
   const seatsEl = make('div', 'fjolspil-seats');
   seatsEl.setAttribute('aria-label', 'Sætin');
@@ -140,7 +145,7 @@ export function createLobby(doc, {
   root.classList.add('fjolspil');
   root.setAttribute('role', 'dialog');
   root.setAttribute('aria-modal', 'true');
-  root.setAttribute('aria-label', 'Fjölspil');
+  root.setAttribute('aria-label', 'Spilum saman');
   root.replaceChildren(lobbyEl);
   root.hidden = true;
   lobbyEl.hidden = true;
@@ -168,7 +173,14 @@ export function createLobby(doc, {
       slot.state = state;
     });
     if (arrived) audio?.sfx?.('tap');
-    startEl.disabled = list.filter(seat => seat.present).length < 2 || (hostOnPhone && !(list[0]?.guestId != null && list[0].present));
+    const guests = list.filter(seat => seat.kind === 'remote' && seat.present);
+    const ready = canStartTogether(list, hostOnPhone) && !netNeeded;
+    const message = netNeeded ? 'Bíðum eftir netinu' : !ready ? 'Bíðum eftir vini…'
+      : guests.length === 1 ? `${guests[0].name} er með!` : 'Spilum saman!';
+    if (greeting.textContent !== message) greeting.textContent = message;
+    hint.hidden = netNeeded || localOnly;
+    noteEl.hidden = netNeeded || !localOnly;
+    startEl.disabled = !ready;
     aiEl.hidden = !ai;
     if (ai) {
       const sits = hasOwnAi(list);
@@ -180,20 +192,49 @@ export function createLobby(doc, {
 
   function hide() {
     isOpen = false;
+    win?.removeEventListener?.('keydown', onKey, true);
     lobbyEl.hidden = true;
     root.hidden = !waiting;
   }
 
-  pressable(closeEl, { audio, win, onTap: () => { if (!isOpen) return; hide(); onClose?.(); } });
-  pressable(aiEl, {
-    audio, win, onTap: () => {
-      if (!isOpen || !ai || aiEl.disabled) return;
-      if (hasOwnAi(seats.list())) onRemoveAi?.();
-      else onAddAi?.();
-      render({ arrive: true });
-    },
+  function goBack() {
+    if (!isOpen || waiting) return;
+    hide();
+    onClose?.();
+  }
+
+  function onKey(event) {
+    if (!isOpen || waiting || event.defaultPrevented || doc.querySelector?.('dialog[open]')) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (!event.repeat) goBack();
+    } else if (event.key === 'Tab') {
+      const choices = [closeEl, aiEl, startEl].filter(el => !el.hidden && !el.disabled);
+      const n = choices.indexOf(doc.activeElement);
+      event.preventDefault();
+      choices[(n + (event.shiftKey ? -1 : 1) + choices.length) % choices.length].focus?.();
+    }
+  }
+
+  function action(button, handler) {
+    const run = () => {
+      if (isOpen && !waiting && !button.hidden && !button.disabled) handler();
+    };
+    pressable(button, { audio, win, onTap: run });
+    // Keyboard and switch devices issue a zero-detail click. Pointer taps are handled above.
+    button.addEventListener('click', event => {
+      if (event.detail === 0 && !event.pointerType && !event.defaultPrevented) run();
+    });
+  }
+  action(closeEl, goBack);
+  action(aiEl, () => {
+    if (hasOwnAi(seats.list())) onRemoveAi?.(); else onAddAi?.();
+    render({ arrive: true });
   });
-  pressable(startEl, { audio, win, onTap: () => { if (!isOpen || startEl.disabled) return; hide(); onStart?.(); } });
+  action(startEl, () => {
+    if (!netNeeded && canStartTogether(seats.list(), hostOnPhone) && onStart?.() !== false) hide();
+  });
 
   // ---- The waiting card -------------------------------------------------------------------------------------------------
 
@@ -229,15 +270,21 @@ export function createLobby(doc, {
     show({ joinUrl, code, ai: character = null, lanMissing = false, hostOnPhone: onPhone = false }) {
       ai = character;
       hostOnPhone = onPhone === true;
+      localOnly = lanMissing;
       fillJoin(join, joinUrl, code);
-      noteEl.hidden = !lanMissing;
+      showNet(join);
       const picture = ai && avatarOf(ai.avatar);
       if (picture) aiEl.style.setProperty('--fjolspil-ai-picture', `url("${asset(picture.picture)}")`);
       else aiEl.style.removeProperty('--fjolspil-ai-picture');
       render(); // the seats that are there are simply there: no sparkle
+      const opening = !isOpen;
       isOpen = true;
       lobbyEl.hidden = Boolean(waiting);
       root.hidden = false;
+      if (opening) {
+        win?.addEventListener?.('keydown', onKey, true);
+        closeEl.focus?.({ preventScroll: true });
+      }
     },
 
     /** Shows the seats again after a change (seats.js's onChange, the host's hello). */
@@ -288,6 +335,7 @@ export function createLobby(doc, {
     needsNet(on) {
       netNeeded = Boolean(on);
       showNet(join);
+      if (isOpen) render();
       if (waiting) showNet(waiting.block);
     },
   };

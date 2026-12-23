@@ -1257,8 +1257,8 @@ function* seventh(s, c) {
 function* finishRide(s, c, hand) {
   c.fx.dispose();
   yield* rideBack(s, c, hand);
-  // The story is told. The ride left the screen black, and black it stays behind the book: said to the page in this same frame,
-  // so its small loading star does not breathe on a black that waits for nothing (main.js starInTheBlack).
+  // The ride fades to black. The page can now bring the front cover back
+  // behind the book without interrupting the credits or the last chimes.
   c.world.storyOver = true;
   // Only here, after the last chimes. A replay in the book never awards story progress.
   if (hasAllChapterStars(s.journal.stars)) s.journal.seen(STORY_COMPLETE);

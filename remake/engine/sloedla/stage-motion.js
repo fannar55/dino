@@ -23,10 +23,12 @@ export const CAMERA = {
 };
 
 /** Where each friend stands: on an upright screen they stand closer together and Egill comes to the front. */
-export function castLayout(portrait) {
+export function castLayout(portrait, aspect = 16/9) {
   const layout = {};
   for (const [id, friend] of Object.entries(CAST)) layout[id] = portrait ? { x: friend.x * 0.56, z: friend.z } : { x: friend.x, z: friend.z };
   if (portrait) layout.egill = { x: -1.15, z: 2.6 };
+  // Egill stands nearest to the camera. Keep his outstretched arms inside a 4:3 tablet.
+  if (!portrait) layout.egill.x *= Math.min(1, aspect / 1.65);
   return layout;
 }
 

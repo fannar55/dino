@@ -1,5 +1,7 @@
 # Myndir valmyndarinnar (Söngur Slóeðlu)
 
+`egill-syngur.webp`, `spilum-saman.webp` og `fullordinn.webp` eru myndir fyrir upphafsspjöld leiksins. Þær voru gerðar með ImageGen út frá myndum leiksins af Agli (`book/images/egill-render.webp`) og Slóeðlu (`eitt/parasaurolophus.webp`). Eðlurnar á spjöldum hljómsveitarinnar eru myndir leiksins úr `assets/eitt/`.
+
 `eg-bid-eftir-ther.webp` sýnir Egil, Þórseðlu og litlu ljósfluguna. Myndin er gerð í Three.js og Canvas úr líkönum leiksins (`assets/characters/egill.glb` og `assets/characters/brontosaurus.glb`).
 Á sviðinu (`../eg-bid-eftir-ther.webp`) situr ljósflugan á snoppu Þórseðlu og flýgur svo af stað.
 

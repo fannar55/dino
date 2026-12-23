@@ -25,7 +25,7 @@ function* choose(s, c, items, title, seconds) {
     // and a sleeping tablet must leave the child's choices in place.
     let last = s.time, remaining = seconds;
     yield s.until(() => {
-      if (!panel.listening) remaining -= s.time - last;
+      if (!panel.listening && !panel.engaged) remaining -= s.time - last;
       last = s.time;
       panel.countdown?.(remaining);
       return panel.choice != null || remaining <= 0 || s.seeking;

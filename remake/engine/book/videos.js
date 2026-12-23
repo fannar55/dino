@@ -1,4 +1,5 @@
 import { pressable, reducedMotion } from './fx.js';
+import { pictureButton } from './picture.js';
 import { ICONS } from './icons.js';
 import { isUnlocked, bookState, FIND_ME } from './cards.js';
 import { STORY_COMPLETE, storyComplete } from './map-chapters.js';
@@ -6,8 +7,8 @@ import { FLIGHT } from '../save.js';
 import { titleOf, OPENING_MIX } from './story-titles.js';
 import { videoUrl } from './video-assets.js';
 
-// Myndbönd has nine story videos on the left. The right page holds four fossil videos, the game's four live shows
-// (BOOK_SHOWS), two recordings after the story ends and a column of shows for red/cyan glasses (BOOK_3D).
+// A new reader can touch the two available films directly. As the library grows
+// the same tiles live inside illustrated collections, with at most five per spread.
 // Only "Heimur risaeðlanna" and "Fiðrildadansinn" (3D) are open from the start (without a "Nýtt!" badge) so the child can try both
 // a video and 3D glasses immediately without spoiling later chapters; every other video, 3D show and game show unlocks progressively
 // through play, and linked cards in the card viewer get a button to open their video directly.
@@ -15,7 +16,7 @@ import { videoUrl } from './video-assets.js';
 const WIGGLE_MS = 560;
 const NOD_MS = 620;
 const SAME_TAP_MS = 500;
-const LEFT_PLACES = 9; // the left page's tiles: three rows of three (book.css)
+const FILMS_PER_SPREAD = 5;
 
 export const BOOK_VIDEOS = [
   // ---- Left page (9): story progression in chapter order (start -> K1 -> K2 -> K3 -> K3 -> K4 -> K5 -> K6 -> Festival) ----
@@ -388,40 +389,143 @@ export function createVideosPage(leaf, { save, favourite = null, audio = null, w
   const items = [...regular, ...ownShows, ...bonus, ...threeDs];
 
   const [left, right] = leaf.tiles;
-  left.classList.add('video-tiles');
-  right.classList.add('video-tiles');
-  // Only the educational videos count towards the nine places on the left and four on the right.
-  // Both bonus films share a row, so unlocking them never moves the fossil videos to another page.
-  const leftCount = threeDs.length ? Math.max(regular.length - 4, Math.ceil(regular.length / 2)) : 4;
-  const showsOnLeft = !ownShows.length || leftCount + ownShows.length <= LEFT_PLACES;
-  left.append(...regular.slice(0, leftCount).map(item => item.tile), ...(showsOnLeft ? ownShows : []).map(item => item.tile));
-  right.append(...regular.slice(leftCount).map(item => item.tile), ...(showsOnLeft ? [] : ownShows).map(item => item.tile));
-  if (!showsOnLeft) right.classList.add('with-show');
-  if (!showsOnLeft && ownShows.length === 4) right.classList.add('four-shows');
-  let column = null;
-  if (threeDs.length) {
-    // The 3D column has its own heading.
-    right.classList.add('with-3d');
-    column = make('div', 'video-3d-column');
-    const head = make('h3', 'video-3d-head');
-    const mark = make('span', 'glasses-3d');
-    mark.textContent = '3D';
-    head.append(mark, doc.createTextNode(' myndbönd'));
-    column.append(head, ...threeDs.map(item => item.tile));
-    right.append(column);
+  const pages = [left, right];
+  const toolbar = make('div', 'film-toolbar');
+  const nav = (label, glyph, action) => {
+    const button = make('button', 'film-nav');
+    button.type = 'button';
+    button.setAttribute('aria-label', label);
+    button.textContent = glyph;
+    pressable(button, { audio, win, sound: 'turn', onTap: action });
+    return button;
+  };
+  const up = nav('Aftur í myndbönd', '←', () => reset(true));
+  const heading = make('strong', 'film-heading');
+  heading.setAttribute('aria-live', 'polite');
+  const arrows = make('div', 'film-arrows');
+  const prev = nav('Fyrri myndir', '←', () => turn(-1));
+  const counter = make('span', 'film-page');
+  const next = nav('Fleiri myndir', '→', () => turn(1));
+  toolbar.append(up, heading);
+  arrows.append(prev, counter, next);
+  leaf.pages[0].append(toolbar);
+  leaf.pages[1].append(arrows);
+  for (const page of pages) page.classList.add('film-grid');
+  const categories = [
+    { id: 'story', name: 'Úr sögunni', color: 'night', entries: ownShows },
+    { id: 'learn', name: 'Fróðleikur', color: 'green', entries: regular },
+    { id: 'glasses', name: '3D með gleraugum', color: 'lake', entries: threeDs },
+    { id: 'bonus', name: 'Bónusefni', color: 'plum', entries: bonus },
+  ];
+  let section = null, pageIndex = 0, greeted = false, grouped = false;
+  function showCategory(group) {
+    audio?.stop?.();
+    section = group;
+    pageIndex = 0;
+    arrange();
+    onChange?.();
+    up.focus?.({ preventScroll: true });
+  }
+  function turn(delta) {
+    pageIndex += delta;
+    arrange();
+    onChange?.();
+    (next.disabled ? prev : next).focus?.({ preventScroll: true });
+  }
+  function reset(focus = false) {
+    if (!section) return false;
+    const previous = section;
+    section = null;
+    pageIndex = 0;
+    arrange();
+    onChange?.();
+    if (focus) previous.button?.focus?.({ preventScroll: true });
+    return true;
+  }
+  function back() {
+    if (!reset(true)) return false;
+    audio?.sfx?.('turn');
+    return true;
+  }
+  function greet() {
+    if (greeted || section || !grouped || !categories[0].available.length) return;
+    greeted = true;
+    audio?.narrate?.('book_val_myndir');
+  }
+
+  // Never mount a bonus thumbnail before the last chimes. Use an earned
+  // poster on category covers so the picture never gives away a later scene.
+  function cover(group) {
+    const hero = group.available.find(row => row.video.id === 'veisla') ?? group.available[0];
+    const poster = hero.video.poster;
+    if (!group.button || group.poster !== poster) {
+      group.poster = poster;
+      group.button?.remove();
+      group.button = pictureButton(doc, { art: poster, color: group.color, label: group.name, className: 'film-group' });
+      group.button.setAttribute('data-films', group.id);
+      if (group.id === 'glasses') {
+        const lenses = make('span', 'film-glasses');
+        lenses.setAttribute('aria-hidden', 'true');
+        group.button.querySelector('.pc-art').append(lenses);
+      }
+      pressable(group.button, { audio, win, sound: 'turn', onTap: () => showCategory(group) });
+    }
+    const news = group.available.some(row => row.tile.classList.contains('new'));
+    group.button.classList.toggle('has-unseen', news);
+    group.button.setAttribute('aria-label', group.name + (news ? ', nýtt' : ''));
+    return group.button;
+  }
+
+  function arrange() {
+    const unlocked = items.filter(item => item.available);
+    for (const group of categories) group.available = group.entries.filter(item => item.available);
+    const groups = categories.filter(group => group.available.length);
+    grouped = unlocked.length > 4 && groups.length > 1;
+    if (!grouped || !section?.available.length) section = null;
+    const list = section ? section.available : grouped ? [] : unlocked;
+    const total = Math.max(1, Math.ceil(list.length / FILMS_PER_SPREAD));
+    pageIndex = Math.max(0, Math.min(total - 1, pageIndex));
+    const spread = grouped && !section ? groups.map(cover) :
+      list.slice(Math.ceil(pageIndex * list.length / total), Math.ceil((pageIndex + 1) * list.length / total)).map(row => row.tile);
+    toolbar.hidden = !section;
+    heading.textContent = section?.name ?? '';
+    arrows.hidden = total < 2;
+    counter.textContent = (pageIndex + 1) + ' / ' + total;
+    prev.disabled = pageIndex === 0;
+    next.disabled = pageIndex >= total - 1;
+    leaf.el.classList.toggle('film-inside', Boolean(section));
+    leaf.el.setAttribute('data-films-page', section?.id ?? (grouped ? 'menu' : 'all'));
+    for (const group of categories) if (group.button) group.button.hidden = !spread.includes(group.button);
+    // Keep references for linked cards, watch history and in-place updates.
+    for (const item of items) {
+      item.tile.hidden = !spread.includes(item.tile);
+      if (!item.tile.parentNode && (!item.video.bonus || item.available)) right.append(item.tile);
+    }
+    const split = Math.ceil(spread.length / 2);
+    for (const [i, page] of pages.entries()) {
+      const row = i ? spread.slice(split) : spread.slice(0, split);
+      page.setAttribute('data-count', String(row.length));
+      // Keep native keyboard order aligned with the two illustrated pages.
+      const current = Array.from(page.children).filter(el => row.includes(el));
+      const moved = row.some((el, j) => current[j] !== el);
+      for (const [j, tile] of row.entries()) {
+        tile.hidden = false;
+        tile.classList.toggle('film-lead', j === 0 && row.length === 3);
+        tile.style.order = String(j);
+        if (moved) page.append(tile);
+      }
+    }
   }
 
   function render() {
     const state = bookState(save);
-    for (const { video, tile, img, name, badge, playBadge } of items) {
+    for (const item of items) {
+      const { video, tile, img, name, badge, playBadge } = item;
       const open = isVideoUnlocked(video, state);
+      item.available = open;
       if (video.bonus) {
-        // Keep even the poster and the accessible button out of the book until the story is complete.
         if (!open) { tile.remove(); continue; }
-        if (!tile.parentNode) {
-          img.src = video.poster;
-          right.insertBefore(tile, column);
-        }
+        if (!tile.parentNode) img.src = video.poster;
       }
       const fresh = isVideoNew(video, state);
       tile.classList.toggle('found', open && !fresh);
@@ -438,6 +542,7 @@ export function createVideosPage(leaf, { save, favourite = null, audio = null, w
       if (fresh && badge.parentNode !== tile) tile.append(badge);
       if (!fresh) badge.remove();
     }
+    arrange();
   }
 
   function hasNew() {
@@ -473,6 +578,7 @@ export function createVideosPage(leaf, { save, favourite = null, audio = null, w
     const now = Date.now();
     if (now - lastOpen < SAME_TAP_MS) return;
     lastOpen = now;
+    audio?.stop?.();
     audio?.sfx?.('tile');
     if (item.video.chapter) {
       const wasNew = save.addSeen(videoSeenId(item.video.id));
@@ -490,5 +596,5 @@ export function createVideosPage(leaf, { save, favourite = null, audio = null, w
     const item = items.find(entry => entry.video.id === id);
     if (item && storyComplete(bookState(save))) tap(item, true);
   }
-  return { render, hasNew, nod, replay };
+  return { render, hasNew, nod, replay, reset, back, greet };
 }

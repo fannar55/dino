@@ -5,19 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Söngur Slóeðlu — Tónleikar við tjörnina</title>
 <link rel="icon" href="data:,">
-<link rel="preload" href="./assets/fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="./assets/fonts/fredoka-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="./sloedla.css">
+<link rel="stylesheet" href="./fjolspil-intro.css">
 <script type="importmap">{"imports":{"three":"../dist/vendor/three.module.js"}}</script>
-<!-- Slóeðla's concerts, standalone or inside the book. Use ?stutt=1 for the shorter arrangements.
+<!-- Slóeðla's concerts, standalone or inside the book.
      The menu (menu.js, menu-view.js) on a stage in the evening Fen (stage.js: the cast in 3D; stage-flat.js: in pictures):
      step 1 who plays, step 2 the song cards, the DJ in the corner; .sl's data-screen says which screen shows. The options are in
      engine/sloedla/lab.js: ?lag=<id>, ?stig=barn|fullordinn, ?brautir=3|2, ?seinkun=<ms>, ?debug=1, ?sjalf=1|illa, ?upptaka=1, ?hljod=0.
-     "Spilum saman" (fjölspil): the QR card in #saman (band-lobby.js), each friend's name tag under her (.sl-tags). -->
+     "Spilum saman" (fjölspil): the QR card in #saman (band-lobby.js), each friend's seat on a picture card (.sl-friends). -->
 <!-- The QR code's encoder for the QR card (engine/fjolspil/qr.js): a classic script that defines the global qrcode. -->
 <script src="./vendor/qrcode-generator/qrcode.js"></script>
 </head>
 <body>
-<main class="sl" data-screen="hver">
+<main class="sl" data-screen="hver" data-panel="home">
   <canvas class="sl-field" id="field" aria-label="Söngur Slóeðlu"></canvas>
   <canvas class="sl-stars3d" id="stars3d" aria-hidden="true"></canvas>
   <div id="count-in" class="sl-count" role="status" aria-label="DJ Flugeðla telur inn" hidden>
@@ -28,29 +29,30 @@
 
   <!-- the menu's stage: the sky stands still; the forest, the floodlights and the cast move as one, as a camera would. The night's
        shade lies on the forest only; the floodlights over it, and the friends in front, lit -->
-  <div class="sl-scene" aria-hidden="true">
+  <div class="sl-scene">
     <canvas class="sl-sky" data-sky></canvas>
     <div class="sl-aurora"></div>
     <div class="sl-world">
       <div class="sl-bg"></div>
     </div>
     <div class="sl-night"></div>
+    <div class="sl-rig"></div>
+    <div class="sl-floor"></div>
     <div class="sl-lights">
       <div class="sl-beam" data-beam="b"></div><div class="sl-beam" data-beam="a"></div><div class="sl-beam" data-beam="c"></div><div class="sl-beam" data-beam="egill"></div>
     </div>
     <div class="sl-cast">
       <canvas class="sl-stage" data-stage></canvas>
       <div class="sl-flat" data-flat></div>
-      <!-- "Spilum saman": who plays each friend, at her feet (menu-view.js setBand): Egill, a guest's name, or Laus -->
-      <div class="sl-tags" data-tags hidden><span class="sl-tag" data-tag="b"></span><span class="sl-tag" data-tag="a"></span><span class="sl-tag" data-tag="c"></span></div>
     </div>
   </div>
   <canvas class="sl-words" data-words aria-hidden="true"></canvas>
-  <!-- "Spilum saman": the QR card a phone scans, in the scene's top-right corner (band-lobby.js); half its size in step 2 -->
+  <!-- "Spilum saman": the QR card a phone scans, beside the stage (band-lobby.js) -->
   <section class="sl-saman" id="saman" aria-label="Spilum saman" hidden></section>
 
   <div class="sl-dj" aria-live="polite">
-    <span class="sl-dj-pic"><img src="./assets/sloedla/pteranodon.webp" alt="DJ Flugeðla"></span>
+    <div class="sl-dj-pic" aria-hidden="true"></div>
+    <div class="sl-console"><span aria-hidden="true" class="sl-eq"><i style="--i:0"></i><i style="--i:2"></i><i style="--i:4"></i><i style="--i:1"></i><i style="--i:3"></i></span>DJ Flugeðla<span aria-hidden="true" class="sl-eq"><i style="--i:0"></i><i style="--i:2"></i><i style="--i:4"></i><i style="--i:1"></i><i style="--i:3"></i></span></div>
     <button class="sl-clap" type="button" aria-label="Klappaðu þrisvar með DJ Flugeðlu" data-clap="0">
       <svg aria-hidden="true" viewBox="0 0 34 32"><path d="M32 29 Q29 9 2 3 L9 14 5 15 13 21 9 23 Q23 23 32 29Z"/></svg>
       <svg aria-hidden="true" viewBox="0 0 34 32"><path d="M32 29 Q29 9 2 3 L9 14 5 15 13 21 9 23 Q23 23 32 29Z"/></svg>
@@ -61,54 +63,91 @@
   </div>
 
   <section class="sl-menu" id="start" data-step="hver">
-    <div class="sl-step" data-step-view="hver">
-      <h1 class="sl-title">Söngur Slóeðlu</h1>
-      <button type="button" class="sl-lesson-go" data-lesson-go>♫ Hljóðprufa</button>
-      <div class="sl-ui1">
-        <div class="sl-pick" role="group" aria-label="Hver spilar?">
-          <button type="button" class="sl-choice" data-option="stig=barn"><span class="sl-face" aria-hidden="true">🧒</span>Barn</button>
-          <button type="button" class="sl-choice" data-option="stig=fullordinn"><span class="sl-face" aria-hidden="true">🧑</span>Fullorðinn</button>
+    <div class="sl-step sl-setup" data-step-view="hver">
+      <h1 class="sl-title" tabindex="-1"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 16V5l12-3v11M8 9l12-3M8 16a3 2.5 0 1 0-5.8 1.6A3 2.5 0 0 0 8 16zm12-3a3 2.5 0 1 0-5.8 1.6A3 2.5 0 0 0 20 13z" fill="currentColor"/></svg><span>Söngur <strong>Slóeðlu</strong></span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 16V5l12-3v11M8 9l12-3M8 16a3 2.5 0 1 0-5.8 1.6A3 2.5 0 0 0 8 16zm12-3a3 2.5 0 1 0-5.8 1.6A3 2.5 0 0 0 20 13z" fill="currentColor"/></svg></h1>
+      <h2 class="sl-ask" tabindex="-1" hidden></h2>
+      <div class="sl-options sl-pair" data-panel="home">
+        <button type="button" class="sl-tile sl-solo" data-solo>
+          <span class="sl-tile-art" aria-hidden="true"><img src="./assets/sloedla/valmynd/egill-syngur.webp" alt=""></span>
+          <span class="sl-tile-word"><b>Spila einn</b></span>
+        </button>
+        <button type="button" class="sl-tile sl-duet" data-together>
+          <span class="sl-tile-art" aria-hidden="true"><img src="./assets/sloedla/valmynd/spilum-saman.webp" alt=""></span>
+          <span class="sl-tile-word"><b>Spilum saman</b></span>
+        </button>
+      </div>
+      <div class="sl-options sl-pair" data-panel="level" hidden>
+        <button type="button" class="sl-tile sl-solo" data-option="stig=barn">
+          <span class="sl-tile-art" aria-hidden="true"><img src="./assets/sloedla/valmynd/egill-syngur.webp" alt=""></span>
+          <span class="sl-tile-word"><b>Barn</b><small>Færri nótur<span class="sl-notes" aria-hidden="true"><i></i><i></i></span></small></span>
+        </button>
+        <button type="button" class="sl-tile sl-adult" data-option="stig=fullordinn">
+          <span class="sl-tile-art" aria-hidden="true"><img src="./assets/sloedla/valmynd/fullordinn.webp" alt=""></span>
+          <span class="sl-tile-word"><b>Fullorðinn</b><small>Fleiri nótur<span class="sl-notes" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></small></span>
+        </button>
+      </div>
+      <div class="sl-options sl-pair" data-panel="lanes" hidden>
+        <button type="button" class="sl-tile sl-two" data-option="brautir=2">
+          <span class="sl-tile-art" aria-hidden="true"><span class="sl-players"><img class="sl-dino-a" src="./assets/eitt/parasaurolophus.webp" alt=""><img class="sl-dino-c" src="./assets/eitt/brontosaurus.webp" alt=""></span></span>
+          <span class="sl-tile-word"><b>2 eðlur</b></span>
+        </button>
+        <button type="button" class="sl-tile sl-three" data-option="brautir=3">
+          <span class="sl-tile-art" aria-hidden="true"><span class="sl-players"><img class="sl-dino-b" src="./assets/eitt/stegosaurus-tail.webp" alt=""><img class="sl-dino-a" src="./assets/eitt/parasaurolophus.webp" alt=""><img class="sl-dino-c" src="./assets/eitt/brontosaurus.webp" alt=""></span></span>
+          <span class="sl-tile-word"><b>3 eðlur</b></span>
+        </button>
+      </div>
+      <div class="sl-options sl-friends" data-panel="friends" data-tags hidden>
+        <button type="button" class="sl-tile sl-member sl-member-b" data-tag="b">
+          <span class="sl-tile-art" aria-hidden="true"><img src="./assets/eitt/stegosaurus-tail.webp" alt=""></span>
+          <span class="sl-tile-word"><b>Kambeðla</b><small><span data-player></span></small></span>
+        </button>
+        <button type="button" class="sl-tile sl-member sl-member-a" data-tag="a">
+          <span class="sl-tile-art" aria-hidden="true"><img src="./assets/eitt/parasaurolophus.webp" alt=""></span>
+          <span class="sl-tile-word"><b>Slóeðla</b><small><span data-player></span></small></span>
+        </button>
+        <button type="button" class="sl-tile sl-member sl-member-c" data-tag="c">
+          <span class="sl-tile-art" aria-hidden="true"><img src="./assets/eitt/brontosaurus.webp" alt=""></span>
+          <span class="sl-tile-word"><b>Þórseðla</b><small><span data-player></span></small></span>
+        </button>
+      </div>
+      <div class="sl-foot">
+        <button type="button" class="sl-back" data-setup-back hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H5m7-7-7 7 7 7" /></svg>Til baka</button>
+        <div class="sl-wait" role="status" data-wait-for-friend hidden>
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="1.5" width="14" height="21" rx="3"/><path d="M10 5h4m-3 14h2"/></svg>
+          <span>Bíðum eftir vini</span><i aria-hidden="true"></i>
         </div>
-        <div class="sl-pick" role="group" aria-label="Hve margar eðlur?">
-          <button type="button" class="sl-choice" data-option="brautir=3">3 eðlur</button>
-          <button type="button" class="sl-choice" data-option="brautir=2">2 eðlur</button>
-        </div>
-        <button type="button" class="sl-choice sl-together" data-together><span class="sl-qrmark" aria-hidden="true"></span><span data-together-word>Spilum saman</span></button>
-        <button type="button" class="sl-go" data-to-songs>Veljum lag →</button>
+        <button type="button" class="sl-go" data-to-songs hidden disabled>Veljum lag <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15m-7-7 7 7-7 7" /></svg></button>
       </div>
     </div>
 
     <div class="sl-step sl-step-songs" data-step-view="lag" hidden>
       <div class="sl-ui2">
+        <h2 class="sl-choose"><span aria-hidden="true" class="sl-eq"><i style="--i:0"></i><i style="--i:0"></i><i style="--i:0"></i><i style="--i:0"></i><i style="--i:0"></i><i style="--i:0"></i><i style="--i:0"></i></span>Veldu lag<span aria-hidden="true" class="sl-eq"><i style="--i:0"></i><i style="--i:0"></i><i style="--i:0"></i><i style="--i:0"></i><i style="--i:0"></i><i style="--i:0"></i><i style="--i:0"></i></span></h2>
         <div class="sl-cards" data-cards></div>
-        <div class="sl-pick sl-length" role="group" aria-label="Lengd tónleika">
-          <button type="button" class="sl-choice" data-length="short">Stuttir tónleikar</button>
-          <button type="button" class="sl-choice" data-length="full">Heilir tónleikar</button>
-        </div>
         <div class="sl-row2">
-          <button type="button" class="sl-back" data-back>← Til baka</button>
-          <!-- "Spila!" keeps its place, unseen until a song is picked (.show) -->
-          <button class="sl-go sl-play" id="play" type="button" disabled>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="#fffaf0" stroke="#3b2f25" stroke-width="2" stroke-linejoin="round"/></svg>
-            <span>Spila!</span>
-          </button>
+          <button type="button" class="sl-back" data-back><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H5m7-7-7 7 7 7" /></svg>Til baka</button>
         </div>
       </div>
     </div>
   </section>
 
-  <section class="sl-rehearsal" data-rehearsal aria-label="Hljóðprufa" hidden>
-    <p aria-live="polite"></p>
-    <div class="sl-try">
-      <button type="button" data-try="b">Kambeðla</button>
-      <button type="button" data-try="a">Slóeðla</button>
-      <button type="button" data-try="c">Þórseðla</button>
+  <dialog class="sl-confirm" aria-labelledby="sl-question" aria-describedby="sl-song-name">
+    <div class="sl-cover" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M8 16V5l12-3v11M8 9l12-3M8 16a3 2.5 0 1 0-5.8 1.6A3 2.5 0 0 0 8 16zm12-3a3 2.5 0 1 0-5.8 1.6A3 2.5 0 0 0 20 13z"/></svg>
+      <img alt="">
+      <svg viewBox="0 0 24 24"><path d="M11 17V3l8 3v4l-8-3M11 17a4 3.2 0 1 0-7.8 2A4 3.2 0 0 0 11 17z"/></svg>
     </div>
-    <div class="sl-lesson-actions">
-      <button type="button" class="sl-back" data-skip>Veljum lag</button>
-      <button type="button" class="sl-go" data-lesson-next>Prófa taktinn</button>
+    <p id="sl-song-name"></p>
+    <h2 id="sl-question">Spila þetta lag?</h2>
+    <div class="sl-answers">
+      <button class="sl-back" type="button" data-decline>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18L18 6"/></svg>Nei
+      </button>
+      <button class="sl-go" id="play" type="button" disabled autofocus>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg>Já
+      </button>
     </div>
-  </section>
+  </dialog>
 
   <!-- the wait while a song loads (menu-view.js showLoading): its picture on a disc, a gold ring filling, then "Byrjum!" -->
   <section class="sl-loading" id="loading" hidden>

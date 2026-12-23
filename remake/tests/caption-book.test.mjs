@@ -43,16 +43,25 @@ function withComputedStyle(run) {
 }
 
 /** main.js's own answer to the book's hold (createBook's onPause), over this ui, a clock and the sound's hold. */
-function bookHold(ui) {
+function bookHold(ui, atHome = false) {
   const main = read('main.js');
   const lines = /\/\/ A book the child opens holds the whole game[^\n]*\n(?:  \/\/[^\n]*\n)*  (onPause: paused => \{\n[\s\S]*?\n  \}),\n\}\);/.exec(main)?.[1];
   assert.ok(lines, 'main.js gives the book its onPause');
   const state = { paused: false, held: [] };
   const clock = { setPaused: paused => { state.paused = paused; } };
   const hold = (who, on) => state.held.push([who, on]);
-  const { onPause } = new Function('ui', 'clock', 'hold', `return { ${lines} };`)(ui, clock, hold);
+  const { onPause } = new Function('ui', 'clock', 'hold', 'atHome', `return { ${lines} };`)(ui, clock, hold, atHome);
   return { onPause, state };
 }
+
+test('the completed cover gives the book its own background music and takes it back on close', () => {
+  const { state, onPause } = bookHold({ coverCaption() {} }, true);
+  onPause(true);
+  assert.equal(state.paused, true);
+  onPause(false);
+  assert.equal(state.paused, false);
+  assert.deepEqual(state.held, [['book', true], ['home', false], ['book', false], ['home', true]]);
+});
 
 /** A scene that says `lines` one after another, on a clock the book can hold (as main.js's frame does: no time while it is held). */
 function playing(lines) {

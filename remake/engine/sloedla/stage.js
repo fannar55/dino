@@ -2,7 +2,7 @@
 // (assets/characters/*.glb) with their own moves, drawn with three.js on a transparent canvas over the evening Fen. Its rules
 // (who stands where, how each answers the picks, the dance on the beat) are stage-motion.js's; the flat stage (stage-flat.js)
 // has the same face with the game's pictures. The page loads this with a dynamic import, so the game and the tests never import
-// three.js; null when there is no WebGL. The friends drop in one at a time as their models come; if one cannot be loaded the
+// three.js; null when there is no WebGL. The friends drop in when all four are ready; if one cannot be loaded the
 // stage gives up (onLost) and the page shows the pictures instead.
 
 import * as THREE from 'three';
@@ -179,15 +179,16 @@ export async function createStage({ canvas, asset, win = globalThis, onLost = ()
     mixer.addEventListener('finished', event => {
       if (event.action === friend.once && friend.current === event.action) play(friend, restOf(friend));
     });
-    place(friend, castLayout(height > width));
+    place(friend, castLayout(height > width, width / height));
     friends[id] = friend;
     play(friend, restOf(friend));
   }
 
   const loader = new GLTFLoader();
-  for (const [id, conf] of Object.entries(CAST)) {
-    loader.loadAsync(asset(`characters/${conf.file}.glb`)).then(gltf => arrive(id, gltf), lose);
-  }
+  const ready = Promise.all(Object.entries(CAST).map(async ([id, conf]) => {
+    const gltf = await loader.loadAsync(asset(`characters/${conf.file}.glb`));
+    arrive(id, gltf);
+  })).then(() => !lost, () => { lose(); return false; });
 
   function resize() {
     if (lost) return;
@@ -202,13 +203,14 @@ export async function createStage({ canvas, asset, win = globalThis, onLost = ()
     camera.position.set(...view.position);
     camera.lookAt(...view.look);
     camera.updateProjectionMatrix();
-    const layout = castLayout(portrait);
+    const layout = castLayout(portrait, camera.aspect);
     for (const friend of Object.values(friends)) place(friend, layout);
   }
   resize();
 
   const at = new THREE.Vector3();
   return {
+    ready,
     /** The child's choice: who is out of the round, and how each answers the change (nothing the first time). */
     setChoice({ lanes, level }) {
       const next = { lanes, level };
@@ -252,7 +254,7 @@ export async function createStage({ canvas, asset, win = globalThis, onLost = ()
       const dancing = beats !== null && bpm > 0;
       const up = dancing ? bounce(beats) : 0;
       for (const friend of Object.values(friends)) {
-        if (dancing && !friend.out) dance(friend, beats, bpm);
+        if (dancing && !friend.out && !friend.once) dance(friend, beats, bpm);
         else if (friend.dancing) play(friend, restOf(friend));
         friend.mixer.update(dt);
         // arriving: a fall from above, a squash as she lands

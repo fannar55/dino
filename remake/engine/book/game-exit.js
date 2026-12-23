@@ -13,8 +13,8 @@ export function createGameExit(doc, { lines, soundOn }) {
       <img src="./assets/eitt/mosi.webp" alt="">
       <h2 id="game-exit-title">Viltu hætta?</h2>
       <div class="game-actions">
-        <button type="button" class="game-yes">Já</button>
-        <button type="button" class="game-no" autofocus>Nei</button>
+        <button type="button" class="game-yes"><span aria-hidden="true">↩</span> Já</button>
+        <button type="button" class="game-no" autofocus><span aria-hidden="true">▶</span> Nei</button>
       </div>`;
     const previous = doc.activeElement;
     const no = dialog.querySelector('.game-no');

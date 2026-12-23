@@ -1,10 +1,9 @@
 // The QR card on the stage of Slóeðla's song game, "Spilum saman" (spec §2 steps 3 and 6): the lobby Fjölspil's host session
 // is given (createFjolspil's `lobby:` option) in place of the book's lobby card. It draws only a light card in #saman: the QR
-// code a phone scans (the phone page with the room's code, `spil.html?r=GULL`), the four letters under it, "Skannaðu til að
-// spila með", and "Keyrðu þjóninn með --lan" when phones cannot reach the page. The seats are shown by the stage itself (the
-// name tags under the dinosaurs), so refresh() only tells the band host (fjolspil-song.js, through onRefresh) that they
-// changed. The song game has no turns: waitFor and hideWaiting do nothing. start() ("Spila!") and close() ("Spila einn") hide
-// the card and call onStart / onClose, as the book's lobby does at "Byrjum!" and its X.
+// code a phone scans (the phone page with the room's code, `spil.html?r=GULL`), the four letters under it and one hint.
+// The dinosaur cards show the seats, so refresh() only tells the band host (fjolspil-song.js, through onRefresh) that they
+// changed. The song game has no turns: waitFor and hideWaiting do nothing. start() and close() hide the card and call
+// onStart / onClose, as the book's lobby does at "Byrjum!" and its X.
 
 import { qrSvg } from '../fjolspil/qr.js';
 
@@ -26,14 +25,12 @@ export function createBandLobby(doc, { root = doc.getElementById('saman'), onSta
   const need = make('p', 'sl-saman-needs-net', 'Fjölspil þarf net'); // in the QR code's place while the room was never reached
   need.hidden = true;
   const letters = make('div', 'sl-saman-code');
-  const ask = make('p', 'sl-saman-ask', 'Skannaðu til að spila með');
-  const lan = make('p', 'sl-saman-lan', 'Keyrðu þjóninn með --lan');
-  lan.hidden = true;
-  card.append(qr, need, letters, ask, lan);
+  const ask = make('p', 'sl-saman-ask');
+  card.append(qr, need, letters, ask);
   root.replaceChildren(card);
   root.hidden = true;
 
-  let open = false;
+  let open = false, localOnly = false;
   const listeners = new Set();
 
   function hide() {
@@ -44,10 +41,12 @@ export function createBandLobby(doc, { root = doc.getElementById('saman'), onSta
   return {
     /** The card with the room's code, on the stage. */
     show({ joinUrl, code, lanMissing = false }) {
+      localOnly = lanMissing;
+      qr.hidden = localOnly || !need.hidden;
       qr.innerHTML = qrSvg(`${joinUrl}?r=${code}`);
       letters.setAttribute('aria-label', `Kóðinn ${code}`);
       letters.replaceChildren(...[...String(code ?? '')].map(letter => make('span', 'sl-saman-letter', letter)));
-      lan.hidden = !lanMissing;
+      ask.textContent = lanMissing ? 'Bara á þessari tölvu' : 'Skannaðu með símanum';
       open = true;
       root.hidden = false;
     },
@@ -61,14 +60,16 @@ export function createBandLobby(doc, { root = doc.getElementById('saman'), onSta
     hideWaiting() {},
     /** With `on`, "Fjölspil þarf net" stands in the place of the QR code and the letters (Fjölspil's host calls this). */
     needsNet(on) {
-      qr.hidden = Boolean(on);
+      qr.hidden = localOnly || Boolean(on);
       letters.hidden = Boolean(on);
+      ask.hidden = Boolean(on);
       need.hidden = !on;
     },
-    /** "Spila!": the card leaves, the room's lobby ends with the seats. */
+    /** Keep the invitation on screen if the last phone just dropped or the session rejected Start. */
     start() {
+      if (!open || !need.hidden || onStart?.() === false) return false;
       hide();
-      onStart?.();
+      return true;
     },
     /** "Spila einn": the card leaves, the room's lobby ends with none. */
     close() {

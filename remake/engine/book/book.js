@@ -1,4 +1,5 @@
 import { pressable, reducedMotion } from './fx.js';
+import { pictureButton, gamePictures } from './picture.js';
 import { CONCERT_TITLES } from '../save.js';
 import { createKeepsakes } from './keepsakes.js';
 import { ICONS } from './icons.js';
@@ -38,23 +39,8 @@ import { validateGame } from '../hals/rules.js';
 // shows once an animal of a later spread is found, so chapter 1's book is as it was. The Dýrin ribbon remembers no spread between
 // opens: the book opens on the first, unless a find asks (open's `find`, the journal's newest find), when it opens on that animal's
 // spread and its tile nods; open's `nod` (a card's id, the dinosaur or animal) nods that tile on the page the book shows, once the
-// book has grown (chapter 2's end: Þórseðla, new on the Risaeðlur page). The Leikir leaf (part 3) shows only the games that are open (no
-// locked slots), each in a .game-slot: the "Eitt!" tile, Kambeðla's card game, appears once her star (k1_kambedla) is in the book and
-// is new until it is first played, with, on the right page, the stickers the child has won from her, one for each round won (the
-// save's getEitt().wins; the sheet shows with its game). A tap on the open tile hands the game to onPlay('eitt'), which opens it over
-// the book (engine/eitt/table.js, from main.js); its tutorial is the game's own (the table's Kennsla button; the book's went on
-// 2026-10-26). Beside it is the "Háls og hali" tile, a taped photo of Þórseðla, which hands Þórseðla's snakes and ladders to
-// onPlay('hals') (engine/hals/game.js) and appears once it is open (halsOpen: her star, k2_thorsedla, or a game of it played), new
-// until it is first played. Then the "Litla Yatzy" tile, a taped photo of Mosi, always there and new until it is first played, which
-// hands the junior dice game with Mosi to onPlay('yatzy-junior'): a page of its own that main.js opens in a frame over the book. Last comes
-// "Saman getum við það!", the memory game (remake/minnisspil.html), Flugeðla's: a taped picture of her (the pteranodon the map has), shown with
-// her star (k4_flugedla, MINNISSPIL_STAR), new until it is first played, which hands the game to onPlay('minnisspil'), another frame over the
-// book (main.js). The slots that show share the left page (data-open says how many: one big, two side by side, three with the first big, the
-// four of a full book in two rows, or five, three on top and two centred below; data-place numbers the ones that show, for the style sheet). It has had the third tile since Slóeðla's
-// Risaeðlu-Yatzy left the game (the owner's choice of 2026-10-24); before, it was a small button under hers. The "Veiddu" tile, a render
-// of Uggeðla, is the fourth: it appears with her star (k2_uggedla, VEIDDU_STAR), is new until it is first played, and hands Uggeðla's
-// Go Fish to onPlay('veiddu') (engine/veiddu/table.js, from main.js). Each round the child wins from her (a tie the child is in too) is a
-// sticker of hers, one for each of getVeiddu().wins, after Kambeðla's on the same sheet, which shows when either game is open.
+// book has grown. Only earned games appear on the two Leikir pages. Their pictures follow the player from
+// the invitation into the book. Wins and concert tickets share the collection with fossils.
 // The Kortið leaf is the map (map-page.js): the forest and the Fen painted across the spread, the trail the child has travelled drawn
 // along it in ink (each piece draws itself in the first time the page is on view), with a slot for each of the six friends that
 // fills with the friend's sticker once found and wears a star once done; a tap on a filled one has Mosi say its name and a
@@ -128,6 +114,10 @@ const SLOEDLA_SEEN = 'sloedla-play'; // 'sloedla' belongs to her dinosaur card, 
 const SLOEDLA_PICTURE = new URL('../../assets/eitt/parasaurolophus.webp', import.meta.url).href;
 const GAME_TILES = [
   {
+    id: 'yatzy-junior', friend: 'mosi', name: 'Litla Yatzy', seen: JUNIOR_SEEN, hue: '#868862', picture: MOSI_PICTURE,
+    ariaOpen: 'Litla Yatzy við Mosa', isOpen: () => true, ribbonNew: false, lockable: false,
+  },
+  {
     id: 'eitt', friend: 'kambedla', name: 'Eitt!', seen: EITT_SEEN, hue: '#8f6aa3', picture: KAMBEDLA_PICTURE,
     ariaOpen: 'Eitt!, spil við Kambeðlu', ariaLocked: 'Eitt! (opnast með stjörnu Kambeðlu)',
     isOpen: state => state.stars.includes(EITT_STAR), ribbonNew: true, lockable: true,
@@ -141,10 +131,6 @@ const GAME_TILES = [
     id: 'hals', friend: 'thorsedla', name: 'Háls og hali', seen: HALS_SEEN, hue: '#e9b14d', picture: THORSEDLA_PICTURE,
     ariaOpen: 'Háls og hali, spil við Þórseðlu', ariaLocked: 'Háls og hali (opnast með stjörnu Þórseðlu)',
     isOpen: (state, save) => halsOpen(save), ribbonNew: true, lockable: true,
-  },
-  {
-    id: 'yatzy-junior', friend: 'mosi', name: 'Litla Yatzy', seen: JUNIOR_SEEN, hue: '#868862', picture: MOSI_PICTURE,
-    ariaOpen: 'Litla Yatzy við Mosa', isOpen: () => true, ribbonNew: false, lockable: false,
   },
   {
     id: 'minnisspil', friend: 'flugedla', name: 'Saman getum við það!', seen: MINNISSPIL_SEEN, hue: '#dc8090', picture: FLUGEDLA_PICTURE,
@@ -288,57 +274,45 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
   /** The leaf a ribbon shows now: its own, or for the Dýrin ribbon the spread's. */
   const leafOf = name => (name === 'animals' ? animalLeaves[spreadIndex] : leaves.get(name));
 
-  // The Leikir page: declarative game tiles on the left (each shows once open), and the sticker sheet on the right.
+  // Reflow only when a game unlocks. Keeping the same buttons preserves focus,
+  // earned badges and the identity of the last friend who greeted the player.
+  const [gamesLeft, gamesRight] = leaves.get('games').tiles;
   const gameEntries = GAME_TILES.map(spec => {
-    const tile = make('button', 'tile game-tile');
-    tile.setAttribute('type', 'button');
+    const tile = pictureButton(doc, { ...gamePictures[spec.id], label: spec.name, className: 'game-tile' });
     tile.setAttribute('data-game', spec.id);
-    if (!spec.ariaLocked) tile.setAttribute('aria-label', spec.ariaOpen);
-    tile.style.setProperty('--hue', spec.hue);
-    const picture = make('span', 'tile-picture');
-    const image = doc.createElement('img');
-    image.decoding = 'async';
-    image.src = spec.picture;
-    image.alt = '';
-    image.draggable = false;
-    picture.append(image);
-    const name = make('span', 'tile-name');
-    name.textContent = spec.name;
+    tile.setAttribute('aria-label', spec.ariaOpen);
     const badge = make('span', 'badge-new');
     badge.textContent = 'Nýtt!';
     badge.setAttribute('aria-hidden', 'true');
-    tile.append(picture, name);
     const slot = make('div', 'game-slot');
     slot.append(tile);
+    gamesLeft.append(slot);
     return { spec, tile, badge, slot };
   });
+  const activity = (id, label, description) => {
+    const tile = pictureButton(doc, { ...gamePictures[id], label,
+      className: id === 'tjornin' ? 'pond-book' : 'pond-book festival-book' });
+    tile.setAttribute('aria-label', label + ', ' + description);
+    const badge = make('span', 'badge-new');
+    badge.textContent = 'Nýtt!';
+    badge.setAttribute('aria-hidden', 'true');
+    tile.append(badge);
+    const slot = make('div', 'game-slot');
+    slot.append(tile);
+    gamesRight.append(slot);
+    return { tile, badge, slot };
+  };
+  const brook = activity('tjornin', 'Tjörnin mín', 'búðu til lag');
+  const stage = activity('stjornusmidja', 'Stjörnuhátíðin', 'hljómsveit, stjörnumynd og hátíðarmynd');
+  const { tile: pond, badge: pondBadge } = brook;
+  const { tile: festival, badge: festivalBadge } = stage;
+  const guide = make('img', 'game-guide');
+  guide.alt = '';
+  guide.src = new URL('../../assets/book/images/egill-render.webp', import.meta.url).href;
+  guide.draggable = false;
+  gamesRight.append(guide);
   const sheet = make('div', 'sticker-sheet');
   sheet.setAttribute('role', 'img');
-  const [gamesLeft, gamesRight] = leaves.get('games').tiles;
-  gamesLeft.append(...gameEntries.map(entry => entry.slot)); // each shows once its game is open (renderGameSlots)
-  const pond = make('button', 'pond-book');
-  pond.type = 'button';
-  pond.hidden = true;
-  pond.setAttribute('aria-label', 'Tjörnin mín, búðu til lag');
-  const pondTitle = make('strong', 'pond-name');
-  pondTitle.textContent = 'Tjörnin mín';
-  const pondCaption = make('span', 'pond-caption');
-  pondCaption.textContent = 'Búðu til lag';
-  const pondBadge = make('span', 'badge-new');
-  pondBadge.textContent = 'Nýtt!';
-  pond.append(pondTitle, pondCaption, pondBadge);
-  gamesRight.classList.add('sticker-page');
-  const festival = make('button', 'pond-book festival-book');
-  festival.type = 'button';
-  festival.hidden = true;
-  festival.setAttribute('aria-label', 'Stjörnuhátíðin, hljómsveit, stjörnumynd og hátíðarmynd');
-  const festivalTitle = make('strong', 'pond-name');
-  festivalTitle.textContent = 'Stjörnuhátíðin';
-  const festivalCaption = make('span', 'pond-caption');
-  festivalCaption.textContent = 'Spilaðu, teiknaðu og taktu mynd';
-  const festivalBadge = make('span', 'badge-new');
-  festivalBadge.textContent = 'Nýtt!';
-  festival.append(festivalTitle, festivalCaption, festivalBadge);
   const tickets = make('div', 'concert-tickets');
   tickets.setAttribute('aria-label', 'Tónleikar Egils');
   const again = make('button', 'game-again');
@@ -358,7 +332,8 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
   pressable(again, { audio, win, onTap: () => {
     if (quickPlay) playGame(quickPlay.id, quickPlay.options);
   } });
-  gamesRight.append(again, sheet, tickets, pond, festival);
+  gamesRight.append(again);
+  let gameLayout = '';
 
   // Each content ribbon's own "Nýtt!", while a newly unlocked card, game, fossil or video has not been tapped yet (renderRibbonNew).
   const ribbonBadges = new Map(['dinosaurs', 'animals', 'games', 'fossils', 'videos'].map(name => {
@@ -413,7 +388,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     else if (showPlayer?.isOpen) showPlayer.requestClose();
     else if (videoPlayer?.isOpen) videoPlayer.back();
     else if (cardViewer?.isOpen) cardViewer.close();
-    else close();
+    else if (!backInBook()) close();
   });
 
   // The card, the video player and the zoom lie over the spread (in #book, so the book's container units size them); the animals page fills the Dýrin
@@ -470,6 +445,43 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
   };
   // The Safnið leaf: the fossil collection (museum-page.js), whose cards (group 'fossil', when the data has them) open as an animal's do.
   const museum = createMuseumPage(leaves.get('fossils'), { save, audio, win, cards, onOpenCard, onChange: () => renderRibbonNew() });
+  const collection = leaves.get('fossils');
+  const awards = [sheet, tickets].map((body, i) => {
+    const page = make('div', 'award-page');
+    const title = make('h2', 'award-title');
+    title.textContent = i ? 'Tónleikar Egils' : 'Límmiðarnir mínir';
+    page.append(title, body);
+    collection.pages[i].append(page);
+    return page;
+  });
+  const emptyTickets = make('img', 'award-song');
+  emptyTickets.alt = '';
+  emptyTickets.src = new URL('../../assets/sloedla/valmynd/egill-syngur.webp', import.meta.url).href;
+  awards[1].append(emptyTickets);
+  const awardsButton = make('button', 'award-switch');
+  awardsButton.type = 'button';
+  collection.pages[1].append(awardsButton);
+  let inAwards = false;
+  function showAwards(on) {
+    inAwards = on && !awardsButton.hidden;
+    for (const [i, page] of awards.entries()) {
+      page.hidden = !inAwards;
+      collection.tiles[i].hidden = inAwards;
+    }
+    collection.el.classList.toggle('show-awards', inAwards);
+    awardsButton.setAttribute('aria-expanded', String(inAwards));
+    awardsButton.textContent = inAwards ? '← Steingervingar' : '★ Límmiðar og miðar';
+    if (inAwards) museum.stop();
+  }
+  pressable(awardsButton, { win, audio, sound: 'turn', onTap: () => showAwards(!inAwards) });
+
+  function backInBook() {
+    if (tab === 'videos' && videosPage.back()) return true;
+    if (tab !== 'fossils' || !inAwards) return false;
+    showAwards(false);
+    audio?.sfx?.('turn');
+    return true;
+  }
   // Myndbönd combines educational videos, live shows and bonus films earned when the story ends.
   videosPage = createVideosPage(leaves.get('videos'), {
     save, favourite,
@@ -544,6 +556,10 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     renderGameTiles(state);
     map.render();
     museum.render();
+    awardsButton.hidden = !sheet.getAttribute('data-wins')?.split('/').some(Number) && tickets.hidden;
+    collection.el.classList.toggle('has-awards', !awardsButton.hidden);
+    emptyTickets.hidden = !tickets.hidden;
+    showAwards(inAwards);
     videosPage.render();
     if (tab === 'contents') contents.render(state);
     renderRibbonNew(state);
@@ -660,19 +676,30 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
       return typeof song === 'string' && Object.hasOwn(CONCERT_TITLES, song) ? song : null;
     } catch { return null; }
   }
+  function hasSavedRound(id) {
+    const cards = id === 'eitt' ? save.getEitt?.() : id === 'veiddu' ? save.getVeiddu?.() : null;
+    const hands = cards?.game?.hands;
+    if (id === 'yatzy-junior') {
+      try {
+        const kept = JSON.parse(win.localStorage.getItem('mosi.yatzy.junior.save.v1'));
+        return kept?.players?.[0]?.id === 'you' && kept.players?.[1]?.id === 'mosi' && kept.status !== 'finished';
+      } catch { return false; }
+    }
+    return id === 'hals' ? hasBoardRound(save.getHalsPlay?.()?.game)
+      : Array.isArray(hands) && hands.length >= 2 && hands.length === cards?.seats?.seats?.length &&
+        !cards.game.winners?.length && cards.game.winner == null;
+  }
+
   function renderAgain(id, opened) {
     const game = GAME_TILES.find(spec => spec.id === id);
     const extra = Object.hasOwn(extraGames, id) ? extraGames[id] : null;
     again.hidden = !opened.has(id) && !extra?.unlocked();
-    gamesRight.classList.toggle('has-again', !again.hidden);
+    const owner = gameEntries.find(entry => entry.spec.id === id) ?? (id === 'tjornin' ? brook : id === 'stjornusmidja' ? stage : null);
+    if (owner && again.parentNode !== owner.slot) owner.slot.append(again);
     quickPlay = null;
     if (again.hidden) return;
     const song = id === 'sloedla' ? lastSong() : null;
-    const cards = id === 'eitt' ? save.getEitt?.() : id === 'veiddu' ? save.getVeiddu?.() : null;
-    const hands = cards?.game?.hands;
-    const round = id === 'hals' ? hasBoardRound(save.getHalsPlay?.()?.game)
-      : Array.isArray(hands) && hands.length >= 2 && hands.length === cards?.seats?.seats?.length &&
-        !cards.game.winners?.length && cards.game.winner == null;
+    const round = hasSavedRound(id);
     quickPlay = { id, options: round || song ? { resume: true } : undefined };
     const picture = song ? new URL('../../assets/sloedla/valmynd/' + song + '.webp', import.meta.url).href
       : game?.picture ?? (id === 'tjornin' ? SLOEDLA_PICTURE : MOSI_PICTURE);
@@ -682,6 +709,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     again.setAttribute('data-again', id);
     title.textContent = song ? CONCERT_TITLES[song] : game?.name ?? extra.title;
     prompt.textContent = round ? 'Halda áfram' : 'Spila aftur';
+    again.classList.toggle('continuing', round);
     again.setAttribute('aria-label', prompt.textContent + ' · ' + title.textContent);
   }
 
@@ -697,19 +725,19 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
       tile.classList.toggle('found', open && !fresh);
       tile.classList.toggle('new', fresh);
       if (spec.lockable) tile.classList.toggle('unfound', !open);
-      if (spec.ariaLocked) tile.setAttribute('aria-label', open ? spec.ariaOpen : spec.ariaLocked);
+      const resume = open && spec.id !== last && hasSavedRound(spec.id);
+      tile.classList.toggle('has-round', resume);
+      tile.setAttribute('aria-label', open ? spec.ariaOpen + (resume ? ', ókláruð lota' : '') : spec.ariaLocked ?? spec.ariaOpen);
       if (fresh && badge.parentNode !== tile) tile.append(badge);
       if (!fresh) badge.remove();
       slot.hidden = !open;
       slot.setAttribute('data-place', String(open ? opened.size : 0));
     }
-    sheet.hidden = false; // Litla Yatzy is open from the start, and every minigame awards stickers
     gamesLeft.setAttribute('data-open', String(opened.size));
     renderStickerSheet(opened);
     pond.hidden = !opened.has('sloedla');
     const concerts = pond.hidden ? [] : save.getTickets?.() ?? [];
     tickets.hidden = !concerts.length;
-    gamesRight.classList.toggle('has-tickets', !tickets.hidden);
     tickets.replaceChildren(...concerts.map(({ song, stars, best }) => {
       const stub = make('span', 'concert-ticket');
       stub.setAttribute('data-track', song);
@@ -722,16 +750,33 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
       return stub;
     }));
     pondBadge.hidden = state.seen.includes('pond-play');
-    gamesRight.classList.toggle('has-pond', !pond.hidden);
     festival.hidden = !festivalOpen(state);
     for (const [id, { tile }] of Object.entries(extraGames)) friends.mark(tile, !tile.hidden && id === last);
     festivalBadge.hidden = state.seen.includes('festival-play');
-    gamesRight.classList.toggle('has-festival', !festival.hidden);
+    brook.slot.hidden = pond.hidden;
+    stage.slot.hidden = festival.hidden;
+    const visible = [...gameEntries, brook, stage].filter(entry => !entry.slot.hidden);
+    const key = visible.map(entry => entry.spec?.id ?? (entry === brook ? 'pond' : 'festival')).join('/');
+    if (gameLayout !== key) {
+      gameLayout = key;
+      // Four per side when full. On the first visit Mosi gets an entire page.
+      const split = Math.ceil(visible.length / 2);
+      const left = visible.slice(0, split);
+      const right = visible.slice(split);
+      gamesLeft.setAttribute('data-count', String(left.length));
+      gamesRight.setAttribute('data-count', String(right.length));
+      for (const entry of left) gamesLeft.append(entry.slot);
+      for (const entry of right) gamesRight.append(entry.slot);
+      guide.hidden = right.length > 0;
+      for (const part of [left, right]) {
+        part.forEach((entry, i) => entry.slot.classList.toggle('wide-game', part.length === 3 && !i));
+      }
+    }
     renderAgain(last, opened);
   }
 
   /**
-   * Each round won is a sticker on the right page. The page holds STICKERS_SHOWN: past it a game keeps at least STICKERS_EACH of
+   * Each round won is a sticker in Safnið. The page holds STICKERS_SHOWN: past it a game keeps at least STICKERS_EACH of
    * its own on it (the newest game does not push the older one's off, nor the other way round) and the count says how many there are.
    */
   function renderStickerSheet(opened) {
@@ -839,6 +884,8 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
 
   /** The card, the video player and what is zoomed are put away at once, as the book is shut or turns to another page. */
   function putCardAway() {
+    if (inAwards) showAwards(false);
+    videosPage?.reset();
     keepsakes.close();
     mapAsk.close();
     zoom.close(true);
@@ -852,6 +899,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
    *  draws itself in once the page has settled (the book's growing or turning); on any other page it is off view. */
   function tellTab() {
     greetLastGame();
+    if (tab === 'videos' && holder === 'child' && !storyComplete(bookState(save))) videosPage.greet();
     if (tab === 'map') map.show(TURN_MS);
     else map.hide();
     try {
@@ -1205,11 +1253,32 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
   }
 
   for (const [name, ribbon] of ribbons) {
-    pressable(ribbon, { audio, sound: null, win, onTap: () => (name === tab ? audio?.sfx?.('tap') : turnTo(name)) });
+    pressable(ribbon, { audio, sound: null, win, onTap: () => {
+      if (name !== tab) turnTo(name);
+      else if (!backInBook()) audio?.sfx?.('tap');
+    } });
   }
   animalLeaves.forEach((leaf, i) => {
     if (leaf.corners.next) pressable(leaf.corners.next, { audio, sound: null, win, onTap: () => turnSpread(nextShown(i, 1)) }); // the turn sounds
     if (leaf.corners.prev) pressable(leaf.corners.prev, { audio, sound: null, win, onTap: () => turnSpread(nextShown(i, -1)) });
+    // The corner stays tappable. A clear horizontal swipe across a picture
+    // turns the same page. pressable already discards a moving finger.
+    let finger = null;
+    const canTurn = () => isOpen && tab === 'animals' && spreadIndex === i && !turning &&
+      holder === 'child' && tutorialTarget === null && !spread.inert && !cardViewer.isOpen &&
+      !friends.front && !keepsakes.isOpen && !isGameOpen?.();
+    leaf.el.addEventListener('pointerdown', event => {
+      finger = canTurn() && !finger && event.isPrimary !== false && event.button === 0
+        ? { id: event.pointerId, x: event.clientX, y: event.clientY } : null;
+    });
+    leaf.el.addEventListener('pointercancel', () => { finger = null; });
+    leaf.el.addEventListener('pointerup', event => {
+      const start = finger;
+      finger = null;
+      if (!start || event.pointerId !== start.id || !canTurn()) return;
+      const dx = event.clientX - start.x, dy = event.clientY - start.y;
+      if (Math.abs(dx) >= 55 && Math.abs(dx) > 1.65 * Math.abs(dy)) turnSpread(nextShown(i, dx < 0 ? 1 : -1));
+    });
   });
   for (const entry of gameEntries) pressable(entry.tile, { audio, sound: null, win, onTap: () => tapGameTile(entry) });
   const extraGames = {

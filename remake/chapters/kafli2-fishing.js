@@ -29,6 +29,29 @@ import { waterShape } from '../world/props/water.js';
 import { SIKI_LAYOUT, FISHING_SPOTS, FISH_ARC } from './kafli2-siki.js';
 import { riseSail, headUpWithFish, catchFish, SINK } from './kafli2-uggedla.js';
 
+/** Uggeðla closes her jaws on the very beat the next bubble lights up. */
+function catchBubbles(c) {
+  const doc = c.world.renderer?.domElement?.ownerDocument;
+  if (!doc?.body || c.screening) return null;
+  const row = doc.createElement('div');
+  row.className = 'catch-bubbles';
+  row.setAttribute('role', 'progressbar');
+  row.setAttribute('aria-label', 'Fiskar Uggeðlu');
+  row.setAttribute('aria-valuemin', '0');
+  row.setAttribute('aria-valuemax', String(FISH_COUNT));
+  row.setAttribute('aria-valuenow', '0');
+  const bubbles = Array.from({ length: FISH_COUNT }, () => doc.createElement('span'));
+  row.append(...bubbles);
+  doc.body.append(row);
+  return {
+    add(n, species) {
+      bubbles[n - 1].className = species;
+      row.setAttribute('aria-valuenow', String(n));
+    },
+    remove() { row.remove(); },
+  };
+}
+
 const V3 = THREE.Vector3;
 const clamp = THREE.MathUtils.clamp;
 const smooth = t => { const k = clamp(t, 0, 1); return k * k * (3 - 2 * k); };
@@ -196,6 +219,7 @@ export function* fishing(s, c) {
   const ring = (x, z, strength) => { c.ring ??= ringsFor(world, { most: 3 }); return c.ring([x, 0, z], strength); };
   // what the child's waiting is made of: the last big catch, whether the hint has been said for it, her line about a small fish
   const state = { caught: [], smallTaps: 0, since: s.time, hinted: false, herLine: null, count: null, fish: null, big: 0, small: 0 };
+  state.bubbles = catchBubbles(c);
   const unhear = s.onTap('fish', tap => {
     const fish = state.fish;
     if (fish?.phase === 'air') fish.tap ??= tap; // the first tap on a fish in the air; any other (second, in the same frame, on one that is gone) counts nothing
@@ -222,6 +246,7 @@ export function* fishing(s, c) {
     hint.cancel();
     unhear();
     s.target('fish', null);
+    state.bubbles?.remove();
     view.dispose();
     c.fish = null;
   }
@@ -342,6 +367,7 @@ function* take(s, c, state, view, ring, fish, shine, heading) {
     state.hinted = false;
     state.guide = false;
     const n = state.caught.length;
+    state.bubbles?.add(n, fish.species);
     c.guest?.hop(n === FISH_COUNT);
     c.sail?.light(n - 1, fish.point);
     ring(hold.x, hold.z, 0.6);

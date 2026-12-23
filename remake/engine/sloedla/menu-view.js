@@ -6,9 +6,7 @@
 // It all stands on the menu's stage (spec 2026-10-31-sloedla-valmynd-svid): the evening Fen with the cast (stage.js or
 // stage-flat.js, handed in by useStage), a beam of light on each friend, twinkling stars and the words in the game's letters
 // (drawWord). .sl's data-screen says which screen shows (hver, lag, hlada, umferd, lok); the stage draws only on the first three.
-// "Spilum saman" (spec 2026-10-31-sloedla-fjolspil): a button beside the choices ("Spila einn" while together); until Egill has
-// his dinosaur the words are "Hvaða eðlu spilar þú?" and a tap on the stage picks one (onMine); each friend's name tag at her
-// feet (Egill, a guest's name, "Laus", or "…" while a guest is away); a guest joining is welcomed (welcome).
+// Setup uses picture cards. In the band room each friend has a seat card with the player's name under her picture.
 
 import { DJ_LINES } from './dj.js';
 import { createMenuClaps } from './menu-claps.js';
@@ -16,7 +14,7 @@ import { SONG_AVATARS, canTwoLanes } from './lineup.js';
 import { bounce, loadingDone, nearestFriend, ringStep } from './stage-motion.js';
 import { drawWord, pointsText } from './text.js';
 import { FRIENDS } from './friends.js';
-import { durationLabel, recordId } from './concert.js';
+import { durationLabel } from './concert.js';
 
 const LINE_GAP = 0.45; // s between two players' lines rising at a band's end
 const LINE_BELLS = [880, 988, 1175]; // Hz: each line's bell, a little higher than the one before
@@ -29,16 +27,13 @@ const rgba = (hex, alpha) => {
   return `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
 };
 const MAX_RATIO = 2; // the sky's and the words' canvases, pixels per CSS pixel at most
-// "Spilum saman"'s small QR mark: the three corner squares of a QR code and a few of its dots
-const QR_MARK = '<svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="7" height="7" rx="1"/><rect x="15" y="2" width="7" height="7" rx="1"/><rect x="2" y="15" width="7" height="7" rx="1"/></g><g fill="currentColor"><rect x="4.5" y="4.5" width="2" height="2"/><rect x="17.5" y="4.5" width="2" height="2"/><rect x="4.5" y="17.5" width="2" height="2"/><rect x="12" y="12" width="3" height="3"/><rect x="17" y="15" width="3" height="3"/><rect x="15" y="19" width="3" height="3"/><rect x="20" y="20" width="2" height="2"/><rect x="12" y="17" width="2" height="4"/></g></svg>';
-
 /**
  * The menu over the page `root`. `onPlay({ song, level, lanes, together, mine }, { again })` starts a round (`again`: "Spilum aftur");
  * `onUnlock()` is called at the first tap (the page wakes its audio there); `save(state)` keeps the choices (and is told the step
  * changed); `onTogether()`, `onAlone()` and `onMine(role)` are "Spilum saman", "Spila einn" and a dinosaur tapped on the stage.
  * Returns { useStage, screen, showLoading, showStart, showEnd, enter, setBand, welcome }.
  */
-export function createMenuView({ lengthChoice = { short: false }, onTry = () => {}, root = document, menu, songs, best, dj = null, brot = null, sparks = null, chimes = null, claps = null, context = null, reduced = false, asset, onPlay, onUnlock = () => {}, save = () => {}, onTogether = () => {}, onAlone = () => {}, onMine = () => {} }) {
+export function createMenuView({ onTry = () => {}, root = document, menu, songs, best, dj = null, brot = null, sparks = null, chimes = null, claps = null, context = null, reduced = false, asset, onPlay, onUnlock = () => {}, save = () => {}, onTogether = () => {}, onAlone = () => {}, onMine = () => {}, onOther = () => {} }) {
   const $ = selector => root.querySelector(selector);
   const all = selector => [...root.querySelectorAll(selector)];
   const win = root.defaultView ?? globalThis;
@@ -74,16 +69,23 @@ export function createMenuView({ lengthChoice = { short: false }, onTry = () => 
   const FLASH = 0.65; // s of the white flash; the round takes over at its brightest (0.3 of it)
   const skyStars = Array.from({ length: 140 }, () => ({ x: Math.random(), y: Math.random() * 0.55, r: Math.random() * 1.6 + 0.4, p: Math.random() * 6 }));
   const portrait = () => win.innerHeight > win.innerWidth;
-  // (on an upright screen while together, under the QR card)
-  const TITLE = { text: 'Söngur Slóeðlu', style: 'rainbow', y: () => win.innerHeight * (portrait() ? (band.together ? 0.33 : 0.2) : 0.17), size: () => Math.min(win.innerWidth * (portrait() ? .09 : .063), win.innerHeight * .11, portrait() ? 54 : 84) };
-  const setWords = list => { words = list.filter(Boolean).map(word => ({ ...word, at: clock })); };
-  // "Spilum saman" until Egill has his dinosaur: the question in the title's place (lower on an upright screen, under the QR card)
-  const ASK = { text: 'Hvaða eðlu spilar þú?', style: 'rainbow', y: () => win.innerHeight * (portrait() ? 0.33 : 0.17), size: () => Math.min(win.innerWidth * 0.075, portrait() ? 40 : 64) };
+  const setWords = list => {
+    words = list.filter(Boolean).map(word => ({ ...word, at: clock }));
+    if (!words.length) drawWords();
+  };
   let band = { together: false, mine: null, seats: [] }; // setBand's
   const castBox = $('.sl-cast');
   const tagsBox = $('[data-tags]');
   const tags = Object.fromEntries(all('[data-tag]').map(tag => [tag.dataset.tag, tag]));
-  const stepWords = () => (band.together && !band.mine ? ASK : TITLE);
+  const panels = all('.sl-options');
+  const setupBack = $('[data-setup-back]');
+  const toSongsButton = $('[data-to-songs]');
+  const waiting = $('[data-wait-for-friend]');
+  const twoButton = $('[data-option="brautir=2"]');
+  const title = $('.sl-title');
+  const ask = $('.sl-ask');
+  const flyer = $('.sl-dj .sl-dj-pic');
+  let sprite = -1;
 
   function fit(canvas) {
     if (!canvas) return;
@@ -123,18 +125,7 @@ export function createMenuView({ lengthChoice = { short: false }, onTry = () => 
       const half = beamHalf[id] || (beamHalf[id] = (beam.offsetWidth || 0) / 2);
       beam.style.left = `${foot.x - half}px`;
       beam.style.height = `${foot.y + win.innerHeight * 0.06}px`;
-      beam.style.filter = `blur(6px) brightness(${(1 + 0.9 * (foot.out ? 0 : hop)).toFixed(3)})`;
-    }
-  }
-  /** Each friend's name tag at her feet ("Spilum saman"), as the beams; none for a friend out of the round. */
-  function placeTags(feet = stage?.feet() ?? []) {
-    if (!tagsBox || tagsBox.hidden) return;
-    for (const [id, tag] of Object.entries(tags)) {
-      const foot = feet.find(f => f.id === id);
-      tag.style.visibility = foot && !foot.out ? '' : 'hidden';
-      if (!foot) continue;
-      tag.style.left = `${foot.x}px`;
-      tag.style.top = `${foot.y + win.innerHeight * 0.012}px`;
+      beam.style.opacity = foot.out ? '0' : (0.73 + hop * 0.26).toFixed(2);
     }
   }
   function scheduleFrame() {
@@ -150,26 +141,33 @@ export function createMenuView({ lengthChoice = { short: false }, onTry = () => 
     clock += dt;
     if (load) load.dt = dt;
     drawSky();
-    drawWords();
+    if (words.length) drawWords();
     // step 2 with a song picked: everyone in the round dances to its preview's beat, the beams take its colour and flash on
     // the beat, its card's picture hops
     const picked = screenName === 'lag' ? songs.find(song => song.id === menu.state().song) ?? null : null;
-    const beats = picked && !reduced ? brot?.beats() ?? null : null;
+    const beats = !reduced && !load ? brot?.beats() ?? null : null;
     const hop = beats === null ? 0 : bounce(beats);
-    stage?.frame(dt, beats, picked?.bpm ?? null);
+    stage?.frame(dt, beats, brot?.bpm ?? picked?.bpm ?? null);
+    if (flyer && !reduced) {
+      const pose = Math.floor((beats ?? clock * 2) * 5) % 20;
+      if (sprite !== pose) {
+        sprite = pose;
+        flyer.style.backgroundPosition = `${pose % 5 * 25}% ${Math.floor(pose / 5) * 100 / 3}%`;
+      }
+    }
     const feet = stage?.feet() ?? [];
     placeBeams(hop, feet);
-    placeTags(feet);
     const beam = picked?.hue ? rgba(picked.hue, 0.66) : '';
     if (beam !== beamColour) {
       beamColour = beam;
       for (const each of Object.values(beams)) beam ? each.style.setProperty('--beam', beam) : each.style.removeProperty('--beam');
     }
     for (const card of cards.children) card.style.setProperty('--hop', card.dataset.song === picked?.id ? hop.toFixed(3) : '0');
+    if (prompt.open) cover.style.setProperty('--hop', hop.toFixed(3));
     if (load) loadingFrame();
     if (!STAGE_SCREENS.has(screenName)) return;
     // Under reduced motion, pause once the stage cast is in place and no loading show is running.
-    if (reduced && !load && (!stage || feet.length >= 4)) return;
+    if (reduced && !load && (!stage || stage.flat || feet.length >= 4)) return;
     raf = win.requestAnimationFrame(frame);
   }
   /** One frame of the loading show: the ring after the song, a tick each tenth, then "Byrjum!", the flash, the round. */
@@ -193,7 +191,7 @@ export function createMenuView({ lengthChoice = { short: false }, onTry = () => 
     }
     if (!load.byrjum && loadingDone({ shown: load.shown, now: clock, talkUntil })) {
       load.byrjum = clock;
-      setWords([{ text: 'Byrjum!', style: 'rainbow', y: discY, size: () => Math.min(win.innerWidth * 0.17, 120), wave: 0.1 }]);
+      setWords([{ text: 'Byrjum!', style: 'cream', y: discY, size: () => Math.min(win.innerWidth * 0.17, 120), wave: 0.1 }]);
       chimes?.star(5);
       sparks?.burst(win.innerWidth / 2, discY(), load.song.hue ?? '#ffd24a');
       sparks?.burst(win.innerWidth / 2, discY(), '#ffd24a');
@@ -205,13 +203,16 @@ export function createMenuView({ lengthChoice = { short: false }, onTry = () => 
       if (!reduced) flashBox?.animate([{ opacity: 0 }, { opacity: 0.92, offset: 0.3 }, { opacity: 0 }], { duration: FLASH * 1000, easing: 'ease-out' });
     }
     if (load.flashed && clock >= load.flashed + (reduced ? 0 : FLASH * 0.3)) {
-      const done = load.resolve;
-      load = null;
-      if (loadingBox) loadingBox.hidden = true;
-      stageRoot?.removeAttribute('data-again');
+      endLoading();
       screen('umferd');
-      done();
     }
+  }
+  function endLoading() {
+    load.resolve();
+    load = null;
+    if (loadingBox) loadingBox.hidden = true;
+    stageRoot?.removeAttribute('data-again');
+    setWords([]);
   }
   const chimeTimers = new Set();
   function chimeLater(ms, fn) {
@@ -229,14 +230,14 @@ export function createMenuView({ lengthChoice = { short: false }, onTry = () => 
   /** Shows screen `name` (hver, lag, hlada, umferd, lok); the stage draws only on the menu's own screens. */
   function screen(name) {
     if (name !== screenName) {
-      if (screenName === 'lag') rhythm.reset();
+      rhythm.reset();
       clearChimes();
       const back = !STAGE_SCREENS.has(screenName) && STAGE_SCREENS.has(name);
       screenName = name;
       if (stageRoot) stageRoot.dataset.screen = name;
       // back from a round: the stage was hidden, and the tablet may have turned since
-      if (back) stage?.resize();
-      if (name === 'hver') setWords([stepWords()]);
+      if (back || name === 'hver') stage?.resize();
+      if (name === 'hver' || (name === 'lag' && !brot?.bpm)) playTheme();
       if (name === 'lag' || name === 'lok' || name === 'umferd') setWords([]);
     }
     scheduleFrame();
@@ -271,6 +272,9 @@ export function createMenuView({ lengthChoice = { short: false }, onTry = () => 
   const start = $('#start');
   const end = $('#end');
   const linesBox = $('[data-lines]');
+  const prompt = $('.sl-confirm');
+  const cover = prompt.querySelector('img');
+  const songName = $('#sl-song-name');
   const play = $('#play');
   const cards = $('[data-cards]');
   const sparkCanvas = $('[data-sparks]');
@@ -298,9 +302,9 @@ export function createMenuView({ lengthChoice = { short: false }, onTry = () => 
     },
   });
   deck?.addEventListener('click', () => {
-    if (screenName !== 'lag') return;
+    if (screenName !== 'lag' && screenName !== 'hver') return;
     onUnlock();
-    rhythm.tap(songs.find(song => song.id === menu.state().song)?.bpm ?? 100);
+    rhythm.tap(brot?.bpm ?? 120);
   });
   let talkTimer = 0;
   let newBest = null; // the song whose best stars just rose (they twinkle)
@@ -385,6 +389,7 @@ export function createMenuView({ lengthChoice = { short: false }, onTry = () => 
     card.type = 'button';
     card.className = `sl-songcard${song.by ? ' gold' : ''}`;
     card.dataset.song = song.id;
+    card.setAttribute('aria-haspopup', 'dialog');
     card.style.setProperty('--hue', song.hue ?? '#6793d0');
     card.style.setProperty('--i', String(i));
     const pic = document.createElement('span');
@@ -401,7 +406,7 @@ export function createMenuView({ lengthChoice = { short: false }, onTry = () => 
     name.textContent = song.name;
     const duration = document.createElement('span');
     duration.className = 'sl-duration';
-    duration.textContent = durationLabel(song, lengthChoice.short);
+    duration.textContent = durationLabel(song, false);
     pic.append(duration);
     card.append(pic, name);
     if (song.by) {
@@ -424,15 +429,10 @@ export function createMenuView({ lengthChoice = { short: false }, onTry = () => 
     start.dataset.step = s.step;
     if (!start.hidden && (s.step === 'hver' || s.step === 'lag')) screen(s.step);
     for (const view of all('[data-step-view]')) view.hidden = view.dataset.stepView !== s.step;
-    for (const button of all('#start [data-option]')) {
-      const [name, value] = button.dataset.option.split('=');
-      button.setAttribute('aria-pressed', String((name === 'stig' ? s.level : String(s.lanes)) === value));
-    }
+    renderSetup(s);
     for (const card of all('[data-song]')) {
       card.setAttribute('aria-pressed', String(card.dataset.song === s.song));
-      const { stars: n, points } = best.get(recordId(card.dataset.song, lengthChoice.short), s.level);
-      const entry = songs.find(song => song.id === card.dataset.song);
-      card.querySelector('.sl-duration').textContent = durationLabel(entry, lengthChoice.short);
+      const { stars: n, points } = best.get(card.dataset.song, s.level);
       const stars = card.querySelector('.sl-stars');
       const won = document.createElement('b'); // the stars won, gold; the rest faint
       won.textContent = '★'.repeat(n);
@@ -443,35 +443,39 @@ export function createMenuView({ lengthChoice = { short: false }, onTry = () => 
       met.textContent = points > 0 ? `Met: ${pointsText(points)}` : '';
       met.hidden = !(points > 0);
     }
-    for (const button of all('[data-length]')) button.setAttribute('aria-pressed', String(lengthChoice.short === (button.dataset.length === 'short')));
-    const lesson = $('[data-lesson-go]');
-    if (lesson) lesson.hidden = s.together;
-    renderBand();
     cards.classList.toggle('has-pick', Boolean(s.song));
-    play.classList.toggle('show', Boolean(s.song)); // it pops in when it first shows
-    play.setAttribute('aria-hidden', String(!s.song));
     if (reduced && STAGE_SCREENS.has(screenName)) scheduleFrame();
   }
-  /** "Spilum saman": the button's word, the tags, and what waits for Egill's dinosaur or cannot be while guests play. */
-  function renderBand() {
-    const s = menu.state();
-    if (togetherWord) togetherWord.textContent = band.together ? 'Spila einn' : 'Spilum saman';
-    togetherButton?.setAttribute('aria-pressed', String(band.together));
-    if (toSongsButton) toSongsButton.disabled = band.together && !band.mine;
-    if (twoButton) twoButton.disabled = band.together && !canTwoLanes(band.seats);
-    if (tagsBox) tagsBox.hidden = !band.together;
+  function renderSetup(s) {
+    const { panel } = menu.setup();
+    const ready = panel === 'friends' && menu.ready();
+    const question = {
+      home: '', level: 'Hver spilar?', lanes: 'Hve margar eðlur?',
+      friends: !band.mine ? 'Veldu þér eðlu' : ready ? 'Hljómsveitin' : 'Bjóðum vini!',
+    }[panel];
+    if (ask.textContent !== question) ask.textContent = question;
+    ask.hidden = panel === 'home';
+    title.hidden = !ask.hidden;
+    stageRoot.dataset.panel = panel;
+    stageRoot.toggleAttribute('data-band', band.together);
+    for (const section of panels) section.hidden = section.dataset.panel !== panel;
+    setupBack.hidden = panel === 'home';
+    toSongsButton.disabled = toSongsButton.hidden = !ready;
+    waiting.hidden = panel !== 'friends' || !band.mine || ready;
+    twoButton.disabled = band.together && !canTwoLanes(band.seats);
+    tagsBox.classList.toggle('sl-pair', s.lanes === 2);
     for (const [role, tag] of Object.entries(tags)) {
       const seat = band.seats.find(each => each.kind === 'remote' && each.avatar === SONG_AVATARS[role]);
-      const kind = seat ? (seat.present ? 'guest' : 'away') : role === band.mine ? 'egill' : 'free';
-      const text = { guest: seat?.name, away: '…', egill: 'Egill', free: 'Laus' }[kind];
+      const mine = role === band.mine;
+      const label = tag.querySelector('[data-player]');
+      const text = seat ? (seat.present ? seat.name : '…') : mine ? 'Egill' : 'Laus';
+      tag.setAttribute('aria-pressed', String(mine));
+      tag.disabled = Boolean(seat);
       tag.hidden = role === 'b' && s.lanes === 2;
-      for (const each of ['egill', 'free', 'away']) tag.classList.toggle(each, kind === each);
-      if (tag.textContent === text) continue;
-      tag.textContent = text;
-      if (kind === 'free' || reduced) continue;
-      tag.classList.remove('pop');
-      void tag.offsetWidth; // start the pop again
-      tag.classList.add('pop');
+      tag.classList.toggle('away', Boolean(seat && !seat.present));
+      if (label.textContent === text) continue;
+      label.textContent = text;
+      if (!reduced && (mine || seat)) label.animate([{ scale: '.74' }, { scale: '1.12' }, { scale: '1' }], 300);
     }
   }
   /** The cards fly in one by one; a bell, higher and higher, as each lands. */
@@ -479,82 +483,118 @@ export function createMenuView({ lengthChoice = { short: false }, onTry = () => 
     songs.forEach((song, i) => chimeLater((0.38 + i * 0.09) * 1000, () => chimes?.sparkle(660 * LANDING[i % LANDING.length])));
   }
 
-  /** "Spila!" (or, `again`, "Spilum aftur"): once, however many taps, and not before the page is ready to play. */
+  // A tap on the picture previews the song. Only Já starts the round.
+  function askToPlay() {
+    const { step, song } = menu.state();
+    if (step !== 'lag' || start.hidden || prompt.open) return;
+    const entry = songs.find(each => each.id === song);
+    if (!entry) return;
+    songName.textContent = entry.name;
+    prompt.style.setProperty('--hue', entry.hue ?? '#6793d0');
+    cover.hidden = !entry.card;
+    if (entry.card) cover.src = asset(`sloedla/valmynd/${entry.card}`);
+    prompt.showModal();
+  }
+  cover.addEventListener('error', () => { cover.hidden = true; });
+  // Escape cancels the dialog in the browser, without asking to leave the minigame in the book.
+  prompt.addEventListener('keydown', event => {
+    event.stopPropagation();
+    if (event.repeat && (event.key === 'Enter' || event.key === ' ')) event.preventDefault();
+  });
+  $('[data-decline]').addEventListener('click', () => prompt.close());
+  play.addEventListener('click', () => { if (prompt.open) go(); });
+
+  /** Já (or, `again`, "Spilum aftur"): start once, when the page is ready to play. */
   function go({ again = false } = {}) {
     if (play.disabled) return;
+    if (again && !menu.ready()) return otherSong();
     const cues = again ? menu.again() : menu.go();
     if (!cues) return;
+    if (prompt.open) prompt.close();
     run(cues);
     newBest = null;
     onPlay(menu.play(), { again });
   }
 
-  for (const button of all('[data-length]')) button.addEventListener('click', () => {
-    lengthChoice.short = button.dataset.length === 'short';
+  function stageChoice() {
+    const s = menu.state();
+    // Start with everyone dancing, even if a grown-up last played with just two dinosaurs.
+    if (s.step !== 'hver') return s;
+    const { panel } = menu.setup();
+    if (panel === 'home' || panel === 'level') return { level: 'barn', lanes: 3 };
+    return panel === 'lanes' ? { level: s.level, lanes: 3 } : s;
+  }
+  function showSetup(cues) {
+    run(cues);
     chimes?.sparkle(880);
-    newBest = null;
+    stage?.setChoice(stageChoice());
+    render();
+    (ask.hidden ? title : ask).focus({ preventScroll: true });
+  }
+  function toSongs(announcement = null) {
+    const cues = menu.toSongs();
+    if (!cues) return; // wait for both the host and a friend
+    stage?.setChoice(menu.state());
     save(menu.state());
     render();
-  });
+    // Give DJ Flugeðla time to announce the two or three friends, unless a song is already being previewed.
+    if (announcement) run(announcement);
+    if (announcement && talkUntil > clock) chimeLater((talkUntil - clock) * 1000 + 120, () => run(cues, 'hvadalag'));
+    else run(cues, 'hvadalag');
+    cardsIn();
+  }
+  function openBand() {
+    if (load) endLoading();
+    end.hidden = true;
+    start.hidden = false;
+    showSetup(menu.together());
+    onTogether();
+  }
+  $('[data-solo]').addEventListener('click', () => showSetup(menu.mode(false)));
+  $('[data-together]').addEventListener('click', () => showSetup(menu.mode(true)));
   for (const button of all('#start [data-option]')) {
     button.addEventListener('click', () => {
-      run(menu.choose(...button.dataset.option.split('=')));
+      const [name, value] = button.dataset.option.split('=');
+      const cues = menu.choose(name, value);
+      if (name === 'brautir' && !menu.setup().withFriends) return toSongs(cues);
       save(menu.state());
-      render();
-      const { level, lanes } = menu.state();
-      stage?.setChoice({ level, lanes });
-      chimes?.sparkle(880);
-      button.classList.remove('picked');
-      void button.offsetWidth; // start the pop again
-      button.classList.add('picked');
+      if (name === 'brautir') openBand();
+      else showSetup(cues);
     });
   }
-  $('[data-to-songs]')?.addEventListener('click', () => {
-    stage?.setChoice(menu.state());
-    const cues = menu.toSongs();
-    if (!cues) return; // "Spilum saman": Egill picks his dinosaur first
-    run(cues, 'hvadalag');
-    save(menu.state());
-    render();
-    cardsIn();
+  setupBack.addEventListener('click', () => {
+    showSetup(menu.previous());
+    if (band.together && !menu.state().together) onAlone();
   });
-  // "Spilum saman" / "Spila einn"
-  const togetherButton = $('[data-together]');
-  const togetherWord = $('[data-together-word]');
-  const toSongsButton = $('[data-to-songs]');
-  const twoButton = all('#start [data-option]').find(button => button.dataset.option === 'brautir=2') ?? null;
-  const qrMark = $('.sl-qrmark');
-  if (qrMark) qrMark.innerHTML = QR_MARK;
-  togetherButton?.addEventListener('click', () => {
-    if (band.together) {
-      run(menu.alone());
-      onAlone();
-    } else {
-      run(menu.together());
-      onTogether();
-    }
-    render();
-    chimes?.sparkle(880);
-    togetherButton.classList.remove('picked');
-    void togetherButton.offsetWidth; // start the pop again
-    togetherButton.classList.add('picked');
-  });
-  // while together in step 1, a tap on the stage over a friend's feet picks her for Egill (the page decides whether she is free)
+  toSongsButton.addEventListener('click', () => toSongs());
+  for (const [role, tag] of Object.entries(tags)) {
+    tag.addEventListener('click', () => {
+      if (!band.together || tag.disabled) return;
+      chimes?.instrument(role);
+      onMine(role);
+    });
+  }
+  // The cast above the cards still responds to taps.
   stageRoot?.addEventListener('pointerdown', event => {
-    const rehearsing = stageRoot.hasAttribute('data-lesson');
-    if (screenName !== 'hver' || !stage || (start.hidden && !rehearsing)) return;
+    if (screenName !== 'hver' || !stage || start.hidden) return;
     if (event.target?.closest?.('button, .sl-saman, .sl-dj')) return;
-    const box = castBox?.getBoundingClientRect() ?? { left: 0, top: 0 };
-    const feet = stage.feet().filter(foot => rehearsing || !foot.out);
-    const role = nearestFriend(feet, event.clientX - box.left, event.clientY - box.top, { reach: win.innerWidth * 0.12 });
+    const box = castBox.getBoundingClientRect();
+    if (!box.width || !box.height) return;
+    if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) return;
+    const feet = stage.feet().filter(foot => !foot.out);
+    const x = (event.clientX - box.left) * win.innerWidth / box.width;
+    const y = (event.clientY - box.top) * win.innerHeight / box.height;
+    const role = nearestFriend(feet, x, y, { reach: win.innerWidth * .12 });
     if (!role) return;
-    if (band.together) onMine(role);
+    if (band.together && menu.setup().panel === 'friends') tags[role]?.click();
     else onTry(role);
   });
-  // a card picked: it pops and sparks with a bell (also when it is tapped again; then nothing else happens), its line and its bit
+  // Ask on every tap, even when the preview of this song is already playing.
   cards.addEventListener('click', event => {
     const card = event.target.closest('[data-song]');
-    if (!card) return;
+    if (!card || prompt.open || menu.state().step !== 'lag') return;
+    card.focus({ preventScroll: true }); // return here after Nei, including on touch screens
+    clearChimes();
     run(menu.pick(card.dataset.song), 'lag-' + card.dataset.song);
     save(menu.state());
     render();
@@ -566,13 +606,13 @@ export function createMenuView({ lengthChoice = { short: false }, onTry = () => 
       const a = card.getBoundingClientRect(), b = sparkCanvas.getBoundingClientRect();
       sparks.burst(a.left + a.width / 2 - b.left, a.top + a.height * 0.4 - b.top, card.style.getPropertyValue('--hue'));
     }
+    askToPlay();
   });
   $('[data-back]')?.addEventListener('click', () => {
-    run(menu.back(), 'hverspilar');
+    const cues = menu.back();
     save(menu.state());
-    render();
+    showSetup(cues);
   });
-  play.addEventListener('click', () => go());
   $('[data-again]')?.addEventListener('click', () => go({ again: true }));
   // "Annað lag" shows a little fan of the songs' pictures
   const fan = $('[data-fan]');
@@ -585,33 +625,48 @@ export function createMenuView({ lengthChoice = { short: false }, onTry = () => 
       fan.append(img);
     }
   }
-  $('[data-other]')?.addEventListener('click', () => {
+  async function otherSong() {
+    if (end.hidden) return;
     end.hidden = true;
+    const invite = await onOther();
+    if (invite === null) return; // page closed during the first multiplayer invitation
+    if (invite || !menu.ready()) return openBand();
     start.hidden = false;
-    screen('lag');
-    run(menu.other(), 'hvadalag');
+    const cues = menu.other();
     render();
+    if (menu.state().together) onTogether();
+    run(cues, 'hvadalag');
     cardsIn();
-  });
-  // a browser lets sound begin only from a tap: the first one wakes the audio, and the menu may speak from then on
-  root.addEventListener('pointerdown', () => {
+  }
+  $('[data-other]')?.addEventListener('click', otherSong);
+  // Queue the band on the audio clock. Browsers blocking autoplay start it on the first gesture.
+  function playTheme() {
+    if (!menu.state().heard && menu.state().step === 'lag') return; // direct playback / replay
+    brot?.play('svid');
+  }
+  function unlock(event) {
     onUnlock();
-    run(menu.unlock());
-  }, { once: true, capture: true });
+    const greeting = menu.unlock();
+    // The first mode tap has its own spoken response. Avoid playing the same question twice.
+    if (!event.target?.closest?.('.sl-tile')) run(greeting);
+    root.removeEventListener('pointerdown', unlock, true);
+    root.removeEventListener('keydown', unlock, true);
+  }
+  root.addEventListener('pointerdown', unlock, true);
+  root.addEventListener('keydown', unlock, true);
+  if (menu.state().step === 'hver') playTheme();
 
   if (bubble) bubble.textContent = line(menu.state().step === 'lag' ? 'hvadalag' : 'hverspilar');
-  if (screenName === 'hver') setWords([stepWords()]);
   render();
   screen(screenName);
 
   return {
+    openBand,
     /** The stage to draw the cast on (stage.js, or stage-flat.js in its place); it takes the current choice, with no reactions. */
     pick(role) { stage?.pick(role); scheduleFrame(); },
-    tryAll() { stage?.setChoice({ level: 'barn', lanes: 3 }); },
     useStage(next) {
       stage = next;
-      const { level, lanes } = menu.state();
-      stage?.setChoice({ level, lanes });
+      stage?.setChoice(stageChoice());
       stage?.resize();
       scheduleFrame();
     },
@@ -638,7 +693,7 @@ export function createMenuView({ lengthChoice = { short: false }, onTry = () => 
       screen('hlada');
       const below = () => discY() + discD() / 2 + Math.min(54, win.innerHeight * .065);
       setWords(again ? [] : [
-        { text: song.name, style: 'rainbow', y: below, size: () => Math.min(win.innerWidth * .1, win.innerHeight * .078, 60) },
+        { text: song.name, style: 'cream', y: below, size: () => Math.min(win.innerWidth * .1, win.innerHeight * .078, 60) },
         song.by && { text: song.by, style: 'cream', y: () => below() + Math.min(54, win.innerHeight * .077), size: () => Math.min(win.innerWidth * .06, win.innerHeight * .042, 30), wave: 0.03 },
       ]);
       let resolve;
@@ -683,9 +738,18 @@ export function createMenuView({ lengthChoice = { short: false }, onTry = () => 
     setBand({ together, mine, seats = [] }) {
       const before = band;
       band = { together: Boolean(together), mine: mine ?? null, seats };
-      if (band.mine && band.mine !== before.mine) stage?.pick(band.mine);
-      if (screenName === 'hver' && stepWords() !== (before.together && !before.mine ? ASK : TITLE)) setWords([stepWords()]);
-      render();
+      if (band.mine && band.mine !== before.mine) {
+        stage?.pick(band.mine);
+        scheduleFrame();
+      }
+      // A phone may leave while we are previewing a song, even with the Já/Nei dialog open.
+      // Keep the room, the QR code and the selected song. Rejoining never starts a round by itself.
+      if (together && menu.state().step === 'lag' && !menu.ready()) {
+        if (prompt.open) prompt.close();
+        showSetup(menu.back());
+        return;
+      }
+      renderSetup(menu.state());
     },
     /** A guest took `role`'s dinosaur: the DJ welcomes her, the dinosaur jumps, a bell and sparks at her name tag. */
     welcome(role) {
@@ -693,19 +757,28 @@ export function createMenuView({ lengthChoice = { short: false }, onTry = () => 
       stage?.pick(role);
       chimes?.sparkle(1175);
       const tag = tags[role];
-      if (sparks && sparkCanvas && tag && !tag.hidden) {
+      if (sparks && sparkCanvas && tag && !tag.hidden && !tagsBox.hidden && screenName === 'hver') {
         const a = tag.getBoundingClientRect(), b = sparkCanvas.getBoundingClientRect();
         sparks.burst(a.left + a.width / 2 - b.left, a.top + a.height / 2 - b.top, '#ffd24a');
       }
     },
-    /** Enter or space: on to the songs, play the picked one, or play again. */
+    askToPlay,
+    playReplay: () => go(),
+    /** Keyboard defaults follow the saved level and number of dinosaurs. */
     enter() {
       if (!end.hidden) return go({ again: true });
       if (start.hidden) return;
-      if (menu.state().step === 'hver') $('[data-to-songs]')?.click();
-      else go();
+      const { step, level, lanes } = menu.state();
+      if (step === 'lag') return cards.querySelector('[aria-pressed=true]')?.click();
+      if (step !== 'hver') return;
+      const target = {
+        home: '[data-solo]', level: `[data-option="stig=${level}"]`, lanes: `[data-option="brautir=${lanes}"]`,
+        friends: band.mine ? '[data-to-songs]' : '[data-tag]:not([hidden]):not(:disabled)',
+      }[menu.setup().panel];
+      $(target)?.click();
     },
     stop() {
+      if (prompt.open) prompt.close();
       if (raf) win.cancelAnimationFrame?.(raf);
       raf = 0;
       if (endRaf) win.cancelAnimationFrame?.(endRaf);

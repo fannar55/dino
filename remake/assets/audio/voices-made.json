@@ -1,12 +1,6 @@
 {
  "about": "Which request made each MP3 of the remake's voices: \"<set>/<id>\" -> the cache key of the request (tools/voice-lines.mjs cacheKey), the MP3's sha256 and its length. Written by tools/voice-lines.mjs and tools/yatzy-junior-voices.mjs as they master a line; read by voice-lines.mjs --plan.",
  "lines": {
-  "book/book_net": {
-   "key": "cc1ac3ba5c0acf4f6c0bbbbb21ce5a928ec4d9206d0e85ab92de915d2c8cad79",
-   "mp3": "c20b7857237614054b7e6470cacecde97017ba6a33e1dd1026ef175cb2d842cc",
-   "duration": 2.57,
-   "model": "eleven_v4"
-  },
   "book/book_amber_1": {
    "key": "f7ae935aaedf724cccb89a696e7fa1a433779dce6bd27e3f8a09a81bb01e8aa6",
    "mp3": "5ec4a7f21c93acf9b95cd2d8d7b1e8f6e43d4185b971e733ef452a0a00c18dd1",
@@ -251,6 +245,66 @@
    "key": "61c52d5e0d14da4e251b772f10495997357ac8576440f141227c7cdc9faf1e9c",
    "mp3": "653926bc55a037fbe2d8c63d303ca061f1e20b7d1ea89d2954283ee127685665",
    "duration": 4.49,
+   "model": "eleven_v4"
+  },
+  "book/book_fj_bjoda": {
+   "key": "81085a22564708b4ae79f6475b9388f3793f7675506eea737646f00bd6aed319",
+   "mp3": "50c2e4ef0a304765d7caf3a5f761f23607cff74930301d85bea102d877306f47",
+   "duration": 4.73,
+   "model": "eleven_v4"
+  },
+  "book/book_fj_eitt": {
+   "key": "9011524c7a9bfd2107a4264cf501bc93b03faf7dc45a39a462078c1c2800b5de",
+   "mp3": "73a3c9d5f3e79e4c510e39b905084a51af631cf9c0f47ba1839466e2aa5c8557",
+   "duration": 4.89,
+   "model": "eleven_v4"
+  },
+  "book/book_fj_hals": {
+   "key": "76f1d54718204438bdfe8f5cd10182a0af78f4c1086927898a3b7d7f4e1ff2c5",
+   "mp3": "958727121bdaab47f00959ff95ed563f4faf30ef638949e5558ca013f1f48d3f",
+   "duration": 6.33,
+   "model": "eleven_v4"
+  },
+  "book/book_fj_hljom": {
+   "key": "3c2c451988c2b3ffe5c395ac1221c23d157d5cb459ca5c22ed971de814e4b3ed",
+   "mp3": "f99b2d1d1d779e430f18572ff3b522172fade57415166bba7ca5bc21c60abeb8",
+   "duration": 5.37,
+   "model": "eleven_v4"
+  },
+  "book/book_fj_lag": {
+   "key": "85b32e3ff94168beeb11d6123bb861564bc3afdc7158c3c84f9326b071919d28",
+   "mp3": "77172472a6bd3cb55ad95f42eefde9ec6c0069c2ecc5581e927185260c747bca",
+   "duration": 5.61,
+   "model": "eleven_v4"
+  },
+  "book/book_fj_saman": {
+   "key": "1ba59be7e10e7b8888cb980b55a0f421d98a2575eeeb451446ca284c57484fd1",
+   "mp3": "88ac4c0f5f9004d950b3802b43dd8ca0610849f7edd91aed04af2aab0e73f7a6",
+   "duration": 5.45,
+   "model": "eleven_v4"
+  },
+  "book/book_fj_sima": {
+   "key": "5c6f915127e05d24f56297eefcfb2d5343417be5be02cbed0e35024368307473",
+   "mp3": "ac2e22e28f4e4942bb9a424072a240e0582f6789b7f02388f2c30d871ba098fc",
+   "duration": 4.97,
+   "model": "eleven_v4"
+  },
+  "book/book_fj_simar": {
+   "key": "9ed9e51f98a1f3c7d873b6024d9a1fba72fac60a8088adf9e7dcf39b7e6c35d8",
+   "mp3": "148fca7568bc9aa8f12fb90994355137e3d163ffac7d2691fbb0cf7bacdcab07",
+   "duration": 4.81,
+   "model": "eleven_v4"
+  },
+  "book/book_fj_veiddu": {
+   "key": "2c5c5db71488844d0ea2bbadd4dcedf81383ef27a623238e11420d30e4a04c43",
+   "mp3": "a7f56a4866f45be4ed7901402db503edc1dc97be3eeb76ad0c8f011961ee3683",
+   "duration": 6.17,
+   "model": "eleven_v4"
+  },
+  "book/book_fj_yatzy": {
+   "key": "4d784a523945e3ce5cb897cd7cb093b535e4f42c3f0c8f29782353f96af8edfb",
+   "mp3": "06ce70e5a643613fa6c244e30f4913e4b8cb2ed2b82f78cb3b00330da877c391",
+   "duration": 4.33,
    "model": "eleven_v4"
   },
   "book/book_flugedla_1": {
@@ -4321,6 +4375,12 @@
    "duration": 4.41,
    "model": "eleven_v4"
   },
+  "book/book_net": {
+   "key": "cc1ac3ba5c0acf4f6c0bbbbb21ce5a928ec4d9206d0e85ab92de915d2c8cad79",
+   "mp3": "c20b7857237614054b7e6470cacecde97017ba6a33e1dd1026ef175cb2d842cc",
+   "duration": 2.57,
+   "model": "eleven_v4"
+  },
   "book/book_salamander_1": {
    "key": "db6a12be394ead3ca6febe256a2cf09c3e18074643d7f1c00f339d96417128f3",
    "mp3": "a54af1e0892e7a779b70e387ffb5c5a5ed0198164d4633e495014e17129cc933",
@@ -4757,6 +4817,60 @@
    "key": "8e7ffdec9129d49fe454a34f2d6b84b9116ee0aba7b9366e29d1631a0b8bad85",
    "mp3": "5668a4c477f8b711e596c8555c0644d74cec89afe6c05289e20d189a8b7a4484",
    "duration": 7.211,
+   "model": "eleven_v4"
+  },
+  "book/book_val_eitt_allt": {
+   "key": "1a4c8135665ae762a52e3a279770eaf1d3c3a7fd4c53f402fbdd6d712102a953",
+   "mp3": "fc8112af0048dfe3c63535e88a4c273d01af0276b6ffbe9bc431040ca3ded508",
+   "duration": 5.53,
+   "model": "eleven_v4"
+  },
+  "book/book_val_eitt_stutt": {
+   "key": "d64ddd4c899111b790cb62f0c58f660b8dfb894599398085248ac913a31ea764",
+   "mp3": "d12ffc9eb580bfb12e60502d995f502bfcaa8b1a35196dd30bc1337821515935",
+   "duration": 5.05,
+   "model": "eleven_v4"
+  },
+  "book/book_val_hals_allt": {
+   "key": "50b34b879de8938af722c2af72eb7c4bdbdd6d615253eb2bbfbd6961e1ec2aef",
+   "mp3": "4b434d3c7391f4ceb8494e9bdcb866e8c27ce5c0c854699a5cc3ffad7173de76",
+   "duration": 3.85,
+   "model": "eleven_v4"
+  },
+  "book/book_val_hals_stutt": {
+   "key": "c4e90d2d46cbe1ee852a2c07408679869fcf570ea6432101d1a0e3d1d343c34a",
+   "mp3": "d4a01e174074c3c95cdbe0c1c841d464f1e7ecf33ad171e7f1cee36a6c3168f9",
+   "duration": 4.89,
+   "model": "eleven_v4"
+  },
+  "book/book_val_myndir": {
+   "key": "4902abcf152dbfcb929a80a47d61a6f8e0387ddc76730bb5fb86db19839f87fa",
+   "mp3": "f3c592bd02ea71104db70add5ac1fa9d4fbe3d60b0449a20ede08efe42f8e933",
+   "duration": 4.73,
+   "model": "eleven_v4"
+  },
+  "book/book_val_tjorn": {
+   "key": "31e7cd2337cf39ed61605a8e9a3cba79ad2fb96663be1e14176af214f1e3df5f",
+   "mp3": "8fe533c3f76219fbbf84b58a88d217bc13fd0cb76758172b812d75e16d6628a7",
+   "duration": 4.89,
+   "model": "eleven_v4"
+  },
+  "book/book_val_veiddu_allt": {
+   "key": "7d17e24a4f053bf1b8d5ffe2dbe571286ad2f0cfe68b703043c8e3e656f2a5f5",
+   "mp3": "031c14df2c3fd05cd0f627929b4923e5e8edb3b72233165b13e8933b7fd76813",
+   "duration": 4.57,
+   "model": "eleven_v4"
+  },
+  "book/book_val_veiddu_stutt": {
+   "key": "cdf4c5b6071ccaa3c67fce8673964b01751d73f7fde8c1bd2a62ba8b610c95ca",
+   "mp3": "6df10c438ce5877589005131a0ede88304ca37b725800c08c6183bda2dfe08a3",
+   "duration": 3.85,
+   "model": "eleven_v4"
+  },
+  "book/book_val_yatzy": {
+   "key": "e984ff68e0e06c7202078513e84d81289172677a226fa29109b1633a094be58f",
+   "mp3": "039ee6118add477ab120c216a7d53226ec5d34b80f0802ffe188299a93ecfe98",
+   "duration": 5.77,
    "model": "eleven_v4"
   },
   "book/book_waterbeetle_1": {
@@ -6377,6 +6491,12 @@
    "key": "feca25a839ec8b69c8e7c880d16731bb122fdc9928ac885907f7476a8afd754f",
    "mp3": "600c569e1c3a257d22f4c6d0c367192e95d36c899195787a09d4d5ee97948c00",
    "duration": 4.651,
+   "model": "eleven_v4"
+  },
+  "kafli1/k1_mosi_book_find": {
+   "key": "3cb4b634d8c250965e428118ea45d537cd3b97e50be4e2021c81c102bb6489e3",
+   "mp3": "573f301db3e238e166959d6793c0dc71185e12333364aef9e834fa176cf5889a",
+   "duration": 5.37,
    "model": "eleven_v4"
   },
   "kafli1/k1_mosi_book_games": {

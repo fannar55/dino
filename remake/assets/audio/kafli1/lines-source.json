@@ -59,5 +59,6 @@
  { "id": "k1_egill_invite", "speaker": "egill", "text": "Kambeðla, viltu koma í veisluna okkar?" },
  { "id": "k1_egill_giggle", "speaker": "egill", "text": "Hí hí!", "say": "[giggles] Hí hí!", "fixes": "line", "note": "A brief giggle colours the whole line. Keep the acting cue out of the caption." },
  { "id": "k1_egill_leaf", "speaker": "egill", "text": "Lauf á hausinn!", "say": "\"/ˈlœyːv/\" á \"/ˈhœyːsɪn/\"!", "seed": 7, "fixes": ["lauf", "hausinn"], "note": "Egill's take A, chosen by ear. Keep the two IPA diphthongs together on this line." },
- { "id": "k1_egill_awe", "speaker": "egill", "text": "Vá…" }
+ { "id": "k1_egill_awe", "speaker": "egill", "text": "Vá…" },
+ { "id": "k1_mosi_book_find", "speaker": "mosi", "text": "Sjáðu, Egill! Fiðrildið flaug inn í bókina þína. Finnurðu það?" }
 ]
