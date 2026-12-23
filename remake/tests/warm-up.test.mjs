@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { warmUp, warmParts } from '../engine/warm-up.js';
+import { createCrowds } from '../world/critters/crowd.js';
+import { fakeGl } from './fake-gl.mjs';
 
 // The warm-up draw (engine/warm-up.js): what has never been drawn is drawn once, behind the black, so its shaders are built where
 // no frame the child sees stalls. These tests use a renderer that records what each draw would have seen.
@@ -151,6 +153,33 @@ test('a crowd or a pool that has nobody in it yet is drawn with one, for none is
   assert.deepEqual(counts(), [0, 3, 0]);
 });
 
+test('a crowd with nobody in it casts its shadow too, so nothing is built as the first of them comes into the sun', () => {
+  const { context, canvas, built } = fakeGl();
+  const renderer = new THREE.WebGLRenderer({ canvas, context });
+  renderer.shadowMap.enabled = true;
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1.6, 0.1, 2000);
+  const sun = new THREE.DirectionalLight();
+  sun.castShadow = true;
+  scene.add(sun);
+  const crowds = createCrowds({ scene });
+  crowds.reserve('frog', 2);
+  const frame = there => {
+    crowds.begin(camera);
+    for (let i = 0; i < there; i++) crowds.place('frog', new THREE.Vector3(i, 0, -5), 0, 1);
+    crowds.end();
+    renderer.render(scene, camera);
+  };
+  frame(0);
+  warmUp(renderer, scene, camera, { objects: [crowds.group] });
+  const [frogs] = crowds.meshes;
+  assert.deepEqual([frogs.count, frogs.castShadow], [0, false], 'nobody in it after, as before');
+  const before = built.length;
+  assert.ok(before >= 2, 'what they are drawn with and what their shadow is');
+  frame(2);
+  assert.deepEqual([frogs.count, frogs.castShadow], [2, true]);
+  assert.equal(built.length, before);
+});
+
 test('a warm-up in parts: a part a shader, a few meshes a part', () => {
   const shared = new THREE.MeshStandardMaterial();
   const crowdOf = frames => {
@@ -176,7 +205,7 @@ test('a warm-up in parts: a part a shader, a few meshes a part', () => {
 test('main.js draws the chapter once before the start button shows, builds its later places once it shows, and draws each new place before it fades in', async () => {
   const fs = await import('node:fs');
   const main = fs.readFileSync(new URL('../main.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
-  assert.match(main, /import \{ warmUp, warmParts \} from '\.\/engine\/warm-up\.js';/);
+  assert.match(main, /import \{ castsShadow, warmParts, warmUp \} from '\.\/engine\/warm-up\.js';/);
   // behind the start button: black until the warm-up is done, then the button
   const start = main.slice(main.indexOf('// Wait for a tap'), main.indexOf("if (params.get('orbit') === '1')"));
   assert.match(start, /ui\.setFade\(1\);/);
@@ -207,10 +236,11 @@ test('main.js draws the chapter once before the start button shows, builds its l
   // the chapter's first find's drawing, shown once behind the button or under the first black; a long black shows the star
   assert.match(later, /if \(!stage\.started\) warmDrawing\(\);/);
   // the rest of the start place first of all, for it is what the child comes to first: everything in the scene, in parts, and the
-  // things the story makes there along the way; what cannot be drawn ahead is said once and never keeps the later places from being built
-  assert.match(later, /warmDrawing\(\);\s*warmed\.push\(\{ label: 'rest', \.\.\.await warmTheRest\(\) \}\);\s*for \(const name of locations/);
+  // things the story makes along the way (for a chapter that names them); what cannot be drawn ahead is said once and never keeps the
+  // later places from being built
+  assert.match(later, /warmDrawing\(\);\s*if \(chapter\.things\) warmed\.push\(\{ label: 'rest', \.\.\.await warmTheRest\(\) \}\);\s*for \(const name of locations/);
   const rest = main.slice(main.indexOf('async function warmTheRest()'), main.indexOf('/** Draw a place the chapter goes to later once'));
-  assert.match(rest, /chapter\.things\?\.\(world\)/);
+  assert.match(rest, /things\.push\(warmDust\(world\), await chapter\.things\(world\)\);/);
   assert.match(rest, /await warmInParts\(\[\], \[scene\]\)/);
   assert.match(rest, /\} catch \(error\) \{[\s\S]*?console\.warn\([\s\S]*?\} finally \{/);
   const frame = main.slice(main.indexOf('renderer.setAnimationLoop('));

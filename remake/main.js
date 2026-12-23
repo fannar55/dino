@@ -43,7 +43,7 @@ import { createSfx } from './engine/audio/sfx.js';
 import { loadTheme } from './engine/audio/theme.js';
 import { createStoryHold, holdLater } from './engine/audio/hold.js';
 import { guard } from './engine/guard.js';
-import { warmUp, warmParts } from './engine/warm-up.js';
+import { castsShadow, warmParts, warmUp } from './engine/warm-up.js';
 import { warmDust } from './engine/footstep-dust.js';
 import { installConsoleLog } from './engine/console-log.js';
 import { createVilla } from './engine/villa/villa.js';
@@ -793,7 +793,7 @@ function warmPart(views, meshes) {
   for (const o of added) o.layers.enable(WARM_LAYER);
   const mask = camera.layers.mask;
   camera.layers.set(WARM_LAYER);
-  const casts = meshes.some(m => m.castShadow);
+  const casts = meshes.some(castsShadow);
   try {
     return warmViews(views, { objects: meshes, shadow: casts });
   } finally {
