@@ -16,6 +16,8 @@ import { SHOTS } from '../chapters/kafli6-route.js';
 import { chapter as kafli6 } from '../chapters/kafli6.js';
 import { createLocations } from '../engine/locations.js';
 import { loadForestModels } from '../world/forest/painted.js';
+import { createStageLook, createStageLookSteps } from '../world/fjall/look.js';
+import { runSync } from '../world/forest/slices.js';
 
 const DT = 1 / 30;
 const run = (cloud, seconds) => { for (let t = 0; t < seconds - 1e-9; t += DT) cloud.update(DT, t); };
@@ -477,7 +479,23 @@ test('topRooms() are the top\'s own rooms, with no top built (fjall-toppur.js re
 // still on their way, so nothing a test compares is waiting for a file.
 const painted = { loadModel: url => loadGlb(new URL(url)) };
 await loadForestModels(painted, 'kafli6');
-const storyWorld = () => ({ ...world(), forestModels: painted.forestModels, loadModel: () => new Promise(() => {}), params: new URLSearchParams('') });
+const storyWorld = () => ({ ...world(), renderer: pageRenderer(), forestModels: painted.forestModels, loadModel: () => new Promise(() => {}), params: new URLSearchParams('') });
+/** A renderer as the page's own frames leave it (`now`), that keeps what a build draws with it (the far trees' pictures: `drawn`). */
+const PAGE = { target: null, colour: '94b1c2', alpha: 0.4 };
+function pageRenderer() {
+  const now = { ...PAGE }, drawn = [];
+  return {
+    toneMappingExposure: 1, now, drawn,
+    getRenderTarget: () => now.target, setRenderTarget(target) { now.target = target; },
+    getClearColor: out => out.set(`#${now.colour}`), getClearAlpha: () => now.alpha,
+    setClearColor(colour, alpha) { now.colour = colour.getHexString(); now.alpha = alpha; },
+    clear() {},
+    render(scene) {
+      const { width, height, texture } = now.target;
+      drawn.push([width, height, texture.colorSpace, now.colour, now.alpha, ...scene.children.map(o => `${bytes(o.geometry.attributes.position.array)} ${o.material.fragmentShader}`)]);
+    },
+  };
+}
 const PLACES = ['hlid', 'sky', 'toppur'];
 /** A clock that moves one millisecond each time it is read, so a budget of n ms is n steps whatever the machine is doing. */
 const steppingClock = () => { let t = 0; return () => ++t; };
@@ -511,8 +529,10 @@ function groundOf(place) {
 for (const name of PLACES) {
   test(`${name} built a slice at a time is the very place that is built at once, and nothing of it shows before it is whole`, async () => {
     const { build } = kafli6.locations[name];
-    const whole = build(storyWorld());
+    const page = storyWorld();
+    const whole = build(page);
     assert.equal(typeof whole.then, 'undefined', 'with no slicer: the place itself, not a promise of it');
+    assert.equal(page.renderer.drawn.length, name === 'hlid' ? 2 : 0, 'the far trees\' pictures and their light');
     const expected = contents(whole.group), ground = groundOf(whole), plants = structuredClone(whole.plants);
     assert.ok(expected.length > 6 && plants.length > 60, `${expected.length} objects, ${plants.length} plants`);
     whole.dispose();
@@ -520,7 +540,12 @@ for (const name of PLACES) {
     const w = storyWorld();
     const showing = () => w.scene.children.filter(o => o.visible).map(o => o.name);
     let waits = 0;
-    const building = build(w, { slice: { budget: () => 5, now: steppingClock(), wait: async () => { waits++; assert.deepEqual(showing(), [], 'half made and in the picture'); } } });
+    const wait = async () => { // a frame of the page's own
+      waits++;
+      assert.deepEqual(showing(), [], 'half made and in the picture');
+      assert.deepEqual(w.renderer.now, PAGE, 'the renderer as the page has it');
+    };
+    const building = build(w, { slice: { budget: () => 5, now: steppingClock(), wait } });
     assert.equal(typeof building.then, 'function', 'with a slicer: a promise of the place');
     assert.deepEqual(showing(), []);
     const place = await building;
@@ -532,6 +557,8 @@ for (const name of PLACES) {
     assert.equal(made.length, expected.length);
     assert.deepEqual(structuredClone(place.plants), plants);
     assert.deepEqual(groundOf(place), ground);
+    assert.deepEqual(w.renderer.drawn, page.renderer.drawn, 'the same pictures drawn');
+    assert.deepEqual(w.renderer.now, PAGE);
     place.dispose();
     assert.deepEqual(showing(), []);
   });
@@ -555,6 +582,26 @@ for (const name of PLACES) {
     assert.ok(longest < whole * 0.15, `the longest of ${least.length} steps (number ${least.indexOf(longest)}) took ${longest.toFixed(1)} of ${whole.toFixed(1)} ms`);
   });
 }
+
+test('stages of one seed share one noise while any of them is alive, also when one is built between two steps of another', () => {
+  const w = world();
+  const seed = 977; // no other test's
+  const steps = createStageLookSteps(w, { seed });
+  for (let i = 0; i < 40; i++) steps.next(); // a part of its noise
+  const second = createStageLook(w, { seed });
+  const first = runSync(steps);
+  assert.equal(first.noise, second.noise);
+  assert.equal(first.library, second.library);
+  let gone = 0;
+  first.noise.addEventListener('dispose', () => { gone++; });
+  second.dispose();
+  assert.equal(gone, 0, 'the first still draws with it');
+  first.dispose();
+  assert.equal(gone, 1);
+  const third = createStageLook(w, { seed });
+  assert.notEqual(third.noise, first.noise, 'let go with the last of them: the next makes its own');
+  third.dispose();
+});
 
 test('a place of chapter 6 the scene goes to, or lets go, while it is being built a slice at a time is awaited, or thrown away', async () => {
   const w = storyWorld();
