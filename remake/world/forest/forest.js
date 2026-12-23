@@ -319,7 +319,8 @@ function* forestSteps(world, layout) {
   layout = ground.layout;
   const { terrain } = ground;
   if (layout.lush && world.params?.get?.('lush') === '0') layout = { ...layout, lush: false };
-  const lush = layout.lush ? { size: FOREST.lush.crownSize, room: 0, drawn: 0 } : null;
+  // (?lauf=180 has room for 180 thousand triangles a frame in place of the config's: fewer leaves, a lighter picture)
+  const lush = layout.lush ? { size: FOREST.lush.crownSize, room: 0, drawn: 0, most: Number(world.params?.get?.('lauf')) * 1000 || FOREST.lush.triangles } : null;
   if (lush) shared.uDapple.value = FOREST.lush.dapple;
   const without = new Set((world.params?.get?.('an') || '').split(',')); // ?an=sky,borkur shows the place without its cloud shadows or its bark's grain
   if (lush && !without.has('sky')) shared.uCloud = { value: new THREE.Vector4(0, 0, FOREST.lush.clouds.strength, 0) };
@@ -532,7 +533,7 @@ function* forestSteps(world, layout) {
     if (frame === reckoned) return lush.room;
     reckoned = frame;
     const twice = split && !split.blurred ? FOREST.lush.pull : 0; // a focus pull draws what crosses its cut twice, for under a second
-    return FOREST.lush.triangles - (drawn > lush.drawn ? drawn - lush.drawn : FOREST.lush.others) + twice;
+    return lush.most - (drawn > lush.drawn ? drawn - lush.drawn : FOREST.lush.others) + twice;
   }
   // A shot whose background is out of focus is drawn in two parts, near and far (engine/soft-focus.js): the culls then sort each mesh's
   // triangles by the part they belong to (batch.js cullBatches `split`). 0 is a view drawn whole.

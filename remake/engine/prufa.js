@@ -14,6 +14,7 @@ export const VARIANTS = [
   ['Nýja útlitið', ''],
   ['Nýja, án mjúks bakgrunns', 'soft=0'],
   ['Nýja, án sparnaðar', 'spar=0'],
+  ['Nýja, færri laufblöð', 'lauf=180'],
   ['Nýja, án: skógur í fáum köllum', 'spar=-skogur'],
   ['Nýja, án: slökkt ljós ókeypis', 'spar=-ljos'],
   ['Nýja, án: léttara skuggakort', 'spar=-litur'],
