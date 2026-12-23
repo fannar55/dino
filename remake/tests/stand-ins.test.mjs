@@ -74,6 +74,18 @@ test('the ways a mesh is made that ask for a shader of their own each have their
   assert.equal(draw(), 4, 'and the real ones build none');
 });
 
+test('what has a way of its own to go is thrown away by it, once, and what it holds is left to it', () => {
+  const { world, scene } = stage();
+  const before = scene.children.length, gone = [];
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial());
+  mesh.geometry.addEventListener('dispose', () => gone.push('its geometry'));
+  const made = standIns(world, [{ object: mesh, dispose: () => gone.push('itself') }]);
+  assert.ok(made.objects.some(o => o.getObjectById(mesh.id)));
+  made.dispose();
+  assert.deepEqual(gone, ['itself']);
+  assert.equal(scene.children.length, before);
+});
+
 test('stand-ins are out of sight until they are drawn, take a ready-made object too, and leave nothing in the scene', () => {
   const { world, scene } = stage();
   const before = scene.children.length;

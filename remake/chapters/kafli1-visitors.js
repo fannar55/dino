@@ -44,11 +44,15 @@ export function fruit(world, point, right, size, side) {
   });
 }
 
+const plumage = () => new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide });
+/** The bird below, for a chapter's stand-ins (engine/stand-ins.js). */
+export const visitorKinds = () => [[plumage()]];
+
 // Fold the two tagged wing fans about the shoulders when the robin perches.
 // The same bird peeks round a trunk and lands on Mosi's moving horn.
 export function visitor(world, pointOf, size, side, perched = false) {
   const { geometry } = createModel('bird');
-  const bird = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+  const bird = new THREE.Mesh(geometry, plumage());
   bird.name = perched ? 'HornGuest' : 'Peekaboo';
   const { position, aWing } = geometry.attributes;
   const wing = [];

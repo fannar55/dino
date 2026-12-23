@@ -850,7 +850,7 @@ async function warmChapterInParts(views, place, forest = null) {
 async function warmTheRest() {
   const things = [];
   try {
-    things.push(warmDust(world), chapter.things?.(world));
+    things.push(warmDust(world), await chapter.things(world));
     return await warmInParts([], [scene]);
   } catch (error) {
     // said once, here; the story draws it as it comes to it, and the later places are built all the same
@@ -925,7 +925,7 @@ async function prepareLater() {
   const warmed = (world.warmUps ??= []);
   chapter.later?.fetch?.(world);
   if (!stage.started) warmDrawing();
-  warmed.push({ label: 'rest', ...await warmTheRest() });
+  if (chapter.things) warmed.push({ label: 'rest', ...await warmTheRest() });
   for (const name of locations ? chapter.prepare ?? [] : []) {
     const began = performance.now();
     slicing.stats = { slices: 0, longest: 0 };

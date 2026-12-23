@@ -15,6 +15,8 @@ const gold = 0xffc434;
 const basic = (color, opacity = 1) => new T.MeshBasicMaterial({
   color, transparent: true, opacity, depthWrite: false, side: T.DoubleSide, toneMapped: false,
 });
+/** The shades and the berries' confetti below, for the chapter's stand-ins (engine/stand-ins.js). */
+export const islandKinds = () => [[basic(gold)], [basic(gold), { crowd: true, tinted: true }]];
 const up = new V(0, 1, 0);
 const dot = new T.Object3D();
 const skin = (actor, name) => actor.model.getObjectByName(name);

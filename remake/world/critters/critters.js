@@ -379,6 +379,17 @@ const FEN_LIFE = {
  *   update(dt, t)     pose everything for game time t (the registered effect does this every frame)
  *   dispose()
  */
+/**
+ * One of each of `kinds` as createCritters draws it once its painted model is in (`options`: createCritters' own that change how it is
+ * drawn), out of sight: for the stand-ins of a chapter that puts them out later (engine/stand-ins.js).
+ */
+export async function critterKinds(world, kinds, options = {}) {
+  const critters = createCritters(world, { ...options, spots: kinds.map(kind => ({ name: `stand-in ${kind}`, kind, position: [0, 0, 0], heading: 0 })) });
+  critters.group.visible = false;
+  await critters.loaded;
+  return [{ object: critters.group, dispose: critters.dispose }];
+}
+
 export function createCritters(world, { spots = [], birds = [], onReact, ripple, heightAt: groundAt = null, fill = 0, playful = false } = {}) {
   validate(world, { spots, birds, onReact, ripple });
 

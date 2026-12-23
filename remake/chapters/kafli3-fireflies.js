@@ -49,12 +49,21 @@ function lantern(world) {
   return { model, glow, at };
 }
 
+const shell = (color, glow) => (glow ? new T.MeshBasicMaterial({ color, toneMapped: false }) : new T.MeshStandardMaterial({ color }));
+
+/** The last firefly and all the lights, and the banks of mist: the chapter's stand-ins (engine/stand-ins.js). */
+export function fireflyKinds(world) {
+  const lights = new T.Group();
+  halo(lights, 1);
+  halo(lights, 1, true);
+  return [[shell(0xffffff)], [shell(0xffffff, true)], lights, lantern(world)?.model];
+}
+
 export function makeFirefly(c, parent = null) {
   const life = attach(c, 'Ljósfluga'), bug = life.root;
   if (parent) parent.add(bug);
   const ball = (x, y, z, rx, ry, rz, color, glow = false) => {
-    const material = glow ? new T.MeshBasicMaterial({ color, toneMapped: false }) : new T.MeshStandardMaterial({ color });
-    const mesh = new T.Mesh(new T.SphereGeometry(1, 12, 8), material);
+    const mesh = new T.Mesh(new T.SphereGeometry(1, 12, 8), shell(color, glow));
     mesh.scale.set(rx, ry, rz);
     mesh.position.set(x, y, z);
     bug.add(mesh);

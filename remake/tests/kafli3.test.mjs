@@ -14,6 +14,7 @@ import { CRITTER_SOUNDS, FEN_CRITTERS } from '../chapters/kafli3-fen.js';
 import { FEN } from '../world/forest/config.js';
 import { MAP_PLACES } from '../engine/book/map-page.js';
 import { playUnattended } from './chapter-harness.mjs';
+import { firstDraws } from './first-draws.mjs';
 import { createFakeContext } from './fake-audio.mjs';
 import { WAITING_FOR_VOICE } from './waiting-for-voice.mjs';
 
@@ -251,13 +252,14 @@ function skinsMeet(her, egill, reach = 1.6) {
 let played = null;
 function playTheFen() {
   played ??= (async () => {
+    const draws = firstDraws();
     const seen = { phases: [], headDown: null, liftTilt: 0, lifting: 0, top: null, landed: null, life: [], ripples: 0, meet: [], lights: new Map() };
     let phase = null;
     let liftFrom = null;
     let midway = false;
     let eyesOf = null; // her eyes' midpoint, carried by her Head bone (the face pass's eyes)
     const run = await playUnattended(kafli3, {
-      limit: IDLE_LIMIT, shaped: true,
+      limit: IDLE_LIMIT, shaped: true, draws,
       onFrame({ world, stage, pointer }) {
         const c = world.chapterState;
         if (!c) return;
@@ -321,10 +323,15 @@ function playTheFen() {
       },
     });
     seen.life = run.world.chapterState?.life?.log ?? [];
-    return { ...run, seen, watched: run.seen }; // watched: what the harness saw (the sun, the cuts)
+    return { ...run, seen, built: draws.seen, watched: run.seen }; // watched: what the harness saw (the sun, the cuts)
   })();
   return played;
 }
+
+test('nothing in the chapter is built as the child watches: every shader it draws with was drawn before the story began', async () => {
+  const { built } = await playTheFen();
+  assert.deepEqual(built, []);
+});
 
 test('an old meadow save restores the lake passenger, skips the walk, and returns with one star', async () => {
   let passenger = false;

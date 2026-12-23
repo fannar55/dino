@@ -11,9 +11,16 @@ import * as THREE from 'three';
 // A kind is [material, how]: the material as the story makes it, by the maker's own function so that the two never part, and
 //   crowd   many in one draw (an InstancedMesh), and tinted: each of them with a colour of its own
 //   alpha   the colours in the vertices have an opacity of their own
-// or it is an object made ready, for what a box cannot stand for (shape keys, a shader that reads attributes of its own).
+//   skin    a character's mesh that wears the material for a while: drawn in its place, on its own bones
+// or it is an object made ready, for what a box cannot stand for (shape keys, a shader that reads attributes of its own), or
+// { object, dispose } where the object has a way of its own to go.
 
-function box(material, { crowd = false, tinted = false, alpha = false } = {}) {
+function box(material, { crowd = false, tinted = false, alpha = false, skin = null } = {}) {
+  if (skin) {
+    const mesh = new THREE.SkinnedMesh(skin.geometry, material);
+    mesh.bind(skin.skeleton, skin.bindMatrix);
+    return mesh;
+  }
   const geometry = new THREE.BoxGeometry(0.01, 0.01, 0.01);
   if (material.vertexColors) {
     const size = alpha ? 4 : 3, count = geometry.attributes.position.count;
@@ -30,14 +37,23 @@ export function standIns(world, kinds) {
   const group = new THREE.Group();
   group.name = 'Stand-ins';
   group.visible = false;
-  for (const kind of kinds) if (kind) group.add(Array.isArray(kind) ? box(...kind) : kind);
+  const leavers = [];
+  for (const kind of kinds) {
+    if (!kind) continue;
+    if (kind.object) leavers.push(kind);
+    group.add(kind.object ?? (Array.isArray(kind) ? box(...kind) : kind));
+  }
   world.scene.add(group);
   return {
     objects: [group],
     dispose() {
       group.removeFromParent();
+      for (const { object, dispose } of leavers) {
+        object.removeFromParent();
+        dispose();
+      }
       group.traverse(o => {
-        o.geometry?.dispose();
+        if (!o.isSkinnedMesh) o.geometry?.dispose(); // a skin's is the character's
         for (const material of [o.material].flat()) material?.dispose();
         if (o.isInstancedMesh) o.dispose();
       });

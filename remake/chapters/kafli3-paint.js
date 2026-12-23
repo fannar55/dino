@@ -144,6 +144,13 @@ export function hidingLeaf(c, parent, at, i) {
   return { obj: root, move };
 }
 
+/** The frogs on their lilies, the one from Mosi's horn among them, and a leaf to hide under with its drops: the chapter's stand-ins (engine/stand-ins.js). */
+export function paintKinds(world) {
+  const leaf = new T.Group();
+  hidingLeaf({ world }, leaf, new T.Vector3(), 0);
+  return [familyFrog(world, 0, false), familyFrog(world, 1, false), leaf];
+}
+
 export function makeWood(c, life, root, name, transform) {
   if (!c.world.forestModels?.has(name)) return null;
   const meshes = [];

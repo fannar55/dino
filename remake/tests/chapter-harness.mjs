@@ -229,6 +229,7 @@ export function fakeBook() {
  * becomes a target at which each tap comes. `earlyTap` ({ name, after }) is for a child who taps one target `after` seconds after
  * it appears, and nothing else. `shaped` plays on each place's own ground and water (groundOnly) instead of a flat floor, and
  * `onFrame({ t, world, stage, director, pointer, ui, shot })` is called after every frame, for a test that watches something as it goes.
+ * `draws`: a firstDraws() (first-draws.mjs), which finds what the chapter builds as the child watches.
  *
  * As main.js has it, the chapter's later things (chapter.later.make: chapter 2's far friends) are made before the first frame
  * moves on, as if behind the start button; `makeLater` false leaves them to the chapter, as for a child who taps the start button
@@ -249,7 +250,7 @@ export function fakeBook() {
  * the game still as the child's book or a hidden tab does: the clock and every update get no time, and the sound is held meanwhile.
  * `aspect` is the screen's shape (width over height): 1.6 by default, 0.625 for a tablet held upright (800x1280).
  */
-export async function playUnattended(chapterModule, { limit = 600, seeking = true, eager = false, brokenSteps = false, noseAt = null, earlyTap = null, shaped = false, onFrame = null, makeLater = true, slowBuilds = 0, failBuilds = {}, reduced = false, seenBefore = [], savedWith = null, audio = null, pauses = [], aspect = 1.6, bookExploreSeconds = 1 } = {}) {
+export async function playUnattended(chapterModule, { limit = 600, seeking = true, eager = false, brokenSteps = false, noseAt = null, earlyTap = null, shaped = false, onFrame = null, draws = null, makeLater = true, slowBuilds = 0, failBuilds = {}, reduced = false, seenBefore = [], savedWith = null, audio = null, pauses = [], aspect = 1.6, bookExploreSeconds = 1 } = {}) {
   // Chapter 1's probes (the flowers in Egill's hands, his grip, Kambeðla's mouth) read its POINTS, HELD and onBone; a chapter
   // without them leaves those probes idle.
   const { chapter, POINTS, HELD, onBone } = chapterModule;
@@ -757,6 +758,8 @@ export async function playUnattended(chapterModule, { limit = 600, seeking = tru
       madeLater = true;
       await chapter.later.make(world);
     }
+    const warming = draws?.onFrame({ t, world });
+    if (warming) await warming; // the first frame's: the game stands still while the warm-ups' models load
     onFrame?.({ t, world, stage, director, pointer, sunFace, ui, book, seen, shot: shotNow });
     for (const [name, jaw] of jaws) {
       const actor = world.actors.get(name);

@@ -87,9 +87,10 @@ export function fenAnimals(s, c) {
   return { critters, spots: FEN_CRITTERS, quiet };
 }
 
+export const FRUIT_SIZE = 1.81; // times a berry's own: a six-year-old finds them by sight
 /** The berry bushes round the bank, on the ground as it is there. */
 export function berryBushes(world) {
-  return createBerryBushes(world, { fruitSize: 1.81, bushes: BERRY_BUSHES.map(b => ({ ...b, position: [b.position[0], world.heightAt(...b.position), b.position[1]] })) });
+  return createBerryBushes(world, { fruitSize: FRUIT_SIZE, bushes: BERRY_BUSHES.map(b => ({ ...b, position: [b.position[0], world.heightAt(...b.position), b.position[1]] })) });
 }
 
 /**
