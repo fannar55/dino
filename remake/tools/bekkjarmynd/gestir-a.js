@@ -5,6 +5,7 @@ import * as T from 'three';
 import { GLTFLoader } from '../../../dist/vendor/GLTFLoader.js';
 import { goldcrest } from './fugl.js';
 import { plum, soft, thing } from './hlutir.js';
+import { sea, SEA } from './land.js';
 import { builder, hills, paint, pipe, ridges, roundBox, v3 } from './kit.js';
 
 const { PI, sin, cos, max, min, abs, sqrt } = Math, rad = d => d * PI / 180;
@@ -137,12 +138,18 @@ function water(scene) {
   };
 }
 
+/** Water over a whole landscape, its surface at `y`: rise(y, t). */
+function lake(scene) {
+  const group = new T.Group(), waves = sea(group); group.visible = false; group.position.z = 60; scene.add(group);
+  return { rise(y, t = 0) { group.position.y = y - SEA; group.visible = true; waves(t); }, hide() { group.visible = false; } };
+}
+
 export async function guests(film, { now, scene }) {
   const { bird } = film.props, [ungi, baby, fill] = await Promise.all([hatchling(scene), newborn(now), elephant(now)]);
   const birds = []; for (let i = 0; i < 13; i++) birds.push(await goldcrest(scene, bird));
   const plums = Array.from({ length: 15 }, () => plum(now));
   return {
-    hatchling: { ...ungi, hide() { ungi.begin(); } }, newborn: baby, tiny: tiny(now), ham: ham(scene), thighbone: thighbone(now), sandwich: sandwich(now), elephant: fill, water: water(scene),
+    hatchling: { ...ungi, hide() { ungi.begin(); } }, newborn: baby, tiny: tiny(now), ham: ham(scene), thighbone: thighbone(scene), sandwich: sandwich(now), elephant: fill, water: water(scene), lake: lake(scene),
     flock: { birds, hide() { for (const one of birds) one.hide(); } }, plums: { all: plums, hide() { for (const one of plums) one.hide(); } },
   };
 }
