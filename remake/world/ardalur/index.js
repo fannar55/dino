@@ -15,7 +15,7 @@ import { createTerrain, createRouteIndex, groundSteps, groundDrawnAt, CORRIDOR, 
 import { createRiverSurface, createFallsSlot, createPoolSurface, poolPlants, landPlants, createLandWaters } from './river.js';
 import { bankSteps, plantSteps, outcropProps, LUSH, viewKeeper, FAR_CUT, propFarModel } from './banks.js';
 import { beltSteps } from './belt.js';
-import { groundPaint, createGroundMaterial, createPlantMaterials } from './look.js';
+import { groundPaint, createGroundMaterial, createPlantMaterials, withNightLeaves } from './look.js';
 import { createGorgeSight, createHazeSight, ABOVE_SECTOR } from './sight.js';
 import { createAnimals } from './animals.js';
 import { createLife } from './life.js';
@@ -53,7 +53,8 @@ export const FINEST = 30; // metres from a still camera (seen from above) within
  * stats.left lists those of `trees` that may not stand.
  * `fresh` is chapter 1's new look of the same plants in the same places (world/forest/config.js FOREST.lush): the lush paint and the
  * bark's grain, the crowns in view as fine as the frame has room for (where a chapter stands still, those near its cameras with their
- * finest leaves), and setSoft, which cuts the view in two for a soft background (engine/soft-focus.js).
+ * finest leaves), setSoft, which cuts the view in two for a soft background (engine/soft-focus.js), and `leaves.value`, how much of
+ * the day's green the leaves have, 1 until a night look asks for less (engine/show/dusk.js).
  */
 export function createArdalur(world, { grey = false, seed = 4, route = createRoute(), budget = () => 3, now = () => performance.now(), critters = {}, cardFrom = FOREST.lod.cardFrom, at = null, views: moreViews = [], keep = [], choir = null, trees = [], treeless = [], lush = false, perchGeometry = null, garden = null, fresh = false } = {}) {
   // the lush valley (banks.js LUSH): chapter 4's flight; an object is LUSH with some of its parts changed (a probe's, a test's)
@@ -142,6 +143,7 @@ export function createArdalur(world, { grey = false, seed = 4, route = createRou
     }
     real.atlas = createCardAtlas(world.renderer ?? null, entries, { leafTone: world.q?.name === 'low' ? 1 : LEAF_MEAN });
     real.cards = createCardMaterial(real.atlas, { coverage: Boolean(world.q?.antialias), fade: real.cardFade, haze: real.haze });
+    if (real.plants.leaves) withNightLeaves(real.cards, real.plants.leaves);
   }
   const crest = Math.floor(route.progressAt(FAR.from) * index.count); // her path's sample at the crest of E, where the far land shows
 
@@ -457,7 +459,7 @@ export function createArdalur(world, { grey = false, seed = 4, route = createRou
   }
 
   return {
-    group, route, terrain, sections, stats, materials, grey, rippleAt, gardenProps, reeds: pond?.props, ...(crowns ? { setSoft } : {}),
+    group, route, terrain, sections, stats, materials, grey, rippleAt, gardenProps, reeds: pond?.props, ...(crowns ? { setSoft, leaves: real.plants.leaves } : {}),
     treeTap: real?.plants.treeTap, treeSide: real?.plants.treeSide,
     /** Her downwash as the plants see it: her body (x, y, z) and how far round it they bend (w; 0 when she is not flying). */
     downwash,

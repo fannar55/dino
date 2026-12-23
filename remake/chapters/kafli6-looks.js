@@ -122,8 +122,8 @@ export function brightness(look) {
 
 /**
  * What engine/light-blend.js leaves alone, held at what it was and at the evening's mix: the pool's water colours, the Mosi cloud's
- * colour and the sky's light on things. engine/show/dusk.js would write back every light it holds each time it mixes, the sky's too,
- * over the looks this chapter eases to; this holds these three only.
+ * colour, the sky's light on things and the leaves' green. engine/show/dusk.js would write back every light it holds each time it mixes, the sky's too,
+ * over the looks this chapter eases to; this holds these four only.
  */
 function holdRest(world) {
   const parts = [];
@@ -143,9 +143,12 @@ function holdRest(world) {
   colour(world.scene?.getObjectByName?.('MosiCloud')?.material?.color, look => look.mosiCloud);
   const scene = world.scene && Number.isFinite(world.scene.environmentIntensity) ? world.scene : null;
   const env = scene ? { was: scene.environmentIntensity, to: pool.envIntensity } : null;
+  // the valley's leaves by night (world/ardalur: `leaves`, how much of the day's green they have)
+  const leaves = world.forest?.leaves ?? null, calm = NEARLY_NIGHT.reduce((sum, [look, w]) => sum + (1 - (look.leaves ?? 1)) * w, 0);
   return weight => {
     for (const { value, was, to } of parts) value.copy(was).lerp(to, weight);
     if (env) scene.environmentIntensity = env.was + (env.to - env.was) * weight;
+    if (leaves) leaves.value = 1 - calm * weight;
   };
 }
 

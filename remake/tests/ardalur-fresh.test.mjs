@@ -13,6 +13,8 @@ import { PRESETS } from '../engine/quality.js';
 import { pickLook } from '../engine/looks.js';
 import { sunDirection } from '../engine/lighting.js';
 import { createWind } from '../engine/wind.js';
+import { createDusk } from '../engine/show/dusk.js';
+import { LOOKS } from '../chapters/kafli5-show-score.js';
 
 const assets = readForestModels(await loadGlb(new URL('../assets/forest/skogur.glb', import.meta.url)));
 const route = createRoute();
@@ -67,6 +69,22 @@ test('its trees have the lush paint and the grain of bark, and those near the ca
   const [a, b] = [was, now].map(p => trees(p)[0].models.at(-1).model.solid.col);
   assert.equal(a.length, b.length, 'the shape is the same');
   assert.notDeepEqual(a, b, 'the paint is not');
+});
+
+test('by night its leaves are calmer: a night look asks for it, and the day has its own green back', () => {
+  assert.equal(was.place.leaves, undefined);
+  assert.ok(keysOf(was).every(key => !key.includes('night')));
+  assert.ok(keysOf(now).filter(key => key.startsWith('ardalur-')).every(key => key.includes('night')), keysOf(now).join(', '));
+  const dusk = createDusk({ ...now.world, forest: now.place });
+  assert.equal(now.place.leaves.value, 1);
+  dusk.mix([[LOOKS.teal, 1]]);
+  assert.equal(now.place.leaves.value, LOOKS.teal.leaves);
+  dusk.mix([[LOOKS.teal, 0.5]]);
+  assert.ok(Math.abs(now.place.leaves.value - (1 + LOOKS.teal.leaves) / 2) < 1e-9);
+  dusk.mix([[LOOKS.cool, 1]]);
+  assert.equal(now.place.leaves.value, 1, 'an afternoon look leaves them as they are');
+  dusk.restore();
+  assert.equal(now.place.leaves.value, 1);
 });
 
 test('the crowns in view take the room the frame has, and give it back when the frame is full', () => {
