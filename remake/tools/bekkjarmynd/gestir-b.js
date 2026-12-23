@@ -23,8 +23,8 @@ async function blueWhale(scene) {
   const W = 1024, D = 384, data = new Uint8Array(W * D * 4);
   for (let j = 0; j < D; j++) for (let i = 0; i < W; i++) {
     const x = (i / W - 0.5) * 34 - 3, z = (j / D - 0.5) * 13, half = 1.75 * max(0, 1 - (abs(x - 1.5) / 10.5) ** 2.6) ** 0.5, off = abs(z) - half, n = hills(x * 0.9 + 30, z * 1.6 + 5, 4), fine = hills(x * 3.1, z * 4.4 + 9, 3);
-    const side = x > -9.5 && x < 11 ? Math.exp(-((off / (0.35 + 0.05 * (11 - x))) ** 2)) : 0, wake = x < 2 ? smooth(2, -8, x) * Math.exp(-((z / (1.6 + 0.16 * (2 - x))) ** 2)) * smooth(-20, -12, x) * 0.6 : 0;
-    const k = min(1, max(0, (side + wake) * 1.25 - 0.5)) * smooth(0.36, 0.62, n * 0.62 + fine * 0.38 + 0.24 * side); data.set([255, 255, 255, 235 * k], (j * W + i) * 4);
+    const side = x > -9.5 && x < 11 ? Math.exp(-((off / (0.24 + 0.035 * (11 - x))) ** 2)) * smooth(-9.4, -3, x) : 0, wake = x < 2 ? smooth(4, -6, -x - 4) * Math.exp(-((z / (1.2 + 0.14 * (2 - x))) ** 2)) * smooth(-19.5, -9, x) * 0.62 : 0;
+    const k = min(1, max(0, (side + wake) * 1.25 - 0.5)) * smooth(0.42, 0.66, n * 0.6 + fine * 0.4 + 0.13 * side); data.set([255, 255, 255, 190 * k], (j * W + i) * 4);
   }
   const map = new T.DataTexture(data, W, D); map.colorSpace = T.SRGBColorSpace; map.magFilter = map.minFilter = T.LinearFilter; map.needsUpdate = true;
   const foam = new T.Mesh(new T.PlaneGeometry(34, 13).rotateX(-PI / 2), new T.MeshStandardMaterial({ map, transparent: true, depthWrite: false, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2 })); foam.visible = false; foam.renderOrder = 2; scene.add(foam);
@@ -36,21 +36,24 @@ function giant(film, scene) {
   const { friends } = film, cast = createCast({ actors: new Map([['thorsedla', friends.world.actors.get('thorsedla')]]) }, scene), h = friends.heights.thorsedla * 1.6;
   const root = cast.pose('thorsedla', { h }); let skin = null;
   root.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; if (o.isSkinnedMesh && o.material.name !== 'eyelids') skin ??= o.material; } });
-  const before = skin.onBeforeCompile, key = skin.customProgramCacheKey(), only = { value: new T.Vector4(0, 0, 0, 0) }, meshes = []; root.traverse(o => { if (o.isMesh) meshes.push(o); });
+  const before = skin.onBeforeCompile, key = skin.customProgramCacheKey(), only = { value: new T.Vector4(0, 0, 0, 0) }, cut = { value: new T.Vector2(0, 0) }, meshes = []; root.traverse(o => { if (o.isMesh) meshes.push(o); });
   // what throws the shadow when only the leg is seen
   const pillar = new T.Mesh(new T.CylinderGeometry(1.0, 0.95, 12, 24), new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); pillar.castShadow = true; pillar.visible = false; scene.add(pillar);
   skin.customProgramCacheKey = () => `${key} frænka`;
   skin.onBeforeCompile = (shader, renderer) => {
-    before.call(skin, shader, renderer); shader.uniforms.uOnly = only;
+    before.call(skin, shader, renderer); shader.uniforms.uOnly = only; shader.uniforms.uCut = cut;
     shader.vertexShader = 'varying vec3 vOnly;\n' + shader.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vOnly = (modelMatrix * vec4(transformed, 1.)).xyz;');
-    shader.fragmentShader = 'varying vec3 vOnly; uniform vec4 uOnly;\n' + shader.fragmentShader.replace('void main() {', 'void main() {\n if (uOnly.z > 0. && (abs(vOnly.x - uOnly.x) > uOnly.z || abs(vOnly.z - uOnly.y) > uOnly.w)) discard;').replace('#include <map_fragment>', `#include <map_fragment>
+    shader.fragmentShader = 'varying vec3 vOnly; uniform vec4 uOnly; uniform vec2 uCut;\n' + shader.fragmentShader.replace('void main() {', `void main() {
+      float cutAt = 0., overSole = vOnly.y - uCut.y;
+      if (uOnly.z > 0.) { vec2 to = uOnly.xy - cameraPosition.xz, p = vOnly.xz - cameraPosition.xz; float far_ = length(to); to /= far_; float ahead = dot(p, to);
+        cutAt = ((p.y * to.x - p.x * to.y) / ahead * far_ - uCut.x) / mix(uOnly.z + .9, uOnly.z, smoothstep(.9, 1.7, overSole)); if (abs(cutAt) > 1. || abs(ahead - far_) > uOnly.w) discard; }`).replace('#include <map_fragment>', `#include <map_fragment>
       { vec3 was = pow(max(diffuseColor.rgb, vec3(0.)), vec3(1. / 2.2)); float g = dot(was, vec3(.3, .59, .11)), warm = clamp((was.r - was.b) * 1.35, 0., 1.);
         vec3 deep = vec3(.075, .036, .021), mid = vec3(.255, .125, .070), pale = vec3(.72, .53, .33);
-        vec3 hers = mix(mix(deep, mid, smoothstep(.12, .62, g)), pale, smoothstep(.66, .95, g) * (1. - .55 * warm)); diffuseColor.rgb = mix(diffuseColor.rgb, hers, smoothstep(.02, .10, g)); }`);
+        vec3 hers = mix(mix(deep, mid, smoothstep(.12, .62, g)), pale, smoothstep(.66, .95, g) * (1. - .55 * warm)); diffuseColor.rgb = mix(diffuseColor.rgb, hers, smoothstep(.02, .10, g)); if (uOnly.z > 0.) diffuseColor.rgb *= 1. - .6 * smoothstep(.5, 1., abs(cutAt)) * smoothstep(1.9, 3., overSole); }`);
   };
   skin.needsUpdate = true; root.visible = false;
   const whole = () => { only.value.set(0, 0, 0, 0); pillar.visible = false; for (const m of meshes) m.castShadow = true; };
-  return { root, h, scale: 1.6, /** Nothing of her but what stands within `wide` and `deep` metres of (x, z): one leg. `y`: how high its sole is. */ leg(x, z, wide, deep, y = 0) { only.value.set(x, z, wide, deep); for (const m of meshes) m.castShadow = false; pillar.visible = true; pillar.position.set(x, y + 6, z); }, pose: o => cast.pose('thorsedla', { rim: 0, clip: 'idle', time: 0, ...o, h }), point: k => cast.point('thorsedla', k), hide() { cast.begin(); root.visible = false; whole(); } };
+  return { root, h, scale: 1.6, /** Nothing of her but one leg: what is within `wide` metres beside (x, z) as the camera sees it (its middle `off` to the right) and `deep` before or behind it. `y`: how high its sole is. */ leg(x, z, wide, deep, y = 0, off = 0) { only.value.set(x, z, wide, deep); cut.value.set(off, y); for (const m of meshes) m.castShadow = false; pillar.visible = true; pillar.position.set(x, y + 6, z); }, pose: o => cast.pose('thorsedla', { rim: 0, clip: 'idle', time: 0, ...o, h }), point: k => cast.point('thorsedla', k), hide() { cast.begin(); root.visible = false; whole(); } };
 }
 
 // ---- 74: the classroom on the second floor ----------------------------------------------------------------------------------------------------------------
