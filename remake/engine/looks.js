@@ -168,7 +168,8 @@ export function clearAir(look, over = {}) {
 }
 
 // Chapters 2 to 6 in clear air, each tuned by eye from its own light.
-LOOKS.kafli2Clear = clearAir(LOOKS.lateMorning);
+// The fen is open and its ground dark gold: a stronger sun and more light from the sky, or the clearer colours leave its shade black.
+LOOKS.kafli2Clear = clearAir(LOOKS.lateMorning, { sun: { intensity: 3.5 }, hemi: { intensity: 0.8 }, exposure: 1.04, grade: { contrast: 0.26, vibrance: 1 } });
 
 LOOKS.kafli3Clear = clearAir(LOOKS.lateMorning);
 

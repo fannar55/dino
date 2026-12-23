@@ -257,6 +257,8 @@ function liftBanks(x, z, natural) {
 
 export const SIKI_LAYOUT = {
   seed: 13,
+  lush: true,
+  groundPieces: true,
   simpleReedsAt: 6,
   // Keep both landings inside the detailed terrain and grass rings.
   clearing: { center: [17.3, 8.7], radius: 34 },

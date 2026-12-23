@@ -776,7 +776,9 @@ export const chapter = {
   id: 'kafli2',
   title: titleOf('kafli2'),
   next: 'kafli3', // Boð til Þórseðlu: the Fen, from the hummocks (kafli3.js)
-  look: 'lateMorning',
+  look: 'kafli2Clear',
+  softFocus: true, // the background of a close shot is out of focus (`soft` in the shots)
+  savings: true, // engine/savings.js
   // Its own song, "Dino Trail" (assets/audio/kafli2/theme.json, read by main.js as the page loads: engine/audio/theme.js); its effects
   // are tuned to its key (B-flat pentatonic for now: the owner picks B-flat or E-flat as do), and the forest dances on every second of its 133.3
   // beats a minute (theme.json danceBeats). Chapter 3 plays the same song.
@@ -791,6 +793,8 @@ export const chapter = {
     fenjaslod: {
       layout: {
         seed: 11,
+        lush: true,
+        groundPieces: true,
         clearing: { center: [0, 0], radius: 14 },
         forestEdge: 20,
         path: TRAIL_PATH,
