@@ -207,6 +207,25 @@ test('a find flies its picture from the tap to the button, sounds once on landin
   assert.equal(el('journal-badge').hidden, true, 'and the badge is gone once the book is open');
 });
 
+test('the journal stops offering unread pages while a game invitation owns the tap', () => {
+  const { journal, el, book } = journalRig();
+  const button = el('journal-button');
+  journal.addFinding('frog');
+  journal.update(FLIGHT_SECONDS);
+  journal.lockTutorial('none');
+  assert.equal(button.disabled, true);
+  assert.equal(button.hidden, false, 'the book is still there for the incoming card');
+  button.dispatchEvent(new Event('click'));
+  assert.deepEqual(book.opened, []);
+  journal.lockTutorial(null);
+  assert.equal(button.disabled, false);
+  assert.equal(el('journal-badge').hidden, false, 'the invitation did not read the page');
+  button.dispatchEvent(new Event('click'));
+  assert.deepEqual(book.opened, [['animals', 'child']]);
+  journal.lockTutorial('button');
+  assert.equal(button.disabled, false, 'Mosi can still ask for a tap on the book');
+});
+
 test('addPlace writes the save once and flies a marker', () => {
   const sounds = [];
   // the storage counts its writes: a place is written when it comes, and never again for the same place

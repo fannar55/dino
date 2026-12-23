@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 84 84" fill="none" stroke-linejoin="round" stroke-linecap="round">
+  <defs>
+    <linearGradient id="foil" x2=".28" y2="1">
+      <stop stop-color="#fffaca"/><stop offset=".23" stop-color="#ffdc61"/>
+      <stop offset=".48" stop-color="#ec9322"/><stop offset=".7" stop-color="#fff199"/><stop offset="1" stop-color="#ec8c1a"/>
+    </linearGradient>
+    <linearGradient id="cover" x2=".42" y2="1">
+      <stop stop-color="#6df8cf"/><stop offset=".23" stop-color="#10bcaa"/><stop offset=".72" stop-color="#007877"/><stop offset="1" stop-color="#074453"/>
+    </linearGradient>
+    <linearGradient id="spine" x2="1" y2="0">
+      <stop stop-color="#633055"/><stop offset=".3" stop-color="#b44e30"/><stop offset=".5" stop-color="#e17439"/><stop offset=".86" stop-color="#8f321d"/><stop offset="1" stop-color="#542328"/>
+    </linearGradient>
+    <linearGradient id="paper">
+      <stop stop-color="#a2461c"/><stop offset=".23" stop-color="#ffcf79"/><stop offset=".64" stop-color="#fffad5"/><stop offset="1" stop-color="#ffce6b"/>
+    </linearGradient>
+    <radialGradient id="sky">
+      <stop stop-color="#009b97"/><stop offset="1" stop-color="#07385b"/>
+    </radialGradient>
+  </defs>
+  <!-- Fore edge, gilt pages and the projecting silk marker. -->
+  <path d="M10 15Q10 5 21 5H70Q75 5 75 10V70Q75 74 71 74H21Q10 74 10 64Z" fill="#864028" stroke="#1b1024" stroke-width="4.5"/>
+  <path d="M14 64Q14 71 23 71H74" stroke="#e48935" stroke-width="3.3"/>
+  <path d="M24 55H73Q69 62 73 69H24Q15 69 15 62Q15 55 24 55Z" fill="url(#paper)" stroke="#5d2b23" stroke-width="1.7"/>
+  <path d="M23 63H70M25 67L48 66" stroke="#ce9039" stroke-width="1.2"/>
+  <path d="M48 61H61Q59 68 62 81L54 76L47 82Q45 73 48 61Z" fill="#ff4355" stroke="#49172b" stroke-width="2.4"/>
+  <path d="M51 63L50 76" stroke="#ff9d65" stroke-width="2.2"/>
+  <!-- Tooled cover, leather binding and raised bands. -->
+  <path d="M16 8Q18 5 23 5H71Q75 5 75 10V56Q75 60 71 60H20Z" fill="url(#cover)" stroke="#142339" stroke-width="2.2"/>
+  <path d="M22 7H70Q73 7 73 10V56Q73 58 70 58H20" stroke="url(#foil)" stroke-width="2.8"/>
+  <path d="M24 5V59Q12 57 11 67Q10 65 10 60V16Q10 4 24 5Z" fill="url(#spine)" stroke="#441c23" stroke-width="2"/>
+  <path d="M10 19Q15 16 24 17M10 52Q15 49 24 50" stroke="#60261c" stroke-width="6.8"/>
+  <path d="M10 18Q15 15 24 16M10 51Q15 48 24 49" stroke="url(#foil)" stroke-width="4.6"/>
+  <path d="M25 7V57" stroke="url(#foil)" stroke-width="2.2"/>
+  <path d="M30 19Q36 18 37 12H61Q62 18 68 19V46Q62 47 61 53H37Q36 47 30 46Z" stroke="#ffed92" stroke-width="1.4"/>
+  <path d="M60 7H73V20ZM73 45V58H60Z" fill="url(#foil)"/>
+  <path d="M68 11H70M68 54H70" stroke="#a75609" stroke-width="2.5"/>
+  <!-- The star of the door inset in a brass compass. -->
+  <circle cx="49" cy="32.5" r="16.5" fill="url(#sky)" stroke="#042c3d" stroke-width="3.6"/>
+  <circle cx="49" cy="32.5" r="16.5" stroke="url(#foil)" stroke-width="1.7"/>
+  <path d="M49 15L54.2 26.4L66.6 27.8L57.4 36.3L59.5 48.5L49 42.2L38.5 48.5L40.6 36.3L31.4 27.8L43.8 26.4Z" fill="#ffae18" stroke="#6e3010" stroke-width="3.8"/>
+  <path d="M49 14L54.2 25.4L66.6 26.8L57.4 35.3L59.5 47.5L49 41.2L38.5 47.5L40.6 35.3L31.4 26.8L43.8 25.4Z" fill="#ffdf37" stroke="#fff094" stroke-width="1.8"/>
+  <path d="M49 14V32L43.8 25.4ZM31.4 26.8L49 32L40.6 35.3Z" fill="#fffcc6"/>
+  <path d="M49 32L66.6 26.8L57.4 35.3L59.5 47.5ZM49 32V41.2L38.5 47.5Z" fill="#ff9714"/>
+</svg>

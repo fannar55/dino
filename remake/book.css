@@ -1953,7 +1953,7 @@ body:has(:is(.eitt, .veiddu, .hals, .junior-frame):not([hidden])) #book *::after
   box-shadow: 0 0 0 2px #fffceb, 0 0 0 4px #814524, 0 0 10px 6px #ffd957;
 }
 .book .ribbon.news-focus { z-index: 3; filter: drop-shadow(0 0 6px #ffda64) brightness(1.13); }
-.journal-button.news-focus, .book .egill-token.news-focus { box-shadow: 0 0 0 4px #ffe478, 0 0 22px 6px #ffc753; }
+.book .egill-token.news-focus { box-shadow: 0 0 0 4px #ffe478, 0 0 22px 6px #ffc753; }
 .mosi-reminder {
   position: fixed; z-index: 3; left: max(16px, env(safe-area-inset-left)); bottom: calc(12px + env(safe-area-inset-bottom));
   box-sizing: border-box; display: flex; align-items: center; gap: .55em; width: max-content;
@@ -1982,7 +1982,7 @@ body:has(:is(.eitt, .veiddu, .hals, .junior-frame):not([hidden])) #book *::after
 }
 @media (prefers-reduced-motion: no-preference) {
   .mosi-reminder { animation: mosi-suggest .25s ease-out; }
-  .book .ribbon.news-focus .ribbon-new, .journal-button.news-focus .journal-badge { animation: news-point 1.25s ease-in-out 4; }
+  .book .ribbon.news-focus .ribbon-new { animation: news-point 1.25s ease-in-out 4; }
   @keyframes mosi-suggest { from { opacity: 0; transform: translateY(6px); } }
   @keyframes news-point { 45% { scale: 1.24; } }
 }

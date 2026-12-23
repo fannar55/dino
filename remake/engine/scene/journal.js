@@ -33,8 +33,28 @@ const TOP_MARGIN_PX = 44; // and it never bows so high that the star (72 px acro
 export const LAUNCH = { swell: 0.6, seconds: 1.4, gap: 0.18, back: 0.6 };
 const LAUNCH_BOOK_PX = 132; // the size of .flying-book in style.css
 const ROCKET_SCALE = [0.8, 0.42]; // a launched star's size (of FLYING_STAR_PX) as it leaves the book and as it arrives on the sky
-// The book's own picture where the page's button has none to copy (as index.html's .journal-icon)
-const BOOK_SVG = '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="9" y="5" width="31" height="38" rx="5" fill="#e07a3f" stroke="#3b2f25" stroke-width="2.5"/><path d="M9 10a5 5 0 0 1 5-5h4v38h-4a5 5 0 0 1-5-5z" fill="#c9622b" stroke="#3b2f25" stroke-width="2.5" stroke-linejoin="round"/></svg>';
+const BOOK_ICON = '<img src="./assets/book/landkonnudabok.svg" alt="" draggable="false">';
+
+// Inlaid silhouettes on the journal only. The larger flying stars and the map keep their own artwork.
+const STAR_CUT = 'M22 4Q24 0 26 4L31.5 14.8L43.6 16.4Q48 17 44.8 20.3L36 28.9L38.1 41.1Q38.8 45.4 34.9 43.4L24 37.6L13.1 43.4Q9.2 45.4 9.9 41.1L12 28.9L3.2 20.3Q0 17 4.4 16.4L16.5 14.8Z';
+const SLOT_ART = `<svg viewBox="0 0 48 48" aria-hidden="true" stroke-linejoin="round">
+  <path class="star-socket" d="${STAR_CUT}"/>
+  <g class="star-jewel">
+    <path d="${STAR_CUT}" fill="#b85b13" stroke="#432030" stroke-width="2.6" transform="translate(0 1.5)"/>
+    <path d="${STAR_CUT}" fill="#ffcf19" stroke="#fff094" stroke-width="1.7"/>
+    <path d="M24 3V24L16.5 14.8Z" fill="#ffffcd"/>
+    <path d="M24 3V24L31.5 14.8Z" fill="#ffe551"/>
+    <path d="M3 18L16.5 14.8L24 24Z" fill="#fff49c"/>
+    <path d="M3 18L24 24L12 28.9Z" fill="#ffde34"/>
+    <path d="M12 28.9L24 24L10.8 43Z" fill="#ffb109"/>
+    <path d="M10.8 43L24 24V37.6Z" fill="#ff9400"/>
+    <path d="M24 24L37.2 43L24 37.6Z" fill="#ffbd0a"/>
+    <path d="M24 24L36 28.9L37.2 43Z" fill="#ed7912"/>
+    <path d="M24 24L45 18L36 28.9Z" fill="#ffad09"/>
+    <path d="M24 24L31.5 14.8L45 18Z" fill="#ffed65"/>
+    <path d="M6 18L17 16L22 7" fill="none" stroke="#fffce1" stroke-width="2.5" stroke-linecap="round"/>
+  </g>
+</svg>`;
 
 // A place on the map: a pin with a dot, as a journal's map marks one.
 const PIN_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22c-.6 0-6.8-6.9-6.8-11.6a6.8 6.8 0 0 1 13.6 0C18.8 15.1 12.6 22 12 22z"/><circle cx="12" cy="10.3" r="2.6"/></svg>';
@@ -90,6 +110,7 @@ export function createJournal(doc, save, { book = null, audio = null, win = glob
   const flightsEl = need('journal-flights');
   const badgeEl = need('journal-badge');
   const bookIcon = button.querySelector?.('.journal-icon') ?? null; // where a find lands: the little book on the button
+  const reducedMotion = () => win?.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
 
   const flights = new Map(); // 'star:<id>' or 'find:<id>' -> the flight in the air
   let newest = null; // the animal found since the book was last opened, which it opens for
@@ -101,14 +122,14 @@ export function createJournal(doc, save, { book = null, audio = null, win = glob
     const slot = doc.createElement('span');
     slot.className = 'star-slot';
     slot.style.setProperty('--hue', friend.colour);
-    slot.innerHTML = STAR_SVG;
+    slot.innerHTML = SLOT_ART;
     return slot;
   });
   slotsEl.replaceChildren(...slots);
   const seventh = doc.createElement('span'); // after the six once the festival has been seen; never earned
   seventh.className = 'star-slot unknown';
   seventh.style.setProperty('--hue', SEVENTH_SLOT.colour);
-  seventh.innerHTML = STAR_SVG;
+  seventh.innerHTML = SLOT_ART;
 
   /** Lights the slots of the stars the save holds. */
   function render() {
@@ -202,7 +223,7 @@ export function createJournal(doc, save, { book = null, audio = null, win = glob
 
   /** The book nods and its bell sounds as the picture lands. */
   function welcome() {
-    swell(button, BUMP_SECONDS, 0.15);
+    if (!reducedMotion()) swell(bookIcon ?? button, BUMP_SECONDS, 0.10);
     audio?.sfx?.('newAnimal');
     if (!book?.watchUnread) showNews(true);
     book?.refresh?.();
@@ -218,18 +239,19 @@ export function createJournal(doc, save, { book = null, audio = null, win = glob
     }
     save.addStar(flight.id);
     render();
-    if (flight.trail) button.animate?.([
+    const still = reducedMotion();
+    if (!still && flight.trail) button.animate?.([
       { filter: 'drop-shadow(0 0 0 #ffd15a00)' },
       { filter: 'drop-shadow(0 0 24px #ffca40) brightness(1.28)', offset: 0.33 },
       { filter: 'drop-shadow(0 0 0 #ffd15a00)' },
     ], { duration: 820 });
-    if (slotOf(flight.id) >= 0) swell(slots[slotOf(flight.id)], POP_SECONDS, 0.7);
-    if (flight.id === 'k6_gramedla' && slots.every(slot => slot.classList.contains('earned'))) {
-      for (const slot of slots) slot.animate?.([
+    if (!still && slotOf(flight.id) >= 0) swell(slots[slotOf(flight.id)], POP_SECONDS, 0.7);
+    if (!still && flight.id === 'k6_gramedla' && slots.every(slot => slot.classList.contains('earned'))) {
+      for (const [i, slot] of slots.entries()) slot.animate?.([
         { filter: 'brightness(1)' },
         { filter: 'brightness(1.42) drop-shadow(0 0 7px #ffbd24)', offset: .36 },
         { filter: 'brightness(1)' },
-      ], { duration: 1100 });
+      ], { duration: 800, delay: i * 75 });
     }
     book?.refresh?.();
     flight.handle.finish();
@@ -346,7 +368,7 @@ export function createJournal(doc, save, { book = null, audio = null, win = glob
     const middle = { x: screen.left + screen.width / 2, y: screen.top + screen.height / 2 };
     const book = doc.createElement('div');
     book.className = 'flying-book';
-    book.innerHTML = bookIcon?.outerHTML ?? BOOK_SVG;
+    book.innerHTML = bookIcon?.outerHTML ?? BOOK_ICON;
     flightsEl.append(book);
     const launch = {
       age: 0, seconds: Math.max(0.1, seconds), gap: Math.max(0, gap), onLand, book, middle,
@@ -452,6 +474,8 @@ export function createJournal(doc, save, { book = null, audio = null, win = glob
   let tutorialTarget = null;
   function lockTutorial(target = null) {
     tutorialTarget = target;
+    // Keep the landing target for discoveries, but only offer news when a tap can open it.
+    button.disabled = target !== null && target !== 'button';
     book?.lockTutorial?.(target);
   }
 
@@ -465,7 +489,7 @@ export function createJournal(doc, save, { book = null, audio = null, win = glob
     const ownPress = pressed;
     pressed = false;
     if (event.detail > 0 && !ownPress) return;
-    if (tutorialTarget !== null && tutorialTarget !== 'button') return;
+    if (button.disabled) return;
     openBook('animals', buttonBeckons || tutorialTarget === 'button' ? 'script' : 'child');
   });
 

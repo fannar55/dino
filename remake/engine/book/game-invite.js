@@ -64,8 +64,9 @@ export function createGameInvite(doc) {
     dialog.showModal();
     const still = reduced || win.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (!still) {
-      const book = doc.getElementById('journal-button')?.getBoundingClientRect();
-      const dx = (book?.width ? book.left + book.width * .35 : win.innerWidth * .9) - win.innerWidth / 2;
+      const journal = doc.getElementById('journal-button');
+      const book = (journal?.querySelector?.('.journal-icon') ?? journal)?.getBoundingClientRect();
+      const dx = (book?.width ? book.left + book.width / 2 : win.innerWidth * .9) - win.innerWidth / 2;
       const dy = (book?.height ? book.top + book.height / 2 : 48) - win.innerHeight / 2;
       flight.animate([
         { transform: 'translateY(12vh) scale(.15) rotate(-18deg)', opacity: 0 },
