@@ -209,6 +209,44 @@ test('B5: her tint gives the shared eyelid material back as it was', async () =>
   lids.forEach((m, i) => assert.deepEqual({ env: m.envMapIntensity, rough: m.roughness, colour: m.color.getHex(), emissive: m.emissive?.getHex(), fog: m.fog }, was[i]));
 });
 
+test('her whole skin never casts the sun\'s shadow once her light body does, whichever comes first, her tint or that body', async () => {
+  const { createTint } = await import('../chapters/kafli6-gramedla.js');
+  const { prepareCharacter } = await import('../engine/character-lod.js');
+  const FAINT = [1, 0.4], WHOLE = [0, 1];
+  // the light body is made in a worker: it is there before the chapter's setup, or comes a while after it, or as she stands in the white
+  for (const comes of ['before the tint', 'after the tint', 'while she is a shape']) {
+    const rex = await gramedla();
+    const sun = new THREE.DirectionalLight();
+    sun.castShadow = true;
+    sun.position.set(10, 30, 10);
+    Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 0.1, far: 90 });
+    sun.shadow.camera.updateProjectionMatrix();
+    rex.root.updateMatrixWorld(true);
+    sun.updateMatrixWorld(true);
+    let tint = null;
+    if (comes === 'before the tint') await prepareCharacter(rex.model, sun);
+    const coming = comes === 'before the tint' ? null : prepareCharacter(rex.model, sun);
+    tint = createTint(rex.model);
+    tint.set(...WHOLE);
+    if (comes === 'while she is a shape') tint.set(...FAINT);
+    await coming;
+    const skins = [];
+    rex.model.traverse(o => { if (o.isSkinnedMesh && o.geometry.index.count / 3 >= 4000 && !o.name.endsWith(' shadow')) skins.push(o); });
+    assert.equal(skins.length, 1, 'her body');
+    const [skin] = skins, light = skin.parent.children.find(o => o.name === `${skin.name} shadow`);
+    assert.ok(light, `${comes}: she has a light body`);
+    // who casts in the sun's shadow pass, as three asks each mesh
+    const casting = () => { sun.shadow.updateMatrices(sun); const who = [skin, light].filter(o => o.castShadow && o.visible).map(o => (o === skin ? 'skin' : 'light body')); light.onAfterShadow(); return who; };
+    tint.set(...FAINT);
+    tint.set(...WHOLE); // she has stepped out of the white
+    assert.deepEqual(casting(), ['light body'], `${comes}: out of the white`);
+    tint.set(...FAINT);
+    assert.deepEqual(casting(), ['light body'], `${comes}: a shape in the white again`);
+    tint.dispose();
+    assert.deepEqual(casting(), ['light body'], `${comes}: and the tint gone`);
+  }
+});
+
 test('B9: her head-down pose found leaves her lean as it was (standing tall, her snout where it was)', async () => {
   const { headDownPose } = await import('../chapters/kafli6-seat.js');
   const { life, her, frame } = await herLife(30);

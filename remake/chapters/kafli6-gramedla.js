@@ -28,6 +28,7 @@
 // Everything runs on the game clock (her overlay, the scene's waits), so the book's pause holds it.
 import * as THREE from 'three';
 import { Handle } from '../engine/handle.js';
+import { casterOf } from '../engine/character-lod.js';
 import { createLean } from '../engine/pose/lean.js';
 import { sparkleBurst } from '../world/props/sparkles.js';
 import { CALL, herAt } from './kafli6-route.js';
@@ -99,7 +100,7 @@ export function createTint(model, { colour = SHAPE.colour, white = SHAPE.white }
   const meshes = [];
   const tinted = [];
   model.traverse(o => {
-    if (!o.isMesh) return;
+    if (!o.isMesh || casterOf(o) === o) return; // (her light body is never seen, and its shadow is its own affair)
     const shared = o.material;
     const own = [].concat(shared).map(m => {
       if (!m?.color) return m;
@@ -116,10 +117,24 @@ export function createTint(model, { colour = SHAPE.colour, white = SHAPE.white }
     o.material = Array.isArray(shared) ? own : own[0];
     meshes.push({ o, shared, cast: o.castShadow });
   });
+  /**
+   * Her skin's own shadow, on or off. It casts one only until her light body is there (engine/character-lod.js makes it in a worker,
+   * often after this tint): from then on that body casts for her, and her skin, four times its triangles and a shader of its own,
+   * never casts again.
+   */
+  const shadow = on => {
+    for (const { o, cast } of meshes) {
+      if (casterOf(o)) continue;
+      o.castShadow = cast && on;
+      if (cast && !on) o.userData.casts = true; // held off just now: she gets her light body all the same if it comes meanwhile
+      else delete o.userData.casts;
+    }
+  };
   const shapeColour = new THREE.Color();
   let now = { tint: -1, seen: -1 };
   return {
     set(tint = 0, seen = 1) {
+      shadow(tint < 0.5); // every time: her light body may have come since
       if (Math.abs(tint - now.tint) < 1e-4 && Math.abs(seen - now.seen) < 1e-4) return;
       now = { tint, seen };
       shapeColour.copy(behind).lerp(shade, seen);
@@ -130,10 +145,10 @@ export function createTint(model, { colour = SHAPE.colour, white = SHAPE.white }
         if (h.env !== null) h.m.envMapIntensity = h.env * (1 - tint);
         if (h.rough !== null) h.m.roughness = h.rough + (1 - h.rough) * tint;
       }
-      for (const { o, cast } of meshes) o.castShadow = cast && tint < 0.5;
     },
     dispose() {
-      for (const { o, shared, cast } of meshes) { o.material = shared; o.castShadow = cast; }
+      shadow(true);
+      for (const { o, shared } of meshes) o.material = shared;
       for (const h of tinted) {
         if (h.own) h.m.dispose();
         else {
