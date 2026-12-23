@@ -1322,8 +1322,10 @@ if (chapterId === 'heim') {
       // fallback button only where the new page still needs a local gesture.
       if (handoff && leaf && await soundAwake(audio) && !document.hidden && !villaOpen && !book.isOpen) {
         startReady = true;
+        // The rest of the place begins first (warmTheRest): the title waits for it, as after a quick tap.
+        const later = prepareLater();
         button.click();
-        prepareLater().catch(error => console.error('[warm-up]', error));
+        later.catch(error => console.error('[warm-up]', error));
         return;
       }
       ownStart.then(own => {

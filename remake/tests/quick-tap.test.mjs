@@ -85,6 +85,19 @@ test('with no card the story waits in the same way, behind the black; a show tha
   assert.deepEqual(story.log, ['story']);
 });
 
+test('handed over from the chapter before, with no tap here: the rest begins before the title is told to fly, so the title waits for it too', async () => {
+  const from = main.indexOf('if (handoff && leaf'), to = main.indexOf('ownStart.then(own => {', from);
+  assert.ok(from > 0 && to > from, "main.js has the hand-over before the start button's own way");
+  const order = [];
+  const page = {
+    handoff: true, leaf: {}, soundAwake: async () => true, audio: null, document: { hidden: false }, villaOpen: false, book: { isOpen: false }, startReady: false,
+    button: { click() { order.push('the title'); } }, async prepareLater() { order.push('the rest'); }, console,
+  };
+  await new Function('page', `with (page) { return (async () => { ${main.slice(from, to)} })(); }`)(page);
+  assert.deepEqual(order, ['the rest', 'the title']);
+  assert.equal(page.startReady, true);
+});
+
 test('the wait is known as soon as the rest begins, and the frames it takes from the card do not lower the sharpness', () => {
   const later = main.slice(main.indexOf('async function prepareLater()'), main.indexOf('function update(dt)'));
   assert.match(later, /if \(chapter\.things\) warmed\.push\(\{ label: 'rest', \.\.\.await \(restDrawn = warmTheRest\(\)\) \}\);/);
