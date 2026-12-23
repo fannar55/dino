@@ -74,6 +74,33 @@ test('the ways a mesh is made that ask for a shader of their own each have their
   assert.equal(draw(), 4, 'and the real ones build none');
 });
 
+test('a material a character wears for a while is drawn on its own skin, and the skin and its bones are the character\'s still after', () => {
+  const { world, scene, draw, warm } = stage();
+  const geometry = new THREE.BoxGeometry(), n = geometry.attributes.position.count;
+  geometry.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint16Array(4 * n), 4));
+  geometry.setAttribute('skinWeight', new THREE.BufferAttribute(new Float32Array(4 * n).map((_, i) => (i % 4 ? 0 : 1)), 4));
+  const skin = new THREE.SkinnedMesh(geometry, new THREE.MeshStandardMaterial());
+  const bone = new THREE.Bone();
+  bone.position.y = 1;
+  skin.add(bone);
+  skin.bind(new THREE.Skeleton([bone]));
+  scene.add(skin);
+  draw();
+  const thrown = [];
+  geometry.addEventListener('dispose', () => thrown.push('its geometry'));
+  const { dispose } = skin.skeleton;
+  skin.skeleton.dispose = () => { thrown.push('its bones'); dispose.call(skin.skeleton); };
+  const glow = () => new THREE.MeshLambertMaterial({ emissive: 0x332211 });
+  const made = standIns(world, [[glow(), { skin }]]);
+  const [stand] = made.objects[0].children;
+  const built = warm(made);
+  skin.material = glow();
+  assert.equal(draw(), built, 'the shader it wears for a while is built already');
+  assert.equal(stand.skeleton, skin.skeleton, 'by a mesh on its own bones');
+  assert.ok(stand.bindMatrix.equals(skin.bindMatrix));
+  assert.deepEqual(thrown, []);
+});
+
 test('what has a way of its own to go is thrown away by it, once, and what it holds is left to it', () => {
   const { world, scene } = stage();
   const before = scene.children.length, gone = [];
