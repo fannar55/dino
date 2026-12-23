@@ -15,7 +15,7 @@
 import * as THREE from 'three';
 import { BEATS, FALLS, STILLS, CALL_SHOTS, NESTS, FAR_POOL } from '../../chapters/kafli4-route.js';
 
-export const FLIGHT_RULES = { roll: 8, minShot: 2.5, quick: { minShot: 1.5, max: 3 }, bound: { dolly: 1.2, pan: 15 }, fixed: { pan: 40 }, track: { speed: 7, pan: 40 } };
+export const FLIGHT_RULES = { roll: 8, minShot: 2.5, quick: { minShot: 1.5, max: 3 }, bound: { dolly: 1.2, pan: 15 }, rush: { dolly: 6, pan: 35 }, fixed: { pan: 40 }, track: { speed: 7, pan: 40 } };
 const EASE = 0.5; // seconds the run-along's stand takes to come up to its speed, and to come to a stop
 const HERD_MIDDLE = 1.5; // metres over the ground a grazer's middle is (the owner's grazer is 2.9 m tall: life.js)
 const SLACK = 1.05; // a rule is broken past 5 % over, as the director's are
@@ -337,12 +337,22 @@ export function createFlightCamera(director, flier, { world = null, egill = null
       if (dt > 0 && state.last === 'bound') {
         const speed = relative.distanceTo(prevRel) / dt;
         const turn = deg(lookRel.angleTo(prevLook)) / dt;
-        if (speed > FLIGHT_RULES.bound.dolly * SLACK) once('dolly', `shot "${state.name}" moves ${speed.toFixed(2)} m/s relative to her (max ${FLIGHT_RULES.bound.dolly})`);
-        if (turn > FLIGHT_RULES.bound.pan * SLACK) once('pan', `shot "${state.name}" turns ${turn.toFixed(1)} deg/s relative to her (max ${FLIGHT_RULES.bound.pan})`);
+        const most = bound.travel?.rush ? FLIGHT_RULES.rush : FLIGHT_RULES.bound;
+        if (speed > most.dolly * SLACK) once('dolly', `shot "${state.name}" moves ${speed.toFixed(2)} m/s relative to her (max ${most.dolly})`);
+        if (turn > most.pan * SLACK) once('pan', `shot "${state.name}" turns ${turn.toFixed(1)} deg/s relative to her (max ${most.pan})`);
       }
       prevRel.copy(relative);
       prevLook.copy(lookRel);
       state.last = 'bound';
+      // she is let go: from riding with her to a place of its own in the world (`leave`: gone(t) 0 to 1, to, aim, lens)
+      const leave = bound.travel?.leave;
+      const gone = leave ? leave.gone(flier.t) : 0;
+      if (gone > 0) {
+        rig.position.lerp(dir.fromArray(leave.to), gone);
+        rig.target.lerp(dir.fromArray(leave.aim), gone);
+        rig.fov += (leave.lens - rig.fov) * gone;
+        rig.roll = state.roll *= 1 - gone;
+      }
     } else if (fixed) {
       if (fixed.track) fixed.track.at(flier.t ?? 0, fixed.position); // the run-along's stand, where it is at this second of the flight
       rig.position.copy(fixed.position);

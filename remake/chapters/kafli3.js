@@ -650,11 +650,11 @@ export const chapter = {
         ],
         // the two conifers whose tops she bites (their crowns from 3 or 4 m up): the north one 8.5 m tall, its top level with her head
         // as she stands and below Egill on it at the top of her lift, and her head's way down to him and up again with him on it just
-        // clear of its crown (her snout brushes it); the south-east one 11.5 m; a white snag 10.5 m tall for Flugeðla to perch on;
+        // clear of its crown (her snout brushes it); the south-east one 9.5 m, so that he looks out over both; a white snag 10.5 m tall for Flugeðla to perch on;
         // Uggeðla has a separate floating reed bed with the far friends.
         plants: [
           { name: 'swampConifer', position: [7.6, -11.1], scale: 0.72, variant: 7 },
-          { name: 'swampConifer', position: [9.0, -7.0], scale: 0.9, variant: 3 },
+          { name: 'swampConifer', position: [9.0, -7.0], scale: 0.74, variant: 3 },
           { name: 'deadSnag', position: [-52, -88], scale: 1.5, variant: 2, rot: Math.PI / 9, whitePerch: true },
           // reed on p1's west shore and round p2 and p4, and lilies in p1, all clear of her and of the shots across her pool
           ...[[-11.2, -5.6], [-11.3, -12.8], [-8.3, 6], [-14, 0.2], [-9.5, 3], [14.5, 10], [9, 13.8]].map((position, k) => ({ name: 'horsetailReed', position, variant: (k + 1) % 4, scale: 1.1 })),

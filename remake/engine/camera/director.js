@@ -161,7 +161,7 @@ export function createDirector({ camera, world, shots = {}, lint = true }) {
   // Static rules for where a shot ends up: lens, height, no top-down, faces clear of the UI.
   function lintShot(label, s, position, target, fov) {
     const [minLens, maxLens] = LIMITS.lens;
-    if (fov < minLens || fov > maxLens) warn(`shot "${label}" uses a ${fov.toFixed(0)} degree lens (keep it between ${minLens} and ${maxLens})`);
+    if (!s.dollyZoom && (fov < minLens || fov > maxLens)) warn(`shot "${label}" uses a ${fov.toFixed(0)} degree lens (keep it between ${minLens} and ${maxLens})`);
     // `aerial` (a shot spec's own word): this one cut may stand high and look down (the festival's last look at the top from over
     // Egill as the seventh star lifts him, spec 4: "Fjallstoppurinn ljómar lítill fyrir neðan")
     // On a boat shot the visible floor is the waterline. A submerged lens still needs clearance above the bed.

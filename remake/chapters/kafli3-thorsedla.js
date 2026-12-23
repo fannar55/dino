@@ -278,8 +278,10 @@ export function* liftUp(s, c) {
   c.lift = { action: lift, from: lift.time, rising: remaining };
   s.sfx('liftTone', { seconds: rising }); // a tone rising two octaves all the way up
   liftMagic(c, rising);
-  s.camera.cut('fen_lift');
-  s.camera.follow('egill', { ...LIFT_CAMERA, offset: swingRound(c), look: liftLook(c) });
+  if (c.reduced) {
+    s.camera.cut('fen_lift');
+    s.camera.follow('egill', { ...LIFT_CAMERA, offset: swingRound(c), look: liftLook(c) });
+  } else s.camera.cut(throughHisEyes(c));
   c.mosiComing = c.mosi.walkTo([[MOSI_CATCHES[0] + 1.5, MOSI_CATCHES[1]], MOSI_CATCHES], { speed: 0.9 }); // arriving facing west
   const drops = waterDrops(world, { seconds: rising, seed: 'her neck drips', ring: c.ring });
   const dripping = s.after(0.3, () => dripFromNeck(s, c, drops));
@@ -291,6 +293,7 @@ export function* liftUp(s, c) {
   c.lookout = egill.raw.headPosition(new THREE.Vector3()); // where he looks out from: LOOKOUT_HEAD
   c.phase = 'lookout';
   s.sfx('windHigh'); // the wind nine metres up
+  if (!c.reduced) yield s.wait(LOOK_OUT);
 }
 
 /**
@@ -700,6 +703,48 @@ function betweenHimAndHer(c) {
   const eyes = eyesOf(c.thorsedla.raw);
   const head = new THREE.Vector3();
   return out => eyes(out).lerp(c.egill.raw.headPosition(head), 0.5);
+}
+
+// The lift through his eyes (the owner, 2026-12-23): between her two conifers, their crowns sliding down past him, and out over them.
+// Seconds of the rise's share: [share, degrees to the right of the way he faces, degrees up, lens].
+const RISE_LOOK = [[0, 20, -3, 50], [.22, 14, 6, 50], [.5, 8, 5, 54], [.76, -5, -5, 63], [1, -16, -17, 68]];
+const LOOK_OUT = 1.7; // seconds he looks out over it all before the camera leaves his eyes
+const EYES_AHEAD = .3; // metres in front of the middle of his head: his own hair and knees stay out of it
+
+/** Along `rows` of [share, ...numbers], eased from each to the next. */
+function along(rows, k, i) {
+  let n = 0;
+  while (n < rows.length - 2 && k > rows[n + 1][0]) n++;
+  const [a, b] = [rows[n], rows[n + 1]];
+  return a[i] + (b[i] - a[i]) * smooth(Math.min(1, Math.max(0, (k - a[0]) / (b[0] - a[0]))));
+}
+
+/** The lift from Egill's eyes: a level horizon always, never the turn of her skull. */
+export function throughHisEyes(c) {
+  const rider = c.egill.raw;
+  const share = () => Math.min(1, Math.max(0, (c.lift.action.time - c.lift.from) / c.lift.rising));
+  const way = degrees => THREE.MathUtils.degToRad(rider.heading + degrees);
+  const eyes = out => {
+    rider.headPosition(out);
+    const a = way(0);
+    out.x += Math.cos(a) * EYES_AHEAD;
+    out.z += Math.sin(a) * EYES_AHEAD;
+    out.y += .06;
+    return out;
+  };
+  return {
+    label: 'Með augum Egils upp', aerial: true, dollyZoom: true,
+    position: eyes,
+    target: out => {
+      const k = share(), a = way(along(RISE_LOOK, k, 1)), up = THREE.MathUtils.degToRad(along(RISE_LOOK, k, 2));
+      eyes(out);
+      out.x += 10 * Math.cos(up) * Math.cos(a);
+      out.z += 10 * Math.cos(up) * Math.sin(a);
+      out.y += 10 * Math.sin(up);
+      return out;
+    },
+    get fov() { return along(RISE_LOOK, share(), 3); },
+  };
 }
 
 /** How far through the swing of the lift camera the rise is (0 before SWING.from, 1 at SWING.to), eased. */

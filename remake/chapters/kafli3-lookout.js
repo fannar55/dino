@@ -18,6 +18,7 @@
 import * as THREE from 'three';
 import { spyglass, greeting, scatter } from './kafli3-glass.js';
 import { createFarFriends } from '../world/props/far-friends.js';
+import { dollyZoom } from '../engine/camera/dolly-zoom.js';
 import { LOOKOUT_CAMERA, LOOKOUT_HEAD, MOSI_HEAD, downToMosi } from './kafli3-thorsedla.js';
 
 // The friends, in the order the script hints them (Slóeðla, Flugeðla: k2_mosi_hint_far1..2; then Uggeðla waves): where each stands in the
@@ -74,6 +75,7 @@ export const TEASE = { fov: 30, zoom: 3.03, aim: [-127.5, 2.59, -68.9], back: 3 
 // The roar is the recorded one (2.4 s, engine/audio/sfx.js SAMPLES), and her breath out comes as it ends; Mosi's line waits for
 // the roar's peak, so the roar is heard and not talked over (the owner, 2026-10-27).
 const ROAR = { line: 1.8, exhale: 2.3, walk: 0.5, speed: 2.3, ahead: 9, out: 10 };
+const TINY = { way: [.92, .62, -.2], distance: 10.7, from: 24, to: 78, seconds: 2, screen: [.66, .28], held: 1 };
 const HAZE = { up: 1.6, rise: 4 }; // the fog 1.6 times as thick at the lookout (twice washed the friends out), eased in over the lift's first 4 s
 const SCRATCH_FEET = new THREE.Vector3();
 const SCRATCH_PROJ = new THREE.Vector3();
@@ -144,8 +146,16 @@ export const hazeUp = c => haze(c, HAZE.up, HAZE.rise);
 export function* lookDown(s, c) {
   const { egill, mosi } = c;
   yield egill.lookAt(MOSI_HEAD, { weight: 0.9, maxAngle: 60, maxPitch: 50 });
-  s.camera.follow('egill', { ...LOOKOUT_CAMERA, look: downToMosi(c) });
-  yield s.wait(1.4);
+  if (c.reduced) {
+    s.camera.follow('egill', { ...LOOKOUT_CAMERA, look: downToMosi(c) });
+    yield s.wait(1.4);
+  } else {
+    // Hitchcock's shot: Egill stays as big as he is, and Mosi and the whole Fen fall away under him.
+    const falling = dollyZoom({ ...TINY, subject: 'egill.head', point: out => egill.raw.headPosition(out), now: () => s.time });
+    s.camera.cut(falling);
+    yield s.wait(TINY.held);
+    falling.start();
+  }
   yield* c.say('egill', 'k2_egill_tiny');
   yield mosi.lookAt('egill.head', { weight: 0.85, maxAngle: 50, maxPitch: 50 });
   yield* c.say('mosi', 'k2_mosi_notsmall');
