@@ -558,7 +558,7 @@ function arriveInTheFen(s, c) {
   s.sfx('fen');
   // (a capture, seeking, holds nothing here, as it never did: its frames stay where they were, and the lookout waits for them)
   const far = c.farFriends;
-  return far.isReady || s.seeking ? null : far.load().then(() => world.warmObjects?.([far.group]));
+  return far.isReady || s.seeking ? null : far.load().then(() => world.warmObjectsInParts?.([far.group]));
 }
 
 /** A line, one voice at a time: `c.saying` counts the lines under way, so a goodbye or a remark can wait for quiet. */
