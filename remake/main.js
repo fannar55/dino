@@ -44,6 +44,7 @@ import { loadTheme } from './engine/audio/theme.js';
 import { createStoryHold, holdLater } from './engine/audio/hold.js';
 import { guard } from './engine/guard.js';
 import { warmUp, warmParts } from './engine/warm-up.js';
+import { warmDust } from './engine/footstep-dust.js';
 import { installConsoleLog } from './engine/console-log.js';
 import { createVilla } from './engine/villa/villa.js';
 import { createForrit } from './engine/offline/forrit.js';
@@ -841,6 +842,23 @@ async function warmChapterInParts(views, place, forest = null) {
     warm.dispose?.();
   }
 }
+/**
+ * The rest of the place the chapter starts in, once the button shows: all that is in the scene and was not in the views drawn before
+ * it (what hides until the story shows it, the far side of the forest, the sun's face), the dust every walker kicks up, and the
+ * things the story makes along the way there (chapter.things). What is drawn already is quick.
+ */
+async function warmTheRest() {
+  const things = [];
+  try {
+    things.push(warmDust(world), chapter.things?.(world));
+    return await warmInParts([], [scene]);
+  } catch (error) {
+    // said once, here; the story draws it as it comes to it, and the later places are built all the same
+    console.warn('[warm-up] the rest of the start place could not be drawn ahead:', error?.message ?? error);
+  } finally {
+    for (const made of things) made?.dispose();
+  }
+}
 /** Draw a place the chapter goes to later once (its built `forest`), shown for that in place of the one in view, in parts. */
 function warmPrepared(name, forest) {
   return warmChapterInParts(chapter.locations[name].warmUp ?? [], name, forest);
@@ -907,6 +925,7 @@ async function prepareLater() {
   const warmed = (world.warmUps ??= []);
   chapter.later?.fetch?.(world);
   if (!stage.started) warmDrawing();
+  warmed.push({ label: 'rest', ...await warmTheRest() });
   for (const name of locations ? chapter.prepare ?? [] : []) {
     const began = performance.now();
     slicing.stats = { slices: 0, longest: 0 };

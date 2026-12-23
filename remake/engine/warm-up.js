@@ -12,8 +12,9 @@ import { applyFog } from './fog.js';
 //
 //   objects  Object3Ds to draw in every shot whatever their state: each, everything under it and everything above it is shown
 //            and not frustum-culled for the warm-up, wherever it stands (an actor not yet in the story, a saddle not yet popped
-//            on, eyelids that show only while shut, a throwaway flower). A mesh that only takes part in the shadow pass (it hides
-//            itself in onAfterShadow, as the forest's and the characters' casters do) is left to that pass, which shows it.
+//            on, eyelids that show only while shut, a throwaway flower). A crowd or a pool that has nobody in it yet is drawn with
+//            one. A mesh that only takes part in the shadow pass (it hides itself in onAfterShadow, as the forest's and the
+//            characters' casters do) is left to that pass, which shows it.
 //   shots    the views to draw: { position, target, fov } (vectors or [x, y, z]; fov the vertical lens) or a function that poses
 //            the camera, and whatever goes with the view (the shadow's focus, the forest's culling). With none it draws the camera
 //            as it is.
@@ -29,8 +30,8 @@ const vec = (value, out) => (Array.isArray(value) ? out.fromArray(value) : out.c
 export function warmUp(renderer, scene, camera, { objects = [], shots = [], shadow = true } = {}) {
   const started = performance.now();
   const programsBefore = renderer.info.programs?.length ?? 0;
-  const flags = new Map(); // object -> { visible, frustumCulled }: what to put back
-  const keep = o => { if (!flags.has(o)) flags.set(o, { visible: o.visible, frustumCulled: o.frustumCulled }); };
+  const flags = new Map(); // object -> { visible, frustumCulled, count, instances }: what to put back
+  const keep = o => { if (!flags.has(o)) flags.set(o, { visible: o.visible, frustumCulled: o.frustumCulled, count: o.count, instances: o.geometry?.instanceCount }); };
   const was = { position: camera.position.clone(), quaternion: camera.quaternion.clone(), up: camera.up.clone(), fov: camera.fov, zoom: camera.zoom };
   const wasShadowAuto = renderer.shadowMap?.autoUpdate;
   const target = new THREE.Vector3();
@@ -48,6 +49,8 @@ export function warmUp(renderer, scene, camera, { objects = [], shots = [], shad
         keep(o);
         o.visible = true;
         o.frustumCulled = false;
+        if (o.count === 0) o.count = 1; // three hands the GPU no draw for none, and only a draw pays for all of it
+        if (o.geometry?.instanceCount === 0) o.geometry.instanceCount = 1;
       });
     }
     for (const shot of shots.length ? shots : [null]) {
@@ -73,6 +76,8 @@ export function warmUp(renderer, scene, camera, { objects = [], shots = [], shad
     for (const [o, f] of flags) {
       o.visible = f.visible;
       o.frustumCulled = f.frustumCulled;
+      if (f.count === 0) o.count = 0;
+      if (f.instances === 0) o.geometry.instanceCount = 0;
     }
     camera.position.copy(was.position);
     camera.quaternion.copy(was.quaternion);
