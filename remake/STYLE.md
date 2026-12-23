@@ -415,6 +415,11 @@ The warm-up asks for all its shaders before it draws anything with them (`engine
 several at a time and the page goes on meanwhile. A draw builds its own and holds the page until it is done, so chapter 3's
 start took 20 s that way and 6 s this way, on the reference laptop with other work running.
 
+The opening film is a scene of its own, and stood still for four seconds at the cut to the yard. A moment of each picture that shows
+something new is listed in `FIRSTS` (`chapters/formali-film.js`) and made ready while the cover waits or the globe turns; the test
+(`tests/formali-ready.test.mjs`) plays the film and its cover through and names the second that builds something, so a new picture in
+the film gets its moment in the list.
+
 ## 12. Asset pipeline
 
 Characters (decision: always our bake tool, four-legged and two-legged alike):
