@@ -939,5 +939,9 @@
  { "id": "book_val_veiddu_allt", "speaker": "uggedla", "text": "Veiðum stóru torfuna? Finnum tuttugu og sex pör!" },
  { "id": "book_val_tjorn", "speaker": "sloedla", "text": "Viltu syngja með mér, búa til lag í tjörninni eða halda áfram?" },
  { "id": "book_val_myndir", "speaker": "mosi", "text": "Viltu sjá söguna, læra eitthvað nýtt eða prófa gleraugun?" },
- { "id": "book_val_yatzy", "speaker": "mosi", "text": "Viltu spila við mig eða bjóða vini að spila? Ég get líka sýnt þér hvernig!" }
+ { "id": "book_val_yatzy", "speaker": "mosi", "text": "Viltu spila við mig eða bjóða vini að spila? Ég get líka sýnt þér hvernig!" },
+ { "id": "book_val_vinir", "speaker": "mosi", "text": "Viltu spyrja vin? Snertu myndina hans!" },
+ { "id": "book_val_kort", "speaker": "mosi", "text": "Sjáðu, Egill! Hér á kortinu sérðu hvert við höfum farið." },
+ { "id": "book_val_safn", "speaker": "mosi", "text": "Snertu steingerving til að heyra meira um hann!" },
+ { "id": "book_val_kaflar", "speaker": "mosi", "text": "Snertu hátalarann til að heyra hvað kaflinn heitir." }
 ]

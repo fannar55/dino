@@ -134,6 +134,11 @@ function copyGame(game){return {
 export function restoreGame(serializedOrObject){
   try{if(typeof serializedOrObject==='string'&&serializedOrObject.length>20000)return null;const candidate=typeof serializedOrObject==='string'?JSON.parse(serializedOrObject):serializedOrObject;validateGame(candidate);return copyGame(candidate);}catch{return null;}
 }
+// The book and the table must agree about which saved dice belong to Egill and Mosi.
+export function restoreSolo(value) {
+  const game = restoreGame(value);
+  return game?.players.length === PLAYERS.length && PLAYERS.every((id, i) => game.players[i].id === id) ? game : null;
+}
 export function createGame({seed=1,startingPlayer=0,players=PLAYERS}={}){
   assert(integer(seed,0,UINT32_MAX),'Seed must be an unsigned 32-bit integer');assert(distinctIds(players),'Two to four distinct players are required');assert(integer(startingPlayer,0,players.length-1),'Invalid starting player');
   return {version:SAVE_VERSION,players:players.map(id=>({id,scores:Object.fromEntries(CATEGORIES.map(category=>[category.id,null])),faces:emptyFaces()})),currentPlayer:startingPlayer,startingPlayer,turnCount:0,rollCount:0,dice:Array(DICE_COUNT).fill(0),held:Array(DICE_COUNT).fill(false),rng:seed,status:'playing',winner:null};

@@ -3,8 +3,7 @@ import assert from 'node:assert/strict';
 import { createSave, FESTIVAL, STORY_COMPLETE, starPoints, defaultChapter } from '../engine/save.js';
 import { MAP_CHAPTERS } from '../engine/book/map-chapters.js';
 import * as festival from '../chapters/hatid.js';
-import { conductor, pitchOf } from '../chapters/stjornusmidja.js';
-import { BEAT } from '../chapters/hatid-score.js';
+import { pitchOf } from '../chapters/hatid-pitches.js';
 import { playUnattended } from './chapter-harness.mjs';
 
 const all = (save) => MAP_CHAPTERS.forEach((row) => save.addStar(row.star));
@@ -42,30 +41,8 @@ test('the book keeps a bounded drawing from the iframe without losing progress f
   assert.ok(parent.get().seen.includes('hatid'));
 });
 
-test('higher stars sound higher and conducting does not double-play notes on a paused beat', () => {
+test('stars drawn higher in the sky sound higher', () => {
   assert.ok(pitchOf([0.4, 0.15]) > pitchOf([0.4, 0.95]));
-  const heard = [];
-  const music = conductor((i, n) => heard.push([i, n]));
-  music.step(0.01);
-  assert.deepEqual(heard, [
-    [0, 0],
-    [5, 0],
-  ]);
-  music.toggle(0);
-  music.toggle(2);
-  assert.deepEqual(heard.pop(), [2, 0]);
-  music.pause();
-  const t = music.beat;
-  music.step(10);
-  assert.equal(music.beat, t);
-  music.pause();
-  music.step(0);
-  assert.equal(heard.length, 2);
-  music.step(2 * BEAT);
-  assert.deepEqual(heard.slice(2), [
-    [5, 0],
-    [2, 3],
-  ]);
 });
 
 for (const [part, marker] of Object.entries(FESTIVAL)) {

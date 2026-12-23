@@ -521,6 +521,10 @@ test("the book's lines-source.json holds the narrator, Mosi's prompts, Þórseð
     book_mosi_hatid: 'Viltu fara á Stjörnuhátíðina?',
     book_mosi_later: 'Hana hittum við seinna!',
     book_mosi_fossils_all: 'Vá! Þú fannst alla átta steingervingana. Safnið er fullt!',
+    book_val_vinir: 'Viltu spyrja vin? Snertu myndina hans!',
+    book_val_kort: 'Sjáðu, Egill! Hér á kortinu sérðu hvert við höfum farið.',
+    book_val_safn: 'Snertu steingerving til að heyra meira um hann!',
+    book_val_kaflar: 'Snertu hátalarann til að heyra hvað kaflinn heitir.',
     ...Object.fromEntries(['eitt', 'tvö', 'þrjú', 'fjögur', 'fimm', 'sex'].map((word, i) => [`book_mosi_kafli_${i + 1}`, `Viltu fara í kafla ${word}?`])),
   };
   const giant = new Set(['afthrykk','reeds','frogs','forest','branch','vatn','lookout'].map(suffix => 'book_thorsedla_' + suffix));

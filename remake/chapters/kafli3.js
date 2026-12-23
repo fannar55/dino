@@ -489,7 +489,7 @@ function* theSlide(s, c) {
   while (!s.seeking) {
     const next = yield s.race(s.choose([
       { label: 'Aftur!', value: 'again', picture: new URL('../assets/ferdin/thorsedla-2.webp', import.meta.url).href, arrow: '↻' },
-      { label: 'Áfram', value: 'go', picture: new URL('../assets/ferdin/uggedla-1.webp', import.meta.url).href, arrow: '➜' },
+      { label: 'Áfram', value: 'go', picture: new URL('../assets/ferdin/kambedla-1.webp', import.meta.url).href, arrow: '➜' },
     ]), s.wait(8));
     if (next !== 'again') break;
     yield* say(s, c, 'egill', 'k3_egill_again');

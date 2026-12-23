@@ -378,11 +378,17 @@ export function createVideosPage(leaf, { save, favourite = null, audio = null, w
     }
     const name = make('span', 'tile-name');
     name.textContent = video.name;
+    let stars;
+    if (video.id === 'ferdin') {
+      stars = make('span', 'film-symbol');
+      stars.setAttribute('aria-hidden', 'true');
+      stars.innerHTML = '<svg viewBox="0 0 32 32" fill="currentColor"><path d="M5 22 13 8l12 9" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="5" cy="22" r="4"/><circle cx="13" cy="8" r="4"/><path d="m23 9 2.8 6.2L32 18l-6.2 2.8L23 27l-2.8-6.2L14 18l6.2-2.8z"/></svg>';
+    }
     const badge = make('span', 'badge-new');
     badge.textContent = 'Nýtt!';
     badge.setAttribute('aria-hidden', 'true');
     tile.append(picture, name);
-    return { video, tile, picture, img, name, badge, playBadge, threeD };
+    return { video, tile, picture, img, name, badge, playBadge, threeD, stars };
   };
   const regular = videos.filter(video => !video.bonus).map(video => tileOf(video, false));
   const bonus = videos.filter(video => video.bonus).map(video => {
@@ -392,6 +398,12 @@ export function createVideosPage(leaf, { save, favourite = null, audio = null, w
     tag.textContent = 'Bónusefni';
     const duration = make('span', 'video-bonus-time');
     duration.textContent = `${video.description} · ${video.duration}`;
+    if (video.id === 'ferdin-til-baka') {
+      const mic = make('span', 'film-symbol');
+      mic.setAttribute('aria-hidden', 'true');
+      mic.innerHTML = '<svg viewBox="0 0 32 32" fill="currentColor"><rect x="10" y="1" width="12" height="19" rx="6"/><path d="M5 14a11 11 0 0 0 22 0M16 25v5m-6 0h12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>';
+      duration.prepend(mic);
+    }
     item.tile.append(tag, duration);
     return item;
   });
@@ -549,6 +561,7 @@ export function createVideosPage(leaf, { save, favourite = null, audio = null, w
       tile.classList.toggle('unfound', !open);
       playBadge.hidden = !open;
       name.textContent = open ? video.name : '?';
+      if (open && item.stars) name.prepend(item.stars);
       const kept = open && favourite?.matches(video);
       const needsNet = open && video.src?.startsWith('/myndbond/') && !kept && win?.navigator?.onLine === false;
       tile.classList.toggle('needs-net', !!needsNet);

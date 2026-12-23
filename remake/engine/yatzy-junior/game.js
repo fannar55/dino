@@ -5,7 +5,7 @@ import {createMosiOpponent} from '../yatzy-table/opponent.js';
 import {createDiceAndCup,DINO_FACES} from '../yatzy-table/dice.js';
 import {createYatzyEffects} from '../yatzy-table/effects.js';
 import {createJuniorAudio} from './sounds.js';
-import {CATEGORIES,createGame,roll,hold,score,scoringDice,previews,totals,decideAI,restoreGame,validateGame,roundOf} from './rules.js';
+import {CATEGORIES,createGame,roll,hold,score,scoringDice,previews,totals,decideAI,restoreGame,restoreSolo,validateGame,roundOf} from './rules.js';
 import {LESSON_STEPS,allowsAction} from './lesson.js';
 import {VOICE_LINES,MULTI_LINES} from './voice-lines.js';
 import {createJuniorVoice} from './voice.js';
@@ -22,8 +22,6 @@ const $=id=>document.getElementById(id),SAVE='mosi.yatzy.junior.save.v1',PREFS='
 const read=key=>{try{return JSON.parse(localStorage.getItem(key));}catch{return null;}};
 const write=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value));}catch{/* Storage is optional. */}};
 const local=()=>{try{return localStorage;}catch{return null;}}; // a blocked store throws even when only named
-// The solo save is the child's and Mosi's: the rules take two to four players now, so a save of any others is not offered here.
-const soloSave=value=>{const game=restoreGame(value);return game?.players.length===2&&game.players[0].id==='you'&&game.players[1].id==='mosi'?game:null;};
 // Seated at the near rail and a little higher than Mosi Yatzy's shot, so the held row clears the cards along the bottom and Mosi's
 // whole head stays in view. On a screen narrower than 16:10 the camera backs away until the table is as wide as there (the cup's
 // tag stays on screen); upright, until the cup and both ends of the held row fit.
@@ -63,7 +61,7 @@ const CAPTIONS={welcomeMenu:'Hæ! Spilum saman.',yourTurn:'Þú átt leik!',mosi
 const muted=new URLSearchParams(location.search).get('hljod')==='0';
 let reduced=typeof prefs.reduced==='boolean'?prefs.reduced:matchMedia('(prefers-reduced-motion: reduce)').matches;
 const audio=createJuniorAudio();audio.mute(muted);
-let world,opponent,dice,effects,pick,voice,voiceManifest={},state=createGame(),saved=soloSave(read(SAVE));
+let world,opponent,dice,effects,pick,voice,voiceManifest={},state=createGame(),saved=restoreSolo(read(SAVE));
 const multiplayerIntro = createMultiplayerIntro(document, 'yatzy-junior', { muted: () => muted });
 let phase='intro',timer=0,elapsed=0,last=performance.now(),frame=0,started=false,paused=true,disposed=false,qaFrozen=false,resizeObserver;
 let pendingDiceView=-1,aiDecision=null,zeroCategory=null,recent=null,lesson=null,lessonReturn=null,lessonAdvance=-1,readyLast=false,captionTime=0,modalNarration=false;
@@ -667,6 +665,7 @@ export async function initialize({signal,onStage=()=>{}}={}){
     $('loading').hidden=true;$('game').inert=false;savePrefs();renderUI();
     const params = new URLSearchParams(location.search);
     if (params.get('tutorial') === '1') beginLesson();
+    else if (params.get('aftur') === '1' && saved?.status === 'playing') start(true);
     else welcome();
     dirty=true;const measure=()=>{targetWidth=canvas.clientWidth;targetHeight=canvas.clientHeight;tagKey='';barEnd();};measure();resizeObserver=new ResizeObserver(()=>{measure();markDirty(.2);updateTargets();});resizeObserver.observe(canvas);
     document.querySelectorAll('dialog').forEach(dialog=>dialog.addEventListener('close',()=>{markDirty(.2);}));

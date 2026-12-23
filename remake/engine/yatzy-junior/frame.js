@@ -86,7 +86,9 @@ export function createJuniorFrame(doc, { onPause = null, onClose = null, onWin =
     frame = doc.createElement('iframe');
     frame.className = 'junior-frame-page';
     let url = tutorial ? `${src}${src.includes('?') ? '&' : '?'}play=1&tutorial=1` : src;
-    if (resume && !tutorial && closeType === 'sloedla:close') url += `${url.includes('?') ? '&' : '?'}aftur=1`;
+    if (resume && !tutorial && (closeType === 'sloedla:close' || closeType === 'yatzy-junior:close')) {
+      url += `${url.includes('?') ? '&' : '?'}aftur=1`;
+    }
     if (isMuted?.()) url += `${url.includes('?') ? '&' : '?'}hljod=0`;
     frame.src = url;
     frame.title = label;

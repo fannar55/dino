@@ -5,7 +5,7 @@ const images = {
   M: 'book/images/mosi-render-thumb', K: 'book/images/kambedla-render-thumb', U: 'book/images/uggedla-render-thumb',
   T: 'eitt/brontosaurus', P: 'eitt/pteranodon', E: 'book/images/egill-render', F: 'ferdin/merki-fiskur',
   R: 'sloedla/valmynd/froskadjamm', G: 'sloedla/valmynd/egill-syngur', D: 'sloedla/valmynd/spilum-saman',
-  B: 'memory/levels/berjalundur', C: 'memory/levels/steinagljufur', S: 'book/videos/veisla-thumb', Y: 'ferdin/thorsedla-3',
+  B: 'memory/levels/berjalundur', C: 'memory/levels/steinagljufur', Y: 'ferdin/thorsedla-3',
 };
 
 export const gamePictures = {
@@ -16,7 +16,7 @@ export const gamePictures = {
   minnisspil: { art: 'pairs', color: 'red' },
   sloedla: { art: 'sing', color: 'plum' },
   tjornin: { art: 'pond', color: 'pond' },
-  stjornusmidja: { art: 'party', color: 'night' },
+  stjornusmidja: { art: 'sky', color: 'night' },
 };
 
 const styled = new WeakSet();
@@ -68,7 +68,6 @@ export function pictureArt(doc, key) {
     case "pairs": img('P', 'pc-fly'); d = [34,86].map(x=>'<g transform="translate('+x+' 57)"><path d="M0 26Q3-5 46 2Q49 40 0 26" fill="#7acc47" stroke="#e4ffa3" stroke-width="2"/><path d="M0 28L36 8" stroke="#41873e" stroke-width="3" stroke-linecap="round"/></g>').join(""); break;
     case "sing": img('G', 'pc-hero'); d = '<g fill="#fffacf" font-size="30"><text x="20" y="46">♪</text><text x="116" y="74">♫</text></g>'+sparkle; break;
     case "pond": img('R', 'pc-hero'); break;
-    case "party": img('S', 'pc-fill'); d = sparkle; break;
     case "duo": img('U', 'pc-partner'); img('M', 'pc-partner2'); break;
     case "phone": img('D', 'pc-hero'); break;
     case "shared": img('D', 'pc-hero'); d = '<rect x="34" y="50" width="92" height="51" rx="6" fill="#382943" stroke="#f9de94" stroke-width="3"/><rect x="40" y="56" width="80" height="39" rx="3" fill="#80d2ca"/>'+die(67,60,5,.7,-12); break;
@@ -89,13 +88,12 @@ export function pictureArt(doc, key) {
     }
     case "level1": img('B', 'pc-fill'); break;
     case "level2": img('C', 'pc-fill'); break;
-    case "sky": img('Y', 'pc-fill'); break;
-    case "picture": img('M', 'pc-partner2'); img('E', 'pc-partner'); d = '<path d="M10 28V9h24M126 9h24v19M10 72v19h24M126 91h24V72" stroke="#fffdeb" stroke-linecap="round" stroke-width="5" fill="none"/>'; break;
+    case "sky": img('Y', 'pc-fill').style.objectPosition = 'center 30%'; break;
     case "kamba": img('K', 'pc-hero'); break;
     case "mosi": img('M', 'pc-hero'); break;
     case 'walk':
-      img(new URL('../../assets/ferdin/kambedla-2.webp', import.meta.url).href, 'pc-fill');
-      d = '<path stroke="#fff9cd" fill="none" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M92 70h51m-17-17 17 17-17 17"/>';
+      img(new URL('../../assets/ferdin/kambedla-1.webp', import.meta.url).href, 'pc-fill').style.objectPosition = 'center 72%';
+      d = '<path stroke="#fff9cd" fill="none" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" d="M19 62h51m-17-17 17 17-17 17"/>';
       break;
     case 'glasses':
       img(new URL('../../assets/book/videos/gramedla3d-thumb.webp', import.meta.url).href, 'pc-fill');

@@ -5,6 +5,8 @@ import { valleyThumbnail } from '../engine/book/valley-thumbnail.js';
 import { createSave, STORY_COMPLETE } from '../engine/save.js';
 import { MAP_CHAPTERS } from '../engine/book/map-chapters.js';
 import { FakeDocument, pointerEvent } from './fake-dom.mjs';
+import { createGame, roll, hold } from '../engine/yatzy-junior/rules.js';
+import { createJuniorFrame } from '../engine/yatzy-junior/frame.js';
 
 function setup() {
   const doc = new FakeDocument(['book']);
@@ -21,6 +23,61 @@ function setup() {
 function click(el, detail = 0, pointerType = '') {
   el.dispatchEvent(Object.assign(new Event('click'), { detail, pointerType }));
 }
+
+test('Mosi hints once on a new page only after an unhurried manual turn before the last chimes', () => {
+  const doc = new FakeDocument(['book']);
+  const save = createSave(null);
+  const root = doc.getElementById('book');
+  const lines = [], timers = new Map();
+  const win = {
+    setTimeout(fn, delay) { timers.set(fn, delay); return fn; },
+    clearTimeout(fn) { timers.delete(fn); },
+  };
+  const wait = () => {
+    for (const [fn] of [...timers]) {
+      timers.delete(fn);
+      fn();
+    }
+  };
+  const audio = { narrate(id) { lines.push(id); return { cancel() { lines.push('stop'); } }; } };
+  const book = createBook(doc, { save, win, audio });
+  const turn = tab => click(root.querySelector('.ribbon[data-tab="' + tab + '"]'));
+  book.open('contents', 'child');
+  turn('map');
+  wait();
+  save.addPlace('kambedla');
+  book.open('contents', 'child');
+  book.open('map', 'child');
+  wait();
+  turn('contents');
+  turn('map');
+  turn('contents');
+  wait();
+  assert.deepEqual(lines, []);
+  turn('map');
+  wait();
+  assert.deepEqual(lines, ['book_val_kort']);
+  turn('contents');
+  turn('map');
+  wait();
+  assert.deepEqual(lines, ['book_val_kort', 'stop']);
+  save.addStar('k1_kambedla');
+  turn('contents');
+  book.close();
+  wait();
+  assert.equal(save.get().seen.includes('book-help/contents'), false);
+  book.open('map', 'child');
+  book.lockTutorial('tab:contents');
+  turn('contents');
+  book.lockTutorial(null);
+  wait();
+  for (const chapter of MAP_CHAPTERS) save.addStar(chapter.star);
+  save.addSeen(STORY_COMPLETE);
+  turn('map');
+  turn('contents');
+  wait();
+  assert.deepEqual(lines, ['book_val_kort', 'stop']);
+});
 
 test('native book activation respects tutorial, top layer, hidden controls and pointer slop', () => {
   const { book, ribbon, button, sounds } = setup();
@@ -115,6 +172,34 @@ test('a saved hand keeps its bookmark after a different game and loses it at the
   save.setEitt({ game: null, seats: null });
   book.refresh();
   assert.ok(!tile.classList.contains('has-round'));
+});
+
+test('only an intact solo roll lets Egill continue directly, and a requested lesson still wins', () => {
+  const doc = new FakeDocument(['book', 'villa']);
+  const win = new EventTarget();
+  win.location = { origin: 'https://test.invalid' };
+  const save = createSave(null);
+  save.setLastGame('yatzy-junior');
+  const rolled = hold(roll(createGame({ seed: 872 })), 2, true);
+  let kept = rolled;
+  win.localStorage = { getItem(key) { return key === 'mosi.yatzy.junior.save.v1' ? JSON.stringify(kept) : null; } };
+  const frame = createJuniorFrame(doc, { win });
+  const book = createBook(doc, { save, win, onPlay: (id, opts) => frame.open(opts) });
+  book.open('games', 'child');
+  const chip = doc.getElementById('book').querySelector('.game-again');
+  const address = () => new URL(doc.body.querySelector('iframe').src, win.location.origin).searchParams;
+  assert.ok(chip.classList.contains('continuing'));
+  click(chip);
+  assert.equal(address().get('aftur'), '1');
+  frame.close();
+  frame.open({ tutorial: true, resume: true });
+  assert.equal(address().get('tutorial'), '1');
+  assert.equal(address().has('aftur'), false);
+  frame.close();
+  for (kept of [null, { ...rolled, held: [] }, createGame({ players: ['you', 'mosi', 'friend'] })]) {
+    book.refresh();
+    assert.ok(!chip.classList.contains('continuing'));
+  }
 });
 
 test('the island follows Mosi’s cue, the ticket print waits for the ticket', () => {

@@ -5545,10 +5545,28 @@
    "duration": 4.89,
    "model": "eleven_v4"
   },
+  "book/book_val_kaflar": {
+   "key": "aa289473ceaff3698376b17356c880ce00b775e920858242235bc0027fd9be5a",
+   "mp3": "ca846672c038cdd8080bc74558c1fdba2199dd13a6c550592bb185d81ab3a11a",
+   "duration": 3.85,
+   "model": "eleven_v4"
+  },
+  "book/book_val_kort": {
+   "key": "8981851952acad3d5242470e7747042e2b1a85fc567875606105bd0d7a6ce561",
+   "mp3": "84e10c4cd412f93fbf914df38bacd25610b664c4ac861e7d3fec144f8f89531a",
+   "duration": 4.89,
+   "model": "eleven_v4"
+  },
   "book/book_val_myndir": {
    "key": "4902abcf152dbfcb929a80a47d61a6f8e0387ddc76730bb5fb86db19839f87fa",
    "mp3": "f3c592bd02ea71104db70add5ac1fa9d4fbe3d60b0449a20ede08efe42f8e933",
    "duration": 4.73,
+   "model": "eleven_v4"
+  },
+  "book/book_val_safn": {
+   "key": "8370cf67c6f51db951641669d004b40b4566b5a2c91ce5b795f4e18bf01d8043",
+   "mp3": "883a4dde8031acb839cd6b2043468a77cc3242608001cf756d0fe75b64264166",
+   "duration": 3.53,
    "model": "eleven_v4"
   },
   "book/book_val_tjorn": {
@@ -5567,6 +5585,12 @@
    "key": "cdf4c5b6071ccaa3c67fce8673964b01751d73f7fde8c1bd2a62ba8b610c95ca",
    "mp3": "6df10c438ce5877589005131a0ede88304ca37b725800c08c6183bda2dfe08a3",
    "duration": 3.85,
+   "model": "eleven_v4"
+  },
+  "book/book_val_vinir": {
+   "key": "8587f4abee8e1f4972ea93e00d4433ac24b36031f00966222e8f8be2ce9a4e51",
+   "mp3": "f84ead4b177e9a6bb2a4ffe3e1b55815e9bd06187c5e761e0da065a8b46a5575",
+   "duration": 3.53,
    "model": "eleven_v4"
   },
   "book/book_val_yatzy": {

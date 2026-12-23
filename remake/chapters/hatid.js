@@ -1901,32 +1901,23 @@ function asParty(s, c) {
   warmParty(c, [c.kambedla?.raw?.root, c.uggedla?.raw?.root, ...(c.fx?.warm ?? [])].filter(Boolean));
 }
 
-// Same cast, puppets and set in the book's music room. No story generator,
-// checkpoint, voiced line or backing track ever runs in this mode.
+// The drawing in the book uses the festival sky and one fixed lighting cue.
+// Leave the actors idle and the performance controllers to the story and film.
 export function festivalStudio(s) {
   const c = setUp(s);
   c.restAfter = true;
   const close = c.run();
   asParty(s, c);
   c.inParty = true;
-  c.dance = createDance(c);
-  c.band = createBand(c);
+  c.partyBeat = 72;
   c.stage = createStage(c);
   const shadows = noShadows(c, BUDGET.noShadow);
-  c.frame = beat => {
-    c.partyBeat = beat;
-    c.band.update(beat);
-    c.dance.update(beat);
-    c.stage.update(beat);
-    c.moon.update(s.time);
-  };
+  c.stage.update(c.partyBeat);
+  c.moon.update(s.time);
   c.close = () => {
-    c.band.dispose();
-    c.dance.dispose();
     shadows.restore();
     close();
   };
-  c.frame(72);
   return c;
 }
 

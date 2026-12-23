@@ -76,10 +76,12 @@ test('Fannar’s letter and the trail stamp reappear only after being found, wit
   b.book.close();
 });
 
-test('the festival activities open after the gathering, independently of the locked bonus film', () => {
+test('the star drawing opens after the gathering, independently of the locked bonus film', () => {
   const { book, save, root, tap } = savedRig();
   book.open('games', 'child');
   const tile = root.findAll(e => e.classList.contains('festival-book'))[0];
+  assert.equal(tile.getAttribute('aria-label'), 'Stjörnuhátíðin, teiknaðu stjörnur og spilaðu lagið þitt');
+  assert.match(tile.querySelector('img').src, /thorsedla-3\.webp$/);
   const badge = tile.findAll(e => e.classList.contains('badge-new'))[0];
   save.addSeen('hatid');
   for (const id of STARS.slice(0, -1)) save.addStar(id);
