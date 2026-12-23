@@ -158,7 +158,7 @@ export function thorsedla(film, say, us = company(film, say)) {
     const down = keys(t, [[626, 0.25], [talks + 0.4, 0.25], [SEST - 0.05, 2.5, E.io], [SEST + 0.32, 3.62, E.in], [633.4, 3.66]]);
     him({ x: CHIN.x, z: CHIN.z, yaw: 180, clip: 'lowerHead', time: down, blink: blinks(t, 627.2, 630.2) + ramp(t, SEST - 0.7, SEST - 0.4) * (1 - ramp(t, SEST + 0.05, SEST + 0.15)) * 0.7 }); my.bird.on(t, crown.now(), { yaw: 200, size: 3.4 });
     // Egill: runs to the low end, and sits down on its edge
-    const his = at3(point('thorsedla', 'head')), fly = max(0, t - SEST - 0.26), spot = { x: place[0], y: place[1] - 0.24, z: place[2] - 0.05, yaw: 58 }, eye = at3(camera.position), path = [[talks - 0.05, -27.0, 13.2], [sits[0] - 0.05, spot.x + 0.17, spot.z + 0.3]];
+    const his = at3(point('thorsedla', 'head')), fly = max(0, t - SEST - 0.26), spot = { x: place[0], y: place[1] - 0.235, z: place[2] + 0.17, yaw: 58 }, eye = at3(camera.position), path = [[talks - 0.05, -27.0, 13.2], [sits[0] - 0.05, spot.x + 0.17, spot.z + 0.3]];
     const wave = hump(t, 631.0, 631.25, 631.95, 632.2), shock = ramp(t, SEST + 0.05, SEST + 0.15), us_ = 0.8 * hump(t, 630.8, 631.0, 631.2, 631.45), look = [[his, 1 - us_], [eye, us_ + 0.01]];
     if (t < sits[0]) go(EGILL, t, path, { faces: 58, begin: -20, at: t < sits[0] - 0.4 ? [spot.x + 2, 1, spot.z] : his });
     else {
