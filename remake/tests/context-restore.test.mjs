@@ -155,7 +155,7 @@ test('the chapter that stands still behind the child\'s book is drawn once more 
   const canvas = new EventTarget(), shut = { isOpen: false };
   let drawn = 0;
   const page = {
-    window: new EventTarget(), canvas, clock: { paused: true }, villaOpen: false, book: { isOpen: true },
+    window: new EventTarget(), canvas, clock: { paused: true }, villaOpen: false, book: { isOpen: true }, startReady: true, shadersAsked: true,
     hals: shut, eitt: shut, veiddu: shut, junior: shut, sloedla: shut, minnisspil: shut, drawNow() { drawn++; },
   };
   const render = new Function(...Object.keys(page), `${main.slice(from, to)}\nreturn render;`)(...Object.values(page));

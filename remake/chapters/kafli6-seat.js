@@ -128,6 +128,8 @@ const lowestFront = (rows) => (rows.morphed ? lowestRead(rows.body, rows.frontId
  * The skinned vertices of an actor's body carried most by each group's bones, read cheaply each frame as lowestOfHead reads her
  * head (packed rows, a dot product a vertex): `groups` { name: [bone names] }, every `stride`-th vertex. update() fills and returns
  * { name: Float64Array [x, y, z, ...] } in the world now (chapter 6's checks of feet on the ground and of bodies apart).
+ * some(test) is whether test(x, y, z) says yes to any of them in the world now. It works them out one at a time, first the one it
+ * said yes to the last time (in a pose a little from that one it most often does again) and no more after a yes.
  */
 export function skinPoints(actor, groups, { stride = 1 } = {}) {
   const body = bodyMesh(actor);
@@ -168,21 +170,19 @@ export function skinPoints(actor, groups, { stride = 1 } = {}) {
     rows[name].list.push(...row);
     rows[name].ids.push(i);
   }
-  const packed = Object.fromEntries(Object.entries(rows).map(([name, r]) => [name, { list: Float64Array.from(r.list), ids: r.ids, out: new Float64Array(r.ids.length * 3) }]));
+  const packed = Object.fromEntries(Object.entries(rows).map(([name, r]) => {
+    const starts = new Uint32Array(r.ids.length); // where each vertex's row starts in the list
+    for (let k = 0, i = 0; k < starts.length; k++, i += 2 + 5 * r.list[i]) starts[k] = i;
+    return [name, { list: Float64Array.from(r.list), starts, ids: r.ids, out: new Float64Array(r.ids.length * 3) }];
+  }));
   const m = new Float64Array(bones.length * 12);
   const toMesh = new THREE.Matrix4(), toWorld = new THREE.Matrix4(), v = new THREE.Vector3();
-  function update() {
+  const spot = new Float64Array(3);
+  /** Her bones as they stand now, before the vertices they carry are asked for. */
+  function pose() {
     actor.root.updateMatrixWorld(true);
-    const result = {};
-    if (morphed) {
-      for (const [name, p] of Object.entries(packed)) {
-        p.ids.forEach((id, k) => { body.getVertexPosition(id, v).applyMatrix4(body.matrixWorld); p.out[k * 3] = v.x; p.out[k * 3 + 1] = v.y; p.out[k * 3 + 2] = v.z; });
-        result[name] = p.out;
-      }
-      return result;
-    }
+    if (morphed) return;
     toMesh.multiplyMatrices(body.matrixWorld, body.bindMatrixInverse);
-    const t = toMesh.elements;
     for (const b of used) {
       const e = toWorld.multiplyMatrices(toMesh, bones[b].matrixWorld).elements;
       const o = b * 12;
@@ -190,69 +190,133 @@ export function skinPoints(actor, groups, { stride = 1 } = {}) {
       m[o + 4] = e[1]; m[o + 5] = e[5]; m[o + 6] = e[9]; m[o + 7] = e[13];
       m[o + 8] = e[2]; m[o + 9] = e[6]; m[o + 10] = e[10]; m[o + 11] = e[14];
     }
+  }
+  /** The k-th vertex of a group in the world, into out from `at` on. */
+  function place(p, k, out, at) {
+    if (morphed) {
+      body.getVertexPosition(p.ids[k], v).applyMatrix4(body.matrixWorld);
+      out[at] = v.x; out[at + 1] = v.y; out[at + 2] = v.z;
+      return;
+    }
+    const { list } = p, t = toMesh.elements;
+    let i = p.starts[k];
+    const n = list[i++];
+    const rest = 1 - list[i++];
+    let x = rest * t[12], y = rest * t[13], z = rest * t[14];
+    for (let j = 0; j < n; j++, i += 5) {
+      const o = list[i] * 12, w = list[i + 1], lx = list[i + 2], ly = list[i + 3], lz = list[i + 4];
+      x += w * (m[o] * lx + m[o + 1] * ly + m[o + 2] * lz + m[o + 3]);
+      y += w * (m[o + 4] * lx + m[o + 5] * ly + m[o + 6] * lz + m[o + 7]);
+      z += w * (m[o + 8] * lx + m[o + 9] * ly + m[o + 10] * lz + m[o + 11]);
+    }
+    out[at] = x; out[at + 1] = y; out[at + 2] = z;
+  }
+  function update() {
+    pose();
+    const result = {};
     for (const [name, p] of Object.entries(packed)) {
-      const { list, out } = p;
-      for (let i = 0, k = 0; i < list.length; k += 3) {
-        const n = list[i++];
-        const rest = 1 - list[i++];
-        let x = rest * t[12], y = rest * t[13], z = rest * t[14];
-        for (let j = 0; j < n; j++, i += 5) {
-          const o = list[i] * 12, w = list[i + 1], lx = list[i + 2], ly = list[i + 3], lz = list[i + 4];
-          x += w * (m[o] * lx + m[o + 1] * ly + m[o + 2] * lz + m[o + 3]);
-          y += w * (m[o + 4] * lx + m[o + 5] * ly + m[o + 6] * lz + m[o + 7]);
-          z += w * (m[o + 8] * lx + m[o + 9] * ly + m[o + 10] * lz + m[o + 11]);
-        }
-        out[k] = x; out[k + 1] = y; out[k + 2] = z;
-      }
-      result[name] = out;
+      for (let k = 0; k < p.ids.length; k++) place(p, k, p.out, k * 3);
+      result[name] = p.out;
     }
     return result;
   }
-  return { update, groups: Object.keys(groups) };
+  const parts = Object.values(packed);
+  let last = null; // [part, k] some() last said yes at
+  function some(test) {
+    pose();
+    const yes = (p, k) => { place(p, k, spot, 0); return test(spot[0], spot[1], spot[2]); };
+    if (last && yes(...last)) return true;
+    for (const p of parts) for (let k = 0; k < p.ids.length; k++) if (yes(p, k)) { last = [p, k]; return true; }
+    return false;
+  }
+  return { update, some, groups: Object.keys(groups) };
 }
 
 /**
  * The least distance between two sets of points ({ part: Float64Array [x, y, z, ...] }, skinPoints's), looked for within `reach` m:
  * { d, a, b, at } (d is `reach` when nothing is nearer; a and b the parts the two nearest points are in). pointIndex(b, reach)
- * keeps b's points hashed for many questions: index.least(a).
+ * keeps b's points in a grid for many questions: index.least(a), and index.near(x, y, z, d): is one of b's points nearer than d m
+ * (the reach at most) to (x, y, z)? With skinPoints's some() that is the one to ask of many poses: it stops at the first.
  */
 export const leastDistance = (a, b, reach = 0.5) => pointIndex(b, reach).least(a);
 
 export function pointIndex(b, reach = 0.5) {
-  const cell = reach;
+  const names = Object.keys(b);
   const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
-  const map = new Map();
-  const key = (x, y, z) => (x * 1000003 + y) * 1000033 + z;
-  for (const [part, pts] of Object.entries(b)) {
-    for (let k = 0; k < pts.length; k += 3) {
-      for (let i = 0; i < 3; i++) { if (pts[k + i] < lo[i]) lo[i] = pts[k + i]; if (pts[k + i] > hi[i]) hi[i] = pts[k + i]; }
-      const kk = key(Math.floor(pts[k] / cell), Math.floor(pts[k + 1] / cell), Math.floor(pts[k + 2] / cell));
-      let list = map.get(kk);
-      if (!list) map.set(kk, (list = []));
-      list.push(pts[k], pts[k + 1], pts[k + 2], part);
+  let count = 0;
+  for (const name of names) {
+    const pts = b[name];
+    count += pts.length / 3;
+    for (let k = 0; k < pts.length; k++) { const i = k % 3; if (pts[k] < lo[i]) lo[i] = pts[k]; if (pts[k] > hi[i]) hi[i] = pts[k]; }
+  }
+  // The grid: cells half the reach wide (wider where the points lie far apart, so there are never many), over the points' box and the reach
+  // round it. `first` and `next` thread the points of a cell (k + 1, 0 for none); `about` marks the cells a point may be within reach of, so
+  // for a point anywhere else, as most of a body's are, one look answers.
+  const size = i => (count ? hi[i] - lo[i] : 0);
+  const cell = Math.max(reach / 2, Math.cbrt((size(0) * size(1) * size(2)) / 60000), Math.max(size(0), size(1), size(2)) / 400);
+  const around = Math.ceil(reach / cell);
+  const [nx, ny, nz] = [0, 1, 2].map(i => Math.floor(size(i) / cell) + 1 + 2 * around);
+  const first = new Int32Array(nx * ny * nz), about = new Uint8Array(nx * ny * nz), next = new Int32Array(count);
+  const xyz = new Float64Array(count * 3), owner = new Uint8Array(count);
+  const [ox, oy, oz] = lo;
+  let i = 0;
+  names.forEach((name, part) => {
+    const pts = b[name];
+    for (let k = 0; k < pts.length; k += 3, i++) {
+      const x = xyz[i * 3] = pts[k], y = xyz[i * 3 + 1] = pts[k + 1], z = xyz[i * 3 + 2] = pts[k + 2];
+      const cx = Math.floor((x - ox) / cell) + around, cy = Math.floor((y - oy) / cell) + around, cz = Math.floor((z - oz) / cell) + around;
+      const c = (cx * ny + cy) * nz + cz;
+      owner[i] = part;
+      if (!first[c]) for (let u = cx - around; u <= cx + around; u++) for (let v = cy - around; v <= cy + around; v++) about.fill(1, (u * ny + v) * nz + cz - around, (u * ny + v) * nz + cz + around + 1);
+      next[i] = first[c];
+      first[c] = i + 1;
     }
+  });
+  const steps = [0]; // the cells round a point, the nearest first: what is found in them leaves the farther ones out
+  for (let k = 1; k <= around; k++) steps.push(-k, k);
+  let found = 0; // the squared distance of what nearest() found
+  /** Which of b's points is nearest to (x, y, z) and nearer than `d` m (-1 for none); with `any` the first it comes to that is. */
+  function nearest(x, y, z, d, any) {
+    const fx = (x - ox) / cell + around, fy = (y - oy) / cell + around, fz = (z - oz) / cell + around;
+    if (!(fx >= 0 && fx < nx && fy >= 0 && fy < ny && fz >= 0 && fz < nz)) return -1;
+    const cx = Math.floor(fx), cy = Math.floor(fy), cz = Math.floor(fz);
+    if (!about[(cx * ny + cy) * nz + cz]) return -1;
+    let best = d * d, point = -1;
+    const ux = fx - cx, uy = fy - cy, uz = fz - cz; // where in its cell it is: k cells up from it is k - u cells away, k down u - k - 1
+    for (const i of steps) {
+      const gx = (i > 0 ? i - ux : i < 0 ? ux - i - 1 : 0) * cell, x2 = gx * gx;
+      if (x2 >= best || cx + i < 0 || cx + i >= nx) continue;
+      for (const j of steps) {
+        const gy = (j > 0 ? j - uy : j < 0 ? uy - j - 1 : 0) * cell, y2 = x2 + gy * gy;
+        if (y2 >= best || cy + j < 0 || cy + j >= ny) continue;
+        const row = ((cx + i) * ny + cy + j) * nz + cz;
+        for (const l of steps) {
+          if (cz + l < 0 || cz + l >= nz) continue;
+          let q = first[row + l];
+          if (!q) continue;
+          const gz = (l > 0 ? l - uz : l < 0 ? uz - l - 1 : 0) * cell;
+          if (y2 + gz * gz >= best) continue;
+          for (; q; q = next[q - 1]) {
+            const o = (q - 1) * 3, dx = xyz[o] - x, dy = xyz[o + 1] - y, dz = xyz[o + 2] - z, d2 = dx * dx + dy * dy + dz * dz;
+            if (d2 < best) { best = found = d2; point = q - 1; if (any) return point; }
+          }
+        }
+      }
+    }
+    return point;
   }
   function least(a) {
     let best = { d: reach, a: null, b: null, at: null };
     for (const [part, pts] of Object.entries(a)) {
       for (let k = 0; k < pts.length; k += 3) {
-        const x = pts[k], y = pts[k + 1], z = pts[k + 2];
-        if (x < lo[0] - reach || x > hi[0] + reach || y < lo[1] - reach || y > hi[1] + reach || z < lo[2] - reach || z > hi[2] + reach) continue;
-        const cx = Math.floor(x / cell), cy = Math.floor(y / cell), cz = Math.floor(z / cell);
-        for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (let l = -1; l <= 1; l++) {
-          const list = map.get(key(cx + i, cy + j, cz + l));
-          if (!list) continue;
-          for (let q = 0; q < list.length; q += 4) {
-            const dx = list[q] - x, dy = list[q + 1] - y, dz = list[q + 2] - z;
-            const d2 = dx * dx + dy * dy + dz * dz;
-            if (d2 < best.d * best.d) best = { d: Math.sqrt(d2), a: part, b: list[q + 3], at: [x, y, z] };
-          }
-        }
+        const point = nearest(pts[k], pts[k + 1], pts[k + 2], best.d, false);
+        if (point >= 0) best = { d: Math.sqrt(found), a: part, b: names[owner[point]], at: [pts[k], pts[k + 1], pts[k + 2]] };
       }
     }
     return best;
   }
-  return { least };
+  const near = (x, y, z, d) => nearest(x, y, z, d, true) >= 0;
+  return { least, near };
 }
 
 /** { low, snout }: the lowest point of her head in the world now (y), and of its front (her jaw's underside). */

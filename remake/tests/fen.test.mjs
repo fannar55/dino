@@ -369,7 +369,9 @@ test('the fen stays within the forest budget', async () => {
     for (const [name, shot] of Object.entries(place.shots)) {
       if (!Array.isArray(shot.position)) continue;
       const stats = shotStats(world, forest, shot);
-      assert.ok(stats.triangles <= 150000, `${name}: ${stats.triangles} triangles`);
+      // the crowns of a lush forest take what all else in the picture leaves of FOREST.lush.triangles (forest-lush.test.mjs): the rest is held here
+      const most = place.layout.lush ? Math.min(forest.stats.crowns + 110000, FOREST.lush.triangles) : 150000;
+      assert.ok(stats.triangles <= most, `${name}: ${stats.triangles} triangles, ${forest.stats.crowns} of them crowns`);
       assert.ok(stats.calls <= 60, `${name}: ${stats.calls} draw calls`);
     }
     forest.dispose();

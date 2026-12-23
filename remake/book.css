@@ -1961,7 +1961,7 @@ body:has(:is(.eitt, .veiddu, .hals, .junior-frame):not([hidden])) #book *::after
   border: 2px solid #633b20; border-radius: 2em 1.4em 1.4em 2em;
   background: linear-gradient(#fffef4, #ffefbf); color: var(--book-ink); box-shadow: 0 3px 0 #c48032, 0 5px 16px #30190c55;
   font-family: var(--book-font); font-weight: 900; font-size: clamp(14px, min(1.58vw, 2.45vmin), 22px); line-height: 1.14;
-  text-wrap: balance; pointer-events: none;
+  text-wrap: balance; pointer-events: auto; /* a tap on it is its own: through it the book would take the tap as the child's, and put "Næsti kafli" away */
 }
 .mosi-reminder img {
   width: 2.85em; height: 2.85em; flex: none; border-radius: 50%; border: 2px solid #805328;

@@ -8,6 +8,7 @@ import { GLTFLoader } from '../../dist/vendor/GLTFLoader.js';
 import { createActor } from '../engine/actor.js';
 import { createPointResolver } from '../engine/points.js';
 import { createLean, LEAN } from '../engine/pose/lean.js';
+import { loadCharacter } from './characters.mjs';
 
 // Grameðla's model, read without textures (no DOM in Node), as tests/trex.test.mjs reads it.
 const glb = fs.readFileSync(new URL('../assets/characters/trex.glb', import.meta.url));
@@ -245,6 +246,55 @@ test('her whole skin never casts the sun\'s shadow once her light body does, whi
     tint.dispose();
     assert.deepEqual(casting(), ['light body'], `${comes}: and the tint gone`);
   }
+});
+
+test('her points asked for one at a time are those of all of them, the one that said yes last first, and none after a yes', async () => {
+  const { skinPoints } = await import('../chapters/kafli6-seat.js');
+  const rex = await gramedla(40);
+  const lean = createLean(rex);
+  const points = skinPoints(rex, { head: ['Head', 'Jaw'], neck: ['Neck'] }, { stride: 7 });
+  lean.set({ theta: 0.4, turn: 0.2 });
+  const all = Object.values(points.update()).flatMap(list => Array.from({ length: list.length / 3 }, (_, k) => [list[k * 3], list[k * 3 + 1], list[k * 3 + 2]]));
+  assert.ok(all.length > 300, `${all.length} points`);
+  const asked = [];
+  assert.equal(points.some((...p) => { asked.push(p); return false; }), false);
+  assert.deepEqual(asked, all);
+  const low = Math.min(...all.map(p => p[1])) + 0.05, under = (...p) => { asked.push(p); return p[1] < low; };
+  asked.length = 0;
+  assert.equal(points.some(under), true);
+  const first = asked.length;
+  assert.deepEqual(asked.at(-1), all.find(p => p[1] < low), 'it stops at the first');
+  asked.length = 0;
+  assert.equal(points.some(under), true);
+  assert.equal(asked.length, 1, `and begins with it the next time, not with the ${first} before it`);
+  // as she stands when it is asked, not when the points were made
+  lean.set({ theta: -0.2 });
+  asked.length = 0;
+  points.some((...p) => { asked.push(p); return false; });
+  assert.ok(asked.every((p, k) => k === 0 || p[1] !== all[k - 1][1]));
+  assert.equal(asked.length, all.length + 1, 'the last yes once more, and then all of them');
+});
+
+// The play test of 2026-12-23: the picture stood still for nine seconds as she began to bow. Every pose of the search was held against
+// every point of Mosi's frill and of Egill, however near the first of them was.
+test('her bow to Egill on Mosi\'s back is found in a blink, the same one as when every point of them was looked at', async () => {
+  const { STEP_OUT } = await import('../chapters/kafli6-gramedla.js');
+  const { her, life, frame, scheduler, log, world, c } = await herLife();
+  for (const name of ['mosi', 'egill']) {
+    c[name] = { raw: await createActor(world, { name, gltf: await loadCharacter(name), position: [0, 0, 0], heading: 0 }) };
+    world.actors.set(name, c[name].raw);
+  }
+  const sits = () => { frame(); c.egill.raw.root.position.set(0.3, 2.1, 0); }; // his own feet would take him to the ground
+  scheduler.run(life.stepOut());
+  while (!log.some(e => e.what === 'stopped') && scheduler.time < 12) sits();
+  assert.ok(Math.abs(her.root.position.x - STEP_OUT.stop) < 0.3, `she stands ${her.root.position.x.toFixed(2)} m ahead of him`);
+  const began = process.cpuUsage();
+  scheduler.run(life.bowAndSniff());
+  scheduler.update(1 / 30);
+  const { user, system } = process.cpuUsage(began), ms = (user + system) / 1000;
+  const { pose } = log.find(e => e.what === 'bow');
+  assert.deepEqual([pose.theta, pose.pitch, pose.turn].map(v => +v.toFixed(3)), [0.55, 0.1, 0.013]);
+  assert.ok(ms < 1500, `${ms.toFixed(0)} ms of the processor to find it`); // 5,000 to 10,000 when every point was looked at, 100 since
 });
 
 test('B9: her head-down pose found leaves her lean as it was (standing tall, her snout where it was)', async () => {

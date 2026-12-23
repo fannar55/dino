@@ -266,6 +266,24 @@ test('the saddle waits out a laugh, never talks over another line and stops at t
   assert.equal(a.offer('kafli3'), undefined);
 });
 
+// The play test of 2026-12-23: a tap on the bubble went through it to the book under it, which took it as the child's touch: "Næsti kafli" was
+// put away until the child shut the book.
+test("a tap on Mosi's bubble takes the bubble away and touches nothing under it", () => {
+  const a = rig();
+  a.save.addStar('k1_kambedla');
+  a.journal.open('map');
+  a.offer('kafli1');
+  a.advance();
+  const shown = () => Boolean(a.doc.body.querySelector('.mosi-reminder'));
+  assert.ok(shown());
+  a.doc.dispatchEvent(new Event('pointerdown')); // on the bubble, which is no part of the book
+  assert.ok(!shown());
+  assert.ok(a.stops.includes('book_mosi_punktur'), 'and Mosi stops talking');
+  assert.equal(a.book.isChildOpen, false);
+  const [rule] = /\.mosi-reminder \{[^}]*\}/.exec(fs.readFileSync(new URL('../book.css', import.meta.url), 'utf8'));
+  assert.ok(!rule.includes('pointer-events: none'), "the tap is the bubble's own");
+});
+
 test('the concert invitation leads to the right shelf without starting or marking the film', () => {
   const a = rig();
   for (const { star } of MAP_CHAPTERS.slice(0, 5)) a.save.addStar(star);

@@ -221,16 +221,20 @@ export function gramedlaLife(s, c) {
 
   // keeping clear of Mosi and Egill (CLEAR): on from stepping out to laying her head down
   let guard = null; // { her, mosi, egill, back }: their skin points and how far back her lean is eased now
+  /** Mosi and Egill as they stand now, to ask of any pose of hers whether her front keeps CLEAR.margin from them. */
+  function clearOfThem(held) {
+    held.her ??= skinPoints(actor, HER_FRONT, { stride: CLEAR.stride });
+    held.mosi ??= skinPoints(c.mosi.raw, MOSI_FRONT, { stride: CLEAR.stride });
+    held.egill ??= c.egill ? skinPoints(c.egill.raw, EGILL_ALL, { stride: CLEAR.stride }) : null;
+    const index = pointIndex({ ...held.mosi.update(), ...(held.egill?.update() ?? {}) }, CLEAR.margin);
+    return () => !held.her.some((x, y, z) => index.near(x, y, z, CLEAR.margin));
+  }
   function keepClear(dt, pose) {
     if (!c.mosi?.raw) return; // no Mosi to keep clear of (her own tests)
-    guard.her ??= skinPoints(actor, HER_FRONT, { stride: CLEAR.stride });
-    guard.mosi ??= skinPoints(c.mosi.raw, MOSI_FRONT, { stride: CLEAR.stride });
-    guard.egill ??= c.egill ? skinPoints(c.egill.raw, EGILL_ALL, { stride: CLEAR.stride }) : null;
-    const them = { ...guard.mosi.update(), ...(guard.egill?.update() ?? {}) };
-    const index = pointIndex(them, CLEAR.margin * 1.5);
+    const clear = clearOfThem(guard);
     const clearAt = back => {
       lean.set({ ...pose, theta: pose.theta - back });
-      return index.least(guard.her.update()).d >= CLEAR.margin;
+      return clear();
     };
     // the easing lets go slowly; where her pose comes nearer than the margin, it takes as much as it needs at once
     let back = guard.back * Math.exp(-dt / CLEAR.ease);
@@ -450,13 +454,10 @@ export function gramedlaLife(s, c) {
     tried.sort((a, b) => a.score - b.score);
     let best = tried[0];
     if (c.mosi?.raw) {
-      const front = skinPoints(actor, HER_FRONT, { stride: CLEAR.stride });
-      const them = { ...skinPoints(c.mosi.raw, MOSI_FRONT, { stride: CLEAR.stride }).update(), ...(c.egill ? skinPoints(c.egill.raw, EGILL_ALL, { stride: CLEAR.stride }).update() : {}) };
-      const index = pointIndex(them, CLEAR.margin * 1.5);
+      const clear = clearOfThem(guard ?? {});
       best = tried.find(pose => {
         lean.set(pose);
-        actor.root.updateMatrixWorld(true);
-        return index.least(front.update()).d >= CLEAR.margin;
+        return clear();
       }) ?? best;
     }
     // turned about the upright so the snout points at him from the side too
