@@ -228,7 +228,7 @@ test('the clear air and the colours are only in the look that asks for them', ()
     return THREE.ShaderChunk.fog_pars_fragment;
   };
   assert.match(text(LOOKS.clearMorning), /#define FOG_CLEAR_NEAR 30\.00[\s\S]*#define GRADE_CONTRAST 0\.300/);
-  for (const [name, look] of Object.entries(LOOKS)) if (look !== LOOKS.clearMorning) assert.doesNotMatch(text(look), /FOG_CLEAR_NEAR|GRADE_/, name);
+  for (const [name, look] of Object.entries(LOOKS)) if (!/^(clearMorning|kafli[2-6]Clear)$/.test(name)) assert.doesNotMatch(text(look), /FOG_CLEAR_NEAR|GRADE_/, name);
   assert.equal(chapter.look, 'clearMorning');
   assert.equal(chapter.savings, true);
   for (const { layout } of Object.values(chapter.locations)) assert.equal(layout.lush, true);

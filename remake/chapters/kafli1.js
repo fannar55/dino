@@ -1495,8 +1495,8 @@ export const chapter = {
   title: titleOf('kafli1'),
   next: 'kafli2', // when its script ends, the book shows an "Áfram" into chapter 2 (main.js)
   look: 'clearMorning',
-  softFocus: true,
-  savings: true, // engine/savings.js // the forest behind a close shot is out of focus (RJODUR_SHOTS' `soft`)
+  softFocus: true, // the forest behind a close shot is out of focus (RJODUR_SHOTS' `soft`)
+  savings: true, // engine/savings.js
   start: 'rjodur',
   locations: {
     rjodur: {
@@ -1645,8 +1645,7 @@ export const chapter = {
    * eyelids as if shut, Mosi's saddle before it pops on, Kambeðla with her plate glow, out of sight in the clearing), the hero
    * butterfly's model (world/forest/butterflies.js: under the clearing's butterflies, wherever its loop has it) and
    * throwaways of what comes later: a glow flower glimmering, one of each critter and a bird, a print of Mosi's feet, a sparkle
-   * burst and a puff of pollen, the leaf that finds Mosi, the bird on his horn, a fruit shaken from a tree, a circle of starlight and
-   * the heart on the tree. `shots` are the views whose shadow passes draw what the story's do (the forest's casters as the
+   * burst and a puff of pollen. `shots` are the views whose shadow passes draw what the story's do (the forest's casters as the
    * camera rises with the float, the ride's critters); a place adds its own (locations[name].warmUp). `tray` is the tray's
    * pockets, which main.js builds once. dispose() takes the throwaways away again. The mouths need nothing: a jaw only turns.
    */
@@ -1683,7 +1682,6 @@ export const chapter = {
         star.object.removeFromParent();
         star.dispose();
         leaves.end();
-        for (const o of shown) o.end();
         flower.dispose();
         critters.dispose();
         prints.dispose();
