@@ -7,6 +7,7 @@ const revisions = {
   'djamm-thumb.webp': '92200675',
   'veisla-thumb.webp': '6abd58ee',
   'ferdin-thumb.webp': '612eb353',
+  'steinn-thumb.webp': 'd5dd5b55',
 };
 
 export function videoUrl(file) {
