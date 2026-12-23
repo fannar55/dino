@@ -78,7 +78,7 @@ export function uggedla(film, say, us = company(film, say)) {
 
   // ---- 68: the sail is taller than Egill -----------------------------------------------------------------------------------------------------------------------------------
   function seglid(t, s, long) {
-    const k = s / long, taller = w('seglid', 11), show = hump(t, 510.6, 511.0, 513.8, 514.1);
+    const k = s / long, taller = w('seglid', 10), show = hump(t, 510.6, 511.0, 513.8, 514.1);
     lens(film, t, { from: [mix(1.9, 1.6, k), mix(6.1, 6.3, k), mix(11.6, 10.9, k)], to: [mix(1.0, 0.85, k), 5.62, 0], fov: 25, shake: 0.7 });
     light(0.8, 5, 0, 4.6);
     her({ x: 0, z: 0, yaw: 0, time: 0.25 * sin(t * 0.8), turn: 20 + 30 * hump(t, 511.6, 512.1, 513.6, 514), look: 6, blink: blinks(t, 511.4, 513.2) });

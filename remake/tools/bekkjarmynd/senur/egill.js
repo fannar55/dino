@@ -36,7 +36,7 @@ export function egill(film, say, us = company(film, say)) {
     // and the largest of its kin comes to see
     const comes = ramp(t, 752.3, 753.7, E.io5); if (comes > 0) friends.pose('gramedla', { clip: 'idle', x: -9.2 + 3.35 * comes, z: -7.5, yaw: 9, look: -4 - 5 * hump(t, 754.0, 754.3, 754.6, 755.0), turn: 14, time: 0.8 + 0.3 * sin(t), blink: blinks(t, 754.6), y: -2.75 });
     friends.face(0.35 * hump(t, land - 0.6, land, land + 0.5, land + 1) + 0.3 * talks, 0.9, 0.8);
-    return { sharp: camera.position.distanceTo(eye), aperture: 0.0016, glare: hump(t, SNAP - 0.02, SNAP + 0.02, SNAP + 0.05, SNAP + 0.4), track: { meters: 1, focus: project(at3(eye)), lock: snap } };
+    return { sharp: camera.position.distanceTo(eye), aperture: 0.0016, glare: hump(t, SNAP - 0.02, SNAP + 0.02, SNAP + 0.05, SNAP + 0.4), track: { meters: 1, ...(t > land - 0.1 ? { focus: project(at3(eye)) } : {}), lock: snap } };
   }
 
   // ---- 99 and 100: Egill in goldcrests -----------------------------------------------------------------------------------------------------------------------------------------
@@ -117,7 +117,7 @@ export function egill(film, say, us = company(film, say)) {
 
   // ---- 105: and you who are watching -------------------------------------------------------------------------------------------------------------------------------------------
   function thu(t, s, long) {
-    const you = w('lika', 1), brain = w('lika', 8), count = w('lika', 14), k = s / long, near = ramp(t, 813.2, 818.6, E.io);
+    const you = w('lika', 1), brain = w('lika', 10), count = w('lika', 16), k = s / long, near = ramp(t, 813.2, 818.6, E.io);
     lens(film, t, { from: [mix(0.5, 0.15, k), mix(1.5, 1.36, near), mix(8.4, 6.6, near)], to: [0, mix(1.62, 1.5, near), 0], fov: 42, shake: 0.7 });
     light(0, 1.7, -0.6, 8.5);
     const eye = at3(camera.position), turns = n => ramp(t, you - 0.45 + 0.05 * (n % 5), you - 0.02 + 0.05 * (n % 5)), wave = ramp(t, 816.4, 816.8);
