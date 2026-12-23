@@ -1,0 +1,16 @@
+# A test address for this branch alone (remake/prufa.html: the old look of chapter 1 beside the new one, and the tablet measures itself).
+# It is a Worker of its own, so the game's address, its app on the tablets and what is saved there are not touched, and it can be
+# deleted whole afterwards. It has the game's files and the Worker that answers for its sounds, but no videos and no rooms: Fjölspil and
+# the educational videos do not work there. The list for the offline app is left as the brake, so no tablet installs or keeps this one.
+#
+#   node cloud/stage.mjs --burt
+#   npx wrangler deploy --config cloud/prufa.toml        only on the owner's own word
+#   npx wrangler delete --config cloud/prufa.toml        when the trial is over
+name = "mosi-prufa"
+main = "src/worker.mjs"
+compatibility_date = "2025-10-01"
+
+[assets]
+directory = "./site"
+binding = "ASSETS"
+run_worker_first = ["/remake/assets/audio/*", "/dist/assets/audio/*", "/remake/assets/book/videos/ferjumidi.mp4", "/remake/assets/book/videos/gulllauf.mp4"]

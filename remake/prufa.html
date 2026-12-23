@@ -40,20 +40,21 @@ tbody tr.main th, tbody tr.main td { background: #fff0c9; font-weight: 800; }
 td.wrong { color: #a2321b; text-align: left; }
 .scroll { overflow-x: auto; }
 #tafla .button { margin-top: 18px; }
+#broken { margin: 14px 0 0; color: #a2321b; overflow-wrap: anywhere; }
 </style>
 </head>
 <body>
 <main>
   <h1>Nýtt útlit í kafla 1</h1>
   <p>Þetta er prufa á sinni eigin síðu. Leikurinn sjálfur og það sem er vistað í honum breytist ekki.</p>
-  <a class="button first" href="./index.html?chapter=kafli1&amp;prufa=1">Spila kafla 1 með nýja útlitinu</a>
+  <a class="button first" href="./index.html?chapter=kafli1&amp;t=2&amp;play=1&amp;prufa=1">Spila kafla 1 með nýja útlitinu</a>
 
   <h2>Sama augnablik, gamla og nýja útlitið</h2>
   <p>Veldu útlit. Kaflinn opnast á þessum stað og bíður þess að þú snertir skjáinn.</p>
   <div class="moments" id="moments"></div>
 
   <h2>Mæla spjaldtölvuna</h2>
-  <p>Tekur um fimm mínútur. Hún skiptir sjálf á milli útgáfa, svo best er að leggja hana frá sér á meðan. Í lokin kemur tafla hér fyrir neðan: taktu skjámynd af henni og settu í spjallið.</p>
+  <p>Tekur fimm til tíu mínútur. Spjaldtölvan skiptir sjálf á milli útgáfa, svo best er að leggja hana frá sér á meðan. Í lokin kemur tafla hér fyrir neðan: taktu skjámynd af henni og settu í spjallið.</p>
   <button class="button first" type="button" id="measure">Byrja mælingu</button>
 
   <section id="tafla" hidden>
@@ -63,6 +64,7 @@ td.wrong { color: #a2321b; text-align: left; }
       <thead><tr><th scope="col">Útgáfa</th><th scope="col">Vítt skot</th><th scope="col">Nærmynd</th><th scope="col">Örgjörvi, vítt</th><th scope="col">Örgjörvi, nær</th></tr></thead>
       <tbody id="rows"></tbody>
     </table></div>
+    <p id="broken" hidden></p>
     <button class="button" type="button" id="clear">Hreinsa töfluna</button>
   </section>
 </main>
@@ -89,6 +91,9 @@ if (rows.length) {
   document.getElementById('rows').append(...rows.map((r, i) => el('tr', { className: i < 2 ? 'main' : '' }, el('th', { scope: 'row', textContent: r.name }),
     ...(r.error ? [el('td', { className: 'wrong', colSpan: 4, textContent: r.error })]
       : [cell(r.vitt), cell(r.naer), `${number(r.vitt.js)} ms`, `${number(r.naer.js)} ms`].map(textContent => el('td', { textContent }))))));
+  const broken = [...new Set(rows.flatMap(r => r.broken ?? []))];
+  document.getElementById('broken').hidden = !broken.length;
+  document.getElementById('broken').textContent = `Teiknaðist ekki á þessu tæki: ${broken.join(' | ')}`;
   document.getElementById('tafla').hidden = false;
   if (location.hash === '#tafla') document.getElementById('tafla').scrollIntoView();
 }

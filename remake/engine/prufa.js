@@ -29,7 +29,7 @@ const ROUNDS = 7, FRAMES = 16;
 const middle = list => [...list].sort((a, b) => a - b)[list.length >> 1];
 const frame = () => new Promise(done => requestAnimationFrame(done));
 
-/** The Nth variant at every moment: { name, vitt: { ms, js, calls, triangles }, naer: {…} }. */
+/** The Nth variant at every moment: { name, vitt: { ms, js, calls, triangles }, naer: {…}, broken: [what a shader said that failed] }. */
 export async function measure(game, index, say = () => {}) {
   const { renderer, step, draw, q } = game, gl = renderer.getContext();
   q.dynamicResolution = false;
@@ -71,6 +71,9 @@ export async function measure(game, index, say = () => {}) {
     answer[key] = { ms: middle(whole), js: middle(script), calls: renderer.info.render.calls, triangles: Math.round(renderer.info.render.triangles) };
   }
   gl.deleteTexture(into);
+  // a shader this graphics card would not build: what it draws is missing from the picture, and the numbers are too good to be true
+  const broken = renderer.info.programs.filter(p => !gl.getProgramParameter(p.program, gl.LINK_STATUS)).map(p => `${p.name}: ${gl.getProgramInfoLog(p.program)}`.slice(0, 160));
+  if (broken.length) answer.broken = broken;
   return answer;
 }
 
