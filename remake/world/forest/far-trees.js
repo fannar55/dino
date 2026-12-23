@@ -3,7 +3,7 @@
 // them all, where the silhouettes take some 4,500 in three or four; the pictures are made once, as the place is built.
 import { FOREST } from './config.js';
 import { createRng } from './random.js';
-import { createCardAtlas, createCardMaterial } from './cards.js';
+import { createCardAtlasSteps, createCardMaterial } from './cards.js';
 import { LEAF_MEAN } from './materials.js';
 
 const TAU = Math.PI * 2;
@@ -42,7 +42,7 @@ function sightsOf({ lookout, farFriends = {}, farOpen = [] }, { aside, turn }) {
  * The far trees as placements for the batcher (batch.js: `card` and `cardOnly`, so each is only ever its card), with their atlas and
  * material: { placements, atlas, material, count, backdrop }. `set` says which trees and where (config.js). None stands within `clear`
  * metres of the path, where the camera rides past, in a fen's water, or in the way of its far friends; `backdrop` is the set's own
- * silhouettes behind them (far.js).
+ * silhouettes behind them (far.js). In small steps (slices.js), for a child who tapped at once watches the story while a later place is built.
  */
 export function* createFarTreesSteps(world, { layout, seed, terrain, library, shared, q, set = FOREST.lush.far }) {
   const { kinds, rows, scale, clear, sky, cell, columns, samples, sight, backdrop } = set;
@@ -54,7 +54,8 @@ export function* createFarTreesSteps(world, { layout, seed, terrain, library, sh
       yield;
     }
   }
-  const atlas = createCardAtlas(world.renderer ?? null, entries, { leafTone: q.name === 'low' ? 1 : LEAF_MEAN, cell, columns, samples: q.antialias ? samples : 0 });
+  const atlas = yield* createCardAtlasSteps(world.renderer ?? null, entries, { leafTone: q.name === 'low' ? 1 : LEAF_MEAN, cell, columns, samples: q.antialias ? samples : 0 });
+  yield; // (its last step is a drawing, long enough by itself)
   const material = createCardMaterial(atlas, { coverage: Boolean(q.antialias), wind: shared });
   const [cx, cz] = layout.clearing.center, path = layout.path ?? [];
   const placements = [];
@@ -72,7 +73,9 @@ export function* createFarTreesSteps(world, { layout, seed, terrain, library, sh
         name, variant, model, lod: 0, x, y: terrain.heightAt(x, z) - 0.1, z, rot, scale: size, phase, sky,
         band: 'deep', sector: 0, card: atlas.cardOf(model), cardOnly: true,
       });
+      if (placements.length % 32 === 0) yield;
     }
+    yield;
   }
   return { placements, atlas, material, count: placements.length, backdrop };
 }

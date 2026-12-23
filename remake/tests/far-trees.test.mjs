@@ -11,6 +11,10 @@ import { createWind } from '../engine/wind.js';
 import { FEN, FOREST } from '../world/forest/config.js';
 import { readForestModels } from '../world/forest/painted.js';
 import { createForest } from '../world/forest/forest.js';
+import { createFarTreesSteps } from '../world/forest/far-trees.js';
+import { createSharedUniforms } from '../world/forest/materials.js';
+import { createSpeciesLibrary } from '../world/forest/species.js';
+import { FRESH } from '../world/forest/slices.js';
 
 // The far forest of a lush fen (world/forest/far-trees.js with config.js FEN.far.trees): its own conifers in loose groves where the flat
 // silhouettes stood, and never in the way of what the story shows far off. And its trunks near by, lit in the shade (config.js FEN.barkFill).
@@ -69,6 +73,35 @@ test('no far tree stands in water, or before or behind a friend the lookout look
     }
   }
   assert.equal(kafli3.locations.fen.layout.farOpen.length, 1, 'Grameðla, whom the planner does not know of, has her line open too');
+});
+
+test('they are made a little at a time, for the story plays meanwhile: a tree\'s picture, a drawing of them all, a few dozen planted', () => {
+  let drawings = 0, baked = 0, planted = 0;
+  const renderer = {
+    getRenderTarget: () => null, setRenderTarget() {}, getClearColor: c => c, getClearAlpha: () => 1, setClearColor() {}, clear() {},
+    render(scene) { drawings++; baked = scene.children.length; },
+  };
+  const { layout } = kafli3.locations.fen, world = { renderer, wind: createWind() }, set = FEN.far.trees, kinds = Object.values(set.kinds).flat().length;
+  const steps = createFarTreesSteps(world, {
+    layout: { ...layout, keepOut: undefined }, seed: 1, terrain: { heightAt: () => { planted++; return 0; } }, library: createSpeciesLibrary(1, assets, { lush: true }),
+    shared: createSharedUniforms(world, new THREE.Texture(), new THREE.Texture()), q: PRESETS.tablet, set,
+  });
+  const most = { planted: 0, steps: 0 };
+  let fresh = false, next;
+  do {
+    const before = { drawings, planted };
+    next = steps.next();
+    const drew = drawings - before.drawings, put = planted - before.planted;
+    assert.ok(drew === 0 || (drew === 1 && fresh && put === 0), `${drew} drawings in a step${fresh ? '' : ' that is not a slice of its own'}, with ${put} trees planted`);
+    if (!drawings) most.steps++;
+    most.planted = Math.max(most.planted, put);
+    fresh = next.value === FRESH;
+  } while (!next.done);
+  assert.equal(drawings, 2, 'their colours and what their light needs');
+  assert.equal(baked, kinds);
+  assert.ok(most.steps > 2 * kinds, `${most.steps} steps before the first drawing: a tree at a time`);
+  assert.ok(most.planted > 0 && most.planted <= 40, `${most.planted} trees planted in one step`);
+  assert.equal(next.value.count, next.value.placements.length);
 });
 
 test('bark in an open lush fen takes the light the ground throws back; the trail out of the forest and every other place have the bark they had', async () => {

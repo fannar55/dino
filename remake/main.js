@@ -748,6 +748,22 @@ world.warmObjects = objects => {
   (world.warmUps ??= []).push({ label: 'objects', ...warmed });
   return warmed;
 };
+/**
+ * The same a little at a time, for models that come while the scene stands in view (chapter 3's far friends, when the child tapped before
+ * they were made: after the title there is no black, and all of them at once held the picture for 0.9 s). They are out of sight while
+ * their shaders are built side by side, then a few of their meshes are drawn a frame, and they show.
+ */
+world.warmObjectsInParts = async objects => {
+  const shown = objects.map(o => o.visible);
+  for (const o of objects) o.visible = false;
+  try {
+    const warmed = await warmInParts([], objects, undefined, undefined, true);
+    (world.warmUps ??= []).push({ label: 'objects', ...warmed });
+    return warmed;
+  } finally {
+    objects.forEach((o, i) => { o.visible = shown[i]; });
+  }
+};
 
 // The chapter's first find flies into the book as its card's picture (scene/journal.js). The Fen's drawings are SVGs with a
 // hand-drawn filter, and the first such drawing shown builds the filter's shaders on the GPU, a frame of some 0.4 s (and in a new
@@ -840,15 +856,15 @@ async function canvasFree() {
 /**
  * Draw `roots` from `views` a group of their meshes a frame (above), each inside `around` (a place shown for it), their shaders asked
  * for first (that goes on while the scene plays in view, for it holds nothing). The draws stop when the scene plays in view (it draws
- * a place as it comes there) or if `alive()` becomes false (place released mid-warm-up); returns the sums.
+ * a place as it comes there; not with `inView`) or if `alive()` becomes false (place released mid-warm-up); returns the sums.
  */
-async function warmInParts(views, roots, around = fn => fn(), alive = () => true) {
+async function warmInParts(views, roots, around = fn => fn(), alive = () => true, inView = false) {
   const sum = { draws: 0, programs: 0, ms: 0, frames: 0, longestPart: 0 };
   await canvasFree();
   sum.programs += await shadersAhead(roots, alive);
   for (const meshes of warmParts(roots)) {
     await canvasFree();
-    if (!alive() || (stage.started && ui.fadeLevel < 0.999)) break;
+    if (!alive() || (!inView && stage.started && ui.fadeLevel < 0.999)) break;
     const part = around(() => warmPart(views, meshes));
     if (ui.fadeLevel < 0.999 && !hals.isOpen) drawNow(); // the view behind the button over the part's draws
     sum.draws += part.draws;

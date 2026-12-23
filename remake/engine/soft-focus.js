@@ -229,6 +229,8 @@ export function createSoftFocus({ renderer, scene, camera, director, world }) {
     lay.uniforms.tFar.value = far.texture;
     lay.uniforms.tSoft.value = a.texture;
     lay.uniforms.tDepth.value = far.depthTexture;
+    renderer.setRenderTarget(far); // the scene into it too: it is made as it is first drawn into, and a driver may finish a shader for each kind of picture
+    renderer.render(scene, camera);
     renderer.setRenderTarget(a);
     blur.draw();
     renderer.setRenderTarget(b);

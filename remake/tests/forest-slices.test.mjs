@@ -7,7 +7,7 @@ import { PRESETS } from '../engine/quality.js';
 import { pickLook } from '../engine/looks.js';
 import { sunDirection } from '../engine/lighting.js';
 import { createWind } from '../engine/wind.js';
-import { createForest } from '../world/forest/forest.js';
+import { createForest, cutGroundSteps } from '../world/forest/forest.js';
 import { runSync, runSliced, FRESH } from '../world/forest/slices.js';
 
 // A forest built a slice at a time (world/forest/slices.js), as main.js builds a chapter's later places while the start button waits
@@ -124,4 +124,28 @@ test('the trail and the Fen built in slices, under any budgets, are the places b
     whole.dispose();
     varied.dispose();
   }
+});
+
+test('the ground is cut into its pieces a couple of thousand triangles at a time, and they are all of it', () => {
+  const geometry = new THREE.PlaneGeometry(400, 400, 100, 100).rotateX(-Math.PI / 2), whole = geometry.index.array.slice();
+  const mesh = new THREE.Mesh(geometry), position = geometry.getAttribute('position'), { getX } = position;
+  let read = 0, most = 0, steps = 0;
+  position.getX = function (i) { read++; return getX.call(this, i); };
+  const cut = cutGroundSteps(mesh, [3, -5]);
+  for (let done = false; !done; steps++) {
+    ({ done } = cut.next());
+    most = Math.max(most, read);
+    read = 0;
+  }
+  assert.ok(most <= 3 * 2600, `${most / 3} triangles read in one of ${steps} steps`); // (a piece is never left half cut)
+  const { master, ranges } = mesh.userData.cull, triangles = a => Array.from({ length: a.length / 3 }, (_, i) => a.subarray(i * 3, i * 3 + 3).join()).sort();
+  assert.deepEqual(triangles(master), triangles(whole), 'every triangle once');
+  assert.deepEqual([...geometry.index.array], [...master], 'and drawn whole until the first cull');
+  let at = 0;
+  for (const { start, count, sphere } of ranges) {
+    assert.equal(start, at);
+    at += count;
+    for (let i = start; i < start + count; i++) assert.ok(sphere.distanceToPoint(new THREE.Vector3().fromBufferAttribute(position, master[i])) < 0.01);
+  }
+  assert.equal(at, whole.length);
 });

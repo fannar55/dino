@@ -554,11 +554,11 @@ function arriveInTheFen(s, c) {
   c.fenCritters = fenAnimals(s, c);
   c.berries = berryBushes(world);
   c.basket = createBasket(world);
-  c.farFriends.show(true); // Uggeðla at landfall, then the friends seen through the glass.
   s.sfx('fen');
   // (a capture, seeking, holds nothing here, as it never did: its frames stay where they were, and the lookout waits for them)
-  const far = c.farFriends;
-  return far.isReady || s.seeking ? null : far.load().then(() => world.warmObjects?.([far.group]));
+  const far = c.farFriends; // Uggeðla at landfall, then the friends seen through the glass
+  if (far.isReady || s.seeking) { far.show(true); return null; }
+  return far.load().then(() => world.warmObjectsInParts?.([far.group])).then(() => far.show(true)); // (once out, they show in the next frame: far-friends.js update)
 }
 
 /** A line, one voice at a time: `c.saying` counts the lines under way, so a goodbye or a remark can wait for quiet. */

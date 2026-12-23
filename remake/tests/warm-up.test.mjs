@@ -327,7 +327,7 @@ test('main.js draws the chapter once before the start button shows, builds its l
   // drawn in parts, a group of meshes by their materials a frame, never over a game that has the canvas (Háls og hali)
   const parts = main.slice(main.indexOf('async function canvasFree()'), main.indexOf('/** Everything that is done behind the black'));
   assert.match(parts, /while \(hals\.isOpen\) await nextFrames\(\d+\);/);
-  assert.match(parts, /await canvasFree\(\);\s*sum\.programs \+= await shadersAhead\(roots, alive\);[^\n]*\s*for \(const meshes of warmParts\(roots\)\) \{\s*await canvasFree\(\);\s*if \(!alive\(\) \|\| \(stage\.started && ui\.fadeLevel < 0\.999\)\) break;[\s\S]*?await nextFrames\(1\);/, 'the draws stop as the scene plays in view');
+  assert.match(parts, /await canvasFree\(\);\s*sum\.programs \+= await shadersAhead\(roots, alive\);[^\n]*\s*for \(const meshes of warmParts\(roots\)\) \{\s*await canvasFree\(\);\s*if \(!alive\(\) \|\| \(!inView && stage\.started && ui\.fadeLevel < 0\.999\)\) break;[\s\S]*?await nextFrames\(1\);/, 'the draws stop as the scene plays in view');
   // and a place built while the scene plays in view: it is drawn as the scene comes there, but its shaders are ready by then
   assert.match(later, /else entry\.programs = await shadersAhead\(\[forest\.group\], \(\) => locations\.isAlive\(name, forest\)\);/);
   const making = main.slice(main.indexOf('async function makeLater('), main.indexOf('/**\n * Once the start button shows:'));

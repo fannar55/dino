@@ -220,3 +220,38 @@ test('the frames the wait takes from the card do not lower the sharpness', () =>
   const loop = main.slice(main.indexOf('renderer.setAnimationLoop('));
   assert.match(loop, /if \(opening\) \{[\s\S]*?adapt\(real, villaOpen \|\| document\.hidden \|\| slicedInFrame\);\s*slicedInFrame = false;\s*return;/);
 });
+
+test('models that come while the scene stands in view are shown once their shaders are built, a few meshes of them drawn a frame', async () => {
+  const cut = (from, to) => { const a = main.indexOf(from), b = main.indexOf(to, a); assert.ok(a > 0 && b > a, from); return main.slice(a, b); };
+  const log = [], { rest: shaders, done } = drawing(), friends = { name: 'friends', visible: true };
+  const page = {
+    world: {}, ui: { fadeLevel: 0 }, stage: { started: true }, hals: { isOpen: false }, canvasFree: async () => {}, nextFrames: async () => { log.push('frame'); },
+    shadersAhead: roots => { log.push(`shaders of ${roots.map(o => o.name)}`); return shaders.then(() => 2); },
+    warmParts: () => [['a'], ['b', 'c']], warmPart: (views, meshes) => { log.push(`draws ${meshes}`); return { draws: 1, programs: 0, ms: 5 }; }, drawNow: () => log.push('the view'),
+  };
+  new Function('page', `with (page) { ${cut('async function warmInParts(', '/** The chapter\'s warm-up for `place`')}\n${cut('world.warmObjectsInParts = ', '\n};\n')}\n}; }`)(page);
+  const warmed = page.world.warmObjectsInParts([friends]);
+  await settled();
+  assert.deepEqual([log, friends.visible], [['shaders of friends'], false], 'the scene goes on without them meanwhile');
+  done();
+  await warmed;
+  assert.deepEqual(log.slice(1), ['draws a', 'the view', 'frame', 'draws b,c', 'the view', 'frame']);
+  assert.equal(friends.visible, true);
+  assert.equal(page.world.warmUps.length, 1);
+});
+
+test('chapter 3: the far friends are put out in the Fen when they have been drawn once, for they show themselves in the next frame', async () => {
+  const chapter3 = fs.readFileSync(new URL('../chapters/kafli3.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+  const from = chapter3.indexOf('function arriveInTheFen('), lines = chapter3.slice(from, chapter3.indexOf('\n}\n', from) + 2);
+  const arrive = async (isReady, seeking = false) => {
+    const log = [], far = { isReady, group: {}, show: on => log.push(`show ${on}`), load: async () => { log.push('made'); far.isReady = true; } };
+    const world = { warmObjectsInParts: async ([group]) => { assert.equal(group, far.group); log.push('warming'); await settled(); log.push('warmed'); } };
+    const holding = new Function('fenAnimals', 'berryBushes', 'createBasket', `${lines}; return arriveInTheFen;`)(() => {}, () => {}, () => {})({ sfx() {}, seeking }, { world, farFriends: far });
+    log.push(holding ? 'held' : 'on');
+    await holding;
+    return log;
+  };
+  assert.deepEqual(await arrive(false), ['made', 'held', 'warming', 'warmed', 'show true']);
+  assert.deepEqual(await arrive(true), ['show true', 'on'], 'made behind the start button: at once');
+  assert.deepEqual(await arrive(false, true), ['show true', 'on'], 'a capture holds nothing');
+});
