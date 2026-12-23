@@ -443,7 +443,7 @@
 .game-guide { grid-column: 1/-1; grid-row: 1/-1; width: 90%; height: 90%; object-fit: contain; place-self: center; }
 .game-tile.has-round .pc-art::after {
   content: '▶'; inset: 5% auto auto 4%; display: grid; place-items: center;
-  font: 800 clamp(16px, 4cqmin, 24px)/1 system-ui; color: #492817; background: #ffe083;
+  font: inherit; font-weight: 800; font-size: clamp(16px, 4cqmin, 24px); line-height: 1; color: #492817; background: #ffe083;
   width: 1.72em; height: 1.72em; border-radius: 50%; border: 2px solid #fff9db;
   box-shadow: 0 2px #87542e;
 }
@@ -458,7 +458,7 @@
   font: 600 clamp(12px, 3.2cqmin, 21px)/1 EgillCards, sans-serif;
   touch-action: manipulation;
 }
-.game-again::before { content: '↻'; font: 900 1.5em/1 system-ui; }
+.game-again::before { content: '↻'; font: inherit; font-weight: 900; font-size: 1.5em; line-height: 1; }
 .game-again.continuing::before { content: '▶'; font-size: 1em; }
 .game-again .again-picture, .game-again .again-play, .game-again .again-name,
 .game-again:not(.continuing) .again-copy { display: none; }
@@ -560,7 +560,7 @@
   background: #ffdc72; box-shadow: 0 2px #7f5135;
   color: #432720; font-weight: 700;
 }
-.film-nav { font: 700 clamp(24px, 6cqmin, 37px)/1 system-ui; aspect-ratio: 1; }
+.film-nav { font: inherit; font-weight: 700; font-size: clamp(24px, 6cqmin, 37px); line-height: 1; aspect-ratio: 1; }
 .film-nav:disabled { visibility: hidden; }
 .film-glasses {
   position: absolute; inset: auto 30% 11%; height: 24%; background: #443554;
