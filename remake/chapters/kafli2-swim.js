@@ -17,6 +17,11 @@ const UP = new V(0, 1, 0);
 const DRAFT = 3.85;
 const level = c => c.world.forest?.water?.level ?? -0.06;
 const glint = hex => new T.MeshBasicMaterial({ color: hex, transparent: true, depthWrite: false, toneMapped: false });
+const spray = () => new T.MeshPhongMaterial({
+  color: 0x7dddff, emissive: 0x146f89, transparent: true, opacity: 0.8, depthWrite: false, shininess: 74,
+});
+/** What wave() and wet() below make on the spot, for a chapter's stand-ins (engine/stand-ins.js). */
+export const waterKinds = () => [[glint(0xccffff)], [spray(), { crowd: true, tinted: true }]];
 const ship = (geo, mat, count) => {
   const mesh = new T.InstancedMesh(geo, mat, count);
   mesh.frustumCulled = false;
@@ -33,9 +38,7 @@ function put(mesh, i, node) {
 export function wet(c, point, force = 1, key = 'spray') {
   if (!c.animate || c.reduced) return;
   const centre = point.clone(), dot = new T.Object3D();
-  const drops = ship(new T.SphereGeometry(1, 7, 5), new T.MeshPhongMaterial({
-    color: 0x7dddff, emissive: 0x146f89, transparent: true, opacity: 0.8, depthWrite: false, shininess: 74,
-  }), Math.ceil(26 * force));
+  const drops = ship(new T.SphereGeometry(1, 7, 5), spray(), Math.ceil(26 * force));
   for (let i = 0; i < drops.count; i++) drops.setColorAt(i, new T.Color(i % 5 ? 0x87e9ff : 0xffffff));
   c.animate(clip(c.world, drops, 1.24, (age, k) => {
     for (let i = 0; i < drops.count; i++) {
