@@ -44,8 +44,8 @@ export function allir(film, say, us = company(film, say)) {
   const LINE = [EGILL, 0, 12, 7, 3, 14, 5, 2, 9, 10, 16, 1, 6, 11, 4, 13, 8, 15], SPOT = new Map(LINE.map((i, n) => [i, { x: -18.2 + (n ? 1.0 : 0) + 2.05 * n, z: 5.4 + 0.5 * chance(i + 3), yaw: 92 - n * 0.6 }]));
 
   function brekka(t, s, long) {
-    const k = ramp(t, say.shots.brekka.from + 0.5, 679.3, E.io), up = 10.6, z = mix(9.2, 50, k), x = mix(-17.4, 8, ramp(t, say.shots.brekka.from + 0.8, 679.2, E.io)), steps = hump(t, 673.3, 674, 678.4, 679.4), eye = [x + 0.05 * sin(t * 5.4) * steps, 1.45 + heightAt(x, z) + 0.06 * abs(sin(t * 5.4)) * steps, z];
-    lens(film, t, { from: eye, to: [mix(-17.9, 8, ramp(t, 673.4, 679.2, E.io)), mix(1.0, 5.2, k), mix(5.4, 0, k)], fov: mix(34, 33, k), shake: 1 + 1.4 * steps });
+    const k = ramp(t, say.shots.brekka.from + 0.5, 679.3, E.io), up = 10.6, z = mix(9.2, 50, k), x = mix(-17.4, 6.9, ramp(t, say.shots.brekka.from + 0.8, 679.2, E.io)), steps = hump(t, 673.3, 674, 678.4, 679.4), eye = [x + 0.05 * sin(t * 5.4) * steps, 1.45 + heightAt(x, z) + 0.06 * abs(sin(t * 5.4)) * steps, z];
+    lens(film, t, { from: eye, to: [mix(-17.9, 6.9, ramp(t, 673.4, 679.2, E.io)), mix(1.0, 4.9, k), mix(5.4, 0, k)], fov: mix(34, 36.5, k), shake: 1 + 1.4 * steps });
     light(mix(-14, 7, k), 2.5, 0, mix(9, 31, k));
     friendsAt(t);
     for (const i of LINE) { const p = SPOT.get(i), waves = hump(t, 676.6 + chance(i), 677.1 + chance(i), 680.6 + chance(i), 681.2 + chance(i)); kid(i, t, { ...p, at: eye, hands: i % 3 ? { right: { up: (0.86 + 0.14 * sin(t * 11 + i)) * waves, open: waves } } : null }); }
@@ -169,7 +169,7 @@ export function allir(film, say, us = company(film, say)) {
     props.whale.place(OUT.x + far, SEA + high, OUT.z, { yaw: 0, pitch: mix(2.5, 0.6, ramp(t, BLOW, BLOW + 2.5)) - 7 * dive }); props.whale.sway(0.9 * sin(t * 1.5) * (1 - dive) + 1.6 * sin((t - 735) * 2.2) * tail, 30 * tail);
     props.whale.foam(OUT.x + far, SEA + 0.04, OUT.z, rises * (1 - 0.35 * dive));
     // her breath: a column out of the blowhole that widens, hangs in the air and thins away
-    const hole = V(OUT.x + far + 6.7, SEA + high + 4.55, OUT.z); for (let i = 0; i < 130; i++) {
+    const hole = V(OUT.x + far + 8.4, SEA + high + 4.5, OUT.z); for (let i = 0; i < 130; i++) {
       const born = BLOW + 0.85 * chance(i), age = t - born; if (age < 0 || age > 3) continue;
       const a = i * 2.4, q = chance(i + 30) ** 0.8, v = 2.2 + 11.4 * q, h = v * (1 - exp(-age * 1.8)) / 1.8 * (1 - 0.06 * age), out = (0.1 + 0.9 * chance(i + 60)) * (0.1 + 0.15 * h) + 0.1 * age, x = hole.x - 2.06 * age * (0.35 + 0.65 * min(1, h / 3)) + out * cos(a);
       wind.puff(x, hole.y + h, hole.z + out * sin(a), 0.35 + 0.2 * h + 0.55 * age, 0.2 * min(1, age * 10) * (1 - ramp(age, 0.7, 3)), { tone: '#f4fbff', turn: i });
