@@ -65,7 +65,7 @@ export function showMixOver(base, parts) {
   };
 }
 
-const pool = { ...showMixOver(LOOKS.goldenAfternoon, NEARLY_NIGHT), name: 'nearly night' };
+const pool = { ...showMixOver(LOOKS.kafli5Clear, NEARLY_NIGHT), name: 'nearly night' }; // (chapter 5's own afternoon: engine/looks.js)
 pool.sun = { ...pool.sun, ...SUN };
 
 /** `look` darker by `k` (0 to 1): its sun weaker and its sky and haze toward black (the glow half as much); the fill as it was. */
@@ -80,17 +80,17 @@ function deeper(look, k) {
 }
 const slope = { ...deeper(pool, 0.05), name: 'nearly night on the slope' };
 
-// Inside the cloud: the cloud's fog and sky one grey with a breath of the evening's lilac, a little under the slope's sky; the sky's
+// Inside the cloud: the cloud's fog and sky one soft blue lilac of the evening, a little under the slope's sky, deeper above; the sky's
 // glow darker than that (so the sun's disc does not shine through the grey); the sun soft and the footlights as outside, pale and
 // warm, so the two stand clear in the grey. The fog's density is the cloud's own (world/fjall/cloud.js holds it); its glow strength
 // the old inCloud's.
-const GREY = '#75727c';
+const GREY = '#6c7097';
 const inCloud = {
   ...slope,
   name: 'in the cloud, nearly night',
-  sun: { ...slope.sun, color: '#c4bcd0', intensity: 0.8 },
-  hemi: { sky: '#9a98ac', ground: '#eee4d4', intensity: Math.max(2.1, slope.hemi.intensity) },
-  sky: { ...slope.sky, zenith: GREY, horizon: GREY, glow: '#5e5c66', cloud: '#827f8a', cloudShade: '#6c6a74' },
+  sun: { ...slope.sun, color: '#cfc4ea', intensity: 0.85 },
+  hemi: { sky: '#8b98d0', ground: '#f6e6cc', intensity: Math.max(2.1, slope.hemi.intensity) },
+  sky: { ...slope.sky, zenith: '#666a92', horizon: GREY, glow: '#585b7c', cloud: '#7c80a8', cloudShade: '#61658f' },
   fog: { ...slope.fog, color: GREY, sunColor: '#8c8698', sunStrength: LOOKS.inCloud.fog.sunStrength, density: LOOKS.inCloud.fog.density },
 };
 

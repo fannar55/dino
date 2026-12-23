@@ -1743,12 +1743,13 @@ export const chapter = {
   id: 'kafli6',
   title: titleOf('kafli6'),
   next: 'hatid', // the festival (chapters/hatid.js): it follows Grameðla's star
-  look: 'lowSun', // the sun's place, the sky's light on things and the fog's baked glow; the light itself is kafli6-looks.js's from the first frame
+  look: 'kafli6Clear', // the sun's place, the sky's light on things, the fog's baked glow and the picture's colours; the light itself is kafli6-looks.js's from the first frame
+  savings: ['ljos', 'litur', 'rammi', 'villur', 'skogur'], // the same picture for less work (engine/savings.js); the pool's crowds move and are no actors, so their shadows keep their rate
   theme: 'kafli2/theme.json', // Mosi's travelling theme, at the ford and on the slope; none in the cloud, and back, bigger, after the roar
   start: 'ardalur',
   locations: {
     // Árdalurinn round the far pool, as chapter 5 leaves it, and the ford above the falls, with chapter 6's lines of sight kept clear
-    ardalur: { build: world => buildPool(world, { pond: true, at: [FORD.centre], views: [...ARDALUR_VIEWS, ...FAREWELL_VIEWS], keep: ARDALUR_KEEP }), shots: SHOTS.ardalur },
+    ardalur: { build: world => buildPool(world, { fresh: true, pond: true, at: [FORD.centre], views: [...ARDALUR_VIEWS, ...FAREWELL_VIEWS], keep: ARDALUR_KEEP }), shots: SHOTS.ardalur },
     // `slice`: main.js builds them ahead a slice at a time, under the title and the first scenes; without it they are built at once
     hlid: { build: (world, { slice } = {}) => createSlope(world, { memories, slice }), shots: SHOTS.hlid },
     sky: { build: (world, { slice } = {}) => createBelt(world, { prints: PRINTS, printSize: PRINT_SIZE, reduced: reducedMotion(world), clear: BELT_CLEAR, slice }), shots: SHOTS.sky },
