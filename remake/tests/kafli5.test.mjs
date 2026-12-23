@@ -22,6 +22,7 @@ import { FakeDocument } from './fake-dom.mjs';
 import { FRIENDS } from '../engine/sloedla/friends.js';
 import { createSpeciesLibrary } from '../world/forest/species.js';
 import { FOREST } from '../world/forest/config.js';
+import { LOOKS } from '../engine/looks.js';
 
 const { chapter, NAMES, SHOWS } = kafli5;
 const BEAT = 60 / TEMPO.bpm;
@@ -838,11 +839,16 @@ test('the show alone starts on the set: a bar of the band, then the set\'s first
   assert.equal(run.watched.atSet[0].band, true, 'the band plays as the set comes in');
 });
 
-test('the show alone starts with everyone where the chapter has them at the set\'s first beat, in the same light', async () => {
+test('the show alone starts with everyone where the chapter has them at the set\'s first beat, in the light it was approved in', async () => {
   const [run, chapterRun] = [await alone(), await untouched()];
-  sameStage(run.watched.atSet[0].stage, chapterRun.watched.atSet, 'the show against the chapter');
+  const stage = run.watched.atSet[0].stage, theirs = chapterRun.watched.atSet;
+  sameStage(stage, theirs, 'the show against the chapter', { light: false });
+  // the same afternoon, but the show keeps the air it was approved in and the chapter has clearer air (engine/looks.js clearAir)
+  const { goldenAfternoon, kafli5Clear } = LOOKS;
+  assert.deepEqual(stage.light, { haze: theirs.light.haze, density: goldenAfternoon.fog.density, cap: theirs.light.cap }, 'the light of the show');
+  assert.equal(theirs.light.density, kafli5Clear.fog.density, 'the air of the chapter');
+  assert.ok(theirs.light.density < stage.light.density, 'and it is the clearer one');
   // and that is: all four showing, she out in the pool, the choir of five groups aimed, the afternoon
-  const stage = run.watched.atSet[0].stage;
   assert.ok(stage.her.shown && Object.values(stage.actors).every(actor => actor.shown), 'all four show');
   near([stage.her.at[0], stage.her.at[2]], WADE.at, 0.1, 'she stands out in the pool');
   assert.deepEqual(stage.targets, GROUPS.map(group => `choir-${group}`).sort(), 'the five groups can be tapped, and nothing else');
