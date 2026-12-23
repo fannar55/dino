@@ -82,6 +82,18 @@ test('a sharp shot is drawn as always, a soft one in a far part and a near one, 
   assert.deepEqual([camera.near, camera.far, camera.userData.cut, renderer.autoClear, renderer.shadowMap.autoUpdate], [0.1, 1000, null, true, true]);
 });
 
+test('behind the start button the far picture is made and drawn into as well as the passes, so the first soft shot makes nothing', () => {
+  const { soft, passes, box, renderer } = stand(SHOTS);
+  box('hero', 0);
+  soft.warm();
+  assert.deepEqual(passes.map(p => p.part), ['far', 'pass', 'pass']);
+  assert.deepEqual([passes[0].size, passes[0].drawn], [[640, 400], ['hero']]);
+  let last;
+  renderer.setRenderTarget = target => { last = target; };
+  soft.warm();
+  assert.equal(last, null, 'and the screen is drawn to again after it');
+});
+
 test('in a move the focus is pulled over most of a second, the picture then as large as the canvas', () => {
   const { director, soft, passes, box, draw, split } = stand(SHOTS);
   box('hero', 0);
