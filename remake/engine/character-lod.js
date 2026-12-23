@@ -279,7 +279,7 @@ export function prepareCharacter(model, light, { levels = LEVELS, casterLevel = 
     };
     entries.add(entry);
     entryOf.set(mesh, entry);
-    if (light?.castShadow && mesh.castShadow) {
+    if (light?.castShadow && (mesh.castShadow || mesh.userData.casts)) { // (`casts`: its shadow is only held off just now, as kafli6-gramedla.js createTint does)
       const caster = new THREE.SkinnedMesh(quarter, casterMaterial);
       caster.name = `${mesh.name} shadow`;
       caster.bindMode = mesh.bindMode;
@@ -301,6 +301,7 @@ export function prepareCharacter(model, light, { levels = LEVELS, casterLevel = 
       entryOf.set(caster, entry);
       entry.casters = shadowOnly(light, caster);
       mesh.castShadow = false;
+      delete mesh.userData.casts;
     }
   }).catch(error => {
     console.warn(`[character-lod] ${mesh.name}: keeps its full mesh (${error.message})`);
@@ -411,6 +412,15 @@ export function releaseCharacter(model) {
 export function fullGeometry(mesh) {
   for (const e of entries) if (e.mesh === mesh) return e.geometries[0];
   return mesh.geometry;
+}
+
+/**
+ * The light body that casts the sun's shadow for `mesh`, once it is there (prepareCharacter makes it in a worker, a while after the
+ * model): for that body itself, itself; null for a mesh that casts its own.
+ */
+export function casterOf(mesh) {
+  const caster = entryOf.get(mesh)?.caster;
+  return caster?.parent ? caster : null;
 }
 
 /** Resolves when every character asked for so far has its levels. */

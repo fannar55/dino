@@ -22,6 +22,7 @@ import { FakeDocument } from './fake-dom.mjs';
 import { FRIENDS } from '../engine/sloedla/friends.js';
 import { createSpeciesLibrary } from '../world/forest/species.js';
 import { FOREST } from '../world/forest/config.js';
+import { LOOKS } from '../engine/looks.js';
 
 const { chapter, NAMES, SHOWS } = kafli5;
 const BEAT = 60 / TEMPO.bpm;
@@ -36,6 +37,11 @@ const SUBJECTS = {
   egill: world => world.actors.get('egill').headPosition(new THREE.Vector3()),
   flugedla: world => world.actors.get('flugedla').headPosition(new THREE.Vector3()),
   sloedla: world => world.actors.get('sloedla').headPosition(new THREE.Vector3()),
+};
+const flugedlaSkin = world => {
+  let skin = null;
+  world.actors.get('flugedla').model.traverse(o => { if (o.isSkinnedMesh && !o.name.endsWith(' shadow')) skin ??= o; });
+  return skin;
 };
 const inFrame = (point, camera) => {
   const p = point.clone().project(camera);
@@ -95,7 +101,7 @@ function stageOf({ world, sunFace, pointer }) {
  * shot's frames (the groups and the reed out of frame, the camera).
  */
 function playIt({ seeking = true, aspect = 1.6, reduced = false, eager = false, child = null, audio = null, savedWith = null, draws = null } = {}) {
-  const seen = { colours: [], out: [], choirFrames: [], wanted: null, taps: [], turtleLift: Infinity, her: [], west: [] };
+  const seen = { colours: [], out: [], choirFrames: [], wanted: null, taps: [], turtleLift: Infinity, her: [], west: [], aside: [] };
   return playUnattended(kafli5, {
     seeking, limit: 900, shaped: true, aspect, reduced, eager, audio, savedWith, draws,
     onFrame(frame) {
@@ -143,6 +149,12 @@ function playIt({ seeking = true, aspect = 1.6, reduced = false, eager = false, 
         const { x, z } = c.pond.snail.position;
         seen.west.push({ t: c.s.time, mosi: facing('mosi'), egill: facing('egill'), sloedla: c.her.points().heading,
           snail: headingTo(SPOTS.egill, [x, z]) });
+      }
+      // the two on the bank, before the set: Flugeðla beside the lens, what of her is in the picture, and which body she draws
+      const wing = flugedlaSkin(world), bank = shot === 'bank_talk' && director.mode === 'hold' && !c.set;
+      if (bank || wing.userData.lodAtLeast) {
+        seen.aside.push({ t: c.s.time, bank, lighter: wing.userData.lodAtLeast ?? 0,
+          bones: wing.skeleton.bones.filter(bone => inFrame(bone.getWorldPosition(new THREE.Vector3()), world.camera)).map(bone => bone.name) });
       }
       // the note the choir wants now, and since when (scene time)
       const st = c.choir?.state();
@@ -292,6 +304,18 @@ test('a child who taps the wrong group every time still ends the chapter, under 
   const counted = logOf(run, 'sing').filter(entry => entry.counted);
   assert.deepEqual(counted.map(entry => entry.group), MELODY.flat(), 'the whole song still came');
   assert.ok(logOf(run, 'light').some(entry => entry.again), 'the right one lit again after a wrong tap');
+});
+
+test('while Egill and Mosi are held on the bank, Flugeðla, no more of her than a wing tip at the edge, draws her lighter body, and only then', async () => {
+  for (const run of [await untouched(), await quick()]) {
+    const { aside } = run.watched;
+    assert.ok(aside.filter(f => f.bank).length > 300, 'ten seconds of the shot at least');
+    const at = frames => frames.slice(0, 5).map(f => `${f.t.toFixed(2)} s${f.bones.length ? ` (${f.bones.slice(0, 3)})` : ''}`);
+    assert.deepEqual(at(aside.filter(f => f.bank && f.bones.length)), [], 'she is in the picture: then she draws what her size asks for');
+    assert.deepEqual(at(aside.filter(f => f.bank && f.lighter !== 1)), [], 'her whole body for a wing tip');
+    // (the first frame after the cut may have it still: the task that watches the shot may have looked just before the cut)
+    assert.deepEqual(at(aside.filter((f, i) => !f.bank && !aside[i - 1]?.bank)), [], 'her lighter body in another shot');
+  }
 });
 
 test('in the free play a tap on any group sings on the next beat of TEMPO', async () => {
@@ -838,11 +862,16 @@ test('the show alone starts on the set: a bar of the band, then the set\'s first
   assert.equal(run.watched.atSet[0].band, true, 'the band plays as the set comes in');
 });
 
-test('the show alone starts with everyone where the chapter has them at the set\'s first beat, in the same light', async () => {
+test('the show alone starts with everyone where the chapter has them at the set\'s first beat, in the light it was approved in', async () => {
   const [run, chapterRun] = [await alone(), await untouched()];
-  sameStage(run.watched.atSet[0].stage, chapterRun.watched.atSet, 'the show against the chapter');
+  const stage = run.watched.atSet[0].stage, theirs = chapterRun.watched.atSet;
+  sameStage(stage, theirs, 'the show against the chapter', { light: false });
+  // the same afternoon, but the show keeps the air it was approved in and the chapter has clearer air (engine/looks.js clearAir)
+  const { goldenAfternoon, kafli5Clear } = LOOKS;
+  assert.deepEqual(stage.light, { haze: theirs.light.haze, density: goldenAfternoon.fog.density, cap: theirs.light.cap }, 'the light of the show');
+  assert.equal(theirs.light.density, kafli5Clear.fog.density, 'the air of the chapter');
+  assert.ok(theirs.light.density < stage.light.density, 'and it is the clearer one');
   // and that is: all four showing, she out in the pool, the choir of five groups aimed, the afternoon
-  const stage = run.watched.atSet[0].stage;
   assert.ok(stage.her.shown && Object.values(stage.actors).every(actor => actor.shown), 'all four show');
   near([stage.her.at[0], stage.her.at[2]], WADE.at, 0.1, 'she stands out in the pool');
   assert.deepEqual(stage.targets, GROUPS.map(group => `choir-${group}`).sort(), 'the five groups can be tapped, and nothing else');

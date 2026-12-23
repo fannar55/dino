@@ -360,6 +360,28 @@ function* talkAcrossThePool(s, c, face) {
   }
 }
 
+/**
+ * A cut to Egill and Mosi on the bank. Flugeðla stands beside the lens there, with no more of her in the picture than the tip of a
+ * wing, and would draw her whole skin for it: she draws her half body (engine/character-lod.js userData.lodAtLeast), about 19,500
+ * triangles fewer in every frame, for as long as the shot is held (and at most the first frame of the next).
+ */
+function bankTalk(s, c) {
+  const cut = s.camera.cut('bank_talk');
+  const { director } = c.world;
+  const cuts = director?.cuts;
+  const skins = [];
+  c.flugedla.raw.model.traverse(o => { if (o.isSkinnedMesh && !o.name.endsWith(' shadow')) skins.push(o); });
+  s.after(0, function* aside() {
+    try {
+      for (const skin of skins) skin.userData.lodAtLeast = 1;
+      while (director?.mode === 'hold' && director.cuts === cuts) yield;
+    } finally {
+      for (const skin of skins) delete skin.userData.lodAtLeast;
+    }
+  });
+  return cut;
+}
+
 // 2. Egill and Mosi go down to the water across from the reed; her crest over it. The child taps the reed and she peeks out (by
 // herself after 8 s); the invitation and her answer. As Mosi says the animals remember her song, they set off round the pool.
 function* shyInTheReed(s, c) {
@@ -368,7 +390,7 @@ function* shyInTheReed(s, c) {
   yield mosi.lookAt(null);
   yield egill.lookAt(null);
   const down = s.all(mosi.walkTo([SPOTS.mosi], { speed: 1, turnRate: 50 }), egill.walkTo([SPOTS.egill], { speed: 0.75, turnRate: 70 }));
-  yield s.camera.cut('bank_talk');
+  yield bankTalk(s, c);
   let walking = true;
   soundWhile(s, c, 'step', STEPS_DOWN.every, () => walking, { level: STEPS_DOWN.level });
   yield s.all(down, s.after(.8, () => say(s, c, 'egill', 'k5_egill_quiet', { hold: .18 })));
@@ -399,7 +421,7 @@ function* shyInTheReed(s, c) {
   c.sloedla.blink();
   c.her.peek(false);
   yield s.wait(1.25);
-  yield s.camera.cut('bank_talk');
+  yield bankTalk(s, c);
   c.her.peek(true);
   yield* say(s, c, 'mosi', 'k5_mosi_invite');
   // On the second peek, look right into her eyes as she admits she's scared.
@@ -450,7 +472,7 @@ function* shyInTheReed(s, c) {
   yield s.wait(.4);
   if (canAskFriend(s,c)) yield* talkAcrossThePool(s,c,face);
   yield* say(s, c, 'egill', 'k5_egill_together', { hold: .28 });
-  yield s.camera.cut('bank_talk');
+  yield bankTalk(s, c);
   mosi.raw.nod?.();
   mosi.lookAt(REED_POINT, { weight: .7, maxPitch: 30 });
   sendTheChoir(c); // "they remember": the animals set off for their places
@@ -596,7 +618,7 @@ function* phraseDone(s, c, phrase) {
   c.interlude = true;
   try {
     yield s.wait(0.3);
-    yield s.camera.cut('bank_talk');
+    yield bankTalk(s, c);
     c.her.courage = COURAGE[phrase + 1];
     const out = c.her.stepOut(phrase + 1);
     c.log({ type: 'step', step: phrase + 1 });
@@ -683,7 +705,7 @@ function* theWholeSong(s, c) {
   // Echo his answer from the bank, even when arriving via a phrase
   // checkpoint. Keep the duet and the start of the set on their own clock.
   const answer = canAskFriend(s,c) && courage(s);
-  yield s.camera.cut(answer === 'mosi' ? 'bank_talk' : acrossThePond(true));
+  yield answer === 'mosi' ? bankTalk(s, c) : s.camera.cut(acrossThePond(true));
   if (answer === 'mosi') {
     mosi.lookAt(EGILL_HEAD, {weight:.85,maxAngle:75,maxPitch:35});
     mosi.raw.nod();
