@@ -27,7 +27,7 @@ import { createSaddle, floatTo, floatDown, ride } from '../engine/riding.js';
 import { holdWithHands } from '../engine/hand-hold.js';
 import { addPlateGlow } from '../engine/plate-glow.js';
 import { createGlowFlower } from '../world/props/glow-flower.js';
-import { createCritters } from '../world/critters/critters.js';
+import { createCritters, critterKinds } from '../world/critters/critters.js';
 import { butterflyLand } from '../world/forest/atmosphere.js';
 import { HERO } from '../world/forest/butterflies.js';
 import { pollenBurst } from '../world/props/pollen.js';
@@ -35,11 +35,12 @@ import { MOUTH_RATE } from '../engine/talk.js';
 import { createFootprints } from '../world/props/footprints.js';
 import { sparkleBurst } from '../world/props/sparkles.js';
 import { WINK_SECONDS } from '../engine/sun-face.js';
-import { bringClearingToLife, shedLeaves } from './kafli1-touch.js';
-import { heartSample, heartTree, markTree, readLetter, stamp } from './kafli1-storybook.js';
+import { bringClearingToLife, shedLeaves, touchKinds } from './kafli1-touch.js';
+import { heartKinds, heartTree, markTree, readLetter, stamp } from './kafli1-storybook.js';
 import { befriend } from './kafli1-friend.js';
-import { circle, magic, guideFlowers } from './kafli1-magic.js';
-import { fruit, visitor } from './kafli1-visitors.js';
+import { magic, magicKinds, guideFlowers } from './kafli1-magic.js';
+import { visitorKinds } from './kafli1-visitors.js';
+import { standIns } from '../engine/stand-ins.js';
 import { birch } from './birch-leaf.js';
 import { undergrowth } from './kafli1-undergrowth.js';
 import { createFirstStar, firstStar } from './kafli1-star.js';
@@ -1680,8 +1681,7 @@ export const chapter = {
    * eyelids as if shut, Mosi's saddle before it pops on, Kambeðla with her plate glow, out of sight in the clearing), the hero
    * butterfly's model (world/forest/butterflies.js: under the clearing's butterflies, wherever its loop has it) and
    * throwaways of what comes later: a glow flower glimmering, one of each critter and a bird, a print of Mosi's feet, a sparkle
-   * burst and a puff of pollen, the leaf that finds Mosi, the bird on his horn, a fruit shaken from a tree, a circle of starlight and
-   * the heart on the tree. `shots` are the views whose shadow passes draw what the story's do (the forest's casters as the
+   * burst and a puff of pollen. `shots` are the views whose shadow passes draw what the story's do (the forest's casters as the
    * camera rises with the float, the ride's critters); a place adds its own (locations[name].warmUp). `tray` is the tray's
    * pockets, which main.js builds once. dispose() takes the throwaways away again. The mouths need nothing: a jaw only turns.
    */
@@ -1701,20 +1701,14 @@ export const chapter = {
       birds: [{ name: 'warm-up-bird', position: ground(0, 2), heading: 0 }],
     });
     const prints = createFootprints(world, { actor: mosi, feet: MOSI_FEET });
-    prints.mesh.count = 1; // one print: an instanced mesh with none draws nothing, and builds nothing
-    const right = new THREE.Vector3(1, 0, 0), leaf = birch().mesh;
-    world.scene.add(leaf);
-    const shown = [ // for a few seconds each, some of them where the child has just tapped
-      visitor(world, out => out.copy(from), 0.1, 1, true), fruit(world, from, right, 0.1, 1), circle(world, from, 1, 1, '#ffcf52'), heartSample(world),
-      { object: leaf, end() { leaf.removeFromParent(); leaf.geometry.dispose(); leaf.material.dispose(); } },
-    ];
+    prints.mesh.count = 1; // one print: an instanced mesh with none draws nothing
     const bursts = [
       sparkleBurst(world, new THREE.Vector3(...ground(0, 0)), { count: 4, seed: 'warm-up' }),
       pollenBurst(world, new THREE.Vector3(...ground(0, 0)), { count: 4, seed: 'warm-up' }),
     ];
     return {
       objects: [
-        ...[...world.actors.values()].map(actor => actor.root), flower.group, prints.mesh, star.object, leaves.object, ...shown.map(o => o.object),
+        ...[...world.actors.values()].map(actor => actor.root), flower.group, prints.mesh, star.object, leaves.object,
         ...world.scene.children.filter(o => o.name === 'Critters'), // the throwaways, and the place's own with their painted models
         ...(world.forest?.butterflies?.hero ? [world.forest.butterflies.hero.group] : []),
       ],
@@ -1724,7 +1718,6 @@ export const chapter = {
         star.object.removeFromParent();
         star.dispose();
         leaves.end();
-        for (const o of shown) o.end();
         flower.dispose();
         critters.dispose();
         prints.dispose();
@@ -1732,6 +1725,14 @@ export const chapter = {
       },
     };
   },
+  /**
+   * What else the story makes along the way or a tap brings out, drawn once while the start button waits (main.js: warmTheRest): the
+   * bird on Mosi's horn, a fruit shaken from a tree, the sun's answer, the circle of starlight, the heart on the tree, the leaf that
+   * finds Mosi and the glade's critters.
+   */
+  things: async world => standIns(world, [
+    ...visitorKinds(), ...touchKinds(), ...magicKinds(), ...heartKinds(), birch().mesh, ...await critterKinds(world, GLADE_CRITTERS.map(critter => critter.kind)),
+  ]),
   shots: {}, // every shot belongs to a place: chapter.locations[name].shots
 
   // The script: a generator that yields what it waits for (remake/engine/scene/scheduler.js).

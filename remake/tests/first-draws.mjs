@@ -47,6 +47,7 @@ export function firstDraws() {
   async function warm(world) {
     const { chapter, scene, camera, location } = world;
     const one = (made, objects = made?.objects) => draw({ scene, camera, objects, dispose: () => made?.dispose() });
+    while (world.loading?.size) await Promise.allSettled([...world.loading]); // the files the script's setup asked for
     one(chapter.warmUp?.(world, { place: location }));
     if (chapter.things) {
       const made = [warmDust(world), await chapter.things(world)].filter(Boolean);

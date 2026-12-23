@@ -17,11 +17,16 @@ export function clip(world, object, duration, step) {
   };
 }
 
+const peel = colour => new THREE.MeshStandardMaterial({ color: colour });
+const plumage = () => new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide });
+/** The fruit and the bird below, for a chapter's stand-ins (engine/stand-ins.js). */
+export const visitorKinds = () => [[peel('#ef5733')], [plumage()]];
+
 export function fruit(world, point, right, size, side) {
   const apple = new THREE.Group();
   apple.name = 'FallingApple';
   for (const [part, colour] of [['fruit', '#ef5733'], ['leaf', '#83bc31']]) {
-    const m = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 7), new THREE.MeshStandardMaterial({ color: colour }));
+    const m = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 7), peel(colour));
     if (part === 'leaf') {
       m.scale.set(0.52, 0.19, 0.3);
       m.position.set(0.33, 1, 0);
@@ -43,10 +48,6 @@ export function fruit(world, point, right, size, side) {
     apple.scale.setScalar(size * Math.min(1, (1 - t) * 7, t * 17));
   });
 }
-
-const plumage = () => new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide });
-/** The bird below, for a chapter's stand-ins (engine/stand-ins.js). */
-export const visitorKinds = () => [[plumage()]];
 
 // Fold the two tagged wing fans about the shoulders when the robin perches.
 // The same bird peeks round a trunk and lands on Mosi's moving horn.

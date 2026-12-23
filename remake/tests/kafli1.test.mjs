@@ -18,6 +18,7 @@ import { PRESETS } from '../engine/quality.js';
 import { LIMITS } from '../engine/camera/director.js';
 import { FOREST } from '../world/forest/config.js';
 import { chapterWorld, playUnattended, EARLY_TAP_AT } from './chapter-harness.mjs';
+import { firstDraws } from './first-draws.mjs';
 
 // Chapter 1 (remake/chapters/kafli1.js) played from the start button to the journal by nobody at all, in the
 // seeking mode a capture (?t=) uses: every wait for the child has to end by itself there, so the chapter reaches
@@ -38,7 +39,9 @@ const CHAPTER_TEXT = fs.readFileSync(file('../chapters/kafli1.js'), 'utf8');
 let played = null;
 const plateViews = [];
 const pianoFaces = [];
+const draws = { unattended: firstDraws(), ignored: firstDraws(), eager: firstDraws() }; // what each of the plays builds in view
 const unattended = () => (played ??= playUnattended(kafli1, {
+  draws: draws.unattended,
   onFrame({ pointer, world, shot }) {
     if (pointer.targets.has('k1-plate-2-1')) {
       const { position, quaternion, fov } = world.camera;
@@ -49,9 +52,9 @@ const unattended = () => (played ??= playUnattended(kafli1, {
   },
 }));
 let ignored = null;
-const ignoredByAChild = () => (ignored ??= playUnattended(kafli1, { seeking: false, limit: 900 }));
+const ignoredByAChild = () => (ignored ??= playUnattended(kafli1, { seeking: false, limit: 900, draws: draws.ignored }));
 let eager = null;
-const playedByAnEagerChild = () => (eager ??= playUnattended(kafli1, { seeking: false, eager: true, limit: 900 }));
+const playedByAnEagerChild = () => (eager ??= playUnattended(kafli1, { seeking: false, eager: true, limit: 900, draws: draws.eager }));
 
 // ---------------------------------------------------------------------------------------------
 // The lines
@@ -394,6 +397,11 @@ test('with less motion the map comes and goes without sliding or drawing, the li
   assert.ok(run.seen.spoken.has('k1_mosi_map_ride'));
 });
 
+test('nothing in the chapter is built as the child watches: every shader it draws with was drawn before the story began', async () => {
+  await Promise.all([unattended(), ignoredByAChild(), playedByAnEagerChild()]);
+  for (const [play, { seen }] of Object.entries(draws)) assert.deepEqual(seen, [], play);
+});
+
 test('the chapter draws once, behind the black, everything that would build its shaders as the child watches', async () => {
   const { world } = await playUnattended(kafli1, { limit: 0.2 }); // the script's setup has run: the saddle is made, her plates are grey
   const effects = world.effects.size;
@@ -418,9 +426,6 @@ test('the chapter draws once, behind the black, everything that would build its 
   const fresh = world.scene.children.filter(o => !inScene.has(o));
   assert.ok(fresh.some(o => o.isPoints && o.material.blending === THREE.AdditiveBlending), 'sparkles');
   assert.ok(fresh.some(o => o.isPoints && o.material.blending === THREE.NormalBlending), 'pollen');
-  // What a tap on a tree or the story shows for a few seconds, each with a shader of its own: the bird that lands on Mosi's horn (half a
-  // second of a frame on the laptop), the fruit, the leaf that finds him, the circle of starlight, the heart on the tree.
-  for (const name of ['HornGuest', 'FallingApple', 'Laufið sem rataði heim', 'StarlightCircle', 'FannarsHeart']) assert.ok(names.includes(name), name);
   // and the path's own critters, which have their painted models by now: a stand-in is drawn with another shader
   const own = world.scene.children.filter(o => o.name === 'Critters' && inScene.has(o));
   assert.ok(own.length && own.every(o => warm.objects.includes(o)), 'the critters of the path');
@@ -556,7 +561,7 @@ test('quick finds fill three buds once, then the child can play the plates witho
   assert.deepEqual(sounds('plateNote').slice(0, 3).map(e => e.detail.index), [2, 0, 1]);
   assert.deepEqual(sounds('firstStarRise')[0].detail.tune, sounds('plateNote').map(e => e.detail.index).slice(-5));
   assert.equal(sounds('bloom').length, 1);
-  assert.equal(run.world.scene.getObjectByName('Kafli1Glow'), undefined);
+  assert.equal(run.world.scene.getObjectByName('Kafli1Glow').intensity, 0, 'the lamp is out, and stays: without it every shader in the last picture would be built again');
   assert.equal(run.world.actors.get('kambedla').mixer.timeScale, 1);
   assert.ok(sounds('plateNote').every(e => e.detail.level === 1), 'no automatic echo over the child');
   assert.ok(![...run.pointer.targets.keys()].some(n => n.startsWith('k1-plate-')));

@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import { LETTER, STAMP, MESSAGE, NARRATION, note } from '../engine/book/keepsakes.js';
 import { sparkleBurst } from '../world/props/sparkles.js';
 import { sceneryHit } from './kafli1-touch.js';
-import { clip } from './kafli1-visitors.js';
 import { storyGeometry } from '../world/story-models.js';
 
 const docOf = c => c.world.page ?? globalThis.document;
@@ -96,11 +95,11 @@ const partsOf = knot => (geo, color, z) => {
   return mesh;
 };
 const heartKnot = () => Object.assign(new THREE.Group(), { name: 'FannarsHeart' });
-/** The heart with its envelope as it hangs on the tree, for the warm-up (kafli1.js): in the scene until `end()`. */
-export function heartSample(world) {
+/** The heart with its envelope as it hangs on the tree, for the chapter's stand-ins (engine/stand-ins.js). */
+export function heartKinds() {
   const knot = heartKnot();
   envelope(partsOf(knot), heartShape());
-  return clip(world, knot, 0, () => {});
+  return [knot];
 }
 
 // In the waiting shot the path passes a tree on the right. Pick the actual

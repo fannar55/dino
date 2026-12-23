@@ -75,6 +75,10 @@ function leafGeometry() {
   return g;
 }
 
+const sunbeam = colour => new THREE.MeshBasicMaterial({ color: colour, toneMapped: false });
+/** The heart or the stars round the sun as it answers a tap (below), for a chapter's stand-ins (engine/stand-ins.js). */
+export const touchKinds = () => [[sunbeam('#ff737b'), { crowd: true }]];
+
 export function shedLeaves(world, point, right, scale, side) {
   const g = leafGeometry();
   const m = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
@@ -214,7 +218,7 @@ export function bringClearingToLife(c) {
     if (reduced || !['heart', 'dizzy'].includes(reaction)) return;
     const heart = reaction === 'heart';
     const stars = new THREE.InstancedMesh(new THREE.OctahedronGeometry(1),
-      new THREE.MeshBasicMaterial({ color: heart ? '#ff737b' : '#fff3aa', toneMapped: false }), heart ? 36 : 8);
+      sunbeam(heart ? '#ff737b' : '#fff3aa'), heart ? 36 : 8);
     const dot = new THREE.Object3D();
     stars.frustumCulled = false;
     world.scene.add(stars);
