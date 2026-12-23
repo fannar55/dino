@@ -24,7 +24,7 @@
 //   6 touch her nose, hear the tune, call with her and gather five lights into the sixth star
 //   7 Egill onto her head, the march up, out of the clouds onto the top; the book
 import * as THREE from 'three';
-import { cloudShadow } from './kafli6-sky.js';
+import { cloudShadow, skyKinds } from './kafli6-sky.js';
 import { wave as seatedGreeting } from './hatid-moments.js';
 import { titleOf } from '../engine/book/story-titles.js';
 import { askFriend, canAskFriend, remembers } from '../engine/friends/story.js';
@@ -41,7 +41,7 @@ import { createStones } from './kafli6-stones.js';
 import { createPrints } from './kafli6-prints.js';
 import { createCall, thirdOf, ANSWER } from './kafli6-call.js';
 import { DIRECTIONS } from './kafli6-help.js';
-import { beckon, unbeckon, BECKON } from './kafli6-glitter.js';
+import { beckon, unbeckon, BECKON, glitterKinds } from './kafli6-glitter.js';
 import { hopTo, letGo, smallRoar, pointWithHead, dipHead, runBeside, feetOnTheGround } from './kafli6-mosi.js';
 import { gramedlaLife, STEP_OUT as HER_STEP_OUT, STRIDE } from './kafli6-gramedla.js';
 import { HEAD_SEAT } from './kafli6-seat.js';
@@ -50,8 +50,11 @@ import { egillTaps } from './kafli2-trail.js';
 import { lineQueue } from './kafli4-flight-play.js';
 import { demoAsked, startDemoChild } from './kafli6-demo.js';
 import { createSlope, createBelt, createTop } from '../world/fjall/index.js';
-import { createSteppingStones } from '../world/props/stepping-stones.js';
-import { createCritters } from '../world/critters/critters.js';
+import { createSteppingStones, stoneKinds } from '../world/props/stepping-stones.js';
+import { digitKinds } from '../world/props/mud-prints.js';
+import { sparkleKinds } from '../world/props/sparkles.js';
+import { createCritters, critterKinds } from '../world/critters/critters.js';
+import { standIns } from '../engine/stand-ins.js';
 import { createSpeciesLibrary } from '../world/forest/species.js';
 import { splash } from '../world/props/splash.js';
 import { LOOKS } from '../engine/looks.js';
@@ -63,7 +66,12 @@ import { preloadSamples } from '../engine/audio/sfx.js';
 import { echoStar } from './kafli6-star.js';
 import { mountainScore, tuneFor, COLOURS } from './kafli6-score.js';
 import { mountainEffects } from './kafli6-effects.js';
-import { memories, livingValley, slopeFrame } from './kafli6-view.js';
+import { memories, livingValley, slopeFrame, valleyKinds } from './kafli6-view.js';
+import { cottonKinds } from './kafli6-fifa.js';
+import { gardenKinds } from './kafli6-garden.js';
+import { landKinds } from './kafli6-land.js';
+import { traceKinds } from './kafli6-traces.js';
+import { starKinds } from './kafli1-star.js';
 import { cue } from './kafli3-play.js';
 import { mountainCheckpoint, MOUNTAIN, STORY_COMPLETE } from '../engine/save.js';
 
@@ -1741,9 +1749,10 @@ export const chapter = {
   locations: {
     // Árdalurinn round the far pool, as chapter 5 leaves it, and the ford above the falls, with chapter 6's lines of sight kept clear
     ardalur: { build: world => buildPool(world, { pond: true, at: [FORD.centre], views: [...ARDALUR_VIEWS, ...FAREWELL_VIEWS], keep: ARDALUR_KEEP }), shots: SHOTS.ardalur },
-    hlid: { build: world => createSlope(world, { memories }), shots: SHOTS.hlid },
-    sky: { build: world => createBelt(world, { prints: PRINTS, printSize: PRINT_SIZE, reduced: reducedMotion(world), clear: BELT_CLEAR }), shots: SHOTS.sky },
-    toppur: { build: world => createTop(world), shots: SHOTS.toppur },
+    // `slice`: main.js builds them ahead a slice at a time, under the title and the first scenes; without it they are built at once
+    hlid: { build: (world, { slice } = {}) => createSlope(world, { memories, slice }), shots: SHOTS.hlid },
+    sky: { build: (world, { slice } = {}) => createBelt(world, { prints: PRINTS, printSize: PRINT_SIZE, reduced: reducedMotion(world), clear: BELT_CLEAR, slice }), shots: SHOTS.sky },
+    toppur: { build: (world, { slice } = {}) => createTop(world, { slice }), shots: SHOTS.toppur },
   },
   prepare: ['hlid', 'sky', 'toppur'],
   actors: {
@@ -1769,6 +1778,14 @@ export const chapter = {
     const farewell = Object.keys(FAREWELL_FRAMES).map(name => farewellFrame(name, tall));
     return { objects, shots: ['pool_west', ...farewell, 'ford_arrive'], dispose() {} };
   },
+  /**
+   * What the story makes along the way, from the seed at the pool and the stones at the ford to the two of them over the clouds: drawn
+   * once while the start button waits (main.js: warmTheRest).
+   */
+  things: async world => standIns(world, [
+    ...sparkleKinds(world), ...cottonKinds(), ...stoneKinds(), ...await critterKinds(world, ['frog'], { asMade: true }), ...landKinds(), ...gardenKinds(),
+    ...traceKinds(), ...valleyKinds(world), ...digitKinds(), ...glitterKinds(world), ...starKinds(), ...skyKinds(world),
+  ]),
   shots: {}, // every shot belongs to its place: chapter.locations.<place>.shots
 
   *script(s) {

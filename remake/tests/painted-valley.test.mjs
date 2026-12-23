@@ -9,6 +9,7 @@ import { hidingLeaf, poseFrog } from '../chapters/kafli3-paint.js';
 import { loadForestModels } from '../world/forest/painted.js';
 import { createSpeciesLibrary } from '../world/forest/species.js';
 import { loadStoryModels } from '../world/story-models.js';
+import { storyLamps } from '../engine/lamps.js';
 import { whitePerchGeometry } from '../world/ardalur/canopy.js';
 import { loadGlb } from './glb.mjs';
 
@@ -22,7 +23,7 @@ function scene(quality = 'tablet') {
     ...assets, q: { name: quality }, scene: new T.Scene(), camera: new T.PerspectiveCamera(),
     forest: { water: { level: 0 } }, effects: { add: job => jobs.push(job) },
   };
-  const c = { world, trek: {}, s: { time: 0 }, thorsedla: { raw: { model: head } } };
+  const c = { world, trek: {}, s: { time: 0 }, thorsedla: { raw: { model: head } }, lamps: storyLamps(new T.Scene(), 2) }; // (in a scene of their own: the tests count what is left in this one)
   const step = dt => {
     c.s.time += dt;
     return jobs.filter(job => job.update(dt)).length;

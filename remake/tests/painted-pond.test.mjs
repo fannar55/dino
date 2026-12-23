@@ -11,6 +11,8 @@ import { foldPetals, songGarden } from '../chapters/kafli5-blossoms.js';
 import { stageLife } from '../chapters/kafli5-stage.js';
 import { HER_TURN_AT, POOL_LIFE, SHOTS, STEPS, WADE } from '../chapters/kafli5-pool.js';
 import { GROUPS } from '../chapters/kafli5-song.js';
+import { fakeGl } from './fake-gl.mjs';
+import { warmUp } from '../engine/warm-up.js';
 
 const loadModel = url => loadGlb(new URL(url));
 const world = { loadModel, heightAt: () => 0 };
@@ -137,6 +139,26 @@ test('a resumed phrase restores earlier flowers quietly, and a replay opens all 
   assert.equal(garden.disc.visible,false);
 });
 
+test('the warm-up can draw the song flowers before any is out, and their shader is then the one the story draws them with',()=>{
+  const { context, canvas, built }=fakeGl();
+  const renderer=new T.WebGLRenderer({canvas,context});
+  const scene=new T.Scene(), camera=new T.PerspectiveCamera(), root=new T.Group();
+  scene.add(root);
+  const c={world,s:{time:2},members:{},log(){}};
+  const garden=songGarden(c,root,{lights:{add(){}},rings:{ring(){},disc(){}},burst(){},wave(){}});
+  const flowers=root.children.find(o=>o.isInstancedMesh && o.geometry.morphAttributes.position?.length);
+  warmUp(renderer,scene,camera,{objects:[flowers]});
+  const before=built.length;
+  assert.ok(before>0);
+  garden.restore(5);
+  garden.update(2,2,null);
+  assert.equal(flowers.visible,true);
+  flowers.frustumCulled=false;
+  for(const o of root.children)if(o!==flowers)o.visible=false;
+  renderer.render(scene,camera);
+  assert.equal(built.length,before);
+});
+
 test('composing a new tune can light any of the five flowers first',()=>{
   const c={world,compose:true,keys:{},s:{time:2},log(){}};
   const garden=songGarden(c,new T.Group(),{burst(){}});
@@ -147,8 +169,11 @@ test('composing a new tune can light any of the five flowers first',()=>{
 test('all five keys stay playable if a painted library fails, with fewer triangles in the painted bases',()=>{
   const cost=forestModels=>{
     const scene=new T.Scene(),camera=new T.PerspectiveCamera(51,1.66);
-    const c={world:{scene,camera,forestModels},members:{},compose:true,s:{time:0,target(){}},aim(){},glow:{place(){},reset(){}}};
+    const taps=new Set(); // the row of stamps is a replay button: five targets that hear a touch, and none once the keys are gone
+    const s={time:0,target(){},onTap(name){taps.add(name); return()=>taps.delete(name);}};
+    const c={world:{scene,camera,forestModels},members:{},compose:true,s,aim(){},glow:{place(){},reset(){}}};
     const keys=makeKeys(c);
+    assert.equal(taps.size,5);
     let triangles=0;
     for(const key of keys.players){
       keys.strike(key.group,true);
@@ -159,6 +184,7 @@ test('all five keys stay playable if a painted library fails, with fewer triangl
     }
     keys.dispose();
     assert.equal(scene.children.length,0);
+    assert.equal(taps.size,0);
     return triangles;
   };
   assert.ok(cost(world.forestModels)<.7*cost(undefined));

@@ -14,6 +14,7 @@ import { CRITTER_SOUNDS, FEN_CRITTERS } from '../chapters/kafli3-fen.js';
 import { FEN } from '../world/forest/config.js';
 import { MAP_PLACES } from '../engine/book/map-page.js';
 import { playUnattended } from './chapter-harness.mjs';
+import { firstDraws } from './first-draws.mjs';
 import { createFakeContext } from './fake-audio.mjs';
 import { WAITING_FOR_VOICE } from './waiting-for-voice.mjs';
 
@@ -251,16 +252,20 @@ function skinsMeet(her, egill, reach = 1.6) {
 let played = null;
 function playTheFen() {
   played ??= (async () => {
-    const seen = { phases: [], headDown: null, liftTilt: 0, lifting: 0, top: null, landed: null, life: [], ripples: 0, meet: [] };
+    const draws = firstDraws();
+    const seen = { phases: [], headDown: null, liftTilt: 0, lifting: 0, top: null, landed: null, life: [], ripples: 0, meet: [], lights: new Map() };
     let phase = null;
     let liftFrom = null;
     let midway = false;
     let eyesOf = null; // her eyes' midpoint, carried by her Head bone (the face pass's eyes)
     const run = await playUnattended(kafli3, {
-      limit: IDLE_LIMIT, shaped: true,
+      limit: IDLE_LIMIT, shaped: true, draws,
       onFrame({ world, stage, pointer }) {
         const c = world.chapterState;
         if (!c) return;
+        let lights = 0;
+        world.scene.traverseVisible(o => { if (o.isLight) lights++; });
+        if (!seen.lights.has(lights)) seen.lights.set(lights, stage.s.time);
         // what a tap could reach as scene 5 ends (the first frame of scene 6)
         if (!seen.targetsAtSix && world.chapterTimeline?.some(e => e.scene === 6)) seen.targetsAtSix = new Set(pointer.targets.keys());
         const thorsedla = world.actors.get('thorsedla'), egill = world.actors.get('egill');
@@ -318,10 +323,15 @@ function playTheFen() {
       },
     });
     seen.life = run.world.chapterState?.life?.log ?? [];
-    return { ...run, seen, watched: run.seen }; // watched: what the harness saw (the sun, the cuts)
+    return { ...run, seen, built: draws.seen, watched: run.seen }; // watched: what the harness saw (the sun, the cuts)
   })();
   return played;
 }
+
+test('nothing in the chapter is built as the child watches: every shader it draws with was drawn before the story began', async () => {
+  const { built } = await playTheFen();
+  assert.deepEqual(built, []);
+});
 
 test('an old meadow save restores the lake passenger, skips the walk, and returns with one star', async () => {
   let passenger = false;
@@ -418,6 +428,12 @@ test('the head comes down to Egill\'s eyes and the lift keeps him level', async 
   // On the back of her head (the coordinator's ruling of 22 October: a seat 0.55 m over Neck5 buried him in her neck), his root ends
   // 9.52 m above the bed of her pool, a little over the plan's 9.5: the bound is that height and 0.1 m.
   assert.ok(seen.top.up >= 8 && seen.top.up <= 9.62, `the seat ends ${seen.top.up.toFixed(2)} m above the ground she stands on`);
+});
+
+test('no lamp is put into the scene along the way: a light more or fewer builds everything lit again, and the picture stands still', async () => {
+  const { seen, world } = await playTheFen();
+  assert.equal(seen.lights.size, 1, `as many lights all through, not ${[...seen.lights].map(([n, at]) => `${n} from ${at.toFixed(1)} s`).join(', ')}`);
+  world.scene.traverse(o => { if (o.isPointLight) assert.equal(o.intensity, 0, 'and all of them out as the chapter ends'); });
 });
 
 test('the lookout is where the chapter says: his head at the top of the lift, near the layout\'s sight lines', async () => {

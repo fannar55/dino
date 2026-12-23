@@ -13,19 +13,29 @@
 // Actors are global: each is where the chapter's script puts it.
 import { bringClearingToLife } from './kafli1-touch.js';
 import { snailTrail } from './kafli1-fx.js';
+import { visitorKinds } from './kafli1-visitors.js';
+import { starKinds } from './kafli1-star.js';
+import { waterKinds } from './kafli2-swim.js';
+import { landKinds } from './kafli3-land.js';
+import { paintKinds } from './kafli3-paint.js';
+import { glassKinds } from './kafli3-glass.js';
+import { fireflyKinds } from './kafli3-fireflies.js';
 import { inviteGame } from './game-invitations.js';
 import { titleOf } from '../engine/book/story-titles.js';
 import { askFriend, canAskFriend, remembers } from '../engine/friends/story.js';
 import { VALLEY, visitValley, resumeValley, checkpoint, helpFirefly } from './kafli3-valley.js';
 import { lookoutBanks } from './kafli3-banks.js';
-import { islandTouch, landfall, stomp, breath, scent } from './kafli3-island.js';
+import { islandTouch, islandKinds, landfall, stomp, breath, scent } from './kafli3-island.js';
+import { storyLamps } from '../engine/lamps.js';
+import { standIns } from '../engine/stand-ins.js';
 import { createSaddle, ride, floatDown } from '../engine/riding.js';
 import { preloadSamples } from '../engine/audio/sfx.js';
 import { createBasket } from '../world/props/basket.js';
-import { tracksInSoil } from '../world/props/footprints.js';
-import { createCritters } from '../world/critters/critters.js';
+import { tracksInSoil, printKinds } from '../world/props/footprints.js';
+import { reedKinds } from '../world/props/far-friends.js';
+import { createCritters, critterKinds } from '../world/critters/critters.js';
 import { createBerryBushes } from '../world/props/berries.js';
-import { BERRY_BUSHES, FEN_CRITTERS, fenAnimals, berryBushes, pickBerries, holdUpBasket, eatFromBasket } from './kafli3-fen.js';
+import { BERRY_BUSHES, FRUIT_SIZE, FEN_CRITTERS, fenAnimals, berryBushes, pickBerries, holdUpBasket, eatFromBasket } from './kafli3-fen.js';
 import { farFriends, haze, hazeUp, lookDown, findFriends } from './kafli3-lookout.js';
 import { ringsFor } from '../engine/neck-ride.js';
 import {
@@ -704,7 +714,7 @@ export const chapter = {
     const leaf = leafWarm(world);
     keep(leaf, leaf.object);
     // as many bushes as the Fen has: their shader is one a number of bushes (its shake per bush), so this draws the Fen's own
-    const berries = createBerryBushes(world, { bushes: BERRY_BUSHES.map(({ kind }, i) => ({ position: ground(2 + i, 2), kind, count: 1 })) });
+    const berries = createBerryBushes(world, { fruitSize: FRUIT_SIZE, bushes: BERRY_BUSHES.map(({ kind }, i) => ({ position: ground(2 + i, 2), kind, count: 1 })) });
     berries.pick('berry_0_0', ground(2, 3));
     keep(berries, berries.group);
     const basket = createBasket(world);
@@ -720,6 +730,11 @@ export const chapter = {
       },
     };
   },
+  /** What the story makes along the way, in the Fen and in Þokudalur: drawn once while the start button waits (main.js: warmTheRest). */
+  things: async world => standIns(world, [
+    ...waterKinds(), ...islandKinds(), ...reedKinds(), ...visitorKinds(), ...glassKinds(), ...printKinds(), ...starKinds(),
+    ...paintKinds(world), ...landKinds(), ...fireflyKinds(world), ...await critterKinds(world, FEN_CRITTERS.map(critter => critter.kind)),
+  ]),
   shots: {}, // every shot belongs to a place: chapter.locations[name].shots
 
   // The script: a generator that yields what it waits for (remake/engine/scene/scheduler.js).
@@ -736,6 +751,7 @@ export const chapter = {
     c.ring = ringsFor(world, { most: 3 });
     c.say = (speaker, id, options) => say(s, c, speaker, id, options); // for the Fen's and Þórseðla's pieces
     world.chapterState = c; // what the scenes share, for captures and probes
+    c.lamps = storyLamps(world.scene, 2); // the berries', the firefly's and her star's: never more than two at once
     // The two friends far out in the Fen, Uggeðla in her reed and Grameðla beyond it (kafli3-lookout.js): set up now, their models made later (chapter.later).
     c.farFriends = farFriends(s, c, { ...FEN_FAR, gramedla: GRAMEDLA_FAR });
     // As the trail ends: Þórseðla stands in her pool; Mosi, with Egill in the saddle on his back, where the trail comes into the Fen.

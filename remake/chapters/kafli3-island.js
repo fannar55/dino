@@ -15,6 +15,8 @@ const gold = 0xffc434;
 const basic = (color, opacity = 1) => new T.MeshBasicMaterial({
   color, transparent: true, opacity, depthWrite: false, side: T.DoubleSide, toneMapped: false,
 });
+/** The shades and the berries' confetti below, for the chapter's stand-ins (engine/stand-ins.js). */
+export const islandKinds = () => [[basic(gold)], [basic(gold), { crowd: true, tinted: true }]];
 const up = new V(0, 1, 0);
 const dot = new T.Object3D();
 const skin = (actor, name) => actor.model.getObjectByName(name);
@@ -38,12 +40,10 @@ function place(mesh, i, p, k, spin, round = false) {
 }
 
 export function light(c, p, power, reach, duration) {
-  const lamp = new T.PointLight(0xffe6b2, 0, reach);
-  lamp.position.copy(p);
-  c.world.scene.add(lamp);
+  const lamp = c.lamps.borrow(0xffe6b2, reach, p);
   return c.animate({ duration, step(age, u) {
     lamp.intensity = power * smoothstep(age, 0, .39) * (1 - smoothstep(u, .79, 1));
-  }, end() { lamp.removeFromParent(); } }, 'warm-light');
+  }, end: lamp.giveBack }, 'warm-light');
 }
 
 // Apply offsets after the animation mixer, restoring only our own transform.
@@ -377,9 +377,8 @@ export function leafStar(c, flock, guide) {
         root.add(ribbon);
         return { ribbon, path };
       });
-      const lamp = new T.PointLight(0xffaf52, 0, 6);
-      lamp.position.copy(from).add(new V(.6, -.71, .35));
-      root.add(motes, lamp, gem.object);
+      const lamp = c.lamps.borrow(0xffaf52, 6, from.clone().add(new V(.6, -.71, .35)));
+      root.add(motes, gem.object);
       function shine(t) {
         gem.at(t * 1.28);
         // The gem replaces the swarm exactly where the child touched it.
@@ -431,6 +430,7 @@ export function leafStar(c, flock, guide) {
           }
         },
         dispose() {
+          lamp.giveBack();
           gem.dispose();
           motes.dispose(); motes.geometry.dispose(); motes.material.dispose();
           for (const { ribbon } of ribbons) { ribbon.geometry.dispose(); ribbon.material.dispose(); }

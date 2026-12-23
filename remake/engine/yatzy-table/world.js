@@ -420,6 +420,9 @@ export async function createYatzyWorld(canvas, { shot = SHOT } = {}) {
     renderer.info.reset(); renderer.render(scene, camera);
   }
   canvas.__drawNow = render;
+  // The canvas is empty once a lost WebGL context is back (a tablet's sleep), and nothing is drawn every frame behind a card: once more,
+  // on the next frame, when the light and the shadows are back too.
+  canvas.addEventListener('webglcontextrestored', () => requestAnimationFrame(canvas.__drawNow));
   Object.assign(world, {
     table: TABLE, chair: furniture.chair, update, render, resize,
     setView: cameraRig.setView, setDiceFocus: cameraRig.setDiceFocus, isViewTransitioning: cameraRig.isViewTransitioning, getViewState: cameraRig.getState,

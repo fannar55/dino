@@ -3,6 +3,7 @@ import { Handle } from '../../engine/handle.js';
 import { createWaterMaterial, RIPPLE_SLOTS, ringsUntil } from './water.js';
 import { glints, run, sparkleBurst, needEffects } from './sparkles.js';
 import { FEN } from '../forest/config.js';
+import { runSync } from '../forest/slices.js';
 
 // Þórseðla's ten footprints in the mud of the trail (chapter 2, scene 2: the child counts them, one to ten). Each is her hind foot
 // pressed into dark, wet mud, as a sauropod's pes print is: one rounded impression, broad at the front and narrower at the heel,
@@ -387,7 +388,20 @@ export function digitGeometry(number) {
  *   update(t)      pose everything for game time t (the registered effect does it every frame)
  *   dispose()
  */
-export function createMudPrints(world, { prints, heightAt = world.heightAt, seed = 12, size = 1, shape: shapeName = 'sauropod', colours = null } = {}) {
+function digitPaint() {
+  const paint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0, fog: false });
+  paint.name = 'print digit';
+  return paint;
+}
+/** The number that pops up over a print, for a chapter's stand-ins (engine/stand-ins.js). */
+export const digitKinds = () => [[digitPaint()]];
+
+export function createMudPrints(world, options) {
+  return runSync(createMudPrintsSteps(world, options));
+}
+
+/** createMudPrints as steps (world/forest/slices.js): a row of a print's grid at a time; the last one puts it all in the scene. */
+export function* createMudPrintsSteps(world, { prints, heightAt = world.heightAt, seed = 12, size = 1, shape: shapeName = 'sauropod', colours = null } = {}) {
   if (!Array.isArray(prints) || !prints.length) throw new TypeError('createMudPrints takes `prints`: [{ position: [x, z], heading, foot }]');
   if (!(size > 0)) throw new TypeError(`A print's size is how many times a real one's it is drawn, above 0, not ${JSON.stringify(size)}`);
   const shape = shapeOf(shapeName);
@@ -422,7 +436,7 @@ export function createMudPrints(world, { prints, heightAt = world.heightAt, seed
     if (d <= CREST + BAND) return tint.copy(C.lip).lerp(C.band, smooth((d - CREST) / BAND));
     return tint.copy(C.band).lerp(C.outer, smooth((d - CREST - BAND) / (skirt - CREST - BAND)));
   }
-  frames.forEach((f, k) => {
+  for (const [k, f] of frames.entries()) {
     const grid = [];
     let highest = -Infinity;
     for (let j = 0; j <= nv; j++) {
@@ -434,13 +448,14 @@ export function createMudPrints(world, { prints, heightAt = world.heightAt, seed
         if (dp < 0) highest = Math.max(highest, ground);
         grid.push({ u, v, x, z, ground, dp });
       }
+      yield;
     }
     const level = highest + WATER_UP;
     levels.push(level);
     rims.push(level + RIM_UP);
     const at = (i, j) => grid[j * (nu + 1) + i];
     const base = pos.length / 3;
-    for (const g of grid) {
+    for (const [i, g] of grid.entries()) {
       const m = mudAt(g.u, g.v, g.ground, level, size, shape);
       g.h = m.h;
       g.dm = m.dm;
@@ -448,6 +463,7 @@ export function createMudPrints(world, { prints, heightAt = world.heightAt, seed
       const c = mudColour(g, level);
       col.push(c.r, c.g, c.b);
       edge.push(covered(g.dp, g.dm) ? 0 : 1);
+      if (i % (nu + 1) === nu) yield;
     }
     floors.push(heightAt(...toWorld(f, ...PAD)) + FLOOR_UP);
     // a cell is drawn where any corner has mud on it (above the ground or under it)
@@ -460,8 +476,9 @@ export function createMudPrints(world, { prints, heightAt = world.heightAt, seed
         else index.push(a, b, c, b, d, c); // the mirror's triangles turn the other way: keep them facing up
       }
     }
+    yield;
     // the water: one quad over the hind print, flat at its level; the shader draws its shore from the print's shape (none in a dry one)
-    if (!watered[k]) return;
+    if (!watered[k]) continue;
     const wbase = water.pos.length / 3;
     for (const [u, v] of [[POOL.x0, POOL.z0], [POOL.x1, POOL.z0], [POOL.x0, POOL.z1], [POOL.x1, POOL.z1]]) {
       const [x, z] = shapeToWorld(f, u, v);
@@ -474,7 +491,7 @@ export function createMudPrints(world, { prints, heightAt = world.heightAt, seed
     }
     if (f.out > 0) water.index.push(wbase, wbase + 2, wbase + 1, wbase + 1, wbase + 2, wbase + 3);
     else water.index.push(wbase, wbase + 1, wbase + 2, wbase + 1, wbase + 3, wbase + 2);
-  });
+  }
   const mudGeometry = new THREE.BufferGeometry();
   mudGeometry.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   mudGeometry.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
@@ -482,6 +499,7 @@ export function createMudPrints(world, { prints, heightAt = world.heightAt, seed
   mudGeometry.setIndex(index);
   mudGeometry.computeVertexNormals();
   mudGeometry.computeBoundingSphere();
+  yield;
   // wet, dark and a little glossy (STYLE.md: nothing shines but eyes and water; wet mud has a soft sheen), on top of the ground
   const mudMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0, envMapIntensity: 0.06, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
   mudMaterial.name = 'mud prints';
@@ -583,8 +601,7 @@ export function createMudPrints(world, { prints, heightAt = world.heightAt, seed
     if (!g) { g = digitGeometry(number); digits.set(number, g); }
     return g;
   };
-  const digitMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0, fog: false });
-  digitMaterial.name = 'print digit';
+  const digitMaterial = digitPaint();
   function count(k) {
     if (digit) endDigit();
     const mesh = new THREE.Mesh(getDigitGeometry(k + 1), digitMaterial);

@@ -74,13 +74,15 @@ export function clay(c) {
   };
 }
 
+const gravel=()=>new T.MeshStandardMaterial({roughness:.93});
+/** The scree below, and the clay's crumbs above, which are drawn alike: for the chapter's stand-ins (engine/stand-ins.js). */
+export const traceKinds=()=>[[gravel(),{crowd:true,tinted:true}]];
 // A single, short, looping run of scree. A stone belongs to the slope when
 // kicked loose and stays there as Mosi walks on.
 export function scree(c){
   if(c.reduced)return;
   const {world}=c;
-  const mesh=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),
-    new T.MeshStandardMaterial({roughness:.93}),12);
+  const mesh=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),gravel(),12);
   mesh.name='Skriða undan fótum Mosa';
   const o=new T.Object3D(), stones=[];
   const terrain=world.forest?.seenAt??world.heightAt;

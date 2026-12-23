@@ -137,6 +137,11 @@ function merged(rocks) {
   return geometry;
 }
 
+const dryStone = () => new THREE.MeshLambertMaterial({ vertexColors: true });
+const wetStone = () => new THREE.MeshPhongMaterial({ vertexColors: true, shininess: WET.shininess, specular: new THREE.Color(WET.specular) });
+/** The stones below, the right ones and the wrong, for a chapter's stand-ins (engine/stand-ins.js). */
+export const stoneKinds = () => [[dryStone()], [wetStone(), { crowd: true }]];
+
 export function createSteppingStones(world, { steps, level, heightAt = world.heightAt, library = null, sizes = STONE, grey = false, seed = 6 } = {}) {
   const real = Boolean(library) && !grey;
   const group = new THREE.Group();
@@ -191,7 +196,7 @@ export function createSteppingStones(world, { steps, level, heightAt = world.hei
     rights.forEach((stone, k) => { stones.get(stone.id).range.start = start; start += rocks[k].pos.length / 3; });
     const geometry = merged(rocks);
     geometry.userData.stones = rights.map(stone => ({ id: stone.id, ...stones.get(stone.id).range }));
-    const material = new THREE.MeshLambertMaterial({ vertexColors: true });
+    const material = dryStone();
     if (dry) material.emissive.set(0x716054);
     material.name = 'stepping-stone-right';
     rightMesh = new THREE.Mesh(geometry, material);
@@ -209,7 +214,7 @@ export function createSteppingStones(world, { steps, level, heightAt = world.hei
       paint: wet ? (c,y) => mix(c, paintWet(c,y), .31) : paintWet,
     });
     const geometryW = merged([laid]);
-    const materialW = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: WET.shininess, specular: new THREE.Color(WET.specular) });
+    const materialW = wetStone();
     if (wet) materialW.emissive.set(0x102630);
     materialW.name = 'stepping-stone-wrong';
     wrongMesh = new THREE.InstancedMesh(geometryW, materialW, wrongs.length);

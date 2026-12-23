@@ -228,6 +228,12 @@ export function glints(world, { count, life, spread, fall, size, colour, seed, l
   };
 }
 
+/** Both ways a set is drawn, adding light and not, for a chapter's stand-ins (engine/stand-ins.js). */
+export const sparkleKinds = world => [THREE.AdditiveBlending, THREE.NormalBlending].map(blending => {
+  const set = glints(world, { count: 1, life: 1, spread: 0, fall: 0, size: 0.01, colour: GOLD, seed: 'stand-in', look: { blending } });
+  return { object: set.points, dispose: set.remove };
+});
+
 // Runs a set of glints on world.effects until `end` seconds, then takes it away and finishes the handle.
 export function run(world, set, end, label, step = () => {}) {
   const handle = new Handle(label);

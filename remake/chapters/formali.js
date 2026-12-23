@@ -82,6 +82,8 @@ export function startOpening({ world, context, output, buffer, finish, doc = doc
     draw();
     sync();
   } catch (error) { close(false); throw error; }
+  // What the cover had no time for, or had no part in, is asked for while the globe turns.
+  film?.ready().catch(error => console.warn('[formáli]', error));
   return {
     draw,
     tick(paused) {

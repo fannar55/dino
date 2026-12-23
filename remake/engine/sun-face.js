@@ -538,6 +538,8 @@ export function farPlaneDepth(material, key) {
   return material;
 }
 
+const FAR_SPRITE = 'far-sprite'; // the cap and the cloud are drawn alike, with one shader: the cloud's, drawn in the warm-up, is the cap's
+
 export function createSunFace({ scene, lighting, texture = drawSunFrames(), sheet = drawSunSheet(), capTexture }) {
   const direction = lighting.direction.clone().normalize();
   const material = farPlaneDepth(new THREE.SpriteMaterial({
@@ -605,7 +607,7 @@ export function createSunFace({ scene, lighting, texture = drawSunFrames(), shee
     // as far off as the face it sits on, so it is drawn at the face's depth: what hides the sun hides its cap
     cap = new THREE.Sprite(farPlaneDepth(new THREE.SpriteMaterial({
       map: capTexture === undefined ? drawSunCap() : capTexture, transparent: true, depthWrite: false, fog: false, toneMapped: false,
-    }), 'sun-cap-far'));
+    }), FAR_SPRITE));
     cap.name = 'SunNightcap';
     cap.renderOrder = -1.4; // over the face, its mouth and its hands, under the cloud
     cap.scale.setScalar(CAP.size * R);
@@ -1070,7 +1072,7 @@ export function addMosiCloud({ scene, lighting, look = pickLook('morning'), text
   const elevation = Math.asin(sun.y);
   const material = farPlaneDepth(new THREE.SpriteMaterial({
     map: texture, transparent: true, opacity: 0.92, depthWrite: false, fog: false, toneMapped: false,
-  }), 'mosi-cloud-far');
+  }), FAR_SPRITE);
   const sprite = new THREE.Sprite(material);
   sprite.name = 'MosiCloud';
   sprite.renderOrder = -1; // in front of the sun, should it ever drift over it

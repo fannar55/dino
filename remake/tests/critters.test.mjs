@@ -15,7 +15,7 @@ import { createForest } from '../world/forest/forest.js';
 import * as atmosphere from '../world/forest/atmosphere.js';
 import { HERO } from '../world/forest/butterflies.js';
 import { loadGlb } from './glb.mjs';
-import { createCritters } from '../world/critters/critters.js';
+import { critterKinds, createCritters } from '../world/critters/critters.js';
 import { BIRD, KINDS, createModel } from '../world/critters/models.js';
 import { DONE } from '../engine/handle.js';
 import { pickTarget } from '../engine/input/pointer.js';
@@ -1395,6 +1395,34 @@ test('when world.loadModel supplies froskur.glb, the frog swaps to the rigged lo
   assert.ok(maxLeap > 0.95, `extends in the air (${maxLeap.toFixed(2)})`);
   assert.ok(low > -0.004, `never sinks below ground (${low.toFixed(4)})`);
   critters.dispose();
+});
+
+test('a chapter that puts critters out later has one of each kind drawn ahead, with its painted model in and out of sight', async t => {
+  const s = stage(), said = t.mock.method(console, 'error', () => {});
+  s.world.loadModel = url => loadGlb(new URL(url));
+  const before = s.world.scene.children.length;
+  const [made] = await critterKinds(s.world, ['frog', 'turtle']);
+  assert.equal(made.object.visible, false);
+  const names = [];
+  made.object.traverse(o => { if (o.isMesh) names.push(...Object.keys(o.morphTargetDictionary ?? {})); });
+  assert.ok(names.includes('leap') && names.includes('stretch'), names.join());
+  assert.deepEqual(said.mock.calls.map(call => call.arguments[0]), [], 'and three has nothing to say about it');
+  made.dispose();
+  assert.equal(s.world.scene.children.length, before);
+});
+
+test('a chapter that makes its critters as it comes to them draws a frame of them as they are first made: that too is drawn ahead', async () => {
+  const s = stage();
+  s.world.loadModel = url => loadGlb(new URL(url));
+  const looks = async options => {
+    const [made] = await critterKinds(s.world, ['frog'], options);
+    const how = [];
+    made.object.traverse(o => { if (o.isMesh) how.push('crouch' in o.morphTargetDictionary ? 'painted' : 'as made'); });
+    made.dispose();
+    return how.sort();
+  };
+  assert.deepEqual(await looks(), ['painted']);
+  assert.deepEqual(await looks({ asMade: true }), ['as made', 'painted']);
 });
 
 test('when world.loadModel supplies snigill, bjalla, skjaldbaka and fugl GLBs, all four swap cleanly and react without sinking', async () => {

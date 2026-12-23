@@ -7,6 +7,7 @@ import { createRenderer } from './engine/renderer.js';
 import { pickLook } from './engine/looks.js';
 import { createLighting } from './engine/lighting.js';
 import { installDepthShadows } from './engine/shadows.js';
+import { installDarkLights } from './engine/dark-lights.js';
 import { updateCharacterLods, whenReady as characterLodsReady } from './engine/character-lod.js';
 import { installFog } from './engine/fog.js';
 import { createSky } from './engine/sky.js';
@@ -43,7 +44,8 @@ import { createSfx } from './engine/audio/sfx.js';
 import { loadTheme } from './engine/audio/theme.js';
 import { createStoryHold, holdLater } from './engine/audio/hold.js';
 import { guard } from './engine/guard.js';
-import { warmUp, warmParts } from './engine/warm-up.js';
+import { buildAhead, castsShadow, warmParts, warmUp } from './engine/warm-up.js';
+import { warmDust } from './engine/footstep-dust.js';
 import { installConsoleLog } from './engine/console-log.js';
 import { createVilla } from './engine/villa/villa.js';
 import { createForrit } from './engine/offline/forrit.js';
@@ -204,6 +206,7 @@ renderer.toneMappingExposure = look.exposure;
 
 const lighting = createLighting(scene, look, q);
 installDepthShadows(renderer, lighting.sun); // before any material compiles
+installDarkLights(); // before any material compiles
 installFog(scene, look, lighting.direction); // before any material compiles
 const sky = createSky({ renderer, scene, look, sunDir: lighting.direction });
 const sunFace = createSunFace({ scene, lighting }); // the smiling sun, over the sky's own disc
@@ -803,7 +806,7 @@ function warmPart(views, meshes) {
   for (const o of added) o.layers.enable(WARM_LAYER);
   const mask = camera.layers.mask;
   camera.layers.set(WARM_LAYER);
-  const casts = meshes.some(m => m.castShadow);
+  const casts = meshes.some(castsShadow);
   try {
     return warmViews(views, { objects: meshes, shadow: casts });
   } finally {
@@ -811,16 +814,26 @@ function warmPart(views, meshes) {
     for (const o of added) o.layers.disable(WARM_LAYER);
   }
 }
+/**
+ * The shaders of `roots`, built side by side before they are drawn (engine/warm-up.js buildAhead): many at a time behind the black, a few
+ * once the child sees the picture, so a tap, the title's flight or the story never waits for a long queue.
+ */
+const shadersAhead = (roots, alive) => buildAhead(renderer, scene, camera, roots, {
+  tick: () => nextFrames(1), atOnce: () => (startReady ? 4 : 16), alive,
+});
 /** Not while a game has the canvas (Háls og hali draws its board on it, over the book, before the child has tapped Byrja). */
 async function canvasFree() {
   while (hals.isOpen) await nextFrames(15);
 }
 /**
- * Draw `roots` from `views` a group of their meshes a frame (above), each inside `around` (a place shown for it). Stops when the scene
- * plays in view (it draws a place as it comes there) or if `alive()` becomes false (place released mid-warm-up); returns the sums.
+ * Draw `roots` from `views` a group of their meshes a frame (above), each inside `around` (a place shown for it), their shaders asked
+ * for first (that goes on while the scene plays in view, for it holds nothing). The draws stop when the scene plays in view (it draws
+ * a place as it comes there) or if `alive()` becomes false (place released mid-warm-up); returns the sums.
  */
 async function warmInParts(views, roots, around = fn => fn(), alive = () => true) {
   const sum = { draws: 0, programs: 0, ms: 0, frames: 0, longestPart: 0 };
+  await canvasFree();
+  sum.programs += await shadersAhead(roots, alive);
   for (const meshes of warmParts(roots)) {
     await canvasFree();
     if (!alive() || (stage.started && ui.fadeLevel < 0.999)) break;
@@ -852,6 +865,28 @@ async function warmChapterInParts(views, place, forest = null) {
     warm.dispose?.();
   }
 }
+/**
+ * The rest of the place the chapter starts in, once the button shows: all that is in the scene and was not in the views drawn before
+ * it (what hides until the story shows it, the far side of the forest, the sun's face), the dust every walker kicks up, and the
+ * things the story makes along the way there (chapter.things). What is drawn already is quick.
+ *
+ * A child who taps before it is done waits for it with the title standing (or behind the black), REST_WAIT ms at most: else the title
+ * would stop in its flight and the story's first scene in its first steps, wherever a shader was left to build.
+ */
+const REST_WAIT = 4000;
+let restDrawn = null; // the drawing of the rest and of what the chapter makes later, from when it begins (prepareLater)
+async function warmTheRest() {
+  const things = [];
+  try {
+    things.push(warmDust(world), await chapter.things(world));
+    return await warmInParts([], [scene]);
+  } catch (error) {
+    // said once, here; the story draws it as it comes to it, and the later places are built all the same
+    console.warn('[warm-up] the rest of the start place could not be drawn ahead:', error?.message ?? error);
+  } finally {
+    for (const made of things) made?.dispose();
+  }
+}
 /** Draw a place the chapter goes to later once (its built `forest`), shown for that in place of the one in view, in parts. */
 function warmPrepared(name, forest) {
   return warmChapterInParts(chapter.locations[name].warmUp ?? [], name, forest);
@@ -870,7 +905,9 @@ async function getReady() {
   const warmed = [];
   const warm = chapter.warmUp?.(world, { place: world.location }) ?? { objects: [], shots: [], dispose() {} };
   try {
-    warmed.push({ label: 'start', ...warmViews(warm.shots ?? [], warm) });
+    const ahead = await shadersAhead([scene]);
+    const drawn = warmViews(warm.shots ?? [], warm);
+    warmed.push({ label: 'start', ...drawn, programs: ahead + drawn.programs });
   } finally {
     warm.dispose?.();
   }
@@ -889,7 +926,7 @@ async function getReady() {
     slicing.stats = { slices: 0, longest: 0 };
     let forest;
     try {
-      forest = await locations.prepare(name, { sliced: true });
+      forest = await locations.prepare(name, { sliced: true, slice: slicing });
       await chapter.locations[name].ready?.(world, forest);
     } catch (error) {
       // said once, here; the scene builds it at once as it goes there (locations.js drops a failed build)
@@ -907,23 +944,50 @@ async function getReady() {
 
 const describeWarm = w => `${w.label}: ${w.built ? `built in ${w.built} ms (${w.slices} slices, the longest ${w.longest} ms)${w.draws ? ', ' : ''}` : ''}${w.draws ? `${w.draws} draws, ${w.programs} programs, ${Math.round(w.ms)} ms${w.frames ? ` over ${w.frames} frames (the longest ${w.longestPart} ms)` : ''}` : ''}`;
 
+/** What the chapter makes later (chapter.later), made and drawn while the button still waits; else the chapter makes it itself. */
+async function makeLater(warmed) {
+  if (!chapter.later?.make || stage.started) return;
+  try {
+    const began = performance.now();
+    await chapter.later.make(world);
+    const entry = { label: 'later', made: Math.round(performance.now() - began) };
+    // all the chapter's warm-up again, with what it made, from the view behind the button, in parts (what is drawn already is quick)
+    if (!stage.started) Object.assign(entry, await warmChapterInParts([], null));
+    warmed.push(entry);
+  } catch (error) {
+    // said once, here; the chapter makes it where it needs it, and the places are built all the same
+    console.warn('[warm-up] what the chapter makes later could not be made ahead:', error?.message ?? error);
+  }
+}
+
 /**
- * Once the start button shows: the places the chapter goes to later (chapter.prepare), built one after another a slice at a time
- * (the scene's first change of place waits for its build if the child gets there first), each drawn once while the button still
- * waits or the screen is black (else the scene draws each as it comes there, under the black: the frame loop); then what the chapter makes
- * later (chapter.later: its files fetched as the button shows, the rest made while the button still waits, else the chapter makes
- * it under a black of its own). A warm-up's draws on the canvas are drawn over at once with the view behind the button.
+ * Once the start button shows: the rest of the start place; then what the chapter makes later (chapter.later: its files fetched as the
+ * button shows, the rest made while the button still waits, else the chapter makes it under a black of its own), for it may stand in
+ * the first view (chapter 3's far friends); then the opening film's pictures, before a first play of chapter 1; then the places the
+ * chapter goes to later (chapter.prepare), built one after another a slice at a time (the scene's first change of place waits for its
+ * build if the child gets there first), each drawn once while the button still waits or the screen is black (else the scene draws
+ * each as it comes there, under the black: the frame loop). A warm-up's draws on the canvas are drawn over at once with the view
+ * behind the button.
  */
 async function prepareLater() {
-  const warmed = (world.warmUps ??= []);
+  const warmed = (world.warmUps ??= []), film = cover?.film;
   chapter.later?.fetch?.(world);
   if (!stage.started) warmDrawing();
+  const first = (async () => {
+    if (chapter.things) warmed.push({ label: 'rest', ...await warmTheRest() });
+    await makeLater(warmed);
+  })();
+  if (chapter.things) restDrawn = first; // what a quick tap waits for
+  await first;
+  // the opening film's own pictures (chapters/formali-film.js): a child who has tapped by now watches its globe for ten seconds first
+  await film?.ready({ waiting: () => cover?.film === film && !hals.isOpen, over: drawNow })
+    .catch(error => console.warn('[warm-up] the opening film could not be made ready ahead:', error?.message ?? error));
   for (const name of locations ? chapter.prepare ?? [] : []) {
     const began = performance.now();
     slicing.stats = { slices: 0, longest: 0 };
     let forest;
     try {
-      forest = await locations.prepare(name, { sliced: true });
+      forest = await locations.prepare(name, { sliced: true, slice: slicing });
     } catch (error) {
       // said once, here; the scene builds it at once as it goes there (locations.js drops a failed build)
       console.warn(`[warm-up] ${name} could not be built ahead; the scene builds it as it goes there:`, error?.message ?? error);
@@ -931,16 +995,10 @@ async function prepareLater() {
     }
     if (!forest) continue;
     const entry = { label: name, built: Math.round(performance.now() - began), slices: slicing.stats.slices, longest: Math.round(slicing.stats.longest) };
-    // drawn while the button waits, in parts; once the scene plays in view the rest is drawn as the scene comes there, under its black
+    // drawn while the button waits, in parts; once the scene plays in view the rest is drawn as the scene comes there, under its black,
+    // and the shaders for it are asked for here, so that black is short
     if (!stage.started || ui.fadeLevel >= 0.999) Object.assign(entry, await warmPrepared(name, forest));
-    warmed.push(entry);
-  }
-  if (chapter.later?.make && !stage.started) {
-    const began = performance.now();
-    await chapter.later.make(world);
-    const entry = { label: 'later', made: Math.round(performance.now() - began) };
-    // all the chapter's warm-up again, with what it made, from the view behind the button, in parts (what is drawn already is quick)
-    if (!stage.started) Object.assign(entry, await warmChapterInParts([], null));
+    else entry.programs = await shadersAhead([forest.group], () => locations.isAlive(name, forest));
     warmed.push(entry);
   }
   console.info('[warm-up] later:', warmed.filter(w => w.label !== 'start').map(describeWarm).join('; '));
@@ -1191,8 +1249,11 @@ if (chapterId === 'heim') {
       voice.unlock?.(); // prime reusable <audio> inside the user gesture for iOS Safari
       music.start(); // the first touch: the browser lets sound begin, and the theme with it
       const awake = soundAwake(audio, 2500); // keep frame-0 effects until the context is awake
+      // and, on a quick tap, until the rest of the place is drawn (warmTheRest); a show that starts itself has black of its own for it
+      const drawn = restDrawn && !chapter.startsItself
+        ? Promise.race([restDrawn, new Promise(resolve => setTimeout(resolve, REST_WAIT))]) : null;
       if (!automatic && !card) {
-        awake.then(() => stage.begin());
+        Promise.all([awake, drawn]).then(() => stage.begin());
         return;
       }
       // Prime the theme in the user gesture, then keep it and the chapter at rest until the last frame.
@@ -1231,7 +1292,7 @@ if (chapterId === 'heim') {
       // A slow or offline request must still hand the page to the child.
       const titleReady = !automatic && card?.ready
         ? Promise.race([card.ready, new Promise(resolve => setTimeout(resolve, 1500))]) : null;
-      Promise.all([introduction, awake, titleReady]).then(async ([intro]) => {
+      Promise.all([introduction, awake, titleReady, drawn]).then(async ([intro]) => {
         if (!automatic) return finish(false);
         // A missing cover asset must not skip the child's first story.
         if (!intro) {
@@ -1293,8 +1354,10 @@ if (chapterId === 'heim') {
       // fallback button only where the new page still needs a local gesture.
       if (handoff && leaf && await soundAwake(audio) && !document.hidden && !villaOpen && !book.isOpen) {
         startReady = true;
+        // The rest of the place begins first (warmTheRest): the title waits for it, as after a quick tap.
+        const later = prepareLater();
         button.click();
-        prepareLater().catch(error => console.error('[warm-up]', error));
+        later.catch(error => console.error('[warm-up]', error));
         return;
       }
       ownStart.then(own => {
@@ -1339,6 +1402,7 @@ function drawNow() {
 let canvasCleared = false;
 let drew = true;
 window.addEventListener('resize', () => { canvasCleared = true; }); // after the renderer's own, which does the clearing
+canvas.addEventListener('webglcontextrestored', () => { canvasCleared = true; }); // a lost WebGL context (a tablet's sleep) clears it too
 const sceneCovered = () => clock.paused && (villaOpen || book.isOpen || eitt.isOpen || veiddu.isOpen || junior.isOpen || sloedla.isOpen || minnisspil.isOpen) && !canvasCleared;
 function render() {
   if (hals.isOpen) { // the game draws its board on this canvas: the chapter waits
@@ -1392,7 +1456,8 @@ renderer.setAnimationLoop(now => {
   if (opening) {
     updateMusic(); // completes the pause of the theme primed by Byrja
     opening.tick(villaOpen);
-    if (real > 0 && real < .5) adapt(real, villaOpen || document.hidden);
+    if (real > 0 && real < .5) adapt(real, villaOpen || document.hidden || slicedInFrame);
+    slicedInFrame = false;
     return;
   }
   if (showOpen) return; // the show's frame covers the screen and the clock is held: the frame is the only thing drawing

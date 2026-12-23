@@ -25,6 +25,18 @@ export const BECKON = {
   head: { size: 1.1, spread: 1.3, around: 0.4, up: 0, clear: true },
 };
 
+/** The glints of one burst: with `clear` drawn over the picture, and no haze over them. */
+function gleam(world, { clear, ...how }) {
+  const set = glints(world, { ...how, colour: GOLD, look: clear ? { blending: THREE.NormalBlending } : {} });
+  if (clear) set.points.material.fog = false;
+  return set;
+}
+/** The clear ones, for the chapter's stand-ins (engine/stand-ins.js): the others are plain sparkles (world/props/sparkles.js). */
+export const glitterKinds = world => {
+  const set = gleam(world, { count: 1, life: 1, spread: 0, fall: 0, size: 0.01, seed: 'stand-in', clear: true });
+  return [{ object: set.points, dispose: set.remove }];
+};
+
 export function beckon(s, c, names, { size = 0.32, spread = 0.7, around = 0.3, up = 0, clear = false } = {}) {
   unbeckon(c);
   const { world } = c;
@@ -32,7 +44,6 @@ export function beckon(s, c, names, { size = 0.32, spread = 0.7, around = 0.3, u
   const at = new THREE.Vector3();
   let n = 0;
   let over = false;
-  const look = clear ? { blending: THREE.NormalBlending } : {};
 
   function burst() {
     for (const handle of live) if (handle.done) live.delete(handle);
@@ -45,8 +56,7 @@ export function beckon(s, c, names, { size = 0.32, spread = 0.7, around = 0.3, u
       at.z += Math.sin(k) * around;
       at.y += up;
       const { count, duration } = GLITTER;
-      const set = glints(world, { count, life: 0.75 * duration, spread, fall: 0.15, size, colour: GOLD, seed: `beckon ${name} ${n % 8}`, look });
-      if (clear) set.points.material.fog = false;
+      const set = gleam(world, { count, life: 0.75 * duration, spread, fall: 0.15, size, seed: `beckon ${name} ${n % 8}`, clear });
       set.points.name = `Glitter ${name}`;
       for (let i = 0; i < count; i++) {
         set.position.set([at.x, at.y, at.z], i * 3);

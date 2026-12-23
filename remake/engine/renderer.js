@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { initKTX2Renderer } from '../../dist/vendor/gltf-codecs.js';
+import { keepPrograms } from './keep-programs.js';
 
 // WebGL2 renderer with the remake's colour pipeline: linear working space, sRGB output, and
 // Khronos PBR Neutral tone mapping, which keeps the painted Tripo colours close to their source.
@@ -30,11 +31,14 @@ export function createRenderer(canvas, q) {
   }
 
   // Setting canvas.width / canvas.height clears the WebGL drawingbuffer; applying adaptive scale changes
-  // immediately before the next render prevents an empty frame from compositing after render().
+  // immediately before the next render prevents an empty frame from compositing after render(). The next one
+  // to the canvas: set while a picture is drawn aside (into a render target), it would take over that one's viewport.
   const rawRender = renderer.render.bind(renderer);
+  const keep = keepPrograms(renderer); // a shader built once stays built
   renderer.render = (scene, cam) => {
-    if (sizePending) applySize(camera.current ?? cam);
+    if (sizePending && !renderer.getRenderTarget()) applySize(camera.current ?? cam);
     rawRender(scene, cam);
+    keep();
   };
 
   // The pixel ratio at a render scale: the preset's, times the scale, never past the screen's own; past the preset's
@@ -102,6 +106,7 @@ export function createRenderer(canvas, q) {
     removeEventListener('resize', onResize);
     canvas.removeEventListener?.('webglcontextlost', onLost);
     canvas.removeEventListener?.('webglcontextrestored', onRestored);
+    keep.stop();
     renderer.dispose();
   };
   return { renderer, applySize, adapt, flushSize, dispose, get resolutionScale() { return dynamic; } };

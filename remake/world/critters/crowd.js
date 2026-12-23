@@ -138,7 +138,7 @@ export function createCrowds(world, { parent = world.scene, seen = 160, inView =
         }
         const mesh = new THREE.InstancedMesh(geometry, k.material, k.capacity);
         mesh.name = level ? `${kind} far` : kind;
-        mesh.userData = { kind, level };
+        mesh.userData = { kind, level, casts: k.castShadow }; // casts: also in a warm-up (engine/warm-up.js), where none of them is in the sun
         mesh.frustumCulled = false; // critters move: `count` keeps the cost to what is near
         mesh.castShadow = k.castShadow;
         mesh.receiveShadow = true;
@@ -148,9 +148,9 @@ export function createCrowds(world, { parent = world.scene, seen = 160, inView =
         mesh.count = 0;
         const entry = { mesh, until, triangles, flight, n: 0, casting: 0, still: 0, lastMorphs: null, lastMorphCount: -1 };
         if (k.castShadow) {
-          // the shadow pass draws the first `casting` instances, the main pass all `n`
-          mesh.onBeforeShadow = () => { mesh.count = entry.casting; };
-          mesh.onAfterShadow = () => { mesh.count = entry.n; };
+          // the shadow pass draws the first `casting` instances, the main pass all `n` (one, when a warm-up draws an empty crowd)
+          mesh.onBeforeShadow = () => { mesh.count = entry.casting || 1; };
+          mesh.onAfterShadow = () => { mesh.count = entry.n || 1; };
         }
         meshes.push(mesh);
         group.add(mesh);

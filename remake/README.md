@@ -151,7 +151,9 @@ The memory game: `minnisspil.html` on the server above (`/remake/minnisspil.html
   with two cartoon hands, and the cloud shaped like Mosi (`sun-face.js`); the beat clock, the theme's tempo as a pure function of the music's time
   (`beat.js`: `followBeat`, the beat count the forest's waves and the flowers' nod and the mushrooms'
   hop ride, which follows the music's grid without jumping when the playhead jumps); the warm-up draw
-  that builds every shader behind the black before it is seen (`warm-up.js`); and a guard that keeps
+  that builds every shader behind the black before it is seen (`warm-up.js`), with stand-ins for what a story
+  makes along the way (`stand-ins.js`), shaders that stay built once they are (`keep-programs.js`), and the lamps
+  of a story, in its scene from the start and out until they shine (`lamps.js`, `dark-lights.js`); and a guard that keeps
   one failing part of a frame from stopping the rest (`guard.js`).
 - `engine/input/pointer.js`: taps on named targets in the world (spheres round point specs) and drags.
 - `engine/hand-hold.js`: hands that hold something, each wrist reaching its point by two-bone IK laid over a
@@ -234,12 +236,18 @@ what to draw once where nobody sees a frame stall so nothing builds its shaders 
 (the actors, and throwaways of what comes later), from which shots, and the tray's items. `place` is the
 place it is drawn for (the start place behind the start button, another as main.js draws it or the scene
 comes there, `null` for everything): a place can bring only what shows there first. A place adds its own
-shots (`locations[name].warmUp`). `prepare: ['place']` builds a place once the start button shows, a slice
-at a time (`world/forest/slices.js`), and draws it while the button still waits, so going there later is
+shots (`locations[name].warmUp`). `things: async world => standIns(world, [...])` is what the story makes along the
+way (a splash, a ring on the water, a star, a bird out of a tree): one small thing of each kind, drawn once with
+all the rest of the start place while the button waits, by the maker's own materials (`waterKinds()`,
+`starKinds()`). A child who taps before that is done waits for it with the title standing, four seconds at
+most. `prepare: ['place']` builds a place once the start button shows, a slice
+at a time (`world/forest/slices.js`; a place with a builder of its own is handed the slicer then, `build(world, { slice })`,
+as chapter 6's three: without it the build is one long stop), and draws it while the button still waits, so going there later is
 only the two fades; `yield s.prepare('place')` waits for that build (a child who tapped before it was done
 waits under the black), and `s.goTo(name, { hold })` keeps the black until the promise `hold()` returns
 settles (models the chapter makes there). `later: { fetch, make }` is what main.js fetches as the button
-shows and makes once the places are, if the button still waits (chapter 2's far friends), and `firstFind`
+shows and makes right after the rest of the start place, if the button still waits (chapter 3's far friends,
+who stand in its first view: the tap waits for them too), and `firstFind`
 names the first animal the chapter puts in the book, whose drawing is shown once beforehand.
 
 The script is a generator function. It yields what it waits for, and everything runs on the game

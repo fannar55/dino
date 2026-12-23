@@ -236,6 +236,10 @@ export function spyglass(c) {
   return glass;
 }
 
+const feather = () => new T.MeshBasicMaterial({ color: 0x41384a, side: T.DoubleSide });
+/** The flock below, for the chapter's stand-ins (engine/stand-ins.js). */
+export const glassKinds = () => [[feather(), { crowd: true }]];
+
 // A flock startles up from the trees on the near side of the clearing. Each pair of
 // wings beats around its own shoulder, with the whole flock in one draw.
 export function scatter(c) {
@@ -247,7 +251,7 @@ export function scatter(c) {
   const wing = new T.BufferGeometry();
   wing.setAttribute('position', new T.Float32BufferAttribute([0,0,.1, .32,.069,0, .56,-.11,-.25, .28,.018,-.22, 0,0,-.17], 3));
   wing.setIndex([0,1,3, 1,2,3, 0,3,4]);
-  const flock = new T.InstancedMesh(wing, new T.MeshBasicMaterial({ color: 0x41384a, side: T.DoubleSide }), 12);
+  const flock = new T.InstancedMesh(wing, feather(), 12);
   flock.frustumCulled = false;
   const pose = new T.Object3D();
   c.animate(clip(world, flock, 2.55, age => {

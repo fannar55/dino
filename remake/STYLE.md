@@ -400,6 +400,26 @@ plays (2026-10-17) the button came 0.9 and 4.0 s later than in one before, the f
 11 to 2 and 1, the black between the ride and the glade from 1.8 s beyond its fades to 0.2 s, and the music's jumps from 5 to
 2 and 0 (the 2 after a 0.9 s frame in the search that built nothing: the browser itself stalled).
 
+What a story makes along the way has to be drawn then too, or the picture stands still as it comes: until 2026-12-23 the six
+chapters built 29 to 234 shaders each while the child watched, up to 26 s of standing pictures in a chapter. Three rules:
+
+- A new material a story makes on the spot goes into its chapter's `things` (`engine/stand-ins.js`), made by the same function
+  as the story's own. three knows a shader by how the material and the mesh are made (kind, see-through, one side or two,
+  colours in the vertices, many in one draw, shape keys), never by colour, size or shape.
+- A lamp is in the scene from the chapter's start and stays, dark until it shines (`engine/lamps.js`): one light more or less
+  builds the shaders of everything lit again.
+- Each chapter's test plays it and asks that nothing is built as the child watches (`tests/first-draws.mjs`). It knows no
+  painted forest, baked model or texture, so a new one of those is looked at in a browser.
+
+The warm-up asks for all its shaders before it draws anything with them (`engine/warm-up.js`, `buildAhead`): the driver builds
+several at a time and the page goes on meanwhile. A draw builds its own and holds the page until it is done, so chapter 3's
+start took 20 s that way and 6 s this way, on the reference laptop with other work running.
+
+The opening film is a scene of its own, and stood still for four seconds at the cut to the yard. A moment of each picture that shows
+something new is listed in `FIRSTS` (`chapters/formali-film.js`) and made ready while the cover waits or the globe turns; the test
+(`tests/formali-ready.test.mjs`) plays the film and its cover through and names the second that builds something, so a new picture in
+the film gets its moment in the list.
+
 ## 12. Asset pipeline
 
 Characters (decision: always our bake tool, four-legged and two-legged alike):

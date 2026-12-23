@@ -27,7 +27,7 @@ import { createSaddle, floatTo, floatDown, ride } from '../engine/riding.js';
 import { holdWithHands } from '../engine/hand-hold.js';
 import { addPlateGlow } from '../engine/plate-glow.js';
 import { createGlowFlower } from '../world/props/glow-flower.js';
-import { createCritters } from '../world/critters/critters.js';
+import { createCritters, critterKinds } from '../world/critters/critters.js';
 import { butterflyLand } from '../world/forest/atmosphere.js';
 import { HERO } from '../world/forest/butterflies.js';
 import { pollenBurst } from '../world/props/pollen.js';
@@ -35,10 +35,13 @@ import { MOUTH_RATE } from '../engine/talk.js';
 import { createFootprints } from '../world/props/footprints.js';
 import { sparkleBurst } from '../world/props/sparkles.js';
 import { WINK_SECONDS } from '../engine/sun-face.js';
-import { bringClearingToLife, shedLeaves } from './kafli1-touch.js';
-import { heartTree, markTree, readLetter, stamp } from './kafli1-storybook.js';
+import { bringClearingToLife, shedLeaves, touchKinds } from './kafli1-touch.js';
+import { heartKinds, heartTree, markTree, readLetter, stamp } from './kafli1-storybook.js';
 import { befriend } from './kafli1-friend.js';
-import { magic, guideFlowers } from './kafli1-magic.js';
+import { magic, magicKinds, guideFlowers } from './kafli1-magic.js';
+import { visitorKinds } from './kafli1-visitors.js';
+import { standIns } from '../engine/stand-ins.js';
+import { birch } from './birch-leaf.js';
 import { undergrowth } from './kafli1-undergrowth.js';
 import { createFirstStar, firstStar } from './kafli1-star.js';
 import { tapOrWait } from '../engine/scene/tap-or-wait.js';
@@ -1404,6 +1407,10 @@ function setUpClearing(s, c) {
     })),
     onReact: (name, kind) => s.sfx(kind === 'bird' ? 'birds' : kind), // the birds Mosi's steps send up as well
   });
+  // the warm-up waits for their painted models, as for what else loads (world.loading): a stand-in is drawn with another shader
+  const loading = (world.loading ??= new Set()), painted = critters.loaded;
+  loading.add(painted);
+  painted.finally(() => loading.delete(painted));
   // The birds and the pale butterflies can be tapped from the start; the hero butterfly on Mosi's horn in scene 5 introduces
   // the book, after which birds and butterflies tapped go into the journal too.
   const stops = [];
@@ -1650,14 +1657,15 @@ export const chapter = {
       birds: [{ name: 'warm-up-bird', position: ground(0, 2), heading: 0 }],
     });
     const prints = createFootprints(world, { actor: mosi, feet: MOSI_FEET });
-    prints.mesh.count = 1; // one print: an instanced mesh with none draws nothing, and builds nothing
+    prints.mesh.count = 1; // one print: an instanced mesh with none draws nothing
     const bursts = [
       sparkleBurst(world, new THREE.Vector3(...ground(0, 0)), { count: 4, seed: 'warm-up' }),
       pollenBurst(world, new THREE.Vector3(...ground(0, 0)), { count: 4, seed: 'warm-up' }),
     ];
     return {
       objects: [
-        ...[...world.actors.values()].map(actor => actor.root), flower.group, critters.group, prints.mesh, star.object, leaves.object,
+        ...[...world.actors.values()].map(actor => actor.root), flower.group, prints.mesh, star.object, leaves.object,
+        ...world.scene.children.filter(o => o.name === 'Critters'), // the throwaways, and the place's own with their painted models
         ...(world.forest?.butterflies?.hero ? [world.forest.butterflies.hero.group] : []),
       ],
       shots: ['dawn', 'egillWaves', 'mountHigh', 'rideFeet'],
@@ -1673,6 +1681,14 @@ export const chapter = {
       },
     };
   },
+  /**
+   * What else the story makes along the way or a tap brings out, drawn once while the start button waits (main.js: warmTheRest): the
+   * bird on Mosi's horn, a fruit shaken from a tree, the sun's answer, the circle of starlight, the heart on the tree, the leaf that
+   * finds Mosi and the glade's critters.
+   */
+  things: async world => standIns(world, [
+    ...visitorKinds(), ...touchKinds(), ...magicKinds(), ...heartKinds(), birch().mesh, ...await critterKinds(world, GLADE_CRITTERS.map(critter => critter.kind)),
+  ]),
   shots: {}, // every shot belongs to a place: chapter.locations[name].shots
 
   // The script: a generator that yields what it waits for (remake/engine/scene/scheduler.js).

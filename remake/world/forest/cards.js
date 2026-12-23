@@ -6,6 +6,7 @@
 // own light from those (createCardMaterial). The batcher (batch.js) bakes each section's cards into one mesh and cullBatches draws a
 // tree's card or its mesh by the same distance, and in a band round cardFrom both, each pixel showing one of them (CARD_BAND there).
 import * as THREE from 'three';
+import { runSync, FRESH } from './slices.js';
 import { patchLambert, LIGHT_GLOBALS, CARD_FADE_GLSL, DITHER_GLSL, WIND_GLSL, createCardFade } from './materials.js';
 
 /**
@@ -126,13 +127,22 @@ export function bakeGeometry(model, scale, dx, dy) {
  * card) and bottom the model's lowest point, or null for a model without a card; cardOf the same for the very model of an entry (a
  * chapter's own tree or a prop, whose shape is not the variant's own). The first entry of a name and variant is the one card() gives.
  * `cell`: pixels a cell (CELL, for trees 150 m off and more; a place whose cards stand nearer has bigger ones), `columns` across.
+ * `into`: the two pictures of an atlas made before, drawn into again (this function's own, below).
  */
-export function createCardAtlas(renderer, entries, { leafTone = 1, cell: CELL_PX = CELL, columns: COLUMNS = DEFAULT_COLUMNS } = {}) {
+export function createCardAtlas(renderer, entries, options) {
+  return runSync(createCardAtlasSteps(renderer, entries, options));
+}
+
+/**
+ * createCardAtlas as steps (slices.js): a model at a time, and each of the two drawings (their shaders are made in them) in a step of
+ * its own, after which the renderer is as it was, for the frames between the steps are drawn with it.
+ */
+export function* createCardAtlasSteps(renderer, entries, { leafTone = 1, cell: CELL_PX = CELL, columns: COLUMNS = DEFAULT_COLUMNS, into = null } = {}) {
   const rows = Math.max(1, Math.ceil(entries.length / COLUMNS));
   const cells = new Map();
   const named = new Map(), byModel = new Map();
   const inner = 1 - 2 * MARGIN;
-  entries.forEach(({ name, variant, model }, i) => {
+  for (const [i, { name, variant, model }] of entries.entries()) {
     const e = extentOf(model);
     const width = 2 * e.reach, height = e.top - e.bottom;
     const fit = inner / Math.max(width, height, 1e-3); // cell units a metre
@@ -142,14 +152,21 @@ export function createCardAtlas(renderer, entries, { leafTone = 1, cell: CELL_PX
     cells.set(`${name}:${variant}:${i}`, cell);
     if (!named.has(`${name}:${variant}`)) named.set(`${name}:${variant}`, cell);
     byModel.set(model, cell);
-  });
+    yield;
+  }
   const exposure = [...cells.values()].reduce((sum, { e }) => sum + e.exposure / cells.size, 0);
-  let texture, data, targets = [];
+  let texture, data, targets = [], drawAgain = null;
   if (renderer && typeof renderer.setRenderTarget === 'function') {
     const target = colorSpace => new THREE.WebGLRenderTarget(COLUMNS * CELL_PX, rows * CELL_PX, {
       colorSpace, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true,
     });
-    targets = [target(THREE.SRGBColorSpace), target(THREE.NoColorSpace)];
+    targets = into ?? [target(THREE.SRGBColorSpace), target(THREE.NoColorSpace)];
+    if (!into) {
+      // Once the browser has taken the WebGL context away and given it back, as a tablet does after sleep or when memory runs low, the
+      // pictures are empty (three does not bring back what was drawn into a render target) and the far trees gone: the same again.
+      drawAgain = () => createCardAtlas(renderer, entries, { leafTone, cell: CELL_PX, columns: COLUMNS, into: targets });
+      renderer.domElement?.addEventListener?.('webglcontextrestored', drawAgain);
+    }
     const scene = new THREE.Scene();
     const colour = new THREE.ShaderMaterial({ vertexShader: BAKE_VERTEX, fragmentShader: BAKE_COLOUR, uniforms: { uLeafTone: { value: leafTone } }, side: THREE.DoubleSide });
     const light = new THREE.ShaderMaterial({ vertexShader: BAKE_VERTEX, fragmentShader: BAKE_DATA, side: THREE.DoubleSide });
@@ -157,23 +174,26 @@ export function createCardAtlas(renderer, entries, { leafTone = 1, cell: CELL_PX
     for (const { model, e, fit, cx, cy } of cells.values()) {
       scene.add(new THREE.Mesh(bakeGeometry(model, fit, cx, cy - e.bottom * fit), colour));
       e.colour.forEach((c, k) => { mean[k] += c / cells.size; });
+      yield;
     }
     // seen from the side (+z toward -z), one cell a unit; the clear colour is the trees' mean, so mip levels fade to green, not black,
     // and the light's clear is a normal toward the viewer with the mean sky share and leaves, so they fade to that
     const camera = new THREE.OrthographicCamera(0, COLUMNS, rows, 0, -100, 100);
     camera.position.z = 50;
-    const was = { target: renderer.getRenderTarget(), colour: renderer.getClearColor(new THREE.Color()), alpha: renderer.getClearAlpha() };
-    renderer.setRenderTarget(targets[0]);
-    renderer.setClearColor(new THREE.Color().setRGB(...mean, THREE.SRGBColorSpace), 0);
-    renderer.clear();
-    renderer.render(scene, camera);
+    const draw = (into, clear, alpha) => {
+      const was = { target: renderer.getRenderTarget(), colour: renderer.getClearColor(new THREE.Color()), alpha: renderer.getClearAlpha() };
+      renderer.setRenderTarget(into);
+      renderer.setClearColor(clear, alpha);
+      renderer.clear();
+      renderer.render(scene, camera);
+      renderer.setRenderTarget(was.target);
+      renderer.setClearColor(was.colour, was.alpha);
+    };
+    yield FRESH;
+    draw(targets[0], new THREE.Color().setRGB(...mean, THREE.SRGBColorSpace), 0);
+    yield FRESH;
     scene.traverse(o => { if (o.isMesh) o.material = light; });
-    renderer.setRenderTarget(targets[1]);
-    renderer.setClearColor(new THREE.Color().setRGB(0.5, 0.5, exposure, THREE.LinearSRGBColorSpace), 1);
-    renderer.clear();
-    renderer.render(scene, camera);
-    renderer.setRenderTarget(was.target);
-    renderer.setClearColor(was.colour, was.alpha);
+    draw(targets[1], new THREE.Color().setRGB(0.5, 0.5, exposure, THREE.LinearSRGBColorSpace), 1);
     scene.traverse(o => o.geometry?.dispose());
     colour.dispose();
     light.dispose();
@@ -203,6 +223,7 @@ export function createCardAtlas(renderer, entries, { leafTone = 1, cell: CELL_PX
     card: (name, variant) => named.get(`${name}:${variant}`)?.card ?? null,
     cardOf: model => byModel.get(model)?.card ?? null,
     dispose() {
+      if (drawAgain) renderer.domElement?.removeEventListener?.('webglcontextrestored', drawAgain);
       if (targets.length) targets.forEach(t => t.dispose());
       else { texture.dispose(); data.dispose(); }
     },

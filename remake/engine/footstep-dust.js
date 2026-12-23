@@ -122,6 +122,14 @@ export function disposeFootstepDust(world) {
   pools.get(world)?.dispose();
 }
 
+/** The pool in the scene, empty, for a warm-up to draw (engine/warm-up.js): the first step on dry ground then builds nothing. */
+export function warmDust(world) {
+  const { mesh } = getPool(world);
+  if (!mesh || mesh.parent) return null;
+  world.scene.add(mesh);
+  return { object: mesh, dispose() { if (!mesh.count) mesh.removeFromParent(); } };
+}
+
 export function emitFootstepDust(world, pos, actorHeight) {
   if (!world?.scene || !world?.effects) return;
   getPool(world).emit(pos, actorHeight);

@@ -18,6 +18,14 @@ const batch = (geometry, color, count) => {
   mesh.renderOrder = 9;
   return mesh;
 };
+/** What the gold trail, her sail's lights and the water star make on the spot, for the chapter's stand-ins (engine/stand-ins.js). */
+export function lightKinds(world) {
+  const skin = sailSkin(world.actors.get('uggedla'));
+  return [
+    [basic(gold)], [basic(gold), { crowd: true }], [basic(gold), { crowd: true, tinted: true }],
+    hornGuest(world, { value: new T.Vector2(0, 1) }), [sailLights(skin.material), { skin }],
+  ];
+}
 const dot = new T.Object3D();
 function place(mesh, i, p, x, y = x, z = x) {
   dot.position.copy(p);
@@ -75,10 +83,11 @@ export function goldTrail(c) {
   });
 }
 
+const hornGuest = (world, flight) => printModel(world, 'dragonfly', flight) ?? critter('dragonfly', 2.12);
 export function dragonfly(c) {
   const { s, world, reduced } = c;
   const flight = { value: new T.Vector2(0, 1) };
-  const bug = printModel(world, 'dragonfly', flight) ?? critter('dragonfly', 2.12);
+  const bug = hornGuest(world, flight);
   bug.name = 'Horn dragonfly';
   const original = c.printCritters?.group.getObjectByName('Critter print-dragonfly')?.children[0];
   const start = original?.getWorldPosition(new V()) ?? c.prints.targets[2].point.clone().add(new V(0,.48,0));
@@ -116,24 +125,17 @@ export function dragonfly(c) {
   });
 }
 
-// Work in the skin's bind coordinates: the bands remain on the sail through the lunge, turn and shiver.
-// The flight destination is a vertex of the corresponding band on the side facing the child.
-export function lightSail(c) {
-  const { world, s } = c, actor = c.uggedla.raw;
+/** Her skin: the most detailed of her meshes. */
+function sailSkin(actor) {
   let skin;
   actor.model.traverse(o => { if (o.isSkinnedMesh && (!skin || skin.geometry.attributes.position.count < o.geometry.attributes.position.count)) skin = o; });
-  const original = skin.material, material = original.clone();
-  const v = skin.geometry.attributes.position;
-  const hits = Array.from({ length: 5 }, (_, i) => {
-    const x = 1.36 - 0.8 * i;
-    let best = Infinity, at = 0;
-    for (let j = 0; j < v.count; j++) {
-      const d = (v.getX(j) - x) ** 2 + (v.getY(j) - 6.09) ** 2 + (v.getZ(j) + 0.16) ** 2;
-      if (d < best) { best = d; at = j; }
-    }
-    return out => skin.getVertexPosition(at, out).applyMatrix4(skin.matrixWorld);
-  });
-  const bands = { value: 0 }, play = { value: -1 }, t = { value: 0 };
+  return skin;
+}
+
+// Work in the skin's bind coordinates: the bands remain on the sail through the lunge, turn and shiver.
+/** Her skin's material with the lights in her sail: how many `bands` are lit, where the sweep is (`play`; -1: none) and the clock `t`. */
+function sailLights(original, { bands = { value: 0 }, play = { value: -1 }, t = { value: 0 } } = {}) {
+  const material = original.clone();
   material.customProgramCacheKey = () => original.customProgramCacheKey() + '-sail-lights';
   material.onBeforeCompile = (shader, renderer) => {
     original.onBeforeCompile.call(material, shader, renderer);
@@ -152,7 +154,24 @@ export function lightSail(c) {
       }
       #include <opaque_fragment>`);
   };
-  skin.material = material;
+  return material;
+}
+
+// The flight destination is a vertex of the corresponding band on the side facing the child.
+export function lightSail(c) {
+  const { world, s } = c, skin = sailSkin(c.uggedla.raw), original = skin.material;
+  const v = skin.geometry.attributes.position;
+  const hits = Array.from({ length: 5 }, (_, i) => {
+    const x = 1.36 - 0.8 * i;
+    let best = Infinity, at = 0;
+    for (let j = 0; j < v.count; j++) {
+      const d = (v.getX(j) - x) ** 2 + (v.getY(j) - 6.09) ** 2 + (v.getZ(j) + 0.16) ** 2;
+      if (d < best) { best = d; at = j; }
+    }
+    return out => skin.getVertexPosition(at, out).applyMatrix4(skin.matrixWorld);
+  });
+  const bands = { value: 0 }, play = { value: -1 }, t = { value: 0 };
+  const material = skin.material = sailLights(original, { bands, play, t });
   let last = -Infinity, ended = false;
   const waveAt = new V();
   const ticker = c.animate({

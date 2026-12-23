@@ -2,7 +2,7 @@
   position: fixed; z-index: 80; top: max(6px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
   box-sizing: border-box; width: max-content; max-width: 90vw; display: flex; align-items: center; gap: 10px;
   padding: 4px 5px 4px 13px; border: 2px solid #aa6625; border-radius: 12px 12px 20px 20px;
-  color: #583520; background: #fff3cc; font: bold clamp(13px, 2.4vmin, 18px)/1.15 system-ui;
+  color: #583520; background: #fff3cc; font: inherit; font-weight: 700; font-size: clamp(13px, 2.4vmin, 18px); line-height: 1.15;
   box-shadow: 0 3px 9px #28130d44;
 }
 .save-warning button {

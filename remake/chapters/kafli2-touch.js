@@ -57,6 +57,10 @@ export function ferryTicket(c) {
   };
 }
 
+const silhouette = () => new T.MeshBasicMaterial({ color: 0x17444d, transparent: true, opacity: 0.46, depthWrite: false });
+/** The shoal below, for the chapter's stand-ins (engine/stand-ins.js). */
+export const shoalKinds = () => [[silhouette(), { crowd: true }]];
+
 // A single batch of soft silhouettes on the surface. The first is a warning
 // under the next jump. The other three scatter independently when touched.
 export function shoal(c) {
@@ -67,8 +71,7 @@ export function shoal(c) {
   shape.bezierCurveTo(-0.1, 0.17, 0.23, 0.16, 0.49, 0);
   shape.bezierCurveTo(0.23, -0.16, -0.1, -0.17, -0.31, 0);
   shape.lineTo(-0.47, -0.11); shape.lineTo(-0.47, 0.11); shape.closePath();
-  const shadows = new T.InstancedMesh(new T.ShapeGeometry(shape).rotateX(-Math.PI / 2),
-    new T.MeshBasicMaterial({ color: 0x17444d, transparent: true, opacity: 0.46, depthWrite: false }), 4);
+  const shadows = new T.InstancedMesh(new T.ShapeGeometry(shape).rotateX(-Math.PI / 2), silhouette(), 4);
   shadows.renderOrder = 5;
   shadows.frustumCulled = false;
   const place = new T.Object3D(), jump = new V();
