@@ -294,8 +294,32 @@ body:has(dialog[open]) .bubble,#lesson-center.bubble[hidden]{opacity:0;visibilit
 .panel-actions .big{min-width:min(100%,320px)}
 .panel-actions>.plain{min-width:min(100%,220px)}
 .panel-row{display:flex;flex-wrap:wrap;justify-content:center;gap:16px 14px}
-#welcome .panel-row{justify-self:stretch} /* "Fjölspil" beside "Spila", the two of a size (one over the other on a phone) */
-#welcome .panel-row .plain{min-width:min(100%,200px)}
+#welcome { width:min(94vw, 130vh, 1080px); padding:3vmin 3.8vmin 4.8vmin; }
+#welcome .panel-say { gap:3vmin; }
+#welcome h2 { font:700 clamp(24px, 6vmin, 54px)/1.1 EgillCards,system-ui,sans-serif; }
+#welcome #saved-round {
+  position:absolute; top:2vmin; left:3vmin; width:clamp(44px, 8vmin, 72px); aspect-ratio:1;
+  background:var(--paper); color:var(--ink); border:3px solid var(--ink); border-radius:50%;
+  font:bold clamp(28px,5vmin,45px)/1 sans-serif; box-shadow:0 .5vmin 0 var(--ink);
+}
+#yatzy-options {
+  width:100%; display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:2.4vmin;
+  --pc-height:min(28vh, 21vw, 236px); --pc-size:clamp(16px,3.8vmin,34px);
+}
+.kept-dice {
+  position:absolute; z-index:2; display:flex; align-items:center; justify-content:center;
+  bottom:4%; left:4%; right:4%; gap:2%; padding:.22em 0; border-radius:.4em; background:#132232bc;
+}
+.kept-die {
+  display:grid; place-content:center; width:16%; aspect-ratio:1; border-radius:16%;
+  background:ivory; color:#442c24; font:normal min(4vw,5.1vh,45px)/1 sans-serif;
+}
+.kept-die.held { background:#ffe172; box-shadow:0 0 0 .04em #ff9f4e; }
+@media (max-aspect-ratio: 9/10) {
+  #yatzy-options { grid-auto-flow:row; --pc-height:min(18vh,32vw); --pc-size:clamp(18px,5vmin,30px); gap:3vmin; }
+  #yatzy-options .pc-choice { grid-template-columns:46% 1fr; grid-template-rows:auto; }
+  .kept-die { font-size:6vw; }
+}
 
 /* ---- Loading and failure: the clearing, with Mosi trotting on the spot over three bouncing dots ---- */
 #loading,#error{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center;color:var(--ink);

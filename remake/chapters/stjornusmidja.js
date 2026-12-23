@@ -6,6 +6,7 @@ import { BEAT } from './hatid-score.js';
 import { pitches, pitchOf } from './hatid-pitches.js';
 import { FRIENDS } from '../engine/scene/journal-data.js';
 import { leaveShow } from '../engine/book/show-player.js';
+import { pictureButton } from '../engine/book/picture.js';
 
 const instruments = ['Plötur', 'Dropar', 'Bassi', 'Vængir', 'Horn', 'Tromma'];
 const stepLength = BEAT / 3;
@@ -205,12 +206,21 @@ export function studioControls(c, doc) {
     el.addEventListener('click', action);
     return el;
   };
+  const win = doc.defaultView;
+  const framed = win?.parent && win.parent !== win && new URLSearchParams(win.location.search).get('syning') === '1';
+  const title = add('h2', root, 'fest-title', 'Stjörnuhátíðin');
   const tabs = add('nav', root, 'fest-tabs');
   tabs.setAttribute('aria-label', 'Stjörnuhátíðin');
-  const buttons = modes.map((name, i) => button(tabs, name, () => select(i)));
+  const buttons = ['Hljómsveitin', 'Teikna stjörnur', 'Taka mynd'].map((label, i) => {
+    const card = pictureButton(doc, {
+      art: ['party', 'sky', 'picture'][i], color: ['plum', 'lake', 'gold'][i], label, onClick: () => select(i),
+    });
+    tabs.append(card);
+    return card;
+  });
   const panes = modes.map((name, i) => add('div', root, ['fest-band', 'fest-drawing', 'fest-photo'][i]));
   const band = panes[0];
-  let mode = -1,
+  let mode,
     since = 0,
     age = 0,
     focus = -1,
@@ -301,7 +311,7 @@ export function studioControls(c, doc) {
     return lamp;
   });
   const tools = add('div', drawing, 'fest-tools');
-  const undo = button(tools, '↶  Til baka', () => {
+  const undo = button(tools, '↶  Afturkalla', () => {
     if (points.length) points.pop();
     else if (previous) {
       points = previous;
@@ -348,6 +358,7 @@ export function studioControls(c, doc) {
           : 'Snertu himininn og búðu til lag úr stjörnum.';
     clear.disabled = listen.disabled = !points.length;
     undo.disabled = !points.length && !previous;
+    undo.textContent = !points.length && previous ? '↶  Fá myndina aftur' : '↶  Afturkalla';
     if (cursor && points.length < 16) {
       ctx.strokeStyle = '#fff';
       ctx.lineWidth = 4;
@@ -428,12 +439,22 @@ export function studioControls(c, doc) {
   }
   const status = add('div', root, 'fest-status');
   status.setAttribute('aria-live', 'polite');
-  button(root, '‹ Bókin', () => leaveShow(), 'fest-back');
+  const back = button(root, '← Til baka', () => mode >= 0 ? select(-1) : leaveShow(), 'fest-back');
+  function backKey(event) {
+    if (event.key !== 'Escape' || mode < 0) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    select(-1);
+  }
   function select(i) {
     if (mode === i) return;
+    const previous = mode;
     mode = i;
     focus = -1;
-    buttons.forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)));
+    root.classList.toggle('choosing', i < 0);
+    tabs.hidden = title.hidden = i >= 0;
+    back.hidden = framed && i < 0;
+    if (i < 0) buttons[previous]?.focus?.({preventScroll:true});
     panes.forEach((pane, k) => {
       pane.hidden = k !== i;
     });
@@ -449,10 +470,11 @@ export function studioControls(c, doc) {
     c.figures.set('uggedla', { level: showCentre ? 1 : 0 });
     c.stars.uggedla.sprite.visible = showCentre;
     shot(c, i === 2);
-    c.studioMode = modes[i];
+    c.studioMode = modes[i] ?? null;
   }
   doc.body.append(root);
-  select(0);
+  win?.addEventListener('keydown', backKey, true);
+  select(-1);
   return {
     frame(dt) {
       if (mode === 0) {
@@ -505,6 +527,7 @@ export function studioControls(c, doc) {
       }
     },
     dispose() {
+      win?.removeEventListener('keydown', backKey, true);
       root.remove();
     },
   };

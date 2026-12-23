@@ -1478,7 +1478,9 @@ function* upToTheTop(s, c) {
   mark(c, 'end');
   s.fade(0.45, 1.6);
   s.journal.open('dinosaurs', { nod: 'gramedla' });
-  s.after(TO_THE_MAP, () => s.journal.open('map'));
+  s.after(TO_THE_MAP, () => {
+    if (s.journal.isOpen && s.journal.tab === 'dinosaurs') s.journal.open('map');
+  });
   yield s.wait(TO_THE_MAP + 0.4);
 }
 

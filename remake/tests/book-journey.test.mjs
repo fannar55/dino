@@ -49,15 +49,19 @@ test('native book activation respects tutorial, top layer, hidden controls and p
   assert.equal(book.tab, 'games');
 });
 
-test('each spread directs attention to just one unread item, then the next', () => {
+test('only visible films get a new marker and one at a time gets the spotlight', () => {
   const { root, save, book } = setup();
   for (const chapter of MAP_CHAPTERS) save.addStar(chapter.star);
   save.addSeen('hatid');
   save.addSeen(STORY_COMPLETE);
   book.open('videos', 'child');
   const videos = root.querySelector('.book-leaf[data-tab="videos"]');
-  const fresh = videos.querySelectorAll('.tile.new');
-  assert.ok(fresh.length > 10);
+  const groups = videos.querySelectorAll('.film-group');
+  assert.deepEqual(groups.map(el => el.getAttribute('data-films')), ['story', 'learn', 'glasses', 'bonus']);
+  assert.ok(videos.querySelectorAll('.video-tile').every(el => el.hidden));
+  click(videos.querySelector('[data-films="bonus"]'));
+  const fresh = videos.querySelectorAll('.tile.new').filter(el => !el.hidden);
+  assert.equal(fresh.length, 2);
   assert.ok(fresh.every(el => el.getAttribute('aria-description') === 'Nýtt!'));
   const latest = videos.querySelectorAll('.latest');
   assert.equal(latest.length, 1);
@@ -71,6 +75,46 @@ test('each spread directs attention to just one unread item, then the next', () 
   assert.equal(latest[0].getAttribute('aria-description'), null);
   assert.equal(videos.querySelectorAll('.latest').length, 1);
   assert.equal(videos.querySelector('.latest').getAttribute('data-video'), 'formali');
+});
+
+test('12 discoveries fill three spreads, served once each and with a direct route back', () => {
+  const { root, save, book, ribbon } = setup();
+  for (const chapter of MAP_CHAPTERS) save.addStar(chapter.star);
+  book.open('videos', 'child');
+  const leaf = root.querySelector('.book-leaf[data-tab="videos"]');
+  assert.equal(leaf.querySelector('[data-films="bonus"]'), null, 'the chimes are still ahead');
+  save.addSeen(STORY_COMPLETE);
+  book.refresh();
+  click(leaf.querySelector('[data-films="learn"]'));
+  const all = new Set();
+  const next = leaf.findAll(el => el.getAttribute('aria-label') === 'Fleiri myndir')[0];
+  for (const [page, count] of [4, 4, 4].entries()) {
+    const visible = leaf.querySelectorAll('.video-tile').filter(el => !el.hidden);
+    assert.equal(visible.length, count);
+    assert.equal(leaf.querySelector('.film-page').textContent, (page + 1) + ' / 3');
+    for (const tile of visible) all.add(tile.getAttribute('data-video'));
+    if (page < 2) click(next);
+  }
+  assert.equal(all.size, 12);
+  assert.ok(all.has('bekkjarmynd') && !all.has('thorsedla') && !all.has('gramedla'), 'one film of all the sizes, in place of the two');
+  assert.equal(next.disabled, true);
+  click(ribbon('videos'));
+  assert.equal(leaf.getAttribute('data-films-page'), 'menu');
+  assert.ok(book.isOpen);
+});
+
+test('a saved hand keeps its bookmark after a different game and loses it at the end of the round', () => {
+  const { root, save, book } = setup();
+  save.addStar('k1_kambedla');
+  save.setEitt({ game: { hands: [[], []] }, seats: { seats: [{}, {}] } });
+  save.setLastGame('yatzy-junior');
+  book.open('games', 'child');
+  const tile = root.querySelector('[data-game="eitt"]');
+  assert.ok(tile.classList.contains('has-round'));
+  assert.match(tile.getAttribute('aria-label'), /ókláruð lota/);
+  save.setEitt({ game: null, seats: null });
+  book.refresh();
+  assert.ok(!tile.classList.contains('has-round'));
 });
 
 test('the island follows Mosi’s cue, the ticket print waits for the ticket', () => {

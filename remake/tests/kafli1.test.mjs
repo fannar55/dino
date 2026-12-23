@@ -59,7 +59,10 @@ const playedByAnEagerChild = () => (eager ??= playUnattended(kafli1, { seeking: 
 const words = text => text.replace(/\[[^\]]*\]\s*/g, '').trim(); // what is said, without the voice's tags
 
 test('kafli1 uses only lines that exist', async () => {
-  const source = new Map(SOURCE.map(line => [line.id, line]));
+  // Retain the old guided tour's recordings in the archive, never in the story.
+  const retired = /^k1_mosi_book(?:_(?:close|reopen|dinos|videos|map|games|done))?$/;
+  const source = new Map(SOURCE.filter(l => !retired.test(l.id)).map(line => [line.id, line]));
+  assert.equal(Object.keys(chapter.lines).some(id => retired.test(id)), false);
   // Each of the chapter's lines is a recording the game has, with the words it was recorded with. The invitation to "Eitt!" is one of
   // the card game's lines (the eitt set).
   for (const [id, line] of Object.entries(chapter.lines)) {
@@ -83,7 +86,7 @@ test('kafli1 uses only lines that exist', async () => {
   for (const id of source.keys()) assert.ok(chapter.lines[id], `${id} is missing from the chapter's lines`);
   // Whatever the script names as a line is one of them: the said lines and the hints, in the source.
   const named = new Set([...CHAPTER_TEXT.matchAll(/'(k1_(?:mosi|egill|kambedla)_[a-z0-9_]+|welcome)'/g)].map(match => match[1]));
-  assert.ok(named.size >= SOURCE.length, `the script names ${named.size} lines, and lines-source.json has ${SOURCE.length}`);
+  assert.ok(named.size >= source.size, `the script names ${named.size} lines, expected ${source.size}`);
   for (const id of named) assert.ok(chapter.lines[id], `the script names '${id}', which is not one of its lines`);
   // And played through, every caption shown is one of those lines' words, never an id shown as text.
   const { captions } = await unattended();
@@ -247,13 +250,9 @@ test('every required wait has an auto option for seeking: the chapter plays to i
   assert.deepEqual(journal.stars, ['k1_kambedla']);
   assert.deepEqual(book.opened, [
     ['animals', 'script'],
-    ['animals', 'script'],
-    ['dinosaurs', 'script'],
-    ['videos', 'script'],
-    ['map', 'script'],
     ['games', 'script'],
     ['games', 'script'],
-  ], 'scene 5 guides the child through the book (animals, close, reopen animals, dinosaurs, videos, map, games) and scene 10 ends in games');
+  ], 'the butterfly leads straight to the dice, then scene 10 ends in games');
   assert.equal(journal.isOpen, true);
   assert.equal(winks.length, 2, 'the sun winks twice: "Sólin bíður ekki" and the star');
   assert.deepEqual(seen.held, { atTray: 3, atMmm: [2, 1, 0] }, 'the three flowers stay in his hands until each goes into her mouth');
@@ -319,7 +318,7 @@ test('the map comes up as the ride begins: piece a drawn before "Haltu þér fas
     const [moment] = moments;
     assert.deepEqual(moment.ids, ['a'], `${how}: the leg from the clearing to the fern glade`);
     // After the book and the butterfly, before "Haltu þér fast", with Mosi's line about the map beside it.
-    assert.ok(moment.saidBefore.has('k1_mosi_book') && moment.saidBefore.has('k1_mosi_book_close'), `${how}: it comes after the book`);
+    assert.ok(moment.saidBefore.has('k1_mosi_book_find'), `${how}: it comes after the butterfly discovery`);
     assert.ok(!moment.saidBefore.has('k1_mosi_hold') && !moment.saidBefore.has('k1_mosi_map_ride'), `${how}: and before "Haltu þér fast", Mosi's line not yet said`);
     const said = captions.filter(c => c.text === ride.text);
     assert.equal(said.length, 1, `${how}: Mosi says where they are going, once`);
@@ -371,10 +370,6 @@ test('a child who plays the chapter again, with piece a seen already, sees the m
   assert.ok(run.seen.spoken.has('k1_mosi_map_ride'), 'with Mosi saying where they go');
   assert.deepEqual(run.book.opened, [
     ['animals', 'script'],
-    ['animals', 'script'],
-    ['dinosaurs', 'script'],
-    ['videos', 'script'],
-    ['map', 'script'],
     ['games', 'script'],
   ], 'the book was opened by scene 5\'s tutorial as before, and by the map moment not at all');
   assert.equal(run.doc.body.children.filter(e => e.classList.contains('map-moment')).length, 0, 'nothing left behind');
@@ -1069,7 +1064,7 @@ test('at the end of the book tutorial the player is left free inside the open bo
   assert.ok(exploreFrames.every(f => f.beckoningClose === false), 'X close button never pulses at the end of the tutorial');
   assert.ok(exploreFrames.every(f => f.lockedTutorial === null), 'tutorial lock is released so every tab and game is unlocked');
   assert.ok(exploreFrames.every(f => !f.mapRideSaid), 'the ride waits until the player closes the book');
-  const doneSaid = run.captions.filter(c => c.text === chapter.lines.k1_mosi_book_done.text);
-  assert.equal(doneSaid.length, 1, 'Mosi says k1_mosi_book_done once and never nags while the player looks around');
+  const prompts = run.captions.filter(c => c.text === chapter.lines.k1_mosi_book_find.text);
+  assert.equal(prompts.length, 1, 'Mosi only asks about one picture, once');
   assert.ok(run.seen.spoken.has('k1_mosi_map_ride') && run.seen.spoken.has('k1_mosi_hold'), 'closing the book resumes into the map moment and ride');
 });

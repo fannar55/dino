@@ -1,4 +1,4 @@
-import { el, choiceButton, picture, questionPreview } from './ui.js';
+import { el, choiceButton, picture, questionPreview, PICTURES } from './ui.js';
 import { QUESTIONS, ANSWERS, NAMES, FRIEND_NAMES, BIRD_NAMES, friendEntry } from './words.js';
 import { remembers, remember, birdName, courage, plateTune } from './memory.js';
 import { mountainReply, tuneFor } from '../../chapters/kafli6-score.js';
@@ -12,22 +12,6 @@ const RUMBLES = {
   gramedla_whisper: 'Grameðla rumar lágt. Jörðin titrar örlítið.',
   gramedla_song: 'Grameðla kinkar kolli og raular fyrstu tónana.',
   gramedla_softer: 'Eitt lítið fífufræ þyrlast upp í loftið.',
-};
-
-// One still per exchange. It belongs to the answer, not the question or
-// the next menu. The images are small captures from the playable scenes.
-const PICTURES = {
-  mosi_wait: ['bidin-eik', 'Egill og Mosi líta upp í eik sem gnæfir yfir skóginum.'],
-  mosi_alone: ['samtal-sniglaslod', 'Slóð snigilsins glitrar í grasinu.'],
-  kambedla_song: ['samtal-plotur', 'Plöturnar á baki Kambeðlu lýsa.'],
-  uggedla_frog: ['samtal-froskur', 'Lítill froskur bíður á vatnalilju.'],
-  uggedla_fish: ['samtal-litli-fiskur', 'Fiskur stekkur upp úr vatninu.'],
-  thorsedla_blink: ['samtal-blik', 'Egill horfir á ljósfluguna við auga Þórseðlu.'],
-  thorsedla_slow: ['samtal-lauf', 'Laufblað svífur í augnhæð Egils.'],
-  flugedla_wing: ['samtal-vaengir', 'Flugeðla hallar sér með Egil á bakinu.'],
-  flugedla_wind: ['samtal-kinnar', 'Egill í hnakknum á Flugeðlu.'],
-  sloedla_hum: ['samtal-raul', 'Slóeðla lyftir höfðinu við vatnaliljurnar.'],
-  gramedla_softer: ['samtal-hvisl', 'Egill og Mosi hlusta á Grameðlu hvísla.'],
 };
 
 // A book can be opened in the middle of a chapter. Use its independent
@@ -199,7 +183,7 @@ export function openFriendBook({ doc, audio, save, friend, host, onClose }) {
     show(null, title);
     buttons.replaceChildren(...options.map(item => choiceButton(doc, item, () => play(item, back), false, preview)));
     extra.replaceChildren(choiceButton(doc, { id: 'back', icon: 'go', label: 'Til baka' }, () => menu(back)));
-    buttons.firstElementChild.focus({ preventScroll: true });
+    buttons.querySelector('.fq-choice')?.focus({ preventScroll: true });
   }
   async function play(item, from) {
     if (busy || !open) return;
@@ -307,6 +291,6 @@ export function openFriendBook({ doc, audio, save, friend, host, onClose }) {
   disposers.push(() => doc.removeEventListener('visibilitychange', visibility));
   menu();
   audio?.sfx?.('friendHello', { friend });
-  buttons.firstElementChild.focus({ preventScroll: true });
+  buttons.querySelector('.fq-choice')?.focus({ preventScroll: true });
   return { close, get isOpen() { return open; } };
 }

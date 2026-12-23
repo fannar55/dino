@@ -62,7 +62,8 @@ function resolveVideo(pathname, root, videosDir) {
   if (!match) return null;
   const inRoot = path.join(root, 'myndbond', match[1]);
   if (fs.existsSync(inRoot)) return inRoot;
-  const mapped = VIDEO_FILES[match[1]] ?? match[1];
+  // the class photo and the friends' own pieces of it are cut into a folder of their own (as in cloud/upload-videos.mjs)
+  const mapped = VIDEO_FILES[match[1]] ?? (match[1].startsWith('bekkjarmynd') ? `bekkjarmynd/bok/${match[1]}` : match[1]);
   return path.join(videosDir, mapped);
 }
 

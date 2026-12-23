@@ -169,8 +169,7 @@ export const STEINAGLJUFUR = freezeLevel({
     locked: 'Kláraðu Berjalundinn fyrst',
     welcome: {
       title: 'Saman getum við það!',
-      lines: ['Velkomin í Steinagljúfrið!', 'Finndu tvo eins vini.'],
-      start: 'Leikum saman',
+      prompt: 'Finndu tvo eins vini.',
     },
     ending: {
       title: 'Öll komumst við upp!',

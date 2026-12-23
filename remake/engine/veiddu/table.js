@@ -1,3 +1,5 @@
+import { createGameSetup } from '../book/game-setup.js';
+import { createMultiplayerIntro } from '../fjolspil/intro.js';
 import { KINDS, kindOf, makeDeck } from './cards.js';
 import { newGame, ask, fish, legalTargets, holds } from './rules.js';
 import { SEAT, createMind, bestAsk, inRoundSkill, VEIDDU_SKILL_START } from './minds.js';
@@ -7,7 +9,7 @@ import { createGameSfx } from '../audio/game-music.js';
 import { pressable, sparkle, reducedMotion, TAP_SLOP_PX } from '../book/fx.js';
 import { veidduSounds, VEIDDU_GAPS, createSplash } from './veiddu-sounds.js';
 import { createSpeech, nameLine, askLine, answerLine, whyLine, endLine, isHers, priorityOf, HINT_LINE, EMPTY_LINE, NUDGE_LINE } from './speech.js';
-import { cardElement, layoutHand, layTheirs, catchElement, bubbleElement, pondCard, tableElement, winElement, make, POND_SHOWN } from './look.js';
+import { markRequest, cardElement, layoutHand, layTheirs, catchElement, bubbleElement, pondCard, tableElement, winElement, make, POND_SHOWN } from './look.js';
 import { createVeidduMulti } from './multi.js';
 import { firstRound } from '../book/first-round.js';
 import { storyComplete } from '../book/map-chapters.js';
@@ -124,10 +126,20 @@ const DEALT = [
   'salamandra-2', 'fiskur-graenn-1', 'vatnalaesingi-1',
 ];
 const FISHED = ['froskur-2', 'brunnklukka-1', 'snigill-3'];
-/** The tutorial's deck in draw order, as newGame({ stack }) takes it: the cards dealt, the three the pond gives first, and the rest. */
-export function tutorialStack() {
-  const deck = makeDeck();
-  const first = [...DEALT, ...FISHED].map(id => deck.find(card => card.id === id));
+// Only the six animals in the little shoal. Egill starts with a yellow
+// pair. Mosi asks him for a blue fish, then misses the turtle already paired.
+const SHORT_STACK = [
+  'fiskur-gulur-1', 'skjaldbaka-2', 'fiskur-blar-2',
+  'fiskur-gulur-2', 'froskur-1', 'fiskur-raudur-2',
+  'skjaldbaka-1', 'fiskur-raudur-1', 'fiskur-raudur-3',
+  'drekafluga-1', 'fiskur-gulur-3', 'fiskur-gulur-4',
+  'fiskur-blar-1', 'drekafluga-2', 'skjaldbaka-3',
+  'froskur-2', 'fiskur-blar-3', 'drekafluga-3',
+];
+/** The cards dealt, the three the pond gives first, and the rest. */
+export function tutorialStack(short = false) {
+  const deck = makeDeck({ short });
+  const first = (short ? SHORT_STACK : [...DEALT, ...FISHED]).map(id => deck.find(card => card.id === id));
   return [...first, ...deck.filter(card => !first.includes(card))];
 }
 
@@ -154,9 +166,10 @@ export const TUTORIAL_MINDS = {
   [MOSI]: [{ target: CHILD, kind: 'salamandra' }, { target: UGGEDLA, kind: 'vatnalaesingi' }],
 };
 
-/** The same, for the pictures on the setup card. */
-const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5l12 7.5-12 7.5z" fill="#fffaf0" stroke="#3b2f25" stroke-width="2.6" stroke-linejoin="round"/></svg>';
-const PHONE = '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="12" y="4" width="24" height="40" rx="6" fill="#2f8f86" stroke="#3b2f25" stroke-width="3.4"/><rect x="16" y="10" width="16" height="25" rx="2.5" fill="#fffaf0"/><circle cx="20.5" cy="15.5" r="2.4" fill="#3b2f25"/><circle cx="24" cy="22.5" r="2.4" fill="#3b2f25"/><circle cx="27.5" cy="29.5" r="2.4" fill="#3b2f25"/><circle cx="24" cy="39.5" r="1.8" fill="#fffaf0"/></svg>';
+export const SHORT_MINDS = {
+  [UGGEDLA]: TUTORIAL_MINDS[UGGEDLA],
+  [MOSI]: [{ target: CHILD, kind: 'fiskur-blar' }, { target: UGGEDLA, kind: 'skjaldbaka' }],
+};
 const CROSS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" fill="none" stroke="#3b2f25" stroke-width="4" stroke-linecap="round"/></svg>';
 
 /** The winners' words: "Þú vannst!", "Mosi vann!", and on a tie all of them ("Þú og Uggeðla unnuð jafnt!"). */
@@ -211,25 +224,26 @@ export function createVeidduGame(doc, {
   root.setAttribute('role', 'dialog');
   root.setAttribute('aria-modal', 'true');
   root.setAttribute('aria-label', 'Veiddu, spil við Uggeðlu og Mosa');
-  // The setup card, with the page's host session (spec section 11): a round on this tablet, "Fjölspil", or the round of Fjölspil kept.
   const setupEl = el('div', 'veiddu-setup');
-  const setupCard = el('div', 'veiddu-setup-card');
-  const setupClose = el('button', 'veiddu-close', CROSS);
-  setupClose.setAttribute('aria-label', 'Aftur í bókina');
-  const setupTitle = el('h2', 'veiddu-setup-title', `<img src="${asset('assets/book/images/uggedla-render.webp')}" alt=""><span>Veiddu</span>`);
-  const continueEl = el('button', 'veiddu-big veiddu-continue', `${PLAY}<span>Halda áfram</span>`);
-  const soloEl = el('button', 'veiddu-big veiddu-solo', `${PLAY}<span>Spila við Uggeðlu og Mosa</span>`);
-  const multiButton = el('button', 'veiddu-plain veiddu-multi-button', `${PHONE}<span>Fjölspil</span>`); // the lobby: phones join in
-  const shortEl = el('button', 'veiddu-short', 'Stutt lota <small>6 tegundir · 12 pör</small>');
-  let short = false;
-  shortEl.addEventListener('click', () => {
-    if (!isOpen || !setupOpen) return;
-    short = !short;
-    shortEl.setAttribute('aria-pressed', String(short));
-  });
-  setupCard.append(setupClose, setupTitle, continueEl, shortEl, soloEl, multiButton);
-  setupEl.append(setupCard);
   setupEl.hidden = true;
+  let short = false;
+  let teachOnStart = false;
+  const picker = createGameSetup(doc, setupEl, 'veiddu', {
+    active: () => isOpen && setupOpen && !multi?.opening,
+    muted: () => muted,
+    tap() { wake(); sfx('tap'); },
+    onExit: close,
+    onResume: () => run(multi.resume()),
+    onStart(choice) {
+      short = choice.short;
+      if (choice.online) return run(multi.openLobby({ short }));
+      setupOpen = false;
+      setupEl.hidden = true;
+      startView();
+      if (teachOnStart) startTutorial();
+      else run(deal());
+    },
+  });
   root.replaceChildren(table, winEl, setupEl);
   root.hidden = true;
 
@@ -342,6 +356,7 @@ export function createVeidduGame(doc, {
     if (speech.cut(priorityOf(NUDGE_LINE)) && bubbleEl?.dataset.from === String(UGGEDLA)) clearBubble();
   }
   let muted = false;
+  const multiplayerIntro = createMultiplayerIntro(doc, 'veiddu', { save, enabled: Boolean(fjolspil), muted: () => muted });
   const sfx = (name, detail) => effects.play(name, detail);
   function setMuted(value) {
     muted = Boolean(value);
@@ -555,7 +570,8 @@ export function createVeidduGame(doc, {
     if (seat === null || seat === undefined) table.removeAttribute('data-turn');
     else table.setAttribute('data-turn', String(seat));
   }
-  function markAsked(seat) {
+  function markAsked(seat, kind) {
+    markRequest(doc, table, seat === CHILD ? meEl : seatEls[seat], kind);
     for (const s of [UGGEDLA, MOSI]) seatEls[s].classList.toggle('asked', s === seat);
     meEl.classList.toggle('asked', seat === CHILD);
     if (seat === null || seat === undefined) table.removeAttribute('data-asked');
@@ -910,7 +926,7 @@ export function createVeidduGame(doc, {
   /** `seat` asks `target` for `kind`: the question, then (if the child is asked, when it has answered) the answer. */
   async function doAsk(seat, target, kind) {
     const result = ask(game, seat, target, kind);
-    markAsked(target);
+    markAsked(target, kind);
     await speak(seat, target, asking(kind), askLine(seat, kind));
     if (target === CHILD) await awaitChild(kind);
     else await lineDone();
@@ -1183,6 +1199,7 @@ export function createVeidduGame(doc, {
     const step = TUTORIAL[index];
     tutorial.step = index;
     tutorial.live = step.live ? { ...step.live } : null;
+    if (short && tutorial.live?.give) tutorial.live.give = SHORT_MINDS[MOSI][0].kind;
     hintKind = step.live?.kind ?? null; // the card lifts and the window glows from the start
     hintTarget = step.live?.target ?? null;
     tutor(step);
@@ -1225,7 +1242,7 @@ export function createVeidduGame(doc, {
           skipEl.hidden = false;
           showStep(3);
           openChild();
-        }, requestClose);
+        }, close, 'veiddu');
         return;
       }
       showStep(tutorial.step + 1);
@@ -1241,7 +1258,9 @@ export function createVeidduGame(doc, {
   async function endTutorial({ skipped = false } = {}) {
     if (!tutorial) return;
     const token = ++round; // whatever the tutorial had under way stops here
+    const chooseLength = tutorial.story && fjolspil;
     save?.setVeiddu?.({ tutorialDone: true });
+    teachOnStart = false;
     tutorial = null;
     if (skipped) reset();
     else {
@@ -1253,6 +1272,13 @@ export function createVeidduGame(doc, {
     const said = showAdvice(REAL.id, REAL.text, { stay: true });
     await wait(Math.max(MIN_STEP_MS, said > 0 ? said * 1000 + 900 : lineMs(REAL.text)));
     if (token !== round || !isOpen) return;
+    const together = !skipped && await multiplayerIntro.show();
+    if (token !== round || !isOpen) return;
+    if (chooseLength) return showSetup(together ? 'online' : 'solo');
+    if (together) {
+      showSetup('online');
+      return multi.openLobby({ short });
+    }
     hideAdvice(true);
     multi?.leave();
     run(deal());
@@ -1261,9 +1287,10 @@ export function createVeidduGame(doc, {
   /** The tutorial from the start: its stacked deck is dealt, and Mosi says the first step. */
   let firstPanel = null;
   function startTutorial(sample = false) {
-    tutorial = { sample, step: -1, live: null, said: null, until: 0, listened: false, minds: { [UGGEDLA]: [...TUTORIAL_MINDS[UGGEDLA]], [MOSI]: [...TUTORIAL_MINDS[MOSI]] } };
+    const script = short ? SHORT_MINDS : TUTORIAL_MINDS;
+    tutorial = { sample, story: sample, step: -1, live: null, said: null, until: 0, listened: false, minds: { [UGGEDLA]: [...script[UGGEDLA]], [MOSI]: [...script[MOSI]] } };
     taught++;
-    run(deal(tutorialStack()));
+    run(deal(tutorialStack(short)));
   }
 
   // ---- Fjölspil: a round of multi.js, with the page's host session --------------------------------------------------------------------
@@ -1290,21 +1317,16 @@ export function createVeidduGame(doc, {
     : null;
 
   /** The setup card over an empty table: "Spila við Uggeðlu og Mosa", "Fjölspil", and "Halda áfram" when a round of Fjölspil is kept. */
-  function showSetup() {
+  function showSetup(mode) {
     round++; // whatever was under way stops here
     multi?.leave();
     tutorial = null;
     reset();
     table.hidden = false;
-    shortEl.setAttribute('aria-pressed', String(short));
-    continueEl.hidden = !multi?.saved();
     setupOpen = true;
     setupEl.hidden = false;
+    picker.show(multi?.saved(), mode);
     marks();
-    if (typeof setupCard.animate === 'function') {
-      setupCard.animate(calm() ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'translateY(30px) scale(.92)' }, { opacity: 1, transform: 'none' }],
-        { duration: calm() ? 220 : 480, easing: 'cubic-bezier(.3, 1.4, .5, 1)' });
-    }
   }
 
   // ---- Dealing and the end --------------------------------------------------------------------------------------------------
@@ -1339,7 +1361,7 @@ export function createVeidduGame(doc, {
     }
     meEl.classList.remove('turn', 'asked', 'out', 'live');
     table.removeAttribute('data-turn');
-    table.removeAttribute('data-asked');
+    markAsked(null);
     for (const seat of [CHILD, UGGEDLA, MOSI]) {
       const empty = makeCatch(seat, [], 0);
       catchEls[seat].replaceWith(empty);
@@ -1363,7 +1385,7 @@ export function createVeidduGame(doc, {
   async function deal(stack = null) {
     const token = ++round;
     reset();
-    const start = newGame(stack ? { stack } : { random, short }); // the tutorial's deck is stacked
+    const start = newGame(stack ? { stack, short } : { random, short });
     game = start.game;
     minds = { [UGGEDLA]: createMind(UGGEDLA, { random }), [MOSI]: createMind(MOSI, { random }) };
     feed(start.events);
@@ -1479,17 +1501,20 @@ export function createVeidduGame(doc, {
     startView();
     // Mosi teaches first when asked to, and the first time: with a save that has not got tutorialDone (with no save there is nothing to remember it in)
     short = false;
+    teachOnStart = (teachFirst || (save?.getVeiddu && !save.getVeiddu()?.tutorialDone)) && !storyComplete(save?.get?.());
     if (resume && multi) {
       showSetup();
-      if (!continueEl.hidden) run(multi.resume());
-    } else if ((teachFirst || (save?.getVeiddu && !save.getVeiddu()?.tutorialDone)) && !storyComplete(save?.get?.())) startTutorial(story);
-    else if (fjolspil) showSetup(); // after the tutorial, with the page's host session: this tablet, "Fjölspil" or the round kept
+      if (multi.saved()) run(multi.resume());
+    } else if (teachOnStart && (story || !fjolspil)) startTutorial(story);
+    else if (fjolspil) showSetup();
     else run(deal());
   }
 
   function close() {
     if (!isOpen) return;
     isOpen = false;
+    picker.stop();
+    multiplayerIntro.cancel();
     firstPanel?.remove();
     firstPanel = null;
     round++; // the round under way is dropped, with no penalty
@@ -1530,19 +1555,6 @@ export function createVeidduGame(doc, {
   }
 
   function requestClose() { confirmExit(close); }
-  pressable(setupClose, { win, sound: null, onTap: requestClose });
-  pressable(soloEl, {
-    win, sound: null, onTap: () => {
-      wake();
-      if (!isOpen || !setupOpen) return;
-      setupOpen = false;
-      setupEl.hidden = true;
-      startView(); // her window is on this tablet's table again
-      run(deal());
-    },
-  });
-  pressable(multiButton, { win, sound: null, onTap: () => { wake(); if (isOpen && setupOpen) run(multi.openLobby({ short })); } });
-  pressable(continueEl, { win, sound: null, onTap: () => { wake(); if (isOpen && setupOpen) run(multi.resume()); } });
   bindTapAndClick(pondEl, () => tapPond()); // a quick click that slid past TAP_SLOP_PX across the pond still fishes, without double-firing after a clean tap
   for (const seat of [UGGEDLA, MOSI]) {
     bindTapAndClick(windowEls[seat], () => tapWindow(seat));
@@ -1551,10 +1563,10 @@ export function createVeidduGame(doc, {
   pressable(quitEl, { win, sound: null, onTap: requestClose });
   doc.addEventListener?.('keydown', event => {
     if (!isOpen || event.key !== 'Escape') return;
-    if (doc.getElementById?.('villa')?.hidden === false) return;
+    if (multiplayerIntro.active || doc.getElementById?.('fjolspil')?.hidden === false || doc.getElementById?.('villa')?.hidden === false) return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    if (!event.repeat) requestClose();
+    if (!event.repeat && !picker.back()) requestClose();
   }, true);
   pressable(teachEl, { win, sound: null, onTap: () => { wake(); if (isOpen && !tutorial) startTutorial(); } }); // from any moment of a round: it is dropped, with no penalty
   pressable(skipEl, { win, sound: null, onTap: () => { wake(); if (isOpen && tutorial) run(endTutorial({ skipped: true })); } });

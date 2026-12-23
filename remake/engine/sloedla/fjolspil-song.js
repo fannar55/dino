@@ -12,6 +12,7 @@
 // pictures and the chart, with a full lead-in to the next chorus. The host child always keeps the same lanes.
 
 import { lobbyOf } from './lineup.js';
+import { canStartTogether } from '../fjolspil/seats.js';
 import { CLOCK_EVERY_MS, SILENT_MS, hostSongTime } from './clock-sync.js';
 import { SONGS_V2 } from './v2/songs/index.js';
 
@@ -51,7 +52,7 @@ export function createBandHost({ fjolspil, lobby, perf = () => performance.now()
   lobby.onRefresh(() => {
     const list = fjolspil.seats.list();
     for (const seat of list) {
-      if (seat.kind !== 'remote' || told.has(seat.guestId)) continue;
+      if (seat.kind !== 'remote' || !seat.present || told.has(seat.guestId)) continue;
       told.add(seat.guestId);
       onJoin(seat);
     }
@@ -189,7 +190,8 @@ export function createBandHost({ fjolspil, lobby, perf = () => performance.now()
     },
     /** "Spila!": the room closes to new guests for the song ("Spilum aftur" finds it closed already). */
     start() {
-      if (lobby.isOpen) lobby.start();
+      if (!canStartTogether(fjolspil.seats.list())) return false;
+      return !lobby.isOpen || lobby.start();
     },
     /** "Spila einn": the lobby (or the game) ends and every seated phone is thanked. */
     close() {

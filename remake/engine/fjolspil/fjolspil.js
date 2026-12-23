@@ -15,8 +15,8 @@
 //   time       { sent }: Söngur Slóeðlu's shared clock (clock-sync.js) asks the time, answered time { sent, host } with this
 //              page's performance clock (`perf`); a time or an act from a seated guest is heard by onAlive (she is playing)
 //   presence   whether the phone answers the pings (net.js); `left` is absent too
-//   Egill's own device (a lobby opened with hostOnPhone, Veiddu's: in Go Fish a hand must be hidden, the owner's answer of
-//   2026-11-01): a phone that says hello with Egill's avatar is bound to seat 0 (seats.bindHost) when no phone has it. The seat stays
+//   Optional host phone for older saves. Egill normally plays on the tablet, including Veiddu.
+//   A phone with Egill's avatar can bind to seat 0 (seats.bindHost) when hostOnPhone is requested. The seat stays
 //   his (kind 'host', his name and portrait); his phone is a guest's in every other way: its acts are heard as seat 0, send(0, …)
 //   reaches it, it comes back by its kept id, and its dropout waits (waitFor) and can be covered. Any other lobby unbinds it, so
 //   Eitt!, Háls og hali and Litla Yatzy have Egill at the big screen as they always did.
@@ -44,7 +44,7 @@
 // let go and see the wait screen.
 
 import { MAX_SEATS, makeCode, message, normalizeCode, randomKey } from './protocol.js';
-import { HOST_AVATAR, createSeats, playsFromPhone } from './seats.js';
+import { HOST_AVATAR, canStartTogether, createSeats, playsFromPhone } from './seats.js';
 import { createLobby } from './lobby.js';
 import { createHostNet, iceServersFor, wsUrlFor } from './net.js';
 
@@ -148,11 +148,13 @@ export function createFjolspil(doc, {
       lobbyChanged();
     },
     onStart: () => {
+      if (!at.lobbyOpen || at.needsNet || !canStartTogether(seats.list(), at.hostOnPhone)) return false;
       seats.dropAbsent();
       at.inGame = true;
       at.roundGuests = new Set(seats.list().map(seat => seat.guestId).filter(Boolean));
       endLobby({ seats: seats.list() });
       for (const id of at.inRoom) if (!seats.byGuest(id)) deliver(id, lobbyView(id)); // dropped, socket open: no seat now
+      return true;
     },
     onClose: () => {
       endLobby(null);
@@ -304,8 +306,11 @@ export function createFjolspil(doc, {
     else if (msg.type === 'time') time(id, body);
   }
 
+  // Preserve absent seats until a genuine replacement confirms their choice. Never reassign seats mid-game.
+
   function hello(id, { name, avatar, level }) {
-    const answer = avatar === HOST_AVATAR.id && at.hostOnPhone ? seats.bindHost(id) : seats.join({ guestId: id, name, avatar, level });
+    const answer = avatar === HOST_AVATAR.id && at.hostOnPhone ? seats.bindHost(id)
+      : seats.join({ guestId: id, name, avatar, level }, { replaceAbsent: at.lobbyOpen });
     at.net.send(id, message('seat', answer));
     if (!answer.ok) return;
     checkWaiting();
@@ -387,7 +392,8 @@ export function createFjolspil(doc, {
   /** The lobby as the guest with this id sees it: the seats, the avatars free, and `you`, her seat (null: none yet). */
   function lobbyView(id = null) {
     const own = id === null ? null : seats.byGuest(id);
-    const view = { screen: 'lobby', seats: seats.list().map(shown), available: seats.available(), you: own ? own.seat : null };
+    const available = seats.available({ replaceAbsent: at.lobbyOpen && !own });
+    const view = { screen: 'lobby', seats: seats.list().map(shown), available, you: own ? own.seat : null };
     if (at.hostOnPhone) { // Egill's seat is for a phone: "Ég er Egill" while no phone has it
       const phone = seats.bySeat(0)?.guestId ?? null;
       view.host = phone === null ? 'free' : phone === id ? 'mine' : 'taken';
@@ -419,7 +425,7 @@ export function createFjolspil(doc, {
 
   /**
    * The lobby for a game (`game`, 'hals', 'eitt', 'yatzy', 'veiddu' or 'sloedla'; `ai`, its character { name, avatar, add,
-   * remove }, or null): the seats that are there, the room opened on first use. With `hostOnPhone` (Veiddu's) Egill's seat waits
+   * remove }, or null): the seats that are there, the room opened on first use. With `hostOnPhone` Egill's seat waits
    * for his own phone, which a hello with his avatar binds, and "Byrjum!" waits for it; any lobby without it has Egill at the big
    * screen. Söngur Slóeðlu's lobby gives `offer` (the avatars on offer), `ask` ('level'), `max` (seats, Egill's among them),
    * `reserved` (avatars no guest may pick) and `note` ({ text, picture }); every other game's lobby has none of them (each opening
@@ -431,7 +437,7 @@ export function createFjolspil(doc, {
     if (at.pendingStart) return at.pendingStart.promise;
     openRoom();
     at.hostOnPhone = hostOnPhone === true;
-    if (!at.hostOnPhone) seats.unbindHost(); // Egill is at the big screen again, as in every game but Veiddu
+    if (!at.hostOnPhone) seats.unbindHost(); // Egill is at the big screen again
     at.inGame = false;
     at.roundGuests.clear();
     at.lastView.clear(); // the game before is over

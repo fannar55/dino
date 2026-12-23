@@ -25,7 +25,8 @@ import { createVoice } from './engine/scene/voice.js';
 import { createPointer } from './engine/input/pointer.js';
 import { createSave, defaultChapter, forgetSave } from './engine/save.js';
 import { wantsOpening, offerOpeningAgain, rememberOpening } from './chapters/formali-score.js';
-import { chapterDone, chapterRow, chapterSearch, onwardChapter } from './engine/book/map-chapters.js';
+import { chapterDone, chapterRow, chapterSearch, onwardChapter, storyComplete } from './engine/book/map-chapters.js';
+import { travelLeaf } from './engine/book/travel-leaf.js';
 import { createJournal } from './engine/scene/journal.js';
 import { createBook, halsOpen } from './engine/book/book.js';
 import { createBookAudio } from './engine/book/book-audio.js';
@@ -145,7 +146,17 @@ if (window === window.top && !params.has('t') && !params.has('shot')) {
   window.addEventListener('pageshow', retryPending);
   window.addEventListener('storage', retryPending);
 }
-let chapterId = (params.get('chapter') || defaultChapter(save)).replace(/[^a-z0-9_-]/gi, '') || defaultChapter(save);
+// Only a normal launch with the last chimes saved goes home. Explicit
+// chapters, films in the book and capture tools keep their own entry point.
+const homeLaunch = storyComplete(save.get()) && !syning && !params.get('chapter') &&
+  !params.has('shot') && !params.has('t') && params.get('play') !== '1' && params.get('intro') !== '1';
+const requested = params.get('chapter')?.replace(/[^a-z0-9_-]/gi, '');
+let chapterId = homeLaunch ? 'heim' : requested && requested !== 'heim' ? requested : defaultChapter(save);
+const handoff = !syning && params.get('fram') === '1' && requested === chapterId && !params.has('t') && !params.has('shot');
+if (handoff) {
+  params.delete('fram');
+  history.replaceState(history.state, '', '?' + params + location.hash);
+}
 // The bug report tool (engine/villa/villa.js) is registered before the first await so F1 works from the first moment, even
 // while the chapter and its models are still downloading.
 let villaOpen = false, holdFn = null, drawNowFn = null, juniorRef = null, sloedlaRef = null, minnisspilRef = null, halsRef = null;
@@ -359,9 +370,10 @@ const updateSfx = guard('sfx', dt => sfx.update(dt));
 const pointer = createPointer({ canvas, camera, world });
 let showOpen = false; // a "3D myndbönd" show is open over the book (onShow below): nothing here runs, draws or sounds
 const anyGameOpen = () => Boolean(eitt?.isOpen || veiddu?.isOpen || hals?.isOpen || junior?.isOpen || sloedla?.isOpen || minnisspil?.isOpen);
-let bookBack;
+let bookBack, atHome = false;
 function goToChapter(search) {
   save.retry();
+  search += '&fram=1';
   if (bookBack) bookBack.navigate(search);
   else location.search = search;
 }
@@ -404,6 +416,7 @@ const book = createBook(document, {
     ui.coverCaption(paused);
     clock.setPaused(paused);
     hold('book', paused);
+    if (atHome) hold('home', !paused);
   },
 });
 // "Fjölspil" and the in-DOM minigames (Eitt!, Veiddu, Háls og hali) load lazily on first open so startup skips ~35+ modules.
@@ -982,14 +995,18 @@ function handOver() {
   button.id = 'next-chapter';
   button.type = 'button';
   button.className = 'next-chapter';
+  const returning = playedAgain && onward !== chapter.next;
+  const label = returning ? 'Aftur í söguna' : 'Næsti kafli';
+  button.innerHTML = '<span></span><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 24h24M24 11l13 13-13 13" stroke-width="7"/></svg>';
+  button.querySelector('span').textContent = label;
   const festival = onward === 'hatid' && playedAgain && defaultChapter(save) === 'hatid';
-  button.setAttribute('aria-label', festival ? 'Aftur á Stjörnuhátíðina' : onward === 'hatid' ? 'Áfram á Stjörnuhátíðina' : 'Áfram í næsta kafla');
-  button.innerHTML = '<span>Áfram</span><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 24h24M24 11l13 13-13 13" stroke-width="7"/></svg>';
   if (festival) {
     button.classList.add('back-to-festival');
     button.querySelector('span').innerHTML = 'Aftur á<br>Stjörnuhátíðina';
   }
-  button.addEventListener('click', () => goToChapter(`?${next}`), { once: true });
+  button.setAttribute('aria-label', onward === 'hatid' ? (festival ? 'Aftur á Stjörnuhátíðina' : 'Áfram á Stjörnuhátíðina') : label);
+  pictureOn(button, onward);
+  button.addEventListener('click', () => goToChapter(`?${next}`));
   document.getElementById('book').after(button);
 }
 
@@ -1000,7 +1017,71 @@ let opening = null, cover = null, card = null;
 const loading = document.getElementById('loading');
 if (shotName || !chapter.script || seekTo !== null || params.get('play') === '1') loading.hidden = true;
 
-if (shotName || !chapter.script) {
+// The front bookmark uses only signs of a place. A friend may show on
+// the way to a chapter once Egill is already inside the story.
+function pictureOn(button, id, sign = false) {
+  const name = sign
+    ? { kafli1: 'merki-hjartatre', kafli2: 'merki-fiskur', kafli3: 'merki-ljosfluga', kafli4: 'merki-vaengur', kafli5: 'merki-notur', kafli6: 'merki-spor', hatid: 'merki-ljosfluga' }[id]
+    : { kafli1: 'kambedla-1', kafli2: 'uggedla-1', kafli3: 'thorsedla-1', kafli4: 'flugedla-1', kafli5: 'sloedla-1', kafli6: 'sporin-1', hatid: 'allir-1' }[id];
+  if (!name) return;
+  const img = document.createElement('img');
+  img.alt = '';
+  img.draggable = false;
+  img.addEventListener('error', () => img.remove(), { once: true });
+  img.src = new URL('./assets/ferdin/' + name + '.webp', import.meta.url).href;
+  button.prepend(img);
+}
+
+async function goHome(arriving) {
+  atHome = true;
+  journal.show(false);
+  hold('home', !book.isChildOpen);
+  const button = document.getElementById('start');
+  loading.hidden = true;
+  button.classList.remove('pressed');
+  button.textContent = 'Opna bókina';
+  button.setAttribute('aria-label', button.textContent);
+  document.getElementById('byrjun-dyr').setAttribute('aria-label', button.textContent);
+  document.body.classList.add('byrjun', 'heima', 'heima-bid');
+  ui.setFade(1);
+  button.hidden = false;
+  button.addEventListener('click', () => {
+    if (book.isOpen || anyGameOpen() || document.hidden || villaOpen) return;
+    voice.unlock?.();
+    music.start();
+    book.open('contents', 'child');
+  });
+  const progress = save.get();
+  if (arriving && storyComplete(progress)) {
+    const letter = document.querySelector('#book [data-keepsake="k1-letter"]');
+    if (letter) {
+      const leaf = travelLeaf(document, 'home', 'leaf-homeward');
+      letter.append(leaf);
+      setTimeout(() => leaf.remove(), 3500);
+    }
+    const clean = new URL(location.href);
+    for (const key of ['chapter', 'play', 'intro']) clean.searchParams.delete(key);
+    history.replaceState(history.state, '', clean);
+  }
+  try {
+    const screen = await import('./chapters/byrjun-screen.js');
+    const intro = await screen.prepareCover(audio, false);
+    cover = intro.mount({ world, output, button, resume: false, progress });
+    document.body.classList.remove('heima-bid');
+    ui.setFade(0);
+  } catch (error) {
+    // The poster and the working book button stay even if the 3D art is unavailable.
+    console.warn('[heima]', error);
+  }
+  if (!arriving) forrit.startScreen();
+  startReady = true;
+}
+
+if (chapterId === 'heim') {
+  director.cut('home', { check: false });
+  startReady = false;
+  goHome(false);
+} else if (shotName || !chapter.script) {
   // Review mode: hold a static shot. With t, jump the animation there and freeze. The book is as silent as the rest.
   bookAudio.muted = true;
   const fallbackShot = shots[chapter.startShot] ? chapter.startShot : (shots.hero ? 'hero' : Object.keys(shots)[0]);
@@ -1078,10 +1159,10 @@ if (shotName || !chapter.script) {
     // unanswered Eitt invitation. Their first star already proves a visit.
     const openingSave = save.get();
     const visited = playedAgain || openingSave.stars.includes('k1_kambedla');
-    const prologue = wantsOpening(chapterId, syning, visited, openingSave.seen, params.get('intro'));
+    const prologue = !handoff && wantsOpening(chapterId, syning, visited, openingSave.seen, params.get('intro'));
     // The cover and film lead straight into the chapter card. Opening the
     // chapter from the map puts Byrja on the card instead. Always one tap.
-    const frontPage = !syning && !chapter.startButton && world.actors.has('egill') &&
+    const frontPage = !handoff && !syning && !chapter.startButton && world.actors.has('egill') &&
       (!params.get('chapter') || chapterId === 'kafli1');
     const introduction = frontPage
       ? import('./chapters/byrjun-screen.js').then(module => module.prepareCover(audio, prologue))
@@ -1187,7 +1268,10 @@ if (shotName || !chapter.script) {
           const intro = await introduction;
           const resume = !prologue && (chapterId !== 'kafli1' || visited || openingSave.seen.includes('formali'));
           const offerReplay = offerOpeningAgain(chapterId, visited, openingSave, params.get('intro'));
-          if (intro) cover = intro.mount({ world, output, button, resume, progress: openingSave, offerReplay });
+          if (intro) {
+            cover = intro.mount({ world, output, button, resume, progress: openingSave, offerReplay });
+            if (resume) pictureOn(button, chapterId, true);
+          }
         } catch (error) {
           console.warn('[forsíða]', error);
         }
@@ -1205,6 +1289,14 @@ if (shotName || !chapter.script) {
       // start button before the prologue's late title reveal.
       if (prologue && !cover) ui.setFade(1);
       else ui.setFade(cover || card ? 0 : .35);
+      // The tap on a chapter picture was the start gesture. Keep a single
+      // fallback button only where the new page still needs a local gesture.
+      if (handoff && leaf && await soundAwake(audio) && !document.hidden && !villaOpen && !book.isOpen) {
+        startReady = true;
+        button.click();
+        prepareLater().catch(error => console.error('[warm-up]', error));
+        return;
+      }
       ownStart.then(own => {
         if (!own) {
           button.hidden = false;
@@ -1320,6 +1412,8 @@ renderer.setAnimationLoop(now => {
     if (failures++ < 5) console.error('[frame]', error);
   }
   handOver(); // the script may have ended in this frame
+  if (world.storyOver && !atHome && playing && !syning && seekTo === null) goHome(true);
+  if (atHome && scriptTask?.done && book.isOpen && !book.isChildOpen) book.handToChild();
   if (scriptTask?.done && !window.__chapterEnd) window.__chapterEnd = true; // for the video tool (tools/chapter-video.mjs): the script is over
   if (warmedPlace !== null) starInTheBlack(now);
   if (warmedPlace !== null && stage.started && ui.fadeLevel >= 0.999) warmDrawing();

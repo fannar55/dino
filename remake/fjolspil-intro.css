@@ -1,0 +1,83 @@
+/* The small, one-time illustrated phone lesson in all five games. */
+dialog.fi-intro {
+  --ink: #232055;
+  --u: min(1.05vw, 1.53vh, 10px);
+  inset: 0; margin: auto; padding: 2.6em 3.2em; width: 79em; max-width: 94vw; max-height: 96vh;
+  color: #fff7da; border: .35em solid #ffc96b; border-radius: 4em; box-sizing: border-box;
+  background: radial-gradient(ellipse at 68% 0%, #534695, transparent 78%), #22194c;
+  box-shadow: inset 0 0 0 .45em #fff7cd26, 0 1.2em 3em #11082666;
+  font: 800 var(--u)/1.15 "Nunito",system-ui,sans-serif; text-align:center;
+}
+.fi-intro::backdrop { background: #07051cbb; }
+.fi-intro:is([open]) { display:grid; gap:1.75em; }
+.fi-intro :where(header,footer,.fi-line,.fi-art,.fi-pair,.fi-device,.fi-button,.fi-dots) { display:flex; align-items:center; justify-content:center; }
+.fi-intro [hidden]{display:none!important}
+.fi-intro .fi-choices { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:2.5em; padding:0 .25em 1em;
+  --pc-height: min(20vmin,30vh); --pc-size: max(2.85em,15px); }
+.fi-intro[data-choosing] .fi-line { justify-content:center }
+.fi-intro[data-choosing] .fi-line p { flex:0 1 auto; font-size:max(3em,16px) }
+.fi-intro .fi-pair img:only-child { max-width:100% }
+.fi-intro .fi-choices .pc-choice:focus-visible { outline:4px solid #fff9a4; }
+@media (orientation:portrait){
+  .fi-intro .fi-choices { grid-template-columns:minmax(0,1fr); justify-self:center; width:80%; gap:4em; --pc-height:min(28vw,20vh); --pc-size:clamp(16px,5vw,26px) }
+  .fi-intro[data-choosing] .fi-line img { display:none }
+}
+.fi-intro header,.fi-intro footer { justify-content:space-between; gap:1em; }
+.fi-intro h2 { line-height:1.1; font-family:inherit; font-size:4em; font-weight:900; margin:0; color:#ffe495; }
+.fi-intro header span { font-size: max(1.8em,12px); color:#ddd6ff; }
+.fi-intro .fi-art { border-radius:2.6em; background:radial-gradient(ellipse at 45% 45%,#38689c,transparent 85%),#191744; gap:2em; padding:1.8em .4em; min-height:17em; }
+.fi-art > div { display:grid; justify-items:center; gap:1em; width:45%; }
+.fi-art b { font-size:2.27em; }
+.fi-intro .fi-button { gap:.45em; background:linear-gradient(#ffed89,#ffb72b); border: .1em solid #fff3ad; border-radius:3em; padding:.7em .86em; color:var(--ink); font-size:2.52em; font-weight:900; box-shadow:0 .2em #cb602b; }
+.fi-qr { background:#fff; color:#121037; padding:.55em; height:88%; border-radius:.8em; box-sizing:border-box; }
+.fi-button .fi-qr { height:1.36em; border-radius:0; padding:0; background:none; }
+.fi-device,.fi-pair { position:relative; height:13.6em; aspect-ratio:1.6; box-sizing:border-box; }
+.fi-device { border-radius:1.9em; border:.65em solid #150d33; background:linear-gradient(30deg,#6bdcd1,#95ffdf); box-shadow:0 0 0 .24em #9383df,0 .5em #0d0a3188; }
+.fi-device.fi-phone { aspect-ratio:.6; background:linear-gradient(30deg,#e1bcff,#fff1ad); }
+.fi-device img,.fi-pair img { max-width:56%; height:96%; object-fit:contain; }
+.fi-device img:only-of-type { max-width:96%; }
+.fi-device em { position:absolute; color:#31234d; font-size:4em; right:-.4em; top:0; text-shadow:0 .03em white; }
+.fi-die { width:5.7em; aspect-ratio:1; position:relative; border-radius:24%; background:white; box-shadow:0 .5em #b3a5cc; transform:rotate(-10deg); }
+.fi-die i { position:absolute; border-radius:50%; width:19%; height:19%; background:var(--ink); left:13%; top:13%; }
+.fi-die i:nth-child(2) { left:68%; }
+.fi-die i:nth-child(3) { top:40%;left:40%; }
+.fi-die i:nth-child(4) { top:68%; }
+.fi-die i:nth-child(5) { top:68%;left:68%; }
+.fi-phone .fi-die { transform:rotate(12deg) scale(.8); }
+.fi-cards { display:flex; margin-left:-3em; }
+.fi-cards i { width:4.7em; height:7em; border:.4em solid white; border-radius:.7em; background:#ff7f41; transform-origin:50% 100%; transform:rotate(-24deg); margin-right:-3em; }
+.fi-cards i:nth-child(2) { background:#7d40df; transform:none; }
+.fi-cards i:last-child { background:#2387ea; transform:rotate(24deg); }
+.fi-phone .fi-cards { transform:scale(.62); }
+.fi-phone .fi-cards i:last-child {background:#42b854;}
+.fi-line { background:#fff7d9; color:var(--ink); padding:1.1em 2em; gap:2em; border-radius:2.5em; }
+.fi-line img { width:10em; height:10em; object-fit:contain; }
+.fi-line p { flex:1; margin:0; font-size:max(2.65em,15px); line-height:1.22; text-align:left; text-wrap:pretty; }
+.fi-intro footer button { font:inherit; font-size:max(2.4em,15px); min-height:40px; padding:.45em .95em; color:#fff; border:2px solid #b1a2ed; border-radius:2em; background:#443574; cursor:pointer; touch-action:manipulation; }
+.fi-intro button.fi-next { background:linear-gradient(#fff294,#ffbb32); border-color:#fff1b1; color:#442021; min-width:6em; box-shadow:0 .14em #c85c28; }
+ .fi-intro .fi-next:active { transform:translateY(.12em); }
+@media (max-width:440px) {
+  .fi-intro footer button { font-size:clamp(12px,3.8vw,15px); padding-inline:.65em; }
+}
+.fi-intro button:focus-visible { outline:3px solid white; outline-offset:3px; }
+.fi-intro .fi-dots { gap:1em; }
+.fi-dots i { background:#7468a1; width:1.4em; height:1.4em; border-radius:50%; }
+.fi-dots .here { background:#ffda54; }
+@media (orientation:portrait) {
+  dialog.fi-intro { --u:min(1.1vw,10px); }
+  .fi-intro header { flex-direction:column; gap:.3em; }
+  .fi-intro h2 { font-size:5.7em; }
+  .fi-intro .fi-line { flex-direction:column; }
+  .fi-line img { width:16em; height:16em; }
+  .fi-line p { text-align:center; }
+  .fi-intro .fi-art { min-height:25em; }
+  .fi-art b { font-size:2.9em; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .fi-art > div { animation:fi-arrive .32s ease-out backwards; }
+  .fi-art > div + div { animation-delay:.16s; }
+  .fi-intro .fi-phone { animation:fi-tip 1.8s .3s ease-in-out infinite alternate; }
+  .fi-device em { animation:fi-tip .55s infinite alternate; }
+}
+@keyframes fi-arrive { from { opacity:0; transform:translateY(.8em) scale(.92); } }
+@keyframes fi-tip { to { transform:translateY(-.45em) rotate(6deg); } }

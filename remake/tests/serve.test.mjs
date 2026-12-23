@@ -115,6 +115,23 @@ test('the dev server streams /myndbond/<id>.mp4 from videosDir with video/mp4 an
   }
 });
 
+test('the dev server finds the class photo and a friend\'s piece of it in their own folder, whatever version the book asks for', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'videos-dir-'));
+  fs.mkdirSync(path.join(dir, 'bekkjarmynd', 'bok'), { recursive: true });
+  for (const name of ['bekkjarmynd', 'bekkjarmynd-mosi']) fs.writeFileSync(path.join(dir, 'bekkjarmynd', 'bok', `${name}.mp4`), name);
+  try {
+    await servingWith((req, res) => handle(req, res, { videosDir: dir }), async base => {
+      for (const name of ['bekkjarmynd', 'bekkjarmynd-mosi']) {
+        const whole = await fetch(`${base}/myndbond/${name}.mp4?v=901cb22c`);
+        assert.equal(whole.status, 200, name);
+        assert.equal(await whole.text(), name);
+      }
+    });
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64'); // one transparent pixel
 const JPEG = Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AVN//2Q==', 'base64'); // one grey pixel
 

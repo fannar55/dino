@@ -97,6 +97,40 @@ test('stories offer two topics, replace one with a follow-up, and never forget t
   assert.deepEqual(createSave(storage).get().seen, []);
 });
 
+test('a speaker reads just one question, then leaves the child as long as needed to choose', () => {
+  const doc = new FakeDocument();
+  const make = doc.createElement.bind(doc);
+  doc.createElement = tag => {
+    const node = make(tag);
+    node.isConnected = true;
+    node.contains = child => node === child || node.findAll(e => e === child).length > 0;
+    return node;
+  };
+  const save = createSave(null);
+  const { s, c, clock, said } = encounter(save);
+  c.world.friendTalk = createFriendTalk(doc);
+  s.say = (who, entry) => { said.push(entry.audio); return clock.run((function* () { yield wait(1); })()); };
+  const job = clock.run(askFriend(s, c, 'uggedla'));
+  const advance = n => { for (let i = 0; i < n; ++i) clock.update(.05); };
+  advance(2);
+  const hear = doc.body.querySelector('.fq-hear');
+  const choice = doc.body.querySelector('.fq-choice');
+  const frog = QUESTIONS.uggedla[0];
+  assert.equal(choice.dataset.subject, frog.id);
+  assert.ok(!choice.contains(hear));
+  hear.dispatchEvent(new Event('click'));
+  advance(480);
+  assert.equal(doc.body.querySelector('.fq-count').hidden, true);
+  assert.deepEqual(said, [frog.ask]);
+  assert.equal(remembers(save, frog.id), false);
+  assert.equal(job.done, false);
+  choice.dispatchEvent(new Event('click'));
+  advance(90);
+  assert.deepEqual(said, [frog.ask, frog.answer]);
+  assert.equal(remembers(save, frog.id), true);
+  job.cancel();
+});
+
 test('holding a question borrows no time from either menu and only a tap lets a friend answer', t => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const doc = new FakeDocument();
@@ -120,7 +154,7 @@ test('holding a question borrows no time from either menu and only a tap lets a 
   for (const [q, elapsed] of [[QUESTIONS.mosi[0], 193], [QUESTIONS.mosi[2], 102]]) {
     const button = doc.body.querySelector('.fq-choice');
     assert.equal(button.dataset.subject, q.id);
-    assert.ok(button.querySelector('.fq-ear'));
+    assert.ok(doc.body.querySelector('.fq-hear'));
     advance(elapsed);
     const bar = doc.body.querySelector('.fq-count');
     const before = bar.style.transform;

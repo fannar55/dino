@@ -674,9 +674,8 @@ function* upOnBack(s, c) {
   yield s.say('mosi', 'k1_mosi_hold');
 }
 
-// Seconds Mosi waits after asking the child to tap the butterfly on his horn or a book tutorial control before reminding them again.
+// The only required discovery is the butterfly on the horn.
 const BUTTERFLY_REMIND_WAIT = 10;
-const BOOK_REMIND_WAIT = 10;
 // Metres: the hero butterfly within this of the horn's point still sits on it.
 const ON_HORN = 0.35;
 // Seconds the butterfly's picture takes to fly into the book's button, and a moment to land (engine/scene/journal.js FLIGHT_SECONDS).
@@ -689,11 +688,8 @@ const BUTTERFLY_CLOSE = { position: { actor: 'egill', part: 'head', offset: [-0.
  * send it into the book and start the book tutorial (the owner, 2026-10-25 and 2026-11-10). Close over Egill's shoulder, Mosi says
  * it is in his way and asks Egill to tap it, repeating his prompt every BUTTERFLY_REMIND_WAIT seconds until the child taps the
  * butterfly (or after 2 s in a capture's seeking mode). From the close-up on, even during the first line, a tap sends it
- * fluttering up and away and its picture into the book, revealing the book button. Then the book opens on Dýrin,
- * Mosi explains it and asks the child to tap X to close it, then tap the
- * book button in the corner to reopen it, and step through Risaeðlur, Myndbönd, Kortið and Leikir (where Mosi's Litla Yatzy awaits).
- * Once on Leikir, Mosi offers Litla Yatzy. Throughout the guided steps, Mosi's speech finishes
- * before each target becomes clickable, and every other control in the book is locked so stray clicks never leave the flow.
+ * fluttering into the book. One picture to find, then a die rolls onto the games page.
+ * The other ribbons introduce themselves as the story adds something to them.
  */
 function* butterflyIntoTheBook(s, c) {
   const { world, mosi } = c;
@@ -708,35 +704,6 @@ function* butterflyIntoTheBook(s, c) {
   yield s.camera.cut({ position: BUTTERFLY_CLOSE.position, target: horn, fov: BUTTERFLY_CLOSE.fov });
   s.camera.handheld(0, { duration: 0.3 });
   const glitter = s.after(0, () => glitterHeroButterfly(s, c, out => world.resolvePoint(horn, out)));
-
-  function* waitForStep({ line, target, beckon, done, seekAct }) {
-    s.journal.lockTutorial('none');
-    beckon(false);
-    yield s.say('mosi', line);
-    if (s.seeking) {
-      s.journal.lockTutorial(target);
-      beckon(true);
-      try {
-        yield s.wait(1.5);
-      } finally {
-        beckon(false);
-        s.journal.lockTutorial('none');
-      }
-      seekAct();
-      return;
-    }
-    while (!done()) {
-      s.journal.lockTutorial(target);
-      beckon(true);
-      try {
-        yield s.race(s.until(done), s.wait(BOOK_REMIND_WAIT));
-      } finally {
-        beckon(false);
-        s.journal.lockTutorial('none');
-      }
-      if (!done()) yield s.say('mosi', line);
-    }
-  }
 
   s.journal.lockTutorial('none');
   try {
@@ -778,45 +745,41 @@ function* butterflyIntoTheBook(s, c) {
       return;
     }
     s.journal.open('animals');
-    yield s.say('mosi', 'k1_mosi_book');
-    yield* waitForStep({
-      line: 'k1_mosi_book_close',
-      target: 'close',
-      beckon: on => s.journal.beckonClose(on),
-      done: () => !s.journal.isOpen,
-      seekAct: () => s.journal.close(),
-    });
-    yield s.wait(0.4);
-
-    // Reopen the book using the top-right book button.
-    yield* waitForStep({
-      line: 'k1_mosi_book_reopen',
-      target: 'button',
-      beckon: on => s.journal.beckonButton(on),
-      done: () => s.journal.isOpen,
-      seekAct: () => s.journal.open('animals'),
-    });
-
-    // Step through the book's tabs: Risaeðlur, Myndbönd, Kortið, and Leikir (Mosi's Litla Yatzy).
-    const tutorialTabs = [
-      ['dinosaurs', 'k1_mosi_book_dinos'],
-      ['videos', 'k1_mosi_book_videos'],
-      ['map', 'k1_mosi_book_map'],
-      ['games', 'k1_mosi_book_games'],
-    ];
-    for (const [tab, line] of tutorialTabs) {
-      yield* waitForStep({
-        line,
-        target: `tab:${tab}`,
-        beckon: on => s.journal.beckonTab(on ? tab : null),
-        done: () => s.journal.tab === tab,
-        seekAct: () => s.journal.open(tab),
-      });
+    // Listen to the picture itself. The rest of the spread stays still during
+    // Mosi's line and a child who only wants to listen can watch it land.
+    const book = world.renderer?.domElement?.ownerDocument?.getElementById?.('book');
+    const picture = book?.querySelector('[data-card="kalligrammatid"]');
+    let found = false;
+    const find = () => {
+      if (found) return;
+      found = true;
+      picture?.classList.add('butterfly-found');
+      s.sfx('butterfly');
+    };
+    picture?.classList.add('butterfly-guide');
+    picture?.addEventListener('click', find);
+    try {
+      yield s.say('mosi', 'k1_mosi_book_find');
+      if (picture && !found && !s.seeking) yield s.race(s.until(() => found), s.wait(8));
+      if (picture && !found) find();
+      yield s.wait(.65);
+    } finally {
+      picture?.removeEventListener('click', find);
+      picture?.classList.remove('butterfly-guide', 'butterfly-found');
     }
-
-    // The dice are already in view when Mosi offers the first game.
-    s.journal.lockTutorial('none');
-    yield s.say('mosi', 'k1_mosi_book_done');
+    s.journal.open('games');
+    const dice = book?.querySelector('[data-game="yatzy-junior"]');
+    if (dice) {
+      const die = dice.ownerDocument.createElement('span');
+      die.className = 'mosi-die';
+      die.setAttribute('aria-hidden', 'true');
+      dice.appendChild(die);
+      try {
+        yield s.wait(1.65);
+      } finally {
+        die.remove();
+      }
+    }
     yield* inviteGame(s, c, 'yatzy-junior');
   } finally {
     s.journal.beckonClose(false);
@@ -1622,14 +1585,7 @@ export const chapter = {
     k1_mosi_hocus: { text: 'Hókus pókus, hnakkur! Upp með þig, Egill!', audio: 'k1_mosi_hocus' },
     k1_egill_wow: { text: 'Vá! Ég sé yfir allt!', audio: 'k1_egill_wow' },
     k1_mosi_butterfly: { text: 'Æ, þetta fiðrildi er alveg fyrir mér! Smelltu á það fyrir mig, Egill.', audio: 'k1_mosi_butterfly' },
-    k1_mosi_book: { text: 'Sjáðu! Fiðrildið flaug beint í Landkönnuðabókina þína. Þangað fara öll dýrin sem við finnum og risaeðlurnar sem við hittum. Í henni er líka kort af skóginum, og leikir sem við lærum á leiðinni.', audio: 'k1_mosi_book' },
-    k1_mosi_book_close: { text: 'Ýttu á krossinn til að loka bókinni og halda áfram. Þú getur alltaf opnað hana aftur.', audio: 'k1_mosi_book_close' },
-    k1_mosi_book_reopen: { text: 'Prófaðu nú að smella á bókina uppi í horninu til að opna hana aftur!', audio: 'k1_mosi_book_reopen' },
-    k1_mosi_book_dinos: { text: 'Hér eru myndir af dýrunum. Smelltu á Risaeðlur flipann til að sjá myndir af mér og vinum mínum!', audio: 'k1_mosi_book_dinos' },
-    k1_mosi_book_videos: { text: 'Smelltu nú á Myndbönd flipann! Þar eru skemmtileg myndbönd sem þú getur horft á.', audio: 'k1_mosi_book_videos' },
-    k1_mosi_book_map: { text: 'Og smelltu á Kortið! Þar sjáum við skóginn og hvar vinir mínir eiga heima.', audio: 'k1_mosi_book_map' },
-    k1_mosi_book_games: { text: 'Smelltu svo á Leikir! Þar er Litla Yatzy leikurinn minn, og fleiri leikir bætast við á leiðinni.', audio: 'k1_mosi_book_games' },
-    k1_mosi_book_done: { text: 'Flott! Þú getur skoðað þig um núna, eða komið aftur seinna.', audio: 'k1_mosi_book_done' },
+    k1_mosi_book_find: { text: 'Sjáðu, Egill! Fiðrildið flaug inn í bókina þína. Finnurðu það?', audio: 'k1_mosi_book_find' },
     k1_mosi_map_ride: { text: 'Sjáðu, kortið! Við förum eftir stígnum að Burknalautinni, til Kambeðlu.', audio: 'k1_mosi_map_ride' },
     k1_mosi_hold: { text: 'Haltu þér fast. Af stað!', audio: 'k1_mosi_hold' },
     k1_mosi_visit: { text: 'Fyrst heimsækjum við Kambeðlu vinkonu mína. Plöturnar á bakinu hennar lýsa eins og ljósker!', audio: 'k1_mosi_visit' },

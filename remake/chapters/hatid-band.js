@@ -175,7 +175,7 @@ function hornOf(beat) {
 export const TOWER = { sway: 3, swarm: 5 };
 
 /** Her part over the dance's pose (`out`, dance.js's shape), `k` of it. */
-export function roleOf(who, beat, out, k = 1) {
+export function roleOf(who, beat, out, k = 1, reduced = false) {
   if (!(k > 0)) return out;
   const p = playing(who, beat) * k;
   if (!(p > 0)) return out;
@@ -198,12 +198,19 @@ export function roleOf(who, beat, out, k = 1) {
       turn(out, 'RightUpperArm', 18, 0, -5 * s.scrub, r);
       turn(out, 'RightForearm', -12, 0, 0, r);
       turn(out, 'Head', -6, 0, 9, r); // she looks down at the deck, on her left
-      // Hype DJ crowd call: when calling a dance move ("Hendur upp!", "Hoppa!", ...), lift both wings to fire up the dance floor!
+      // Her right wing marks two beats before Egill answers. The last
+      // downbeat hands over directly to his own move. The left stays free
+      // to scratch and the four-beat sung call keeps its original timing.
       const call = callAt(beat);
       if (call && !call.doing) {
-        const hype = Math.sin(Math.PI * clamp01(call.u)) ** 0.7 * p * (1 - r);
+        const u = clamp01(call.u);
+        const hype = Math.sin(Math.PI * u) ** 0.7 * p * (1 - r);
+        const count = reduced ? 0 : Math.sin(Math.PI * clamp01(u * 2 - 1)) ** 2 * p * (1 - r);
+        const cue = count * (.5 - .5 * Math.cos(16 * Math.PI * u));
         turn(out, 'LeftUpperArm', 28, 34, 0, hype);
         turn(out, 'RightUpperArm', 28, -34, 0, hype);
+        turn(out, 'RightUpperArm', 5, -17, 0, count);
+        turn(out, 'RightForearm', -14, 0, 0, cue);
         turn(out, 'Head', 10, 0, 0, hype);
       }
       const u = fract(beat);
@@ -860,7 +867,7 @@ export function createBand(c, { reduced = Boolean(c.reduced) } = {}) {
     const solo = soloAt(beat);
     const left = 1 - endAt(beat); // (Task 17) the parts give way to the end pose
     if (solo?.who !== who) {
-      roleOf(who, beat, pose, left);
+      roleOf(who, beat, pose, left, reduced);
       lookOf(who, beat, pose, o);
     } else if (who === 'uggedla') roleOf(who, beat, pose, left); // her tail beats time through her solo too
     if (who === 'gramedla' && solo?.who !== who) {

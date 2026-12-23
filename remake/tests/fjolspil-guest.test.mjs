@@ -54,6 +54,21 @@ test('with ?r= the page connects at once, then asks for a name and an avatar and
   assert.match(JSON.parse(storage.getItem('mosi-fjolspil-guest')).guestId, /^[0-9a-f]{32}$/);
 });
 
+test('choosing a dinosaur proposes a name without sending anything until the explicit join tap', () => {
+  const { root, net } = rig({ search: '?r=GULL' });
+  const choose = i => tap($$(root, '.spil-avatar')[i]);
+  const name = $(root, '.spil-name');
+  tap($(root, '.spil-ready'));
+  assert.equal($(root, '.spil-status').textContent, 'Veldu eðlu', 'the child can continue without typing');
+  choose(0);
+  assert.equal(name.value, 'Kambeðla');
+  choose(1);
+  assert.equal(name.value, 'Slóeðla');
+  assert.equal(net.sent.length, 0);
+  tap($(root, '.spil-ready'));
+  assert.deepEqual(net.sent.at(-1).body, { name: 'Slóeðla', avatar: 'sloedla' });
+});
+
 test('a remembered guest needs one tap; a taken avatar sends her back to choose', () => {
   const storage = new FakeStorage();
   storage.setItem('mosi-fjolspil-guest', JSON.stringify({ guestId: 'a'.repeat(32), name: 'Anna', avatar: 'kambedla' }));

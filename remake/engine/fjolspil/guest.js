@@ -69,8 +69,8 @@ export const STORAGE_KEY = 'mosi-fjolspil-guest';
 /** Everything the page says (spec §4 and §10). */
 const WORDS = {
   go: 'Áfram',
-  ask: 'Hvað heitirðu?',
-  ready: 'Tilbúin/n',
+  ask: 'Veldu eðlu',
+  ready: 'Ég er með!',
   lobby: 'Þú ert með!',
   wait: 'Bíðum eftir stóra skjánum…',
   closed: 'Bíðum eftir næsta leik',
@@ -490,11 +490,13 @@ export function createGuestPage(doc, {
   // ---- join: the name and the avatar --------------------------------------------------------------------------------
 
   const joinEl = make('section', 'spil-screen spil-join');
-  const askEl = make('label', 'spil-ask', WORDS.ask);
+  const askEl = make('h2', 'spil-ask', WORDS.ask);
   const nameEl = make('input', 'spil-name');
   nameEl.type = 'text';
   nameEl.id = 'spil-name';
-  askEl.htmlFor = 'spil-name';
+  nameEl.setAttribute('aria-label', 'Nafn í leiknum');
+  nameEl.placeholder = 'Nafn í leiknum';
+  let suggested = guest.name === avatarOf(at.chosen)?.name ? guest.name : '';
   for (const [name, value] of Object.entries({
     maxlength: String(NAME_MAX), autocomplete: 'nickname', autocapitalize: 'words', autocorrect: 'off', spellcheck: 'false',
     enterkeyhint: 'done',
@@ -502,7 +504,7 @@ export function createGuestPage(doc, {
   nameEl.value = guest.name ?? '';
   const avatarsEl = make('div', 'spil-avatars');
   avatarsEl.setAttribute('role', 'group');
-  avatarsEl.setAttribute('aria-label', 'Veldu vin');
+  avatarsEl.setAttribute('aria-label', WORDS.ask);
   const avatarButtons = AVATARS.map((avatar, index) => {
     const el = make('button', 'spil-avatar');
     el.setAttribute('data-id', avatar.id);
@@ -552,7 +554,7 @@ export function createGuestPage(doc, {
     orEl.hidden = hostEl.hidden;
     joinEl.classList.toggle('with-host', !hostEl.hidden);
   };
-  joinEl.append(hostEl, orEl, askEl, nameEl, avatarsEl, noneEl, joinLevels.el, readyEl);
+  joinEl.append(hostEl, orEl, askEl, avatarsEl, nameEl, noneEl, joinLevels.el, readyEl);
 
   /** Is this avatar on offer? Every one, unless a song lobby offers only its dinosaurs. */
   const offered = id => at.offer === null || at.offer.includes(id);
@@ -580,6 +582,10 @@ export function createGuestPage(doc, {
   }
   function choose(id) {
     if (!free(id)) return;
+    if (!cleanName(nameEl.value) || nameEl.value === suggested) {
+      suggested = avatarOf(id).name;
+      nameEl.value = suggested;
+    }
     at.chosen = id;
     unsay('page');
     renderAvatars();
@@ -595,7 +601,7 @@ export function createGuestPage(doc, {
   }
   control(hostEl, () => imEgill());
 
-  nameEl.addEventListener('input', () => unsay('page'));
+  nameEl.addEventListener('input', () => { suggested = ''; unsay('page'); });
   nameEl.addEventListener('keydown', event => {
     if (event.key !== 'Enter' || event.isComposing) return;
     event.preventDefault();
@@ -604,22 +610,18 @@ export function createGuestPage(doc, {
   control(readyEl, () => submit());
 
   /**
-   * "Tilbúin/n": hello { name, avatar } to the big screen (with `level` when the lobby asks for one); false (and a word or a
+   * "Ég er með!": hello { name, avatar } to the big screen (with `level` when the lobby asks for one); false (and a word or a
    * shake) while any is missing.
    */
   function submit() {
-    const name = cleanName(nameEl.value);
-    if (name === null) {
-      nameEl.focus?.();
-      say(WORDS.noName, 'page');
-      return false;
-    }
-    nameEl.value = name;
     if (!at.chosen || !free(at.chosen)) {
       nudge(avatarsEl);
+      say(WORDS.ask, 'page');
       avatarButtons.find(el => !el.disabled)?.focus?.();
       return false;
     }
+    const name = cleanName(nameEl.value) ?? avatarOf(at.chosen).name;
+    nameEl.value = name;
     if (at.ask === 'level' && !isLevel(at.level)) {
       nudge(joinLevels.el);
       joinLevels.buttons[0].focus?.();

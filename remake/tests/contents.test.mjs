@@ -155,5 +155,7 @@ test('the live prologue stays separate from the bonus film even after a genuine 
   book.open('videos', 'child');
   assert.ok(book.openVideo('formali'));
   assert.ok(book.videoPlayer.isOpen);
+  assert.ok(!save.get().seen.includes('video:formali'));
+  book.videoPlayer.screen.dispatchEvent(new Event('playing'));
   assert.ok(save.get().seen.includes('video:formali'));
 });

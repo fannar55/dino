@@ -1,3 +1,5 @@
+import { createGameSetup } from '../book/game-setup.js';
+import { createMultiplayerIntro } from '../fjolspil/intro.js';
 import { makeDeck, newGame, next, play, draw, pass, callEitt, catchEitt, canDraw, canPlay, playable, isWild, topCard, COLOURS } from './rules.js';
 import { chooseMove, willCallEitt, willCatch } from './kambedla.js';
 import { SKILL_START, afterRound, inRound } from './skill.js';
@@ -124,13 +126,22 @@ const whyLine = reason => `eitt_why_${reason.replace(/-/g, '_')}`;
 //     plays yellow 3 and the child's blue 3 goes on it, down to one card: "Eitt!". She plays blue 9 down to one and forgets hers: the
 //     child catches her. Then four more cards fly to the child, and at each check exactly one card of the hand fits: red 9 (the number),
 //     then red 6 (the colour) on her red 4, then green 6 (the number) on her yellow 6.
-// The draw needs a hand with no wild in it, so it begins the second part, right after the +4.
+// The first two deals are the actual hand size. A fresh yellow pile lets
+// the child try the special cards without running out of cards mid-lesson.
 const TUTORIAL_DEALS = {
   cards: {
     top: 'red-5-a',
     hands: [
-      ['red-3-a', 'blue-8-a', 'yellow-skip-a', 'yellow-reverse-a', 'yellow-draw2-a', 'wild-a', 'wild4-a', 'green-6-a'], // the child's
-      ['red-8-a', 'yellow-8-a', 'red-2-a', 'yellow-2-a', 'green-2-a', 'blue-2-a'], // Kambeðla's
+      ['red-3-a', 'blue-8-a', 'yellow-skip-a', 'green-6-a', 'wild-a', 'red-1-a', 'blue-2-a'],
+      ['red-8-a', 'yellow-8-a', 'red-2-a', 'yellow-2-a', 'green-2-a', 'blue-7-a', 'yellow-3-a'],
+    ],
+    next: [],
+  },
+  tricks: {
+    top: 'yellow-8-a',
+    hands: [
+      ['yellow-reverse-a', 'wild-a', 'green-6-a', 'red-1-a', 'yellow-draw2-a', 'wild4-a', 'blue-2-a'],
+      ['red-8-a', 'yellow-5-a', 'red-2-a', 'yellow-2-a', 'green-2-a', 'blue-7-a', 'yellow-3-a'],
     ],
     next: [],
   },
@@ -157,6 +168,7 @@ const TUTORIAL = [
   { id: 'eitt_tut_her', text: 'Nú á kambeðlan leik.', her: true },
   { id: 'eitt_tut_number', text: 'Þú mátt líka setja sömu tölu, þó liturinn sé annar.', live: 'blue-8-a' },
   { id: 'eitt_tut_skip', text: 'Halasveifla! Þá missir kambeðlan umferð og þú átt aftur leik.', live: 'yellow-skip-a' },
+  { id: 'eitt_tut_again', text: 'Vel gert! Nú gefum við aftur.', auto: true, deal: 'tricks' },
   { id: 'eitt_tut_reverse', text: 'Flugeðlan snýr leiknum við. Þegar tveir spila er hún eins og halasveifla, og þú átt aftur leik.', live: 'yellow-reverse-a' },
   { id: 'eitt_tut_draw2', text: 'Tvö egg! Þá dregur kambeðlan tvö spil og missir umferð.', live: 'yellow-draw2-a' },
   { id: 'eitt_tut_wild', text: 'Glóandi plöturnar skipta um lit. Þær passa á öll spil, og þú velur litinn.', live: 'wild-a' },
@@ -173,6 +185,10 @@ const TUTORIAL = [
   { id: 'eitt_tut_check', text: CHECK, check: 'green-6-a', by: 'number' },
   { id: 'eitt_tut_recap', text: 'Mundu: sami litur eða sama tala. Brögðin hjálpa þér. Og ýttu á Eitt þegar eitt spil er eftir!', auto: true, end: true },
 ];
+// Keep only the cards present in this deck and one quick check at the end.
+const SHORT_TUTORIAL = TUTORIAL.filter(step =>
+  step.live !== 'yellow-draw2-a' && step.live !== 'wild4-a' && (!step.check || step.check === 'red-9-a')
+).map(step => step.more ? { ...step, more: MORE_CARDS.slice(0, 3) } : step);
 /** Mosi's gentle words at a check: why a card tapped does not fit (by what does), after two wrong tries with the right one lit, and well done. */
 const HINTS = {
   colour: { id: 'eitt_tut_hint_colour', text: 'Næstum! Sjáðu litinn á borðinu, og finndu spil í sama lit.' },
@@ -184,14 +200,16 @@ const HINTS = {
 const REAL = { id: 'eitt_tut_real', text: 'Nú kanntu reglurnar! Nú spilum við fyrsta alvöruleikinn.' };
 
 /** A part of the tutorial: the rules' data, as newGame makes it, from one of TUTORIAL_DEALS. */
-function tutorialGame(deal) {
-  const deck = makeDeck();
+function tutorialGame(deal, short) {
+  const deck = makeDeck({ short });
+  const hands = deal.hands.map(hand => short ? hand.slice(0, 4) : hand);
   const byId = id => deck.find(card => card.id === id);
-  const used = new Set([deal.top, ...deal.hands.flat(), ...deal.next]);
+  const used = new Set([deal.top, ...hands.flat(), ...deal.next]);
   return {
+    ...(short && { short: true }),
     deck: [...deck.filter(card => !used.has(card.id)), ...[...deal.next].reverse().map(byId)], // the next card is the last
     pile: [byId(deal.top)],
-    hands: deal.hands.map(hand => hand.map(byId)),
+    hands: hands.map(hand => hand.map(byId)),
     colour: byId(deal.top).colour,
     turn: CHILD,
     direction: 1,
@@ -206,8 +224,6 @@ const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h13M12 
 const AGAIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2.05-4.95M19 4.5v4.6h-4.6" fill="none" stroke="#3b2f25" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M19 12a7 7 0 1 1-2.05-4.95M19 4.5v4.6h-4.6" fill="none" stroke="#fffaf0" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const CROSS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" fill="none" stroke="#3b2f25" stroke-width="4" stroke-linecap="round"/></svg>';
 const CAP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 9.5L12 5l9.5 4.5L12 14z" fill="#fffaf0" stroke="#3b2f25" stroke-width="2" stroke-linejoin="round"/><path d="M6.5 11.6v4.2c3.3 2.6 7.7 2.6 11 0v-4.2" fill="none" stroke="#3b2f25" stroke-width="2" stroke-linejoin="round"/><path d="M20 10.5v5" stroke="#3b2f25" stroke-width="2" stroke-linecap="round"/></svg>';
-const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5l12 7.5-12 7.5z" fill="#fffaf0" stroke="#3b2f25" stroke-width="2.6" stroke-linejoin="round"/></svg>';
-const PHONE = '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="12" y="4" width="24" height="40" rx="6" fill="#2f8f86" stroke="#3b2f25" stroke-width="3.4"/><rect x="16" y="10" width="16" height="25" rx="2.5" fill="#fffaf0"/><circle cx="20.5" cy="15.5" r="2.4" fill="#3b2f25"/><circle cx="24" cy="22.5" r="2.4" fill="#3b2f25"/><circle cx="27.5" cy="29.5" r="2.4" fill="#3b2f25"/><circle cx="24" cy="39.5" r="1.8" fill="#fffaf0"/></svg>';
 
 const DECK_CARDS = new Map(makeDeck().map(card => [card.id, card]));
 const SHORT_CARDS = new Map(makeDeck({ short: true }).map(card => [card.id, card]));
@@ -370,25 +386,25 @@ export function createEittGame(doc, {
   root.setAttribute('role', 'dialog');
   root.setAttribute('aria-modal', 'true');
   root.setAttribute('aria-label', 'Eitt!, spil við Kambeðlu');
-  // The setup card, with the page's host session (spec §7.3): this tablet against Kambeðla, "Fjölspil", or the round kept.
   const setupEl = make('div', 'eitt-setup');
-  const setupCard = make('div', 'eitt-setup-card');
-  const setupClose = make('button', 'eitt-close', CROSS);
-  setupClose.setAttribute('aria-label', 'Aftur í bókina');
-  const setupTitle = make('h2', 'eitt-setup-title', `<img src="${asset('assets/book/images/kambedla-render.webp')}" alt=""><span>Eitt!</span>`);
-  const continueEl = make('button', 'eitt-big eitt-continue', `${PLAY}<span>Halda áfram</span>`);
-  const soloEl = make('button', 'eitt-big eitt-solo', `${PLAY}<span>Spila við Kambeðlu</span>`);
-  const multiEl = make('button', 'eitt-plain eitt-multi', `${PHONE}<span>Fjölspil</span>`); // the lobby: phones join in
-  const shortEl = make('button', 'eitt-short', 'Stutt lota <small>4 spil · án +2 og +4</small>');
-  let short = false;
-  shortEl.addEventListener('click', () => {
-    if (!isOpen || !setupOpen || setupBusy) return;
-    short = !short;
-    shortEl.setAttribute('aria-pressed', String(short));
-  });
-  setupCard.append(setupClose, setupTitle, continueEl, shortEl, soloEl, multiEl);
-  setupEl.append(setupCard);
   setupEl.hidden = true;
+  let short = false;
+  let teachOnStart = false;
+  const picker = createGameSetup(doc, setupEl, 'eitt', {
+    active: () => isOpen && setupOpen && !setupBusy,
+    muted: () => muted,
+    tap() { wake(); effects.play('tap'); },
+    onExit: close,
+    onResume: () => run(resumeKept()),
+    onStart(choice) {
+      short = choice.short;
+      if (choice.online) return run(openLobby());
+      setupOpen = false;
+      setupEl.hidden = true;
+      if (teachOnStart) startTutorial();
+      else run(deal());
+    },
+  });
 
   root.replaceChildren(table, winEl, setupEl);
   root.hidden = true;
@@ -423,6 +439,7 @@ export function createEittGame(doc, {
     },
   });
   let muted = false;
+  const multiplayerIntro = createMultiplayerIntro(doc, 'eitt', { save, enabled: Boolean(fjolspil), muted: () => muted });
   const sfx = name => effects.play(name);
   function setMuted(value) {
     muted = Boolean(value);
@@ -1012,7 +1029,7 @@ export function createEittGame(doc, {
     wake();
     if (!isOpen || !game || game.winner !== null || ending) return;
     if (tutorial) { // he says the step again
-      const step = TUTORIAL[tutorial.step];
+      const step = tutorial.steps[tutorial.step];
       if (step) showAdvice(step.id, step.text, { stay: true });
       return;
     }
@@ -1038,11 +1055,11 @@ export function createEittGame(doc, {
   // ---- The tutorial ---------------------------------------------------------------------------------------------------------
 
   /** The tutorial's next step, or null. */
-  const nextStep = () => (tutorial ? TUTORIAL[tutorial.step + 1] ?? null : null);
+  const nextStep = () => (tutorial ? tutorial.steps[tutorial.step + 1] ?? null : null);
 
   /** Mosi says step `index` of the tutorial, and what it asks for is live. Returns the seconds until he will have said it. */
   function showStep(index) {
-    const step = TUTORIAL[index];
+    const step = tutorial.steps[index];
     tutorial.step = index;
     tutorial.live = step.live ?? (step.check ? 'check' : null);
     tutorial.check = step.check ?? null;
@@ -1065,7 +1082,7 @@ export function createEittGame(doc, {
       if (token !== round) return;
       await wait(Math.max(0, until - Date.now()));
       if (token !== round) return;
-      if (step.deal) return run(deal(tutorialGame(TUTORIAL_DEALS[step.deal])));
+      if (step.deal) return run(deal(tutorialGame(TUTORIAL_DEALS[step.deal], short)));
       if (step.end) return endTutorial();
     }
     const step = nextStep();
@@ -1090,7 +1107,7 @@ export function createEittGame(doc, {
       showAdvice(HINTS.try.id, HINTS.try.text, { stay: true });
       sync({ animate: false });
     } else {
-      const hint = HINTS[TUTORIAL[tutorial.step].by];
+      const hint = HINTS[tutorial.steps[tutorial.step].by];
       showAdvice(hint.id, hint.text, { stay: true });
     }
   }
@@ -1110,9 +1127,11 @@ export function createEittGame(doc, {
    */
   async function endTutorial({ skipped = false } = {}) {
     if (!tutorial) return;
+    const sample = tutorial.sample;
     const token = ++round; // whatever the tutorial had under way stops here
     ending = true;
     save?.setEitt?.({ tutorialDone: true });
+    teachOnStart = false;
     tutorial = null;
     quickNext = true;
     for (const id of timers) clearTimeout(id);
@@ -1132,19 +1151,27 @@ export function createEittGame(doc, {
     const said = showAdvice(REAL.id, REAL.text, { stay: true });
     await wait(Math.max(MIN_STEP_MS, said * 1000 + 900));
     if (token !== round || !isOpen) return;
+    const together = !skipped && await multiplayerIntro.show();
+    if (token !== round || !isOpen) return;
+    if (together) {
+      showSetup('online');
+      if (!sample) return openLobby();
+      return;
+    }
     leaveMulti();
-    run(deal());
+    if (sample && fjolspil) showSetup('solo');
+    else run(deal());
   }
 
   /** The tutorial from the start: its first deal, and Mosi's first step. */
   let firstPanel = null;
   function startTutorial(sample = false) {
-    tutorial = { sample, step: -1, live: null, check: null, wrong: 0, lit: null };
+    tutorial = { sample, steps: short ? SHORT_TUTORIAL : TUTORIAL, step: -1, live: null, check: null, wrong: 0, lit: null };
     const cards = TUTORIAL_DEALS.cards;
     // Red on red, she replies with a red eight, then blue eight on red eight.
     // Leave her two cards so there is no "Eitt!" challenge during the lesson.
     const hands = sample ? cards.hands.map((hand, seat) => hand.slice(0, seat === CHILD ? 2 : 3)) : cards.hands;
-    run(deal(tutorialGame({ ...cards, hands })));
+    run(deal(tutorialGame({ ...cards, hands }, short)));
   }
 
   /** Egill says "Eitt!" (or "Grípa!") with the child, in a caption by the button (his voice only if no other is speaking, or soon after). */
@@ -1498,7 +1525,7 @@ export function createEittGame(doc, {
     sync();
     view?.think(true);
     if (nextStep()?.her) showStep(tutorial.step + 1);
-    else if (tutorial && !TUTORIAL[tutorial.step]?.check) hideAdvice(); // her move needs no words (after a check, his "Rétt!" stays a while)
+    else if (tutorial && !tutorial.steps[tutorial.step]?.check) hideAdvice(); // her move needs no words (after a check, his "Rétt!" stays a while)
     const owed = () => game.unsaid !== null && game.unsaid !== KAMBEDLA; // the child (or, in Fjölspil, anyone) owes an "Eitt!"
     const sheForgot = () => game.unsaid === KAMBEDLA; // she forgot her own "Eitt!" on a card that plays again: give the child time after "Grípa!" appears
     await wait(tutorial ? THINK_MS + 1000 : sheForgot() ? EITT_GRACE_MS + OWED_MS : owed() ? OWED_MS : THINK_MS);
@@ -1881,7 +1908,7 @@ export function createEittGame(doc, {
   // ---- The setup card, with the page's host session -------------------------------------------------------------------------------
 
   /** The setup card over an empty table: "Spila við Kambeðlu", "Fjölspil", and "Halda áfram" when a round of Fjölspil is kept. */
-  function showSetup() {
+  function showSetup(mode) {
     round++; // whatever was under way stops here
     for (const id of timers) clearTimeout(id);
     timers.clear();
@@ -1913,14 +1940,9 @@ export function createEittGame(doc, {
     confettiEl.replaceChildren();
     hideAdvice(true);
     view?.rest();
-    shortEl.setAttribute('aria-pressed', String(short));
-    continueEl.hidden = !savedGame();
     setupOpen = true;
     setupEl.hidden = false;
-    if (typeof setupCard.animate === 'function') {
-      setupCard.animate(calm() ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'translateY(30px) scale(.92)' }, { opacity: 1, transform: 'none' }],
-        { duration: calm() ? 220 : 480, easing: 'cubic-bezier(.3, 1.4, .5, 1)' });
-    }
+    picker.show(savedGame(), mode);
   }
 
   /** Back to the table of this tablet: Kambeðla's row under her window, and no seats. */
@@ -2034,7 +2056,7 @@ export function createEittGame(doc, {
     if (setupBusy) return;
     const kept = savedGame();
     if (!kept) {
-      continueEl.hidden = true;
+      showSetup();
       return;
     }
     setupBusy = true;
@@ -2136,12 +2158,17 @@ export function createEittGame(doc, {
       skipEl.hidden = true;
       sfx('sparkle');
       view?.hop();
+      const sampleRound = round;
+      const together = await multiplayerIntro.show();
+      if (sampleRound !== round || !isOpen) return;
+      if (together) return showSetup('online');
       firstPanel = firstRound(doc, root, 'Þú lagðir bæði spilin!', () => {
         firstPanel = null;
         tutorial = null;
         quickNext = true;
-        run(deal());
-      }, requestClose);
+        if (fjolspil) showSetup('solo');
+        else run(deal());
+      }, close, 'eitt');
       return;
     }
     if (tutorial) return endTutorial(); // the tutorial's game won: no sticker, no win or loss for her skill, and the first real round comes
@@ -2205,10 +2232,11 @@ export function createEittGame(doc, {
     music.start();
     startView();
     short = false;
+    teachOnStart = (teachFirst || !eittState().tutorialDone) && !storyComplete(save?.get?.());
     if (resume && fjolspil) {
       showSetup();
-      if (!continueEl.hidden) run(resumeKept());
-    } else if ((teachFirst || !eittState().tutorialDone) && !storyComplete(save?.get?.())) startTutorial(story);
+      if (savedGame()) run(resumeKept());
+    } else if (teachOnStart && (story || !fjolspil)) startTutorial(story);
     else if (fjolspil) showSetup();
     else {
       tutorial = null;
@@ -2219,6 +2247,8 @@ export function createEittGame(doc, {
   function close() {
     if (!isOpen) return;
     isOpen = false;
+    picker.stop();
+    multiplayerIntro.cancel();
     firstPanel?.remove();
     firstPanel = null;
     ending = false;
@@ -2270,25 +2300,13 @@ export function createEittGame(doc, {
   pressable(quitEl, { audio: tap, win, onTap: requestClose });
   doc.addEventListener?.('keydown', event => {
     if (!isOpen || event.key !== 'Escape') return;
-    if (doc.getElementById?.('villa')?.hidden === false) return;
+    if (multiplayerIntro.active || doc.getElementById?.('fjolspil')?.hidden === false || doc.getElementById?.('villa')?.hidden === false) return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    if (!event.repeat) requestClose();
+    if (!event.repeat && !picker.back()) requestClose();
   }, true);
   pressable(teachEl, { audio: tap, win, onTap: () => { wake(); if (isOpen) startTutorial(); } });
   pressable(skipEl, { audio: tap, win, onTap: () => { wake(); if (isOpen && tutorial) run(endTutorial({ skipped: true })); } });
-  pressable(setupClose, { audio: tap, win, onTap: requestClose });
-  pressable(soloEl, {
-    audio: tap, win, onTap: () => {
-      wake();
-      if (!isOpen || !setupOpen || setupBusy) return;
-      setupOpen = false;
-      setupEl.hidden = true;
-      run(deal()); // the round on this tablet, as it always was
-    },
-  });
-  pressable(multiEl, { audio: tap, win, onTap: () => { wake(); if (isOpen && setupOpen && !setupBusy) run(openLobby()); } });
-  pressable(continueEl, { audio: tap, win, onTap: () => { wake(); if (isOpen && setupOpen && !setupBusy) run(resumeKept()); } });
   // A guest's act from her phone (spec §6.3, guest-eitt.js), heard only from a player of this round (a guest seated since, by a
   // hello in the middle of it, is not one): a move on her own turn while the table waits for it, her "Eitt!" whenever she owes it,
   // and a catch whenever another forgot hers. Anything else (not her turn, a second tap, a card that does not go) is refused, and
@@ -2310,7 +2328,7 @@ export function createEittGame(doc, {
     get phase() {
       if (!isOpen) return 'shut';
       if (setupOpen) return 'setup';
-      if (tutorial) return `tutorial ${TUTORIAL[tutorial.step]?.id.slice(9) ?? 'deal'}${tutorial.live ? ` ${tutorial.live}` : ''}${childMoves() || pendingWild || tutorial.live === 'eitt' ? '' : ' busy'}`;
+      if (tutorial) return `tutorial ${tutorial.steps[tutorial.step]?.id.slice(9) ?? 'deal'}${tutorial.live ? ` ${tutorial.live}` : ''}${childMoves() || pendingWild || tutorial.live === 'eitt' ? '' : ' busy'}`;
       if (game && game.winner !== null) return 'over';
       if (pendingWild) return flying ? 'busy' : 'colour';
       if (remoteSeat !== null) return 'remote';

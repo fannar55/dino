@@ -45,22 +45,6 @@
   font-weight: 400 900;
   font-display: block; /* a local file is there before the first frame, so no frame shows another face first */
 }
-.sticker-page.has-festival .sticker-sheet {
-  --sticker: min((100cqw - 2 * var(--pad-x)) / 6, (100cqh - var(--pad-top) - var(--pad-bottom)) / 10.6, 88px);
-}
-.has-festival .pond-book {
-  padding-block: .5cqh; min-height: max(40px, 10.6cqh);
-  font-size: clamp(12px, 4.35cqmin, 26px);
-}
-.has-festival .festival-book {
-  margin-top: 1.4cqh;
-  background: url('./assets/eitt/mosi.webp') 3% 60% / auto 112% no-repeat,
-    radial-gradient(ellipse at 18% 72%, #947edd, #343076 46%, #11194d 90%);
-}
-.has-festival .festival-book::after {
-  position: absolute; content: '✦'; inset: 5% auto auto 20%; color: #ffea92;
-  text-shadow: 0 0 .5em #ffbe5c; pointer-events: none;
-}
 
 :root {
   /* The journal's colours (STYLE.md section 10). */
@@ -402,92 +386,87 @@
 }
 .tile.unfound .tile-name { color: var(--book-ink-soft); }
 
-/* The Leikir page (part 3): the games that are open as tiles on the left page (a tile's three states, as an animal's), and on the right
-   the stickers won, one for each round won, as the games hand them out: Kambeðla's (eitt.css .eitt-sticker) and Uggeðla's (veiddu.css
-   .veiddu-sticker, whose wash and picture .book-sticker.uggedla takes). */
+/* A living spread, at most four playable pictures per page. */
 .ribbon[data-tab="games"] { --ribbon: var(--book-green); color: var(--book-card); }
-.game-tile { --tile-w: min((100cqw - 2 * var(--pad-x)) * .74, (100cqh - var(--pad-top) - var(--pad-bottom) - var(--book-target) - 30px) * .96); }
-.game-teach { /* "Kennsla": the tutorial again, a raised teal pill under the tile */
-  min-width: var(--book-target); min-height: var(--book-target);
-  display: inline-flex; align-items: center; gap: .3em; padding: .1em 1em .1em .75em;
-  border: 3px solid var(--book-ink); border-radius: 999px;
-  font-size: clamp(26px, 3cqmin, 34px); font-weight: 900; color: var(--book-card);
-  background: radial-gradient(circle at 30% 20%, rgb(255 255 255 / .35), transparent 50%), var(--book-teal);
-  box-shadow: 0 6px 0 var(--book-teal-deep), 0 6px 0 3px var(--book-ink), 0 12px 14px 2px rgb(40 24 10 / .3);
-}
-.game-teach span { -webkit-text-stroke: .12em var(--book-ink); paint-order: stroke fill; }
-.game-teach .book-icon { width: 1.3em; height: 1.3em; color: var(--book-ink); }
-.game-teach .book-icon .icon-fill { fill: var(--book-card); stroke: var(--book-ink); stroke-width: 2; }
-.game-tile { margin-bottom: 4px; }
-/* Games on the left page, by their place among the ones that are open (data-place, set by book.js): three, as a full book had them
-   until "Veiddu", have the first in the first column, big, and the other two in the second; four make two rows of two. */
-.book-leaf[data-tab="games"] .book-tiles {
-  --pad-top: 6cqh; --pad-bottom: 5.5cqh; --gap: max(16px, 3.4cqmin);
+.book-leaf[data-tab="games"] .book-tiles, .book-tiles.film-grid {
+  --pad-x: 6cqw;
+  --pad-top: 6.5cqh;
+  --pad-bottom: 7cqh;
+  --gap: clamp(8px, 3.2cqmin, 22px);
   display: grid;
-  grid-template-columns: repeat(2, auto);
-  grid-template-rows: repeat(2, auto);
-  place-content: center;
-  place-items: center;
-  gap: var(--gap) calc(var(--gap) * 1.25);
+  gap: var(--gap);
+  align-content: stretch;
+  justify-content: stretch;
+  grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr));
+  --pc-height: 100%;
+  --pc-size: clamp(12px, min(4.55cqw, 4.65cqh), 34px);
+  --pc-radius: clamp(10px, 3.7cqmin, 25px);
 }
-.game-slot { display: flex; flex-direction: column; align-items: center; gap: calc(var(--gap) * .55); }
-.game-slot[data-place="1"] { grid-column: 1; grid-row: 1 / span 2; }
-.game-slot[data-place="2"] { grid-column: 2; grid-row: 1; }
-.game-slot[data-place="3"] { grid-column: 2; grid-row: 2; }
-/* each game's tape and tilt are its own, wherever its place is */
-.game-slot .game-tile[data-game="veiddu"] { --tilt: 2.4deg; --lag: -0.8s; --tape: color-mix(in srgb, var(--book-orange) 50%, transparent); }
-.game-slot .game-tile[data-game="hals"] { --tilt: 1.8deg; --lag: -1.6s; --tape: color-mix(in srgb, var(--book-gold) 62%, transparent); }
-.game-slot .game-tile[data-game="yatzy-junior"] { --tilt: -1.6deg; --lag: -2.9s; --tape: color-mix(in srgb, var(--book-green) 56%, transparent); } /* Litla Yatzy: Mosi's green tape (the owner's choice, 2026-10-25) */
-/* Söngur Slóeðlu: Slóeðla's blue tape; its name may wrap to two lines */
-.game-slot .game-tile[data-game="sloedla"] { --tilt: -2.1deg; --lag: -2.2s; --tape: color-mix(in srgb, #6793d0 60%, transparent); }
-.game-tile[data-game="sloedla"] .tile-name { white-space: normal; text-wrap: balance; font-size: clamp(20px, var(--tile-w) * .108, 38px); }
-/* Saman getum við það!: Flugeðla's pink tape; its name may wrap to two lines */
-.game-slot .game-tile[data-game="minnisspil"] { --tilt: 2deg; --lag: -3.7s; --tape: color-mix(in srgb, #dc8090 62%, transparent); }
-.game-tile[data-game="minnisspil"] .tile-name { white-space: normal; text-wrap: balance; font-size: clamp(20px, var(--tile-w) * .1, 38px); }
-.book-leaf[data-tab="games"] .game-tile {
-  --tile-w: min((100cqw - 2 * var(--pad-x) - var(--gap) * 1.25) / 2, (100cqh - var(--pad-top) - var(--pad-bottom) - var(--gap)) / 2.18);
+.book-leaf:is([data-tab="games"], [data-tab="videos"]) .book-tiles[data-count="1"] {
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  --pc-size: clamp(16px, 6.1cqmin, 42px);
+  inset: 14cqh 11cqw;
 }
-.game-tile[data-game="hals"] .tile-picture img,
-.game-tile[data-game="yatzy-junior"] .tile-picture img,
-.game-tile[data-game="sloedla"] .tile-picture img,
-.game-tile[data-game="minnisspil"] .tile-picture img { inset: 2% 4% 4%; width: 92%; height: 94%; }
-.game-tile[data-game="veiddu"] .tile-picture img { inset: 2% 4% 0; width: 92%; height: 98%; object-position: 50% 80%; } /* Uggeðla's render: her head and sail fill the photo */
-/* Only the games that are open show (a slot is hidden until its game is: book.js renderGameSlots, which counts the slots left in
-   data-open). Two share a row, side by side; one stands alone, and bigger; three are as above; the four of a full book lie in two
-   rows of two, as big as the two in the second column of three are. */
-.book-leaf[data-tab="games"] .book-tiles[data-open="4"] .game-slot[data-place="1"] { grid-column: 1; grid-row: 1; }
-.book-leaf[data-tab="games"] .book-tiles[data-open="4"] .game-slot[data-place="2"] { grid-column: 2; grid-row: 1; }
-.book-leaf[data-tab="games"] .book-tiles[data-open="4"] .game-slot[data-place="3"] { grid-column: 1; grid-row: 2; }
-.book-leaf[data-tab="games"] .book-tiles[data-open="4"] .game-slot[data-place="4"] { grid-column: 2; grid-row: 2; }
-/* Five: three on top and two centred below, six half-columns; six (all games open, Flugeðla's tile last): two rows of three, every tile the same size. */
-.book-leaf[data-tab="games"] .book-tiles[data-open="5"] { grid-template-columns: repeat(6, auto); }
-.book-leaf[data-tab="games"] .book-tiles[data-open="5"] .game-slot[data-place="1"] { grid-column: 1 / span 2; grid-row: 1; }
-.book-leaf[data-tab="games"] .book-tiles[data-open="5"] .game-slot[data-place="2"] { grid-column: 3 / span 2; grid-row: 1; }
-.book-leaf[data-tab="games"] .book-tiles[data-open="5"] .game-slot[data-place="3"] { grid-column: 5 / span 2; grid-row: 1; }
-.book-leaf[data-tab="games"] .book-tiles[data-open="5"] .game-slot[data-place="4"] { grid-column: 2 / span 2; grid-row: 2; }
-.book-leaf[data-tab="games"] .book-tiles[data-open="5"] .game-slot[data-place="5"] { grid-column: 4 / span 2; grid-row: 2; }
-.book-leaf[data-tab="games"] .book-tiles[data-open="6"] { grid-template-columns: repeat(3, auto); }
-.book-leaf[data-tab="games"] .book-tiles[data-open="6"] .game-slot[data-place="1"] { grid-column: 1; grid-row: 1; }
-.book-leaf[data-tab="games"] .book-tiles[data-open="6"] .game-slot[data-place="2"] { grid-column: 2; grid-row: 1; }
-.book-leaf[data-tab="games"] .book-tiles[data-open="6"] .game-slot[data-place="3"] { grid-column: 3; grid-row: 1; }
-.book-leaf[data-tab="games"] .book-tiles[data-open="6"] .game-slot[data-place="4"] { grid-column: 1; grid-row: 2; }
-.book-leaf[data-tab="games"] .book-tiles[data-open="6"] .game-slot[data-place="5"] { grid-column: 2; grid-row: 2; }
-.book-leaf[data-tab="games"] .book-tiles[data-open="6"] .game-slot[data-place="6"] { grid-column: 3; grid-row: 2; }
-.book-leaf[data-tab="games"] .book-tiles:is([data-open="5"], [data-open="6"]) .game-tile {
-  --tile-w: min((100cqw - 2 * var(--pad-x) - var(--gap) * 2.5) / 3, (100cqh - var(--pad-top) - var(--pad-bottom) - var(--gap)) / 2.6);
+.book-leaf:is([data-tab="games"], [data-tab="videos"]) .book-tiles[data-count="2"] {
+  grid-template-columns: minmax(0, 1fr);
+  --pc-size: clamp(15px, 5cqmin, 36px);
 }
-/* Five or six tiles are small on a tablet (about 125-160 px wide): the names shrink with the tile, not below 15 px, and each name has
-   room for two lines, centred, so a name never spills out and the row stays the same height. */
-.book-leaf[data-tab="games"] .book-tiles:is([data-open="5"], [data-open="6"]) .tile-name {
-  display: flex; align-items: center; justify-content: center; min-height: 2.28em;
-  white-space: normal; text-wrap: balance; font-size: clamp(15px, var(--tile-w) * .135, 30px);
+.book-tiles[data-count="2"] .pc-choice .pc-label { min-height: 1.65em; }
+.game-slot, .film-grid .pc-choice { min-height: 0; min-width: 0; }
+.game-slot { position: relative; }
+.game-slot.wide-game, .film-grid .film-lead { grid-column: 1 / -1; }
+.book .game-slot .pc-choice { width: 100%; height: 100%; }
+.book .pc-choice .pc-label {
+  min-height: 2.45em;
+  padding: .08em .2em .18em;
+  box-sizing: border-box;
 }
-.book-leaf[data-tab="games"] .book-tiles[data-open="2"] { grid-template-rows: auto; }
-.book-leaf[data-tab="games"] .book-tiles[data-open="2"] .game-slot[data-place] { grid-column: auto; grid-row: 1; }
-.book-leaf[data-tab="games"] .book-tiles[data-open="1"] { grid-template-columns: auto; grid-template-rows: auto; }
-.book-leaf[data-tab="games"] .book-tiles[data-open="1"] .game-slot[data-place] { grid-column: 1; grid-row: 1; }
-.book-leaf[data-tab="games"] .book-tiles[data-open="1"] .game-tile {
-  --tile-w: min((100cqw - 2 * var(--pad-x)) * .74, (100cqh - var(--pad-top) - var(--pad-bottom) - 30px) / 1.12);
+.book .game-slot .pc-choice .pc-label { overflow-wrap: normal; }
+.book .pc-choice .badge-new, .film-grid .video-tile .badge-new, .film-group.has-unseen::after {
+  --dot: clamp(11px, 3.25cqmin, 24px);
+  position: absolute;
+  content: "";
+  inset: 5% 5% auto auto;
+  width: var(--dot);
+  height: var(--dot);
+  border-radius: 100%;
+  font-size: 0;
+  padding: 0;
+  background: #ff803f;
+  box-shadow: 0 0 0 2px #fff8cc, 0 1px 5px 2px #4f261b7a;
+  transform: none;
+  animation: none;
+  pointer-events: none;
+}
+.book .pc-choice.latest .badge-new { background: #ffcd37; }
+.book .game-slot .last-game-mark { display: none; }
+.game-guide { grid-column: 1/-1; grid-row: 1/-1; width: 90%; height: 90%; object-fit: contain; place-self: center; }
+.game-tile.has-round .pc-art::after {
+  content: '▶'; inset: 5% auto auto 4%; display: grid; place-items: center;
+  font: 800 clamp(16px, 4cqmin, 24px)/1 system-ui; color: #492817; background: #ffe083;
+  width: 1.72em; height: 1.72em; border-radius: 50%; border: 2px solid #fff9db;
+  box-shadow: 0 2px #87542e;
+}
+.game-again {
+  position: absolute; z-index: 3; left: 3%; top: 3%;
+  display: flex; align-items: center; justify-content: center;
+  min-height: clamp(44px, 9.5cqmin, 62px); min-width: clamp(44px, 9.5cqmin, 62px);
+  padding: 0 .45em; gap: .22em;
+  border-radius: 2em; border: 2px solid #fff9db;
+  background: #ffe083; color: #492817;
+  box-shadow: 0 2px #87542e, 0 4px 8px #2b113136;
+  font: 600 clamp(12px, 3.2cqmin, 21px)/1 EgillCards, sans-serif;
+  touch-action: manipulation;
+}
+.game-again::before { content: '↻'; font: 900 1.5em/1 system-ui; }
+.game-again.continuing::before { content: '▶'; font-size: 1em; }
+.game-again .again-picture, .game-again .again-play, .game-again .again-name,
+.game-again:not(.continuing) .again-copy { display: none; }
+.game-again.record .again-picture { display: block; width: 1.8em; height: 1.8em; object-fit: cover; border-radius: 50%; }
+@container (max-width: 390px) {
+  .book .game-again { padding: 0; }
+  .game-again .again-copy, .game-again.record .again-picture { display: none; }
+  .book .game-slot .pc-choice .pc-label { font-size: .96em; }
 }
 
 /* The Safn page (engine/book/museum-page.js): Steingervingasafn, the eight fossils as taped stickers, four on each page under the page's
@@ -500,13 +479,6 @@
 .video-tile .tile-name {
   display: flex; align-items: center; justify-content: center; min-height: 2.16em;
   white-space: normal; text-wrap: balance; font-size: clamp(20px, var(--tile-w) * .11, 32px); line-height: 1.08;
-}
-.video-tiles:has(> :nth-child(5)) {
-  --gap: max(14px, 3cqmin);
-  --tile-w: min((100cqw - 2 * var(--pad-x) - var(--gap) * 2.4) / 3, (100cqh - var(--pad-top) - var(--pad-bottom) - var(--gap)) / 2.24);
-}
-.video-tiles:has(> :nth-child(5)) .tile-name {
-  font-size: clamp(16px, var(--tile-w) * .12, 26px);
 }
 .video-play-badge {
   position: absolute; z-index: 2; inset: 0; margin: auto; pointer-events: none;
@@ -523,305 +495,95 @@
   inset: auto 5% 9% auto; width: 19%; height: auto; aspect-ratio: 1;
   border-width: 1.5px; box-shadow: 0 1px 0 #b88418, 0 2px 0 1px var(--book-ink);
 }
-/* The biggest class photo in the world takes two places: as high as its neighbours, twice as wide, with a short piece of tape and only a
-   little tilt. The seven friends stand all the way across the picture, so its play button keeps to the corner. */
-.tile.video-tile-wide { grid-column: span 2; width: calc(2 * var(--tile-w) + var(--gap)); --tilt: -1deg; }
-.video-tile-wide::before { width: 22%; }
-.video-tile-wide .tile-picture { aspect-ratio: auto; height: calc(var(--tile-w) * .6675); }
-.video-tile-wide .tile-picture img { object-position: 50% 59%; }
-.video-tile-wide .video-play-badge { inset: auto 2.5% 8% auto; width: calc(var(--tile-w) * .24); height: calc(var(--tile-w) * .24); }
-/* "3D myndbönd" (videos.js BOOK_3D): the right page's last column, set apart by a dashed rule and a faint wash, headed in the
-   book's hand with "3D" in the glasses' two colours (a red copy to the left, a cyan one to the right: plain letters, no drawing).
-   The right page is then a grid: its four videos in two columns and two rows, the column on the third, with room for two tiles. */
-.video-tiles:has(> :nth-child(5)), .video-tiles.with-3d { /* a grid, so five (or four and the column) are three across and two down */
-  display: grid; grid-template-columns: repeat(3, var(--tile-w)); grid-template-rows: auto auto;
-  justify-content: center; align-content: center; justify-items: center; gap: var(--gap) var(--gap);
+/* Select a film by its poster. Kept/offline marks stay on each individual film. */
+.book-leaf.film-inside .book-tiles.film-grid {
+  --pad-top: max(52px, 16cqh);
 }
-/* Seven or more on the left page (now nine videos: three rows of three; the game's own show, chapter 5's music show, stood in
-   the ninth place while there were eight, and is on the right page now: .with-show below). (With six videos the show stood alone
-   in the middle of the third row: the rule below.) The tiles keep the width two rows gave them wherever the page is tall enough
-   for three. */
-.video-tiles:has(> :nth-child(7)) {
-  --tile-w: min((100cqw - 2 * var(--pad-x) - var(--gap) * 2.4) / 3, (100cqh - var(--pad-top) - var(--pad-bottom) - var(--gap) * 2) / 3.36);
-  grid-template-rows: auto auto auto;
+.book-leaf.film-inside .book-tiles.film-grid[data-count="1"] {
+  inset: max(54px, 18cqh) 8cqw 10cqh;
 }
-.video-tiles:not(.with-show) > .video-tile-show:nth-child(7) { grid-column: 2; }
-.video-3d-column {
-  grid-column: 3; grid-row: 1 / span 2; align-self: stretch;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--gap) * .45);
-  margin: calc(var(--gap) * -.35) calc(var(--gap) * -.5); padding: calc(var(--gap) * .35) calc(var(--gap) * .5);
-  border-left: 3px dashed rgb(59 47 37 / .32); border-radius: 0 12px 12px 0;
-  background: rgb(156 178 74 / .1);
+.film-grid .video-tile {
+  --tile-w: min(41cqw, 48cqh);
+  width: 100%;
+  min-width: 0; min-height: 0;
+  padding: 0;
+  gap: 0;
+  justify-content: stretch;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  border-radius: var(--pc-radius);
+  background: #fffaf0;
+  overflow: hidden;
+  transform: none;
+  animation: none;
+  font-family: EgillCards, sans-serif;
+  box-shadow: 0 .6cqmin #a96d45, 0 1.1cqmin 1.5cqmin #633f2440;
 }
-/* Two 3D shows share the column under its heading: shrink their tiles slightly so heading + two tiles sit cleanly inside the page. */
-.video-3d-column:has(> .video-tile-3d:nth-of-type(2)) .video-tile-3d {
-  --tile-w: min((100cqw - 2 * var(--pad-x) - var(--gap) * 2.4) / 3, (100cqh - var(--pad-top) - var(--pad-bottom) - var(--gap) * 1.35 - 30px) / 2.38);
+.film-grid .video-tile::before { display: none; }
+.film-grid .video-tile.latest { outline: 3px solid #ffbd3b; }
+.film-grid .video-tile .tile-picture { width: 100%; height: 100%; aspect-ratio: auto; border-radius: 0; }
+.film-grid .video-tile .tile-picture img { border-radius: 0; }
+.film-grid .video-tile .tile-name {
+  line-height: 1.02; font-weight: 600; margin: 0;
+  font-size: clamp(12px, min(4.4cqw, 4.5cqh), 28px);
+  padding: .2em .25em .32em; min-height: 0;
 }
-/* Three (Grameðla kemur! the third): smaller again, closer together, the names a size down, so heading + three tiles fit the page's
-   height without stretching the videos' rows beside them. */
-.video-3d-column:has(> .video-tile-3d:nth-of-type(3)) { gap: calc(var(--gap) * .3); }
-.video-3d-column:has(> .video-tile-3d:nth-of-type(3)) .video-tile-3d {
-  --tile-w: min((100cqw - 2 * var(--pad-x) - var(--gap) * 2.4) / 3, (100cqh - var(--pad-top) - var(--pad-bottom) - var(--gap) * 1.2 - 30px) / 3.25);
+.film-grid .video-tile .video-play-badge {
+  inset: auto auto 6% 4%; height: auto; width: clamp(22px, 7.5cqmin, 55px); aspect-ratio: 1;
+  border: 2px solid #57351d; box-shadow: 0 2px 0 #80522d;
 }
-.video-3d-column:has(> .video-tile-3d:nth-of-type(3)) .video-tile-3d .tile-name { font-size: clamp(14px, var(--tile-w) * .12, 24px); min-height: 1.3em; }
-.video-3d-column:has(> .video-tile-3d:nth-of-type(3)) .video-tile-3d .badge-new { font-size: clamp(16px, var(--tile-w) * .13, 26px); } /* clear of the 3D mark */
-/* Four (Fiðrildadansinn, Grameðla kemur!, Flugeðla og fiðrildið, Uggeðla í tjörninni): 16:9 pictures with generous gap so badges and two-line titles stay clear. */
-.video-3d-column:has(> .video-tile-3d:nth-of-type(4)) { gap: calc(var(--gap) * .48); padding-top: calc(var(--gap) * .35 + 6px); }
-.video-3d-column:has(> .video-tile-3d:nth-of-type(4)) .video-tile-3d {
-  --tile-w: min((100cqw - 2 * var(--pad-x) - var(--gap) * 2.4) / 3, (100cqh - var(--pad-top) - var(--pad-bottom) - var(--gap) * 1.9 - 36px) / 4.05);
-}
-.video-3d-column:has(> .video-tile-3d:nth-of-type(4)) .video-tile-3d .tile-picture { aspect-ratio: 16 / 9; flex: 1 0 auto; }
-.video-3d-column:has(> .video-tile-3d:nth-of-type(4)) .video-tile-3d .tile-name { min-height: 2.16em; font-size: clamp(12px, var(--tile-w) * .125, 22px); }
-.video-3d-column:has(> .video-tile-3d:nth-of-type(4)) .video-tile-3d .badge-new { font-size: clamp(13px, var(--tile-w) * .13, 24px); }
-.video-3d-column:has(> .video-tile-3d:nth-of-type(4)) .video-tile-3d.new::after { box-shadow: 0 0 0 3px var(--book-gold), 0 0 5px 1px rgb(242 182 48 / .9); }
-/* Five (Uggeðla í tjörninni the fifth): laid so that every name is read whole. A tile is a sticker that rocks and glows while it is
-   new, so the tiles stand as far apart as that takes: no card, tape, badge or glow of one reaches the name of another, new or
-   seen (tools/tjorn3d-tile.mjs --shelf measures it as painted, over a whole round of the rocking). To be as large as that allows,
-   the pictures are shown whole (they are 16:9, and a lower picture leaves room for a wider tile), each name has a box of two lines
-   that reaches nearly to the card's edges, the glow lies close round the card, and "Nýtt!" is small enough to leave the 3D mark
-   clear. On a wide page the column is one tile across (--w5: the heading, five tiles and five gaps in the page's height, 7 px
-   kept free at the top so the heading is clear of the book's close button; its second term is for tiles as tall as their
-   picture and name make them, its third for tiles at the least height a finger's target has, its fourth for names at their
-   least size). On an upright page (the rule after this) it is two across in three rows. */
-.video-3d-column:has(> .video-tile-3d:nth-of-type(5)) {
-  --room: calc(100cqh - var(--pad-top) - var(--pad-bottom));
-  --across: min((100cqw - 2 * var(--pad-x) - var(--gap) * 2.4) / 3, (var(--room) - var(--gap)) / 2.24); /* the column's width: a video's tile */
-  --head: calc(clamp(16px, var(--across) * .13, 28px) * 1.1); /* the heading's height (.video-3d-head) */
-  --w5: max(var(--book-target), min(var(--across), (var(--room) - var(--head) - 7px) / 5.31,
-    (var(--room) - var(--head) - 7px - 5 * var(--book-target)) / .8, (var(--room) - var(--head) - 137px) / 3.91));
-  gap: calc(var(--w5) * .16);
-  padding-top: calc(var(--gap) * .35 + 7px);
-}
-.video-3d-column:has(> .video-tile-3d:nth-of-type(5)) .video-tile-3d { --tile-w: var(--w5); }
-.video-3d-column:has(> .video-tile-3d:nth-of-type(5)) .video-tile-3d .tile-picture { aspect-ratio: 16 / 9; flex: 1 0 auto; } /* (taller where the tile is, at a finger's least height) */
-.video-3d-column:has(> .video-tile-3d:nth-of-type(5)) .video-tile-3d .tile-name {
-  min-height: 2.16em; margin-inline: calc(var(--tile-w) * -.04); font-size: clamp(12px, var(--tile-w) * .13, 24px);
-}
-.video-3d-column:has(> .video-tile-3d:nth-of-type(5)) .video-tile-3d .badge-new { font-size: clamp(13px, var(--tile-w) * .135, 26px); }
-.video-3d-column:has(> .video-tile-3d:nth-of-type(5)) .video-tile-3d.new::after { box-shadow: 0 0 0 3px var(--book-gold), 0 0 4px 1px rgb(242 182 48 / .9); }
-@media (max-aspect-ratio: 1/1) {
-  /* (the column's own sides are thinner here, so that two tiles and the gap between two rocking stickers fit across it) */
-  .video-3d-column:has(> .video-tile-3d:nth-of-type(5)) {
-    flex-direction: row; flex-wrap: wrap; align-content: center;
-    --w5: max(var(--book-target), min((var(--across) + var(--gap) * .6 - 4px) / 2.215, (var(--room) - var(--head) - 80px) / 3.1));
-    gap: calc(var(--w5) * .21) calc(var(--w5) * .215);
-    padding: calc(var(--gap) * .35) calc(var(--gap) * .1) calc(var(--gap) * .35) calc(var(--gap) * .3);
-  }
-  .video-3d-column:has(> .video-tile-3d:nth-of-type(5)) .video-3d-head { flex: 0 0 100%; }
-  .video-3d-column:has(> .video-tile-3d:nth-of-type(5)) .video-tile-3d .tile-picture { aspect-ratio: 4 / 3; }
-}
-/* the column may stand taller than the two rows of videos beside it: they keep their own size and stay together in the middle (the
-   first two at the foot of the first row, the other two at the top of the second), level with the left page's */
-.video-tiles.with-3d:has(.video-tile-3d:nth-of-type(3)) > .video-tile:nth-child(-n + 2) { align-self: end; }
-.video-tiles.with-3d:has(.video-tile-3d:nth-of-type(3)) > .video-tile:nth-child(n + 3) { align-self: start; }
-/* Story shows and, after the credits, two bonus films. The 3D strip spans all rows. */
-.video-tiles.with-3d.with-show {
-  --pad-x: 5.5cqw;
-  --room: calc(100cqh - var(--pad-top) - var(--pad-bottom));
-  --wide: calc((100cqw - 2 * var(--pad-x) - var(--gap) * 2.4) / 3);
-  --column: min(var(--wide), max(var(--book-target) * 1.5 + var(--gap), var(--room) / 3));
-  --tile-w: var(--column);
-  --shelf: min(100cqw - 2 * var(--pad-x) - var(--column), max(var(--column) * 2 + var(--gap), 3 * var(--book-target) + 2 * var(--gap)));
-  grid-template-columns: repeat(6, calc(var(--shelf) / 6)) var(--column);
-  grid-template-rows: auto auto auto;
-  column-gap: 0;
-  row-gap: var(--gap);
-}
-.video-tiles.with-3d.with-show:has(> .video-bonus) {
-  grid-template-rows: auto auto auto auto;
-}
-.video-tiles.with-3d.with-show > .video-tile {
-  grid-column: span 3;
-  --tile-w: min(var(--column) * .96, (var(--room) - 3 * var(--gap)) / 3.5);
-  align-self: center;
-}
-.video-tiles.with-3d.with-show .video-tile {
-  min-width: min(var(--book-target), 18cqmin);
-  min-height: min(var(--book-target), 18cqmin);
-}
-.video-tiles.with-3d.with-show > .video-tile .tile-picture { aspect-ratio: 16 / 9; }
-.video-tiles.with-3d.with-show > .video-tile .tile-name {
-  font-size: clamp(8.5px, var(--tile-w) * .115, 24px);
-  margin-inline: calc(var(--tile-w) * -.035);
-  min-height: 2.16em;
-}
-.video-tiles.with-3d.with-show > .video-tile .badge-new {
-  font-size: clamp(8px, var(--tile-w) * .117, 22px);
-}
-.video-tiles.with-3d.with-show > .video-tile-show {
-  --tile-w: calc(var(--shelf) / 3 - var(--gap) * .85);
-  grid-column: span 2;
-  grid-row: 3;
-}
-.video-tiles.with-3d.with-show > .video-tile-show .tile-name {
-  font-size: clamp(8px, var(--tile-w) * .12, 22px);
-  overflow-wrap: anywhere;
-}
-/* Four landscape shows in two rows, with room for the two bonus films below. */
-.video-tiles.with-3d.with-show.four-shows {
-  grid-template-rows: repeat(4, minmax(0, 1fr));
-  --gap: min(2cqmin, 10px);
-}
-.video-tiles.with-3d.with-show.four-shows:has(> .video-bonus) {
-  grid-template-rows: repeat(5, minmax(0, 1fr));
-}
-.video-tiles.with-3d.with-show.four-shows > .video-tile:not(.video-bonus) {
-  --tile-w: min(var(--column) * .94, (var(--room) - 3 * var(--gap)) / 3.55);
-  grid-row: auto;
-  grid-column: span 3;
-  align-self: center;
-  min-height: 0;
-  gap: 1px;
-}
-.video-tiles.with-3d.with-show.four-shows:has(> .video-bonus) > .video-tile:not(.video-bonus) {
-  --tile-w: min(var(--column) * .94, (var(--room) - 4 * var(--gap)) / 4.65);
-}
-.video-tiles.with-3d.with-show.four-shows > .video-tile:not(.video-bonus) .tile-name {
-  font-size: clamp(8px, var(--tile-w) * .106, 20px);
-  min-height: 0;
-  margin-inline: calc(var(--tile-w) * -.05);
-}
-.video-tiles.with-3d.with-show.four-shows > .video-bonus {
-  --tile-w: min(var(--shelf) * .44, var(--room) * .315);
-  grid-row: 5; min-height: 0; max-height: 97%;
-}
-.video-tiles.with-3d.with-show.four-shows > .video-bonus .badge-new {
-  top: 0; right: 0; padding: .18em .38em;
-  font-size: clamp(7px, var(--tile-w) * .083, 18px);
-  box-shadow: 0 0 0 1px var(--book-card), 0 0 0 2.5px var(--book-ink);
-}
-.video-tiles:not(.with-show) > .video-tile .badge-new {
-  font-size: clamp(9px, var(--tile-w) * .124, 24px);
-  box-shadow: 0 0 0 1.5px var(--book-card), 0 0 0 3px var(--book-ink);
-}
-.video-tiles.with-3d.with-show > .video-3d-column {
-  grid-row: 1 / -1;
-  grid-column: 7;
-  margin-left: calc(var(--gap) * .32);
-  justify-self: stretch;
-}
-.video-tiles.with-3d.with-show .video-tile-3d .tile-name {
-  margin-inline: calc(var(--tile-w) * -.034);
-  font-size: clamp(8px, var(--tile-w) * .113, 22px);
-}
-.video-tiles.with-3d.with-show > .video-bonus {
-  --tile-w: calc(var(--shelf) / 2 - var(--gap) * .7);
-  grid-column: span 3; grid-row: 4;
-  height: min(var(--tile-w) * .74, var(--room) * .195);
-  display: flex; justify-content: flex-end; align-items: center;
-  gap: 0; padding: 0 0 calc(var(--tile-w) * .032);
-  background: var(--hue);
-  color: var(--book-card);
-  --tilt: -.6deg;
-}
-.video-bonus::before { display: none; }
-.video-tiles.with-3d.with-show > .video-bonus .tile-picture {
-  position: absolute; inset: 0; aspect-ratio: auto; border-radius: inherit;
-}
-.video-bonus .tile-picture::after {
-  content: ''; position: absolute; inset: 0;
-  background: linear-gradient(transparent 35%, rgb(12 14 48 / .88) 65%, #101237);
-}
-.video-bonus[data-video="formali"] .tile-picture img {
-  object-position: center 70%; transform: scale(1.38); transform-origin: 50% 90%;
-}
-.video-bonus[data-video="ferdin-til-baka"] .tile-picture img {
-  object-position: right; transform: scale(1.63); transform-origin: 100% 45%;
-}
-.video-bonus .video-play-badge {
-  left: auto; right: 7%; bottom: 23%; width: 19%; height: auto; aspect-ratio: 1;
-  border-width: 2px; box-shadow: 0 2px 0 #b88418, 0 3px 0 1px var(--book-ink);
-}
+.film-grid .video-tile .video-3d-badge { top: 6%; left: 4%; }
+.film-grid .video-bonus { background: #2f285e; color: #ffefb9; }
+.film-grid .video-bonus .tile-name { color: #fff9ea; }
+.video-bonus-time { color: #ffe492; font-size: clamp(13px, 4cqmin, 26px); padding: 0 .2em .5em; }
 .video-bonus-tag {
-  position: absolute; left: 3%; top: 4%; border-radius: 1em;
-  background: #101237dc; padding: .18em .55em;
-  color: #ffda7c; font-weight: 900; line-height: 1.15;
-  font-size: clamp(7px, var(--tile-w) * .078, 18px);
+  position: absolute; top: 5%; left: 4%;
+  padding: .25em .65em; border-radius: 1em; font-size: clamp(12px, 3.5cqmin, 20px);
+  color: #ffdf79; background: #161139;
 }
 .video-bonus-tag::before { content: '★ '; }
-.video-tiles.with-3d.with-show > .video-bonus .tile-name {
-  position: relative; min-height: 0;
-  font-size: clamp(9px, var(--tile-w) * .112, 28px);
-  margin: 0; font-weight: 900; text-shadow: 0 1px 3px #100920;
+.video-tile[data-video="ferdin"] .tile-name::before { content: '✦'; margin-right: .25em; color: #96552c; }
+.video-bonus[data-video="ferdin-til-baka"] .video-bonus-time::before { content: '♫ '; }
+.film-toolbar, .film-arrows, .award-switch {
+  position: absolute;
+  z-index: 2;
+  min-height: 44px;
+  top: max(4px, 3cqh); left: 6cqw; right: 6cqw;
+  display: flex; align-items: center; gap: 3cqw;
+  font: 600 clamp(14px, 4.4cqmin, 30px)/1.07 EgillCards, sans-serif;
 }
-.video-bonus-time {
-  position: relative; color: #f0edff;
-  font-size: clamp(7.5px, var(--tile-w) * .083, 20px); line-height: 1.15;
+.film-toolbar { color: #63432f; }
+.film-arrows { justify-content: flex-end; right: 9cqw; } /* clear of the book's own close button, which a hurried finger would hit instead of "next" */
+.film-nav, .award-switch {
+  min-width: 44px; height: clamp(44px, 10.2cqmin, 70px);
+  border: 2px solid #66472b; border-radius: 4em;
+  background: #ffdc72; box-shadow: 0 2px #7f5135;
+  color: #432720; font-weight: 700;
 }
-.video-tiles.with-3d.with-show > .video-bonus .badge-new {
-  right: -2%; top: -6%; font-size: clamp(8px, var(--tile-w) * .092, 20px);
+.film-nav { font: 700 clamp(24px, 6cqmin, 37px)/1 system-ui; aspect-ratio: 1; }
+.film-nav:disabled { visibility: hidden; }
+.film-glasses {
+  position: absolute; inset: auto 30% 11%; height: 24%; background: #443554;
+  border: .4cqmin solid #30213e; border-radius: .6em;
+  box-shadow: 0 .28em .33em #140e2433;
 }
-.video-tiles.with-3d.with-show > .video-tile.new::after {
-  box-shadow: 0 0 0 3px var(--book-gold), 0 0 12px 3px rgb(242 182 48 / .65);
+.film-glasses::before, .film-glasses::after {
+  content: ""; position: absolute; inset: 6% 52% 6% 2%;
+  border-radius: .5em; background: #ec3e41; border: .75cqmin solid #fff4d8;
 }
-@container (max-height: 430px) {
-  .video-tiles.with-3d.with-show { --gap: clamp(6px, 2.5cqmin, 10px); }
-  .video-tiles.with-3d.with-show .video-3d-column .video-tile-3d .tile-name,
-  .video-tiles.with-3d.with-show > .video-tile-show .tile-name {
-    font-size: clamp(7.5px, var(--tile-w) * .118, 12px);
-    letter-spacing: -.025em;
-    margin-inline: calc(var(--tile-w) * -.05);
-  }
-  .video-tiles.with-3d.with-show .video-3d-head { font-size: clamp(10px, 3.2cqmin, 14px); }
-  .video-tiles.with-3d.with-show .video-3d-column { padding-top: 10px; }
-  .video-tiles.with-3d.with-show .video-tile-3d { min-width: max(56px, min(var(--book-target), 18cqmin)); }
-  .video-tiles.with-3d.with-show .video-tile .badge-new { font-size: clamp(8px, var(--tile-w) * .11, 13px); }
+.film-glasses::after { left: 52%; right: 2%; background: #38cde7; }
+.film-grid .film-group.has-unseen::after { top: 7%; }
+.film-grid [data-films="learn"] .pc-fill { object-position: center 24%; }
+@container (max-height: 355px) {
+  .book-leaf.film-inside .film-grid .video-tile .tile-name { font-size: clamp(10px, 4.15cqmin, 14px); }
+  .book .film-nav { width: 44px; height: 44px; }
+  .book .film-toolbar, .book .film-arrows { top: 2px; }
+  .film-grid .video-tile .badge-new { --dot: 8px; top: 5px; right: 5px; }
+  .film-grid .video-tile .video-play-badge { width: 18px; border-width: 1px; }
+  .film-grid .video-tile .video-3d-badge { font-size: 10px; }
+  .book .film-grid .pc-choice .pc-label { min-height: 1.9em; }
 }
-.video-3d-head {
-  margin: 0; font: inherit; font-weight: 800; color: var(--book-ink); text-align: center; white-space: nowrap;
-  font-size: clamp(16px, var(--tile-w) * .13, 28px); line-height: 1.1;
-}
-/* Short pages still need five readable rows. Keep a gold edge and a small
-   orange dot for new films so neither the play button nor the title is covered. */
-@container (max-height: 340px) {
-  .video-tiles.with-3d.with-show.four-shows {
-    --gap: 5px;
-    --pad-x: 4cqw;
-    --column: calc(var(--wide) - 4px);
-    --shelf: calc(100cqw - 2 * var(--pad-x) - var(--column));
-  }
-  .video-tiles.with-3d.with-show.four-shows > .video-tile,
-  .video-tiles.with-3d.with-show.four-shows:has(> .video-bonus) > .video-tile:not(.video-bonus) {
-    --tile-w: calc(var(--shelf) / 2 - 6px);
-    height: 100%;
-  }
-  .video-tiles.with-3d.with-show.four-shows > .video-tile:not(.video-bonus),
-  .video-tiles.with-3d.with-show.four-shows .video-tile-3d {
-    padding: 2px 3px;
-    gap: 1px;
-  }
-  .video-tiles.with-3d.with-show.four-shows .video-tile-3d {
-    --tile-w: calc(var(--column) - 10px);
-    flex: 1 1 0;
-    min-height: 0;
-  }
-  .video-tiles.with-3d.with-show.four-shows .video-tile:not(.video-bonus) .tile-picture {
-    flex: 1 1 0; min-height: 0; aspect-ratio: auto;
-  }
-  /* Leave room for the star above Egill on short screens. */
-  .video-tile-show[data-video="ferdin"] .tile-picture img { object-position: 50% 15%; }
-  .video-tiles.with-3d.with-show.four-shows .video-tile:not(.video-bonus) .tile-name {
-    min-height: 0; margin: 0 -2px; font-size: clamp(7.5px, 3.2cqmin, 10px); line-height: 1;
-    letter-spacing: -.025em;
-  }
-  .video-tiles.with-3d.with-show .video-3d-head { font-size: clamp(8px, 3cqw, 10px); }
-  .video-tiles.with-3d.with-show.four-shows .video-tile::before { display: none; }
-  .video-tiles.with-3d.with-show.four-shows .video-tile.new::after { box-shadow: 0 0 0 2px var(--book-gold); }
-  .video-tiles.with-3d.with-show.four-shows .video-tile .badge-new {
-    top: 1px; right: 1px; width: 9px; height: 9px; padding: 0; font-size: 0;
-    box-shadow: 0 0 0 1px var(--book-card), 0 0 0 2px var(--book-ink);
-  }
-  .video-tiles.with-3d.with-show .video-tile:not(.video-bonus) .video-play-badge {
-    width: 14px; height: 14px; border-width: 1px;
-    box-shadow: 0 1px 0 1px var(--book-ink);
-  }
-  .video-tiles.with-3d .video-3d-badge { font-size: 8px; border-width: 1px; padding: 1px 2px; }
-  .video-tiles.with-3d.with-show > .video-bonus .tile-name { font-size: clamp(8px, 3.4cqmin, 11px); }
-  .video-bonus-tag { padding: .08em .4em; }
-}
-@container (max-width: 250px) and (max-height: 260px) {
-  .video-tiles.with-3d.with-show.four-shows .video-3d-column { padding-top: 22px; }
-}
+
 .glasses-3d {
   display: inline-block; font-weight: 900; letter-spacing: .02em; color: var(--book-ink);
   text-shadow: -.07em 0 0 rgb(226 54 46 / .85), .07em 0 0 rgb(30 184 200 / .85);
@@ -876,91 +638,29 @@
   color: var(--book-ink); background: var(--book-card); border: 3px solid var(--book-ink);
   box-shadow: 0 7px 0 -2px var(--book-card-deep), 0 7px 0 1px var(--book-ink), 0 12px 16px rgb(40 24 10 / .3);
 }
-.book-leaf[data-tab="games"] .book-tiles.sticker-page {
-  display: flex;
-  flex-direction: column;
-  flex-wrap: nowrap;
-  justify-content: center;
-  align-items: center;
-  gap: 1.65cqh;
+/* The fossil count stays visible when the collection grows a second spread. */
+.book-leaf.has-awards .fossil-count { right: auto; left: 6cqw; top: 5cqh; }
+.book-leaf.show-awards :is(.fossil-title, .fossil-count) { display: none; }
+.book-leaf.has-awards:not(.show-awards) .right .book-tiles { --pad-top: max(54px, 17cqh); }
+.award-switch { justify-content: center; padding-inline: .7em; left: auto; font-size: clamp(12px, 3.8cqmin, 25px); }
+.award-page {
+  position: absolute; inset: max(54px, 15cqh) 5cqw 5cqh;
+  display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 3cqh;
 }
-.sticker-page.has-pond .sticker-sheet {
-  --sticker: min((100cqw - 2 * var(--pad-x)) / 5.95, (100cqh - var(--pad-top) - var(--pad-bottom)) / 6.7, 100px);
+.award-title { margin: 0; font: 600 clamp(16px, 5.3cqmin, 38px)/1.05 EgillCards, sans-serif; color: #69402b; }
+.award-song { width: 65%; height: 61%; object-fit: contain; min-height: 0; }
+.award-page .concert-tickets:not([hidden]) {
+  display: grid; width: 100%; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 3cqmin;
 }
-.pond-book {
-  position: relative; flex: none; isolation: isolate;
-  width: min(81cqw, 440px); min-height: max(54px, 16cqh);
-  border: 3px solid #fff9d8; border-radius: 2.8cqh; padding: 1cqh 1.8cqw 1cqh 28%;
-  background: url('./assets/sloedla/valmynd/sloedla.webp') 3% 50% / auto 131% no-repeat,
-    radial-gradient(ellipse at 18% 72%, #63b58f, #25858c 35%, #164562 85%);
-  box-shadow: 0 .45cqh #163c4c, 0 1.1cqh 1.8cqh #5d442646;
-  font-family: var(--book-font); font-weight: 900; font-size: clamp(14px, 6cqmin, 32px); line-height: 1.07;
-  color: #fff7c0; text-align: left; cursor: pointer; touch-action: manipulation;
+.award-page .concert-tickets .concert-ticket[data-track] {
+  width: auto; font-size: clamp(11px, 3.7cqmin, 24px); padding: 1.6cqmin 1cqw;
 }
-.pond-book:active { transform: translateY(3px); }
-.pond-book .badge-new { top: -.5em; right: -.36em; font-size: .73em; }
-.pond-caption { display: block; font-size: .64em; letter-spacing: .025em; color: white; margin-top: .24em; }
-.pond-book[hidden], .pond-book .badge-new[hidden] { display: none; }
+.award-page .sticker-sheet { --sticker: min(13cqw, 12cqh, 94px); }
+
 .sticker-sheet {
   --sticker: min((100cqw - 2 * var(--pad-x)) / 5.8, (100cqh - var(--pad-top) - var(--pad-bottom)) / 4.8, 110px);
   display: flex; flex-wrap: wrap; justify-content: center; align-content: center; align-items: center;
   gap: calc(var(--sticker) * .2); max-width: calc(var(--sticker) * 5.9);
-}
-.sticker-page.has-tickets .sticker-sheet {
-  --sticker: min((100cqw - 2 * var(--pad-x)) / 6, (100cqh - var(--pad-top) - var(--pad-bottom)) / 12, 72px);
-}
-.sticker-page.has-festival .sticker-sheet {
-  --sticker: min(13cqw, 7.3cqh, 78px);
-}
-.sticker-page.has-festival.has-tickets .sticker-sheet {
-  --sticker: min(13cqw, 5.65cqh, 68px);
-}
-.sticker-page.has-festival .pond-book {
-  margin: 0;
-  min-height: max(44px, 11.4cqh);
-  padding-block: .45cqh;
-  font-size: clamp(11px, 4.2cqmin, 26px);
-}
-.sticker-page.has-festival .pond-book .badge-new { font-size: .64em; }
-.sticker-page .sticker-sheet, .sticker-page .concert-tickets { flex: none; }
-.game-again {
-  position: relative; flex: none; display: flex; align-items: center; gap: 3cqw;
-  width: min(81cqw, 440px); height: clamp(58px, 23cqh, 158px);
-  color: #482d24; background: radial-gradient(ellipse at 75% 38%, #fff8cc, #ffd876 81%);
-  border: 3px solid #fff9db; border-radius: clamp(12px, 3cqh, 24px);
-  padding: 2px 3cqw 2px 1.3cqw; font-family: var(--book-font);
-  box-shadow: 0 .45cqh #b67029, 0 1.1cqh 1.8cqh #5d442646;
-  text-align: left; cursor: pointer; touch-action: manipulation;
-}
-.game-again .again-picture {
-  flex: none; height: 96%; min-height: 0; width: 26%; border-radius: 20%; object-fit: contain;
-  background: radial-gradient(ellipse, var(--game-hue), transparent 69%);
-}
-.game-again.record .again-picture { object-fit: cover; border: 2px solid #fff4bc; transform: rotate(-4deg); }
-.again-copy { display: grid; flex: 1 1 0; min-width: 0; gap: .22em; line-height: 1.08; }
-.again-action { font-size: clamp(14px, 5.3cqmin, 31px); font-weight: 900; }
-.again-name { font-size: clamp(11px, 3.9cqmin, 22px); font-weight: 800; text-wrap: balance; }
-.again-play { display: grid; place-items: center; border-radius: 50%; width: 11%; aspect-ratio: 1; background: #18665e; color: #fff3cc; }
-.again-play svg { width: 75%; }
-.book-leaf[data-tab="games"] .book-tiles.sticker-page.has-again { gap: max(6px, 1.5cqh); }
-.sticker-page.has-again:has(.pond-book:not([hidden])) .game-again { height: clamp(48px, 16cqh, 125px); }
-.sticker-page.has-again.has-tickets .sticker-sheet { --sticker: min(11cqw, 4.65cqh, 54px); max-width: 90%; }
-.sticker-page.has-again.has-tickets .concert-tickets { margin: 0; }
-.sticker-page.has-again.has-tickets .concert-ticket { padding-block: .35cqh; }
-@container (max-height: 365px) {
-  .sticker-page.has-again .game-again { width: 96%; gap: 2cqw; }
-  .sticker-page.has-again .again-action { font-size: clamp(12px, 4.6cqmin, 17px); }
-  .sticker-page.has-again .again-name { font-size: clamp(10px, 3.6cqmin, 13px); }
-  .sticker-page.has-again .again-copy { gap: 0; }
-  .sticker-page.has-again.has-tickets .concert-ticket { font-size: clamp(8px, 2.45cqmin, 10px); }
-  .sticker-page.has-again.has-tickets .sticker-sheet { --sticker: min(8cqw, 4.4cqh); max-width: 100%; }
-}
-@container (max-height: 276px) {
-  .sticker-page.has-again.has-tickets .pond-caption { display: none; }
-  .sticker-page.has-again.has-tickets .game-again { height: 44px; }
-  .sticker-page.has-again.has-tickets .concert-tickets { flex-wrap: wrap; gap: 2px 1%; }
-  .sticker-page.has-again.has-tickets .concert-ticket { flex: 0 1 32%; min-width: 0; font-size: 8px; overflow-wrap: anywhere; transform: none; }
-  .sticker-page.has-again.has-tickets .ticket-detail { padding-top: 0; margin-top: 1px; }
 }
 .concert-tickets:not([hidden]) { display:flex; align-items:center; justify-content:center; gap:2cqw; margin:1cqh 0; width:100%; }
 .concert-ticket {
@@ -1990,34 +1690,10 @@ body:has(:is(.eitt, .veiddu, .hals, .junior-frame):not([hidden])) #book *::after
     font-size: clamp(10px, var(--tile-w) * .11, 14px); padding: 2px 6px;
     box-shadow: 0 0 0 1.5px var(--book-card), 0 0 0 3px var(--book-ink), 0 3px 6px rgb(59 47 37 / .3);
   }
-  .book-leaf[data-tab="games"] .book-tiles { --pad-top: 4cqh; --pad-bottom: 4cqh; --gap: 7px; }
-  .book-leaf[data-tab="games"] .book-tiles:is([data-open="5"], [data-open="6"]) .game-tile {
-    --tile-w: min((100cqw - 2 * var(--pad-x) - var(--gap) * 2) / 3, (100cqh - var(--pad-top) - var(--pad-bottom) - var(--gap)) / 2.55);
-  }
-  .book-leaf[data-tab="games"] .game-tile .tile-name { font-size: clamp(10.5px, var(--tile-w) * .12, 16px); }
-  .book-leaf[data-tab="games"] .book-tiles:is([data-open="5"], [data-open="6"]) .tile-name { font-size: clamp(9.5px, var(--tile-w) * .115, 13px); min-height: 2em; }
   .book-leaf[data-tab="fossils"] .book-tiles { --pad-top: 15cqh; --pad-bottom: 4cqh; --gap: 8px; }
   .fossil-title { font-size: clamp(16px, 5.4cqmin, 24px); top: 3cqh; }
   .fossil-count { font-size: clamp(14px, 4.4cqmin, 20px); top: 3cqh; right: 28px; }
   .fossil-tile .tile-name { font-size: clamp(10px, var(--tile-w) * .115, 15px); }
-  .video-tiles { --pad-x: 4cqw; --pad-top: 4cqh; --pad-bottom: 4cqh; --gap: 6px; }
-  .video-tiles:has(> :nth-child(5)) { --gap: 6px; }
-  .video-tiles:has(> :nth-child(7)) {
-    --tile-w: min((100cqw - 2 * var(--pad-x) - var(--gap) * 2) / 3, (100cqh - var(--pad-top) - var(--pad-bottom) - var(--gap) * 2) / 3.45);
-  }
-  .video-tile .tile-name { font-size: clamp(9px, var(--tile-w) * .11, 13px); min-height: 1.9em; }
-  .video-tiles:has(> :nth-child(5)) .tile-name { font-size: clamp(8.5px, var(--tile-w) * .105, 12px); }
-  .video-3d-head { font-size: clamp(11px, 3.6cqw, 15px); }
-  .video-3d-badge { font-size: 9px; padding: 1px 4px; border-width: 1.5px; }
-  .video-3d-column:has(> .video-tile-3d:nth-of-type(4)) { gap: 4px; padding: 4px 3px; }
-  .video-3d-column:has(> .video-tile-3d:nth-of-type(4)) .video-tile-3d .tile-name { font-size: 8.5px; line-height: 1.05; min-height: 1.8em; }
-  .video-3d-column:has(> .video-tile-3d:nth-of-type(4)) .video-tile-3d .badge-new { font-size: 8.5px; padding: 1px 4px; }
-  .video-3d-column:has(> .video-tile-3d:nth-of-type(5)) {
-    --w5: max(40px, min((var(--across) + var(--gap) * .4) / 2.18, (var(--room) - var(--head) - 24px) / 3.35));
-    gap: 5px 6px; padding: 4px;
-  }
-  .video-3d-column:has(> .video-tile-3d:nth-of-type(5)) .video-tile-3d { min-width: 40px; min-height: 40px; }
-  .video-3d-column:has(> .video-tile-3d:nth-of-type(5)) .video-tile-3d .tile-name { font-size: 8.5px; min-height: 1.85em; }
   .spread-turn { width: 76px; }
   .map-name { font-size: clamp(11px, 4cqw, 18px); }
   .card {
@@ -2089,33 +1765,10 @@ body:has(:is(.eitt, .veiddu, .hals, .junior-frame):not([hidden])) #book *::after
     font-size: clamp(10px, var(--tile-w) * .11, 13px); padding: 2px 5px;
     box-shadow: 0 0 0 1.5px var(--book-card), 0 0 0 3px var(--book-ink), 0 3px 6px rgb(59 47 37 / .3);
   }
-  .book-leaf[data-tab="games"] .book-tiles { --pad-top: 4cqh; --pad-bottom: 4cqh; --gap: 6px; }
-  .book-leaf[data-tab="games"] .book-tiles:is([data-open="5"], [data-open="6"]) .game-tile {
-    --tile-w: min((100cqw - 2 * var(--pad-x) - var(--gap) * 2) / 3, (100cqh - var(--pad-top) - var(--pad-bottom) - var(--gap)) / 2.55);
-  }
-  .book-leaf[data-tab="games"] .game-tile .tile-name { font-size: clamp(10px, var(--tile-w) * .115, 14px); }
-  .book-leaf[data-tab="games"] .book-tiles:is([data-open="5"], [data-open="6"]) .tile-name { font-size: clamp(9px, var(--tile-w) * .11, 12px); min-height: 1.9em; }
   .book-leaf[data-tab="fossils"] .book-tiles { --pad-top: 15cqh; --pad-bottom: 4cqh; --gap: 6px; }
   .fossil-title { font-size: clamp(16px, 5.5cqmin, 24px); top: 3cqh; }
   .fossil-count { font-size: clamp(14px, 4.5cqmin, 20px); top: 3cqh; right: 24px; }
   .fossil-tile .tile-name { font-size: clamp(9.5px, var(--tile-w) * .11, 14px); }
-  .video-tiles { --pad-x: 4cqw; --pad-top: 4cqh; --pad-bottom: 4cqh; --gap: 5px; }
-  .video-tiles:has(> :nth-child(5)) { --gap: 5px; }
-  .video-tiles:has(> :nth-child(7)) {
-    --tile-w: min((100cqw - 2 * var(--pad-x) - var(--gap) * 2) / 3, (100cqh - var(--pad-top) - var(--pad-bottom) - var(--gap) * 2) / 3.55);
-  }
-  .video-tile .tile-name { font-size: clamp(9px, var(--tile-w) * .105, 12px); min-height: 1.85em; }
-  .video-tiles:has(> :nth-child(5)) .tile-name { font-size: clamp(8.5px, var(--tile-w) * .1, 11.5px); }
-  .video-3d-head { font-size: 11px; }
-  .video-3d-badge { font-size: 8.5px; padding: 1px 4px; border-width: 1.5px; }
-  .video-3d-column:has(> .video-tile-3d:nth-of-type(5)) {
-    flex-direction: row; flex-wrap: wrap; align-content: center;
-    --w5: max(38px, min((var(--across) + var(--gap) * .4) / 2.2, (var(--room) - var(--head) - 18px) / 3.4));
-    gap: 4px 5px; padding: 4px;
-  }
-  .video-3d-column:has(> .video-tile-3d:nth-of-type(5)) .video-3d-head { flex: 0 0 100%; }
-  .video-3d-column:has(> .video-tile-3d:nth-of-type(5)) .video-tile-3d { min-width: 38px; min-height: 38px; }
-  .video-3d-column:has(> .video-tile-3d:nth-of-type(5)) .video-tile-3d .tile-name { font-size: 8px; min-height: 1.75em; }
   .spread-turn { width: 72px; }
   .map-name { font-size: clamp(11px, 4cqw, 17px); }
   /* Card Viewer landscape: place arrows in the lower half of the side columns so .card-video and .card-back never block them. */
@@ -2238,10 +1891,11 @@ body:has(:is(.eitt, .veiddu, .hals, .junior-frame):not([hidden])) #book *::after
 .book .ribbon .ribbon-new,
 .book .book-leaf .book-page .book-tiles button .badge-new {
   --dot: clamp(9px, 2.9cqmin, 15px);
-  inset: -1px -1px auto auto; width: var(--dot); height: var(--dot); padding: 0;
+  inset: var(--badge-gap, -1px) var(--badge-gap, -1px) auto auto; width: var(--dot); height: var(--dot); padding: 0;
   border-radius: 50%; overflow: hidden; font-size: 0; animation: none; transform: none;
   background: #d6612b; box-shadow: 0 0 0 1.5px #fffceb, 0 0 0 2.5px #704027, 0 3px 4px #4e291744;
 }
+.book .game-slot, .book .film-grid { --badge-gap: clamp(5px, 2cqmin, 12px); }
 .book .ribbon .ribbon-new {
   --dot: clamp(9px, 1.9cqw, 15px); top: 3px; right: 2px; background: #ffd454;
 }
@@ -2303,66 +1957,26 @@ body:has(:is(.eitt, .veiddu, .hals, .junior-frame):not([hidden])) #book *::after
   .chapter-hear .book-icon { width: min(72%, 28px); }
   .chapter-memory, .chapter-seal { width: min(14cqw, 32px); }
   .chapter-number { font-size: 9px; }
-  .book-leaf[data-tab="games"] .book-tiles.sticker-page {
-    --pad-top: 3cqh; --pad-bottom: 3cqh; gap: 5px;
-  }
-  .sticker-page.has-festival .pond-book { margin: 0; width: 96%; min-height: 44px; font-size: clamp(12px, 5.9cqw, 15px); }
-  .sticker-page.has-festival .pond-caption { font-size: .71em; letter-spacing: 0; }
-  .sticker-page.has-festival .festival-book { background-size: auto 94%, auto; }
-  .sticker-page.has-festival .sticker-sheet { max-width: 100%; }
-  .sticker-page.has-tickets .concert-tickets { margin: 0; }
 }
 @container (max-height: 225px) {
   .book-leaf[data-tab="contents"] .book-tiles { --pad-top: 0px; --pad-bottom: 0px; }
 }
 
-/* The bonus films add a fifth row. On an upright phone borrow a little
-   space from the three-row page above, moving the binding with the fold. */
-@media (orientation: portrait) and (max-width: 440px) {
-  .book[data-tab="videos"] .book-spread:has(.four-shows > .video-bonus) {
-    --film-fold: min(50%, max(45%, 100% - var(--edge) - 248px));
-  }
-  .book[data-tab="videos"] .book-page.left { bottom: calc(100% - var(--film-fold, 50%)); }
-  .book[data-tab="videos"] .book-page.right, .book[data-tab="videos"] .book-spine { top: var(--film-fold, 50%); }
+/* Fold the active chapter's little gold leaf over its marker. */
+.book .leaf-current { position: absolute; width: 45%; top: -23%; left: -10%; z-index: 4; transform: rotate(-25deg); pointer-events: none; }
+.book .leaf-current, .book .chapter-entry[data-status="current"] .leaf-bookmark { color: #f3ae29; }
+.book .leaf-current svg, .book .leaf-bookmark svg { display: block; width: 100%; height: auto; }
+.book .chapter-entry[data-status="current"] .chapter-memory { scale: 1.08; }
+.book .chapter-entry[data-status="current"] .chapter-open { border-color: #dfa134; }
+.book .chapter-entry .leaf-bookmark { position: absolute; width: 58%; left: -23%; top: -16%; z-index: 4; transform: rotate(-25deg); }
+.book .map-ask-title { color: #85502c; font: 600 clamp(16px, 4.8cqmin, 44px)/1.04 EgillCards, sans-serif; text-align: center; text-wrap: balance; }
+.book .map-ask-card { gap: clamp(9px, 2.4cqmin, 22px); }
+.book .map-ask-words { font-size: clamp(19px, 5.3cqmin, 44px); }
+@media (max-height: 540px) {
+  .book .map-ask-sticker { --d: min(21vh, 105px); }
+  .book .map-ask-card { padding: 4.5vh 5vw; gap: 2vh; }
 }
-/* Keep the tap rectangles still where the cards are close together.
-   The gold edge can pulse independently. */
-.book-leaf[data-tab="videos"] .video-tiles .video-tile-3d {
-  transform: none; animation: none;
-}
-@container (max-height: 340px) {
-  .book-leaf[data-tab="videos"] .video-tiles .video-tile {
-    transform: none; animation: none;
-  }
-  .book-page.left .video-tiles:has(> :nth-child(7)) {
-    --gap: 6px; --pad-x: 5cqw; --pad-top: 6cqh; --pad-bottom: 5cqh;
-    --tile-w: calc((100cqw - 2 * var(--pad-x) - 2 * var(--gap)) / 3);
-    grid-template: repeat(3, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr));
-  }
-  .book-page.left .video-tiles:has(> :nth-child(7)) > .video-tile {
-    width: 100%; height: 100%; min-width: 44px; min-height: 44px;
-    padding: 3px; gap: 1px;
-  }
-  .book-page.left .video-tiles .video-tile .tile-picture { flex: 1; min-height: 0; aspect-ratio: auto; }
-  .book-page.left .video-tiles .video-tile .tile-name {
-    min-height: 0; font-size: clamp(8px, min(4.4cqh, 4cqw), 12px); line-height: 1.03;
-  }
-  .book-page.left .video-tiles .video-play-badge {
-    width: clamp(16px, 8cqh, 24px); height: clamp(16px, 8cqh, 24px);
-    border-width: 1.5px; box-shadow: 0 1px 0 1px var(--book-ink);
-  }
-  .video-tiles.with-3d.with-show.four-shows {
-    --gap: 4px;
-    --pad-top: clamp(0px, (100cqh - 236px) / 2, 10px);
-    --pad-bottom: var(--pad-top);
-  }
-  .video-tiles.with-3d.with-show.four-shows > .video-bonus { max-height: 100%; }
-}
-@media (orientation: portrait) and (min-width: 441px) {
-  @container (max-height: 340px) {
-    .book-page.left .video-tiles:has(> :nth-child(7)) { --pad-x: max(5cqw, var(--book-target) * .7); }
-  }
-}
+
 
 /* ---- Less motion, when the tablet asks for it: the book holds still, its look and words unchanged --------------- */
 

@@ -1,3 +1,5 @@
+import { createGameSetup } from '../book/game-setup.js';
+import { createMultiplayerIntro } from '../fjolspil/intro.js';
 import * as THREE from 'three';
 import { pickQuality } from '../quality.js';
 import { storyComplete } from '../book/map-chapters.js';
@@ -43,13 +45,6 @@ const NAMES = Object.fromEntries(FRIENDS.map(f => [f.id, f.name]));
 const COLOURS = Object.fromEntries(FRIENDS.map(f => [f.id, f.colour]));
 const FOSSIL_BY_ID = Object.fromEntries(FOSSIL_KINDS.map(k => [k.id, k]));
 
-const ROSTER_CHOICES = {
-  1: ['egill', 'kambedla'],
-  2: ['egill', 'kambedla'],
-  3: ['egill', 'kambedla', 'sloedla'],
-  4: ['egill', 'kambedla', 'sloedla', 'gramedla'],
-};
-
 const INTRO_LINES = [
   'halsd_mosi_valley_intro',
   'hals_mosi_intro_neck',
@@ -81,8 +76,6 @@ const NUDGE_GAP_MS = 28000;
 
 const CROSS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" fill="none" stroke="#3b2f25" stroke-width="4" stroke-linecap="round"/></svg>';
 const AGAIN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2.05-4.95M19 4.5v4.6h-4.6" fill="none" stroke="#3b2f25" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M19 12a7 7 0 1 1-2.05-4.95M19 4.5v4.6h-4.6" fill="none" stroke="#fffaf0" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5l12 7.5-12 7.5z" fill="#fffaf0" stroke="#3b2f25" stroke-width="2.6" stroke-linejoin="round"/></svg>';
-const PHONE = '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="12" y="4" width="24" height="40" rx="6" fill="#2f8f86" stroke="#3b2f25" stroke-width="3.4"/><rect x="16" y="10" width="16" height="25" rx="2.5" fill="#fffaf0"/><circle cx="20.5" cy="15.5" r="2.4" fill="#3b2f25"/><circle cx="24" cy="22.5" r="2.4" fill="#3b2f25"/><circle cx="27.5" cy="29.5" r="2.4" fill="#3b2f25"/><circle cx="24" cy="39.5" r="1.8" fill="#fffaf0"/></svg>';
 const BOARD_ICON = '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="8" width="36" height="32" rx="6" fill="#fffaf0" stroke="#3b2f25" stroke-width="3.4"/><path d="M12 34h24M12 26h24M12 18h24" stroke="#6fae4f" stroke-width="4" stroke-linecap="round"/><path d="M30 33c0-8 4-12 6-15" fill="none" stroke="#e07a3f" stroke-width="3.4" stroke-linecap="round"/></svg>';
 const ARROW_UP = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 40V10M11 22l13-13 13 13" fill="none" stroke="#3b2f25" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 40V10M11 22l13-13 13 13" fill="none" stroke="#fffaf0" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const ARROW_DOWN = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 8v30M11 26l13 13 13-13" fill="none" stroke="#3b2f25" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 8v30M11 26l13 13 13-13" fill="none" stroke="#fffaf0" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -217,33 +210,7 @@ export function createHalsGame(doc, {
         <span class="hd-card-sub" hidden></span>
       </div>
     </div>
-    <div class="hd-setup" hidden>
-      <div class="hd-setup-card">
-        <button class="hd-close hals-close hd-card-close hd-setup-close" type="button" aria-label="Loka">${CROSS}</button>
-        <h2 class="hd-title"><img src="${PICTURES.thorsedla}" alt=""><span>Háls og hali</span></h2>
-        <p class="hd-subtitle">Fjalladalurinn · Nýtt fjall í hvert skipti!</p>
-        <div class="hd-resume" hidden>
-          <button class="hd-big hd-continue" type="button">${PLAY}<span>Halda áfram</span></button>
-          <button class="hd-plain hd-fresh" type="button">Nýr leikur</button>
-        </div>
-        <div class="hd-choose">
-          <button class="hd-short" type="button" aria-pressed="false">Stutt lota <small>Frá reit 51 með skjöld</small></button>
-          <div class="hd-who">
-            ${[1, 2, 3, 4].map(n => `
-              <button class="hd-choice" type="button" data-players="${n}" aria-pressed="${n === 1 ? 'true' : 'false'}">
-                <span class="hd-choice-pics">
-                  ${ROSTER_CHOICES[n].map(id => `<img src="${PICTURES[id]}" alt="" style="--c:${COLOURS[id]}">`).join('')}
-                </span>
-                <span class="hd-choice-name">${n === 1 ? 'Ég og Kambeðla' : `${n} leikmenn`}</span>
-              </button>`).join('')}
-          </div>
-          <div class="hd-go">
-            <button class="hd-big hd-start" type="button">${PLAY}<span>Byrjum!</span></button>
-            <button class="hd-plain hd-multi hals-multi" type="button" ${fjolspil ? '' : 'hidden'}>${PHONE}<span>Fjölspil</span></button>
-          </div>
-        </div>
-      </div>
-    </div>
+    <div class="hd-setup" hidden></div>
     <div class="hd-win" hidden>
       <div class="hd-confetti" aria-hidden="true"></div>
       <div class="hd-win-card">
@@ -289,22 +256,22 @@ export function createHalsGame(doc, {
   const cardWordEl = $('.hd-card-word');
   const cardSubEl = $('.hd-card-sub');
   const setupEl = $('.hd-setup');
-  const setupCloseBtn = $('.hd-setup-close');
-  const resumeEl = $('.hd-resume');
-  const continueBtn = $('.hd-continue');
-  const freshBtn = $('.hd-fresh');
-  const chooseEl = $('.hd-choose');
-  const choiceBtns = [...root.querySelectorAll('.hd-choice')];
-  const shortBtn = $('.hd-short');
-  shortBtn.addEventListener('click', () => {
-    if (setupBusy || !isOpen || phase !== 'setup') return;
-    dalurAudio.unlock();
-    dalurAudio.cue('tap');
-    short = !short;
-    shortBtn.setAttribute('aria-pressed', String(short));
+  let teachFirst = false;
+  const picker = createGameSetup(doc, setupEl, 'hals', {
+    active: () => !setupBusy && isOpen && phase === 'setup',
+    muted: () => dalurAudio.muted,
+    multiplayer: Boolean(fjolspil?.openLobby),
+    tap() { dalurAudio.unlock(); voices.unlock(); dalurAudio.cue('tap'); },
+    onExit: close,
+    onResume: resumeKept,
+    onStart(choice) {
+      short = choice.short;
+      setupPlayers = choice.players;
+      if (choice.online) return openMultiplayer();
+      startGame({ players: setupPlayers }, { forceIntro: teachFirst });
+      teachFirst = false;
+    },
   });
-  const startBtn = $('.hd-start');
-  const multiBtn = $('.hd-multi');
   const winEl = $('.hd-win');
   const winCloseBtn = $('.hd-win-close');
   const winPicImg = $('.hd-win-picture');
@@ -1581,11 +1548,14 @@ export function createHalsGame(doc, {
   }
 
   // ---- Intro & Game Start / Resume ----
+  const multiplayerIntro = createMultiplayerIntro(doc, 'hals', { save, enabled: Boolean(fjolspil), muted: () => dalurAudio.muted });
+
   async function playIntro(myEpoch) {
     phase = 'intro';
     skipBtn.hidden = false;
     updateDock();
-    for (const id of INTRO_LINES) {
+    const lines = short ? [...INTRO_LINES, 'halsd_mosi_fidrildi_a'] : INTRO_LINES;
+    for (const id of lines) {
       if (myEpoch !== turnEpoch || !isOpen) return;
       await voices.say(id, { bubble: true, wait: true });
     }
@@ -1593,6 +1563,12 @@ export function createHalsGame(doc, {
     introDone = true;
     saveProgress({ intro: true });
     skipBtn.hidden = true;
+    const together = !multi && await multiplayerIntro.show();
+    if (myEpoch !== turnEpoch || !isOpen) return;
+    if (together) {
+      showSetup();
+      return openMultiplayer();
+    }
     beginTurn({ myEpoch });
   }
 
@@ -1694,26 +1670,17 @@ export function createHalsGame(doc, {
 
     const { game: saved } = readSavedPlay();
     const canResume = Boolean(saved && saved.winner === null);
-    shortBtn.setAttribute('aria-pressed', String(short));
-    $('.hd-subtitle').textContent = canResume && saved.short ? 'Stutt lota · Frá reit 51 með skjöld' : 'Fjalladalurinn · Nýtt fjall í hvert skipti!';
-    resumeEl.hidden = !canResume;
-    chooseEl.hidden = canResume;
-    choiceBtns.forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.players) === setupPlayers)));
     setupEl.hidden = false;
+    picker.show(canResume);
   }
 
   // ---- Wire Controls ----
   pressable?.(overviewBtn);
   pressable?.(hudCloseBtn);
-  pressable?.(setupCloseBtn);
   pressable?.(winCloseBtn);
   pressable?.(mosiBtn);
   pressable?.(skipBtn);
   pressable?.(dieBtn);
-  pressable?.(startBtn);
-  pressable?.(continueBtn);
-  pressable?.(freshBtn);
-  pressable?.(multiBtn);
   pressable?.(winAgainBtn);
 
   overviewBtn.addEventListener('click', () => {
@@ -1755,31 +1722,8 @@ export function createHalsGame(doc, {
     executeRoll();
   });
 
-  choiceBtns.forEach(btn => {
-    pressable?.(btn);
-    btn.addEventListener('click', () => {
-      dalurAudio.unlock();
-      voices.unlock();
-      dalurAudio.cue('tap');
-      setupPlayers = Number(btn.dataset.players) || 1;
-      choiceBtns.forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
-    });
-  });
-
-  startBtn.addEventListener('click', () => {
-    if (setupBusy || !isOpen) return;
-    dalurAudio.unlock();
-    voices.unlock();
-    dalurAudio.cue('tap');
-    startGame({ players: setupPlayers });
-  });
-
-  continueBtn.addEventListener('click', resumeKept);
   async function resumeKept() {
     if (setupBusy || !isOpen) return;
-    dalurAudio.unlock();
-    voices.unlock();
-    dalurAudio.cue('tap');
     const { game: saved } = readSavedPlay();
     if (!saved || saved.winner !== null) return showSetup();
     if (saved.seats && fjolspil?.resume) {
@@ -1802,14 +1746,7 @@ export function createHalsGame(doc, {
     return startGame({ players: setupPlayers }, { saved, skipIntro: true });
   }
 
-  freshBtn.addEventListener('click', () => {
-    dalurAudio.unlock();
-    dalurAudio.cue('tap');
-    try { save?.setHalsPlay?.({ game: null }); } catch {}
-    showSetup();
-  });
-
-  multiBtn.addEventListener('click', async () => {
+  async function openMultiplayer() {
     if (!fjolspil?.openLobby || setupBusy || !isOpen) return;
     dalurAudio.unlock();
     voices.unlock();
@@ -1827,7 +1764,7 @@ export function createHalsGame(doc, {
       return;
     }
     startGame({ seats: opened.seats }, { skipIntro: true });
-  });
+  }
 
   winAgainBtn.addEventListener('click', () => {
     if (setupBusy || !isOpen) return;
@@ -1861,6 +1798,8 @@ export function createHalsGame(doc, {
 
   function close() {
     if (!isOpen) return;
+    picker.stop();
+    multiplayerIntro.cancel();
     imprint?.close();
     isOpen = false;
     phase = 'closed';
@@ -1886,15 +1825,14 @@ export function createHalsGame(doc, {
 
   const requestClose = () => confirmExit(close);
   hudCloseBtn.addEventListener('click', requestClose);
-  setupCloseBtn.addEventListener('click', requestClose);
   winCloseBtn.addEventListener('click', requestClose);
 
   doc.addEventListener?.('keydown', e => {
     if (!isOpen || e.key !== 'Escape') return;
-    if (doc.getElementById?.('villa')?.hidden === false) return;
+    if (multiplayerIntro.active || doc.getElementById?.('fjolspil')?.hidden === false || doc.getElementById?.('villa')?.hidden === false) return;
     e.preventDefault();
     e.stopImmediatePropagation();
-    if (e.repeat) return;
+    if (e.repeat || picker.back()) return;
     if (onClose) requestClose();
     else showSetup();
   }, { capture: true, ...(listenerOpts ?? {}) });
@@ -2002,13 +1940,12 @@ export function createHalsGame(doc, {
       return;
     }
 
-    if (tutorial && !storyComplete(save?.get?.())) {
-      await startGame({ players: 1 }, { skipIntro: false, forceIntro: true });
-    } else if (autostart) {
+    teachFirst = tutorial && !storyComplete(save?.get?.());
+    if (autostart) {
       await startGame({ players: setupPlayers }, { skipIntro: true });
     } else {
       showSetup();
-      if (resume && !resumeEl.hidden) await resumeKept();
+      if (resume && readSavedPlay().game) await resumeKept();
     }
   }
 

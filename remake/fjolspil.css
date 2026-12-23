@@ -98,9 +98,9 @@
 }
 .fjolspil-title img { width: 2.3em; height: auto; margin: -.55em 0 -.4em; filter: drop-shadow(0 4px 4px rgb(40 24 10 / .3)); }
 
-/* The X: the games' round close, on the card's corner. */
+/* One arrow at the edge of the lobby goes back one step. */
 .fjolspil-close {
-  position: absolute; top: -26px; right: -26px; z-index: 2;
+  position: absolute; top: max(-14px,-1cqh); right: max(-12px,-1.2cqw); z-index: 2;
   width: var(--fjolspil-target); height: var(--fjolspil-target); border-radius: 50%; display: grid; place-items: center;
   border: 3px solid var(--ink);
   background: radial-gradient(circle at 36% 28%, rgb(255 255 255 / .55), transparent 46%), var(--card);
@@ -138,7 +138,8 @@
   box-shadow: 0 5px 0 var(--card-deep), 0 5px 0 3px var(--ink);
 }
 .fjolspil-letter:nth-child(odd) { rotate: -2deg; } .fjolspil-letter:nth-child(even) { rotate: 2deg; }
-.fjolspil-note { /* for the grown-up who started the server */
+ .fjolspil-scan { margin: 0; text-align:center; font-size:clamp(16px,2.7cqmin,26px); color:#21685d; }
+.fjolspil-note {
   max-width: var(--fjolspil-qr); margin: 0; padding: 10px 16px; border-radius: 14px; text-align: center;
   font-size: clamp(18px, 2.3cqmin, 22px); font-weight: 800; line-height: 1.25; color: var(--orange-deep);
   background: color-mix(in srgb, var(--orange) 12%, var(--card)); border: 2.5px dashed var(--orange);
@@ -268,7 +269,56 @@
   .fjolspil-wait-card { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* ---- Less motion, when the screen asks for it: everything comes as a fade and nothing sways --------------------------- */
+/* Preserve the code, people and one clear way back, including short landscape and portrait screens. */
+.fjolspil-title { max-width:calc(100% - var(--fjolspil-target) * 2); font-size:clamp(24px,5.9cqmin,56px); text-align:center; }
+.fjolspil-greeting { overflow-wrap:anywhere; }
+.fjolspil-lobby { padding: 1.8cqmin; }
+.fjolspil-card { grid-template-columns: minmax(0, var(--fjolspil-qr)) minmax(0, 1fr); column-gap:4cqw; }
+.fjolspil-card .fjolspil-join { gap:clamp(8px,2.1cqh,20px); }
+.fjolspil-card .fjolspil-actions { flex-wrap:nowrap; gap:1.75cqw; }
+.fjolspil-actions .fjolspil-ai { font-size:clamp(15px,2.9cqmin,28px); }
+.fjolspil-actions .fjolspil-start { font-size:clamp(20px,3.8cqmin,38px); }
+.fjolspil-seat[data-state=taken] { background:#e4f6db; }
+.fjolspil-seat[data-state=taken]::after {
+  content:"✓"; position:absolute; top:.4em; right:.45em; background:#287754; color:white; border-radius:50%;
+  font-size:clamp(15px,3cqmin,26px); width:1.45em; height:1.45em; display:grid; place-items:center;
+}
+@media (min-aspect-ratio: 1/1) and (max-height: 680px) {
+  .fjolspil { --fjolspil-target:clamp(44px,12cqh,76px); }
+  .fjolspil-card,.fjolspil-wait-card { padding:4.5cqh 3cqw 6cqh; row-gap:2.5cqh; }
+  .fjolspil-title { font-size:5.8cqmin; }
+  .fjolspil-seat { min-height:21cqh; padding:2cqh 6px 1.4cqh; gap:1.65cqh; }
+  .fjolspil-face { width:11.5cqh; }
+  .fjolspil-name { font-size:clamp(13px,3.65cqh,22px); }
+  .fjolspil-table { gap:3.5cqh; }
+  .fjolspil-letter { font-size:6.7cqh; border-radius:9px; }
+  .fjolspil-join { gap:3cqh; }
+  .fjolspil-scan { margin-top:1cqh; font-size:3.7cqh; }
+  .fjolspil-card .fjolspil-actions button { padding-inline:.55em; }
+  .fjolspil-wait-face { width:20cqh; }
+  .fjolspil-wait-words { font-size:6cqh; }
+  .fjolspil-continue { font-size:4cqh; }
+}
+@media (max-aspect-ratio: 1/1) {
+  .fjolspil { --fjolspil-target:clamp(44px,13cqw,76px); --fjolspil-qr:min(44cqw,32cqh); }
+  .fjolspil-card { grid-template-columns:minmax(0,1fr); padding:3cqh 4cqw 4cqh; row-gap:2.2cqh; }
+  .fjolspil-face { width:min(14cqw,9cqh); }
+  .fjolspil-name { font-size:clamp(11px,3.5cqw,24px); }
+  .fjolspil-seat { min-width:0; padding:1.45cqh 2px .9cqh; gap:1.25cqh; }
+  .fjolspil-seats { gap:2.2cqw; }
+  .fjolspil-table { gap:2.75cqh; }
+  .fjolspil-letter { font-size:clamp(20px,4cqh,40px); border-radius:12px; }
+  .fjolspil-card .fjolspil-actions { gap:3cqw; }
+  .fjolspil-card .fjolspil-actions button { font-size:clamp(13px,3.9cqw,23px); padding-inline:.45em; }
+  .fjolspil-card .fjolspil-title { font-size:min(6cqw,4cqh); }
+  .fjolspil-wait-face { width:14cqh; }
+  .fjolspil-wait-words { font-size:clamp(20px,4cqh,30px); }
+  .fjolspil-continue { font-size:clamp(18px,3cqh,26px); }
+  .fjolspil-wait-card { width:90cqw; padding:3cqh 4cqw 4cqh; gap:2.5cqh; }
+  .fjolspil-seat[data-state=taken]::after { top:-.4em;right:-.4em; }
+}
+
+/* ---- Less motion, when the screen asks for it: everything comes as a fade and nothing sways or turns --------------------------- */
 
 @media (prefers-reduced-motion: reduce) {
   .fjolspil-card, .fjolspil-wait-card, .fjolspil-continue, .fjolspil-seat .fjolspil-face { animation-name: fjolspil-fade !important; animation-timing-function: ease-out !important; }

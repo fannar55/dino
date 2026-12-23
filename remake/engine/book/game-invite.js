@@ -1,65 +1,57 @@
-// The same little cover travels to the journal and identifies the game at the choice.
+import { gamePictures, pictureButton } from './picture.js';
+
+// Use the same cover for the flying card, the choice and the book.
 const covers = {
-  'yatzy-junior': ['Litla Yatzy', 'eitt/mosi', '⚄', '#31795e'],
-  eitt: ['Eitt!', 'book/images/kambedla-render', '★', '#bd533c'],
-  veiddu: ['Veiddu', 'book/images/uggedla-render', '◉', '#096d92'],
-  hals: ['Háls og hali', 'eitt/brontosaurus', '✦', '#386c48'],
-  minnisspil: ['Saman getum við það!', 'eitt/pteranodon', '✦', '#315c98'],
-  sloedla: ['Söngur Slóeðlu', 'eitt/parasaurolophus', '♫', '#784a9c'],
+  'yatzy-junior': ['Litla Yatzy', '⚄'],
+  eitt: ['Eitt!', '★'],
+  veiddu: ['Veiddu', '◉'],
+  hals: ['Háls og hali', '✦'],
+  minnisspil: ['Saman getum við það!', '✦'],
+  sloedla: ['Söngur Slóeðlu', '♫'],
 };
 
 export function createGameInvite(doc) {
   const win = doc.defaultView;
   function open(id, { reduced = false } = {}) {
-    const [title, image, sign, color] = covers[id];
+    const [title, sign] = covers[id];
     const music = id === 'sloedla';
     const dialog = doc.createElement('dialog');
     dialog.className = 'game-invite';
     dialog.dataset.game = id;
-    dialog.style.setProperty('--cover', color);
     dialog.setAttribute('aria-label', title);
-    const art = `<img alt="" src="./assets/${image}.webp">`;
     dialog.innerHTML = `
-      <div class="game-flight" aria-hidden="true">
-        <div class="game-cover">${art}<strong>${title}</strong></div>
-      </div>
+      <div class="game-flight" aria-hidden="true"></div>
       <section hidden>
-        <div class="game-portrait" aria-hidden="true">${art}<b>${sign}</b></div>
         <div class="game-book-label">✦ &nbsp; Í bókinni þinni &nbsp; ✦</div>
-        ${music ? `<div class="game-songs" role="group" aria-label="Veldu leik">
-          <button type="button" aria-pressed="true" data-id="sloedla"><span aria-hidden="true">♫</span> Söngur Slóeðlu</button>
-          <button type="button" aria-pressed="false" data-id="tjornin"><span aria-hidden="true">≋</span> Tjörnin mín</button>
-        </div>` : `<h2>${title}</h2>`}
-        <div class="game-actions">
-          <button type="button" class="game-play"><span aria-hidden="true">▶</span> Spila núna</button>
-          <button type="button" class="game-next">Halda áfram <span aria-hidden="true">➜</span></button>
-        </div>
+        <div class="invite-options"></div>
       </section>`;
     const flight = dialog.querySelector('.game-flight');
     const panel = dialog.querySelector('section');
-    const play = dialog.querySelector('.game-play');
-    const next = dialog.querySelector('.game-next');
+    const options = dialog.querySelector('.invite-options');
+    const play = pictureButton(doc, { ...gamePictures[id], className: 'game-play', label: title, onClick: () => choose(id) });
+    play.setAttribute('aria-label', 'Spila núna, ' + title);
+    const cover = play.cloneNode(true);
+    cover.disabled = true;
+    cover.classList.add('invite-cover');
+    flight.append(cover);
+    const next = pictureButton(doc, { art: 'walk', color: 'gold', label: 'Halda áfram', className: 'game-next', onClick: () => choose('continue') });
+    options.append(play);
+    const pond = music ? pictureButton(doc, { ...gamePictures.tjornin, label: 'Tjörnin mín', className: 'game-pond', onClick: () => choose('tjornin') }) : null;
+    if (pond) options.append(pond);
+    options.append(next);
     let touched = false;
     const hint = target => {
       play.classList.toggle('invite-hint', target === 'play');
+      pond?.classList.toggle('invite-hint', target === 'pond');
       next.classList.toggle('invite-hint', target === 'next');
     };
     const dismissHelp = () => { touched = true; hint(null); };
     panel.addEventListener('pointerdown', dismissHelp);
     panel.addEventListener('keydown', dismissHelp);
-    const songs = dialog.querySelectorAll('.game-songs button');
-    let selected = id;
     let choice = null;
     const choose = game => {
       if (!panel.hidden && choice === null) choice = game;
     };
-    for (const song of songs) song.addEventListener('click', () => {
-      selected = song.dataset.id;
-      for (const item of songs) item.setAttribute('aria-pressed', String(item === song));
-      play.setAttribute('aria-label', 'Spila núna, ' + song.lastChild.textContent.trim());
-    });
-    play.addEventListener('click', () => choose(selected));
-    dialog.querySelector('.game-next').addEventListener('click', () => choose('continue'));
     function onKey(e) {
       if (e.key !== 'Escape') return;
       e.stopImmediatePropagation();

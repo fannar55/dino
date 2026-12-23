@@ -753,35 +753,6 @@
   background: radial-gradient(ellipse 70% 70% at 50% 50%, rgb(24 17 11 / .18), rgb(24 17 11 / .45));
 }
 .eitt:has(.eitt-setup:not([hidden])) :is(.eitt-quit, .eitt-teach, .eitt-skip) { visibility: hidden; } /* the card has its own close */
-.eitt-setup-card {
-  position: relative; display: grid; justify-items: center; gap: clamp(14px, 2.6cqh, 24px);
-  width: min(620px, 88cqw); padding: clamp(28px, 4.4cqh, 44px) 36px clamp(30px, 4.6cqh, 46px);
-  border-radius: 30px;
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300' preserveAspectRatio='none'%3E%3Cpath d='M7 3C110 1.6 290 4.4 393 2.6C396.4 2.8 397.6 4.6 397.4 8C396 110 398.4 200 397.2 292C396.9 295.8 395 297.3 391 297.2C280 298.6 120 296.2 9 297.6C5.2 297.6 3 295.8 3 292C3.8 190 1.8 100 2.8 8C3 4.6 4.4 3.1 7 3Z' fill='none' stroke='%233b2f25' stroke-opacity='.34' stroke-width='2.4' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") center / calc(100% - 24px) calc(100% - 24px) no-repeat,
-    var(--card);
-  box-shadow: 0 30px 60px rgb(14 8 3 / .45), 0 8px 18px rgb(14 8 3 / .3);
-}
-.eitt-setup-card::before { /* tape on its top corner, as on the book's photos */
-  content: ""; position: absolute; top: -14px; left: 7%; width: min(22%, 120px); height: 34px; rotate: -8deg;
-  background: repeating-linear-gradient(90deg, rgb(255 255 255 / .22) 0 3px, transparent 3px 9px), color-mix(in srgb, var(--lilac) 62%, transparent);
-  -webkit-mask: var(--tape) center / 100% 100% no-repeat; mask: var(--tape) center / 100% 100% no-repeat;
-}
-.eitt-setup-title {
-  margin: 0 0 4px; display: flex; align-items: center; gap: .3em;
-  font-size: clamp(56px, 8cqmin, 84px); font-weight: 900; line-height: 1;
-  color: var(--gold); -webkit-text-stroke: .12em var(--ink); paint-order: stroke fill; text-shadow: 0 .07em 0 var(--ink);
-  rotate: -3deg;
-}
-.eitt-setup-title img { width: 1.6em; height: auto; margin: -.35em 0 -.25em; filter: drop-shadow(0 4px 4px rgb(40 24 10 / .3)); }
-.eitt-plain { /* "Fjölspil": the plain cream raised pill, with a phone */
-  position: relative; min-height: var(--eitt-target);
-  display: inline-flex; align-items: center; gap: .4em; padding: 0 1em 0 .7em;
-  font-size: clamp(26px, 3cqmin, 32px); font-weight: 900; color: var(--ink);
-  border: 3px solid var(--ink); border-radius: 999px; background: var(--paper);
-  box-shadow: 0 6px 0 #e3d4b5, 0 6px 0 3px var(--ink), 0 10px 12px 2px rgb(40 24 10 / .25);
-}
-.eitt-plain svg { width: 1.5em; height: 1.5em; margin: -.2em 0; overflow: visible; }
 
 /* ---- A round of "Fjölspil": the other seats' hands across the top, Kambeðla's window over hers when she plays -------- */
 

@@ -16,6 +16,7 @@ const CROSS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M1
 export function createJuniorFrame(doc, { onPause = null, onClose = null, onWin = null, src = './yatzy-junior.html?inbook=1', label = 'Litla Yatzy við Mosa', closeType = 'yatzy-junior:close', isMuted = null, win = doc.defaultView, confirmExit = close => close() } = {}) {
   let root = null;
   let frame = null;
+  let lobbyObserver;
   const requestClose = () => confirmExit(close, frame);
 
   function onMessage(event) {
@@ -24,7 +25,7 @@ export function createJuniorFrame(doc, { onPause = null, onClose = null, onWin =
     if (event.data?.type === closeType) requestClose();
   }
   function onKey(event) {
-    if (event.key === 'Escape' && doc.getElementById('villa')?.hidden !== false) {
+    if (event.key === 'Escape' && !root?.querySelector('.junior-close')?.hidden && doc.getElementById('villa')?.hidden !== false) {
       event.preventDefault();
       event.stopImmediatePropagation();
       if (!event.repeat) requestClose();
@@ -34,6 +35,20 @@ export function createJuniorFrame(doc, { onPause = null, onClose = null, onWin =
     const subWin = frame?.contentWindow;
     const subDoc = frame?.contentDocument;
     if (!subWin || !subDoc) return;
+    // The lobby owns its own back arrow. Never put a second target over it.
+    lobbyObserver?.disconnect();
+    const lobby = subDoc.getElementById?.('fjolspil');
+    const exit = root?.querySelector('.junior-close');
+    if (lobby && exit && win.MutationObserver) {
+      const syncExit = () => {
+        const inLobby = !lobby.hidden && !!lobby.querySelector('.fjolspil-close');
+        exit.hidden = inLobby;
+        exit.style.display = inLobby ? 'none' : '';
+      };
+      lobbyObserver = new win.MutationObserver(syncExit);
+      lobbyObserver.observe(lobby, { attributes: true, attributeFilter: ['hidden'], childList: true });
+      syncExit();
+    }
     subWin.addEventListener?.('help', event => { event.preventDefault(); }, true);
     subDoc.addEventListener('keydown', event => {
       const f1 = event.key === 'F1' || event.code === 'F1' || event.keyCode === 112;
@@ -93,6 +108,8 @@ export function createJuniorFrame(doc, { onPause = null, onClose = null, onWin =
 
   function close() {
     if (!root) return;
+    lobbyObserver?.disconnect();
+    lobbyObserver = null;
     win.removeEventListener('message', onMessage);
     doc.removeEventListener('keydown', onKey, true);
     if (frame) {

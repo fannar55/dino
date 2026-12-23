@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createBest } from '../engine/sloedla/best.js';
 import { createMenu } from '../engine/sloedla/menu.js';
+import { createSeats } from '../engine/fjolspil/seats.js';
 import { DJ_LINES, DJ_TAKES, createDj } from '../engine/sloedla/dj.js';
 import { SONGS_V2 } from '../engine/sloedla/v2/songs/index.js';
 import { createFakeContext } from './fake-audio.mjs';
@@ -44,6 +45,66 @@ test('records: a storage that throws, or none, works and remembers for the visit
 });
 
 const songs = [{ id: 'pixel' }, { id: 'stattu-upp' }];
+
+test('setup cards: solo choices take one step back at a time and retain the level and lanes', () => {
+  const menu = createMenu({ songs, song: 'pixel' });
+  assert.equal(menu.setup().panel, 'home');
+  menu.unlock();
+  menu.mode(false);
+  assert.deepEqual(menu.setup(), { panel: 'level', withFriends: false });
+  menu.choose('stig', 'fullordinn');
+  assert.equal(menu.setup().panel, 'lanes');
+  menu.choose('brautir', 2);
+  menu.toSongs();
+  assert.deepEqual(menu.play(), { song: 'pixel', lanes: 2, level: 'fullordinn', together: false, mine: null });
+  menu.back();
+  assert.equal(menu.setup().panel, 'lanes');
+  menu.previous();
+  assert.equal(menu.setup().panel, 'level');
+  menu.previous();
+  assert.equal(menu.setup().panel, 'home');
+  assert.equal(menu.state().lanes, 2);
+  assert.equal(menu.state().level, 'fullordinn');
+});
+
+test('setup cards: the lobby opens after the lineup and stays open while editing choices', () => {
+  const seats = createSeats();
+  const menu = createMenu({ songs, song: 'pixel', seats: seats.list });
+  menu.mode(true);
+  menu.choose('stig', 'barn');
+  assert.deepEqual(menu.setup(), { panel: 'lanes', withFriends: true });
+  assert.equal(menu.state().together, false);
+  menu.choose('brautir', 3);
+  menu.together();
+  assert.equal(menu.setup().panel, 'friends');
+  assert.equal(menu.toSongs(), null);
+  menu.setMine('b');
+  assert.equal(menu.toSongs(), null);
+  seats.join({ guestId: 'anna', name: 'Anna', avatar: 'sloedla', level: 'barn' });
+  assert.ok(menu.toSongs());
+  menu.back();
+  assert.equal(menu.setup().panel, 'friends');
+  menu.previous();
+  assert.equal(menu.setup().panel, 'lanes');
+  assert.equal(menu.state().mine, 'b');
+  assert.equal(menu.state().together, true);
+  menu.previous();
+  assert.equal(menu.setup().panel, 'level');
+  menu.previous();
+  assert.deepEqual(menu.setup(), { panel: 'home', withFriends: false });
+  assert.equal(menu.state().mine, null);
+  assert.equal(menu.state().together, false);
+});
+
+test('setup cards: the first concert can open the band directly or go straight to the songs', () => {
+  const menu = createMenu({ songs });
+  menu.toSongs();
+  menu.back();
+  assert.equal(menu.setup().panel, 'home');
+  menu.together();
+  assert.deepEqual(menu.setup(), { panel: 'friends', withFriends: true });
+  assert.equal(menu.toSongs(), null);
+});
 
 test('menu: who plays, then the songs; a pick says its line and plays its bit; back and other', () => {
   const menu = createMenu({ songs });
@@ -157,8 +218,10 @@ test('menu: no song, no play; an address song is picked when the songs open', ()
   assert.equal(createMenu({ songs, song: 'gamalt' }).state().song, null, 'an old or unknown id picks nothing');
 });
 
-test('menu: Spilum saman: the DJ says saman, and the songs wait for Egill\'s dinosaur', () => {
-  const menu = createMenu({ songs });
+test('menu: Spilum saman waits for both Egill and a friend, in either order', () => {
+  const seats = createSeats();
+  const menu = createMenu({ songs, seats: seats.list });
+  seats.join({ guestId: 'anna', name: 'Anna', avatar: 'thorsedla', level: 'barn' });
   assert.deepEqual(menu.together(), [{ hush: true }], 'nothing said before the first tap');
   menu.unlock();
   assert.deepEqual(menu.together(), [{ hush: true }, { say: 'saman' }]);
@@ -169,6 +232,58 @@ test('menu: Spilum saman: the DJ says saman, and the songs wait for Egill\'s din
   assert.deepEqual(menu.toSongs(), [{ hush: true }, { say: 'hvadalag' }]);
   menu.pick('pixel');
   assert.deepEqual(menu.play(), { song: 'pixel', level: 'barn', lanes: 3, together: true, mine: 'a' });
+});
+
+test('a scan, a vacant seat or the DJ alone cannot start multiplayer, including a replay', () => {
+  const seats = createSeats();
+  const menu = createMenu({ songs, song: 'pixel', seats: seats.list });
+  menu.mode(true);
+  assert.equal(menu.toSongs(), null);
+  menu.choose('stig', 'barn');
+  menu.choose('brautir', 2);
+  menu.together();
+  menu.setMine('a');
+  assert.equal(menu.ready(), false);
+  assert.equal(menu.toSongs(), null);
+  assert.equal(menu.go(), null);
+  seats.addAi({ name: 'DJ', avatar: 'kambedla' });
+  assert.equal(menu.ready(), false);
+  seats.removeAi();
+  const guest = { guestId: 'anna', name: 'Anna', avatar: 'thorsedla', level: 'barn' };
+  const n = seats.join(guest).seat;
+  assert.equal(menu.ready(), true);
+  assert.equal(menu.state().step, 'hver', 'a phone never advances the host');
+  assert.ok(menu.toSongs());
+  seats.presence(n, false);
+  assert.equal(menu.go(), null, 'the phone left while the confirmation was open');
+  assert.equal(menu.again(), null);
+  assert.equal(menu.other(), null);
+  seats.presence(n, true);
+  assert.ok(menu.go());
+  menu.begun();
+  seats.presence(n, false);
+  assert.equal(menu.again(), null);
+  seats.join(guest);
+  assert.ok(menu.again());
+  menu.begun();
+  menu.other();
+  menu.back();
+  seats.presence(n, false);
+  menu.alone();
+  menu.mode(false);
+  assert.ok(menu.toSongs());
+  assert.ok(menu.go(), 'solo always works');
+});
+
+test('a phone needs a different dinosaur in this lineup', () => {
+  const seats = createSeats();
+  const menu = createMenu({ songs, lanes: 2, seats: seats.list });
+  menu.together();
+  menu.setMine('a');
+  for (const avatar of ['kambedla', 'sloedla', 'thorsedla']) {
+    seats.join({ guestId: 'a', name: 'Anna', avatar, level: 'barn' });
+    assert.equal(menu.ready(), avatar === 'thorsedla');
+  }
 });
 
 test('menu: a guest joining: the DJ says kom', () => {

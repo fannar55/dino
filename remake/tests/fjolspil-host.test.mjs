@@ -242,6 +242,44 @@ test('a hello between games gives a seat and the closed screen', async () => {
   assert.ok(rising(seqs(net, 'g1')));
 });
 
+test('a computer and a scanning phone do not count as a friend, and a disconnect revokes Start until a friend returns', async () => {
+  const r = rig();
+  const { started, net } = seated(r, []);
+  const start = $(r.root, '.fjolspil-start');
+  tap($(r.root, '.fjolspil-ai'));
+  assert.equal(start.disabled, true);
+  net.joined('g1');
+  tap(start);
+  assert.equal(r.root.hidden, false);
+  assert.equal(start.disabled, true);
+  net.hello('g1', 'Sóley', 'kambedla');
+  assert.equal(start.disabled, false);
+  assert.equal($(r.root, '.fjolspil-greeting').textContent, 'Sóley er með!');
+  net.left('g1');
+  tap(start);
+  assert.equal(start.disabled, true);
+  assert.equal(r.root.hidden, false);
+  net.joined('g1');
+  assert.equal(start.disabled, false);
+  assert.equal(r.root.hidden, false, 'the host still decides when to start');
+  tap(start);
+  assert.equal((await started).seats.length, 3);
+});
+
+test('a full lobby offers a disconnected seat again when a new friend confirms', async () => {
+  const r = rig();
+  const { started, net } = seated(r, [['a', 'Anna', 'kambedla'], ['b', 'Bjarni', 'sloedla'], ['c', 'Óli', 'uggedla']]);
+  net.left('b');
+  net.joined('d');
+  assert.ok(net.last('d').body.available.includes('sloedla'));
+  assert.equal(r.fjolspil.seats.bySeat(2).name, 'Bjarni');
+  net.hello('d', 'Sóley', 'sloedla');
+  assert.equal(r.fjolspil.seats.bySeat(2).name, 'Sóley');
+  assert.equal(r.fjolspil.seats.byGuest('b'), null);
+  tap($(r.root, '.fjolspil-start'));
+  assert.deepEqual((await started).seats.map(s => s.name), ['Egill', 'Anna', 'Sóley', 'Óli']);
+});
+
 test('Byrjum! resolves with the seats, dropping guests that left the lobby', async () => {
   const r = rig();
   const { started, net } = seated(r, [['g1', 'Anna', 'kambedla'], ['g2', 'Bjarni', 'sloedla']]);
@@ -678,6 +716,32 @@ test('the song game\'s lobby offers only its dinosaurs, asks for a level and car
   const after = views(net, 'g1').at(-1).body;
   assert.equal('note' in after, false);
   assert.deepEqual(after.offer, ['kambedla', 'thorsedla'], 'the keys not given stay');
+});
+
+test('a different phone can take a disconnected band member’s only spot before the song', () => {
+  const r = rig();
+  r.fjolspil.openLobby({ ...SONG_LOBBY, max: 2, offer: ['thorsedla'], reserved: [...SONG_LOBBY.reserved, 'kambedla'] });
+  const net = r.net();
+  net.welcome();
+  const join = (id, name) => net.say(id, 'hello', { name, avatar: 'thorsedla', level: 'barn' });
+  net.joined('a');
+  join('a', 'Anna');
+  net.joined('b');
+  assert.deepEqual(views(net, 'b').at(-1).body.available, []);
+  net.left('a');
+  assert.deepEqual(views(net, 'b').at(-1).body.available, ['thorsedla']);
+  net.joined('a');
+  assert.equal(r.fjolspil.seats.byGuest('a').present, true, 'the original phone can still reconnect');
+  join('b', 'Bjarni');
+  assert.equal(r.fjolspil.seats.byGuest('b'), null, 'a connected player keeps the seat');
+  net.left('a');
+  join('b', 'Bjarni');
+  assert.equal(r.fjolspil.seats.byGuest('a'), null);
+  assert.equal(r.fjolspil.seats.byGuest('b').seat, 1);
+  assert.equal(r.fjolspil.seats.count, 2);
+  net.joined('a');
+  assert.equal(views(net, 'a').at(-1).body.you, null);
+  assert.deepEqual(views(net, 'a').at(-1).body.available, []);
 });
 
 test('a reloaded big screen seats a known phone again with its level', () => {

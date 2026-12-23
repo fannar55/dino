@@ -77,12 +77,16 @@ export function* inviteGame(s, c, id, { flourish, onChoice } = {}) {
     const start = s.time;
     yield s.until(() => !waiting() || s.time - start >= 5);
     if (waiting() && !card.touched && !s.journal.storyComplete) {
-      const help = s.say('mosi', { text: 'Hér spilum við. Hér höldum við áfram.', audio: 'book_mosi_leikval' },
+      const music = id === 'sloedla';
+      const help = s.say(music ? friend : 'mosi', music
+        ? { text: 'Viltu syngja með mér, búa til lag í tjörninni eða halda áfram?', audio: 'book_val_tjorn' }
+        : { text: 'Hér spilum við. Hér höldum við áfram.', audio: 'book_mosi_leikval' },
         { listen: false, caption: false, hold: 0 });
       try {
         yield s.until(() => {
           if (!waiting() || card.touched || help.done) return true;
-          card.hint?.(s.time - start < 6.7 ? 'play' : 'next');
+          const elapsed = s.time - start - 5;
+          card.hint?.(elapsed < 1.7 ? 'play' : music && elapsed < 3.45 ? 'pond' : 'next');
           return false;
         });
       } finally {

@@ -10,7 +10,7 @@
 // guest's seat the computer plays while the guest is away ("Halda áfram án Önnu", spec §4 step 6, §7.1), which is
 // `covered` and keeps its guest, name and avatar until uncover gives it back. A guest that goes keeps its seat, absent.
 //
-// Egill may play from a device of his own (the owner's answer for Veiddu, 2026-11-01: in Go Fish a hand must be hidden): bindHost
+// Older saves may have Egill on a device of his own. In that case bindHost
 // gives seat 0 the guest id of his phone. The seat stays 'host' with his name and portrait, so every game that does not ask for
 // this is unchanged (nothing binds unless a lobby opens for it, and every other lobby unbinds), and from then on it is a guest's
 // in every other way: his phone is present or absent, the computer can cover him, and a kept game finds his phone by its id.
@@ -78,6 +78,12 @@ const LEVEL_IDS = new Set(['barn', 'fullordinn']);
  */
 export const playsFromPhone = seat => Boolean(seat) && seat.present === true && (seat.kind === 'remote' || (seat.kind === 'host' && seat.guestId !== null));
 
+/** Guest-only start gate, shared by the lobby controls and the session. A computer or Egill's own phone is not a guest. */
+export function canStartTogether(list, hostOnPhone = false) {
+  return (!hostOnPhone || playsFromPhone(list[0]))
+    && list.some(seat => seat.kind === 'remote' && seat.guestId != null && playsFromPhone(seat));
+}
+
 /**
  * The seats, Egill alone in seat 0; `reserved` are the avatar ids not on offer. With `from` (a snapshot, for a kept game)
  * they are the snapshot's, every guest absent until its phone says hello again.
@@ -104,6 +110,7 @@ export function createSeats({ max = MAX_SEATS, reserved = [], from = null } = {}
   const copy = seat => (seat ? { ...seat } : null);
   const guestSeat = guestId => (guestId == null ? undefined : seats.find(seat => seat.guestId === guestId));
   const isTaken = id => seats.some(seat => seat.avatar === id);
+  const away = id => seats.find(seat => seat.seat !== 0 && isGuestSeat(seat) && !seat.present && (id == null || seat.avatar === id));
 
   /** Sets these fields on a seat, and tells the listeners when any of them was different. */
   function update(seat, fields) {
@@ -133,18 +140,21 @@ export function createSeats({ max = MAX_SEATS, reserved = [], from = null } = {}
      * { ok: true, seat, name } with the name as the screens show it, or { ok: false, reason }. A `level` (Söngur Slóeðlu's)
      * is kept with the seat; a hello without one leaves the level she had.
      */
-    join({ guestId, name, avatar, level } = {}) {
+    join({ guestId, name, avatar, level } = {}, { replaceAbsent = false } = {}) {
       const cleaned = cleanName(name);
       if (cleaned === null) return refused('bad-name');
       if (!isGuestAvatar(avatar)) return refused('bad-avatar');
       const own = guestSeat(guestId);
       if (own === seats[0]) return refused('bad-avatar'); // Egill's phone is Egill's: he keeps his name and portrait (bindHost)
-      if (!own && seats.length >= limit) return refused('full');
+      // In an open lobby a confirmed guest can take an absent friend's place. Prefer the selected avatar,
+      // otherwise reclaim an empty seat only when the table is full. The other phones stay paired.
+      const vacant = !own && replaceAbsent && (away(avatar) || (seats.length >= limit && away()));
+      if (!own && !vacant && seats.length >= limit) return refused('full');
       if (avatar !== own?.avatar) { // the avatar a guest already has is never refused it, so a reconnect always seats it
         if (held.includes(avatar)) return refused('avatar-reserved');
-        if (isTaken(avatar)) return refused('avatar-taken');
+        if (vacant?.avatar !== avatar && isTaken(avatar)) return refused('avatar-taken');
       }
-      const others = seats.filter(seat => seat !== own).map(seat => seat.name);
+      const others = seats.filter(seat => seat !== own && seat !== vacant).map(seat => seat.name);
       let unique = cleaned;
       for (let n = 2; others.includes(unique); n++) unique = `${cleaned} ${n}`;
       const levelled = LEVEL_IDS.has(level) ? { level } : {};
@@ -152,9 +162,10 @@ export function createSeats({ max = MAX_SEATS, reserved = [], from = null } = {}
         update(own, { name: unique, avatar, present: true, ...levelled });
         return { ok: true, seat: own.seat, name: unique };
       }
-      seats.push({ seat: seats.length, name: unique, avatar, kind: 'remote', guestId, present: true, covered: false, ...levelled });
+      const n = vacant ? vacant.seat : seats.length;
+      seats[n] = { seat: n, name: unique, avatar, kind: 'remote', guestId, present: true, covered: false, ...levelled };
       changed();
-      return { ok: true, seat: seats.length - 1, name: unique };
+      return { ok: true, seat: n, name: unique };
     },
 
     /** The game's character as a computer player, in the next free seat: { ok: true, seat } or { ok: false, reason }. */
@@ -233,7 +244,8 @@ export function createSeats({ max = MAX_SEATS, reserved = [], from = null } = {}
     },
 
     /** The avatar ids a guest may pick now, in AVATARS order: neither taken nor reserved. */
-    available: () => AVATARS.map(a => a.id).filter(id => !held.includes(id) && !isTaken(id)),
+    available: ({ replaceAbsent = false } = {}) => AVATARS.map(a => a.id)
+      .filter(id => !held.includes(id) && (!isTaken(id) || (replaceAbsent && away(id)))),
 
     /** Everything a kept game needs to seat the same people again (createSeats({ from })). */
     snapshot: () => ({ max: limit, reserved: [...held], seats: seats.map(copy) }),

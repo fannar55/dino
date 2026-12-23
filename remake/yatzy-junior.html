@@ -9,6 +9,7 @@
   <link rel="preload" href="./assets/fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./yatzy-junior.css">
   <link rel="stylesheet" href="./fjolspil.css">
+  <link rel="stylesheet" href="./fjolspil-intro.css">
   <script type="importmap">{"imports":{"three":"../dist/vendor/three.module.js"}}</script>
 </head>
 <body>
@@ -69,18 +70,12 @@
 </main>
 
 <dialog id="welcome" class="panel">
-  <img class="panel-mosi" src="./assets/eitt/mosi.webp" alt="">
-  <h2>Litla Yatzy við Mosa</h2>
-  <div class="panel-say"><p>Fimm teningar. Fimm spjöld. Við prófum saman!</p><button id="welcome-voice" class="hear" type="button" aria-label="Heyra Mosa lesa upphafsvalmyndina"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg></button></div>
-  <div class="panel-actions">
-    <button id="continue-multi" class="big" type="button" hidden>Halda áfram (Fjölspil)</button>
-    <button id="continue" class="big" type="button" autofocus hidden>Halda áfram</button>
-    <button id="learn" class="big" type="button">Læra með Mosa</button>
-    <div class="panel-row">
-      <button id="multi" class="plain" type="button">Fjölspil</button>
-      <button id="start" class="plain" type="button">Spila</button>
-    </div>
+  <button id="saved-round" type="button" aria-label="Til baka" hidden>←</button>
+  <div class="panel-say">
+    <h2>Litla Yatzy</h2>
+    <button id="welcome-voice" class="hear" type="button" aria-label="Heyra Mosa lesa upphafsvalmyndina"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg></button>
   </div>
+  <div id="yatzy-options"></div>
 </dialog>
 <dialog id="pause-dialog" class="panel">
   <img class="panel-mosi" src="./assets/eitt/mosi.webp" alt="">

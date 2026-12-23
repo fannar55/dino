@@ -25,7 +25,7 @@ import { KINDS, kindOf, makeDeck } from './cards.js';
 import { newGame, ask, fish, holds, legalTargets } from './rules.js';
 import { SEAT, createMind, VEIDDU_SKILL_START } from './minds.js';
 import { nameLine, askLine, answerLine, EMPTY_LINE, endLine } from './speech.js';
-import { cardElement, layoutHand, catchElement, layTheirs, make, pondCard, winElement, POND_SHOWN } from './look.js';
+import { markRequest, cardElement, layoutHand, catchElement, layTheirs, make, pondCard, winElement, POND_SHOWN } from './look.js';
 import { COVER_SKILL, actOf, afterRoundSave, childWon, keptGameOf, publicEvent, viewFor, winnersWords } from './remote.js';
 import { avatarOf } from '../fjolspil/seats.js';
 import { pressable, sparkle } from '../book/fx.js';
@@ -377,7 +377,8 @@ export function createVeidduMulti(doc, {
   function markTurn(seat) {
     places.forEach((place, s) => place.el.classList.toggle('turn', s === seat));
   }
-  function markAsked(seat) {
+  function markAsked(seat, kind) {
+    markRequest(doc, multiEl, places[seat]?.el, kind);
     places.forEach((place, s) => place.el.classList.toggle('asked', s === seat));
   }
   function thinking(seat, value) {
@@ -971,7 +972,7 @@ export function createVeidduMulti(doc, {
     const result = ask(game, seat, target, kind);
     pending = { from: seat, to: target, kind };
     lastEvent = publicEvent(result.events[0]);
-    markAsked(target);
+    markAsked(target, kind);
     const humanTarget = isHuman(entryOf(target)) && entryOf(target).present;
     speech.stop();
     bubbleUntil = 0;
@@ -1034,6 +1035,7 @@ export function createVeidduMulti(doc, {
     handEl.replaceChildren();
     shownCount = places.map(() => 0);
     shownPairs = places.map(() => []);
+    markAsked(null);
     places.forEach((place, seat) => {
       place.el.classList.remove('turn', 'asked', 'is-target', 'thinking', 'out');
       place.fan.replaceChildren();
@@ -1276,6 +1278,7 @@ export function createVeidduMulti(doc, {
     openLobby,
     resume,
     saved,
+    get opening() { return opening; },
     leave,
     get isOn() { return on; },
     get game() { return game; },

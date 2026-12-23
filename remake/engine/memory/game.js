@@ -1,4 +1,5 @@
 import { createMemoryGame } from './rules.js';
+import { pictureArt, pictureButton } from '../book/picture.js';
 import { createMemoryWorld } from './world.js';
 import { createMemoryAudio, soundscapeUrl } from './audio.js';
 import { createStepRules, obstaclesOf } from './step-rules.js';
@@ -121,11 +122,9 @@ function applyLevelDom() {
     const picture = Object.assign(document.createElement('img'), { src: level.hud.mark, alt: '', className: `${mark.getAttribute('class') ?? ''} hud-mark`.trim(), width: 66, height: 66 });
     picture.setAttribute('aria-hidden', 'true'); picture.decoding = 'async'; mark.replaceWith(picture);
   }
-  text('#welcome h2', copy.welcome.title); label('#start', copy.welcome.start);
-  const intro = document.querySelector('#welcome > p');
-  if ([...intro.childNodes].map(node => node.nodeName === 'BR' ? '\n' : node.nodeValue).join('') !== copy.welcome.lines.join('\n')) {
-    intro.replaceChildren(...copy.welcome.lines.flatMap((line, index) => (index ? [document.createElement('br'), line] : [line])));
-  }
+  text('#welcome h2', copy.welcome.title);
+  text('#welcome > p', copy.welcome.prompt);
+  document.querySelector('.memory-pair').replaceChildren(pictureArt(document, 'pairs'));
   // The line that says who is holding something up ("Þórseðlurnar halda greininni"; level 2's: the Kambeðlur and the light).
   const holding = copy.holding && [...$('holding').childNodes].find(node => node.nodeType === 3);
   if (holding && holding.nodeValue !== ` ${copy.holding}`) holding.nodeValue = ` ${copy.holding}`;
@@ -137,24 +136,24 @@ function applyLevelDom() {
   if (dots.children.length !== level.friends.length) dots.replaceChildren(...level.friends.map(() => document.createElement('i')));
   reflectProgress(game.getState()); reflectBasket(); reflectPicker();
 }
-// The level picker on the welcome card: one card for each level (levels/*.js). The one being played is outlined and starts it; another that is open
-// opens its page (the page plays one level: its world is the only one loaded); one that is locked says what opens it (level 1 finished) and cannot
-// be started. Only the cards' look is told by aria-disabled and aria-current: a locked card can still be focused, so that it can be read out.
+// Each open board starts with one tap. A locked board remains focusable so it can explain how to open it.
 const nextLevel = LEVELS[LEVELS.indexOf(level) + 1] ?? null;
 function levelCards() {
   const make = (tag, className, text = '') => Object.assign(document.createElement(tag), { className, textContent: text });
   return LEVELS.map(item => {
-    const here = item === level, shut = locked.has(item.id) && !here, card = make('button', 'level-card');
+    const here = item === level, shut = locked.has(item.id) && !here;
+    const card = pictureButton(document, {
+      art: item.number === 1 ? 'level1' : 'level2', label: item.title,
+      color: item.number === 1 ? 'green' : 'gold', sub: shut ? item.copy.locked : '', className: 'level-card',
+    });
     // (#10) A level that is open and has not been played yet carries «Nýtt!» (levels/index.js isNewLevel) until a round of it starts.
     const fresh = !shut && isNewLevel(item, locked);
-    card.type = 'button'; card.dataset.level = item.id; card.setAttribute('aria-disabled', String(shut));
-    if (here) card.setAttribute('aria-current', 'true');
-    card.setAttribute('aria-label', shut ? `${item.title}, læst. ${item.copy.locked ?? ''}` : `${item.title}, borð ${item.number}${here ? ', þú ert hér' : ''}${fresh ? ', nýtt' : ''}`);
-    const picture = Object.assign(document.createElement('img'), { className: 'level-picture', src: `./assets/memory/levels/${item.id}.webp`, alt: '', width: 640, height: 330, draggable: false });
-    const parts = [picture, make('span', 'level-number', String(item.number)), make('span', 'level-title', item.title)];
-    if (shut) { parts.push(make('span', 'level-lock', '🔒')); parts.push(make('span', 'level-note', item.copy.locked ?? '')); }
-    if (fresh) parts.push(newTag());
-    card.append(...parts);
+    card.dataset.level = item.id; card.setAttribute('aria-disabled', String(shut));
+    if (here) { card.id = 'start'; card.autofocus = true; card.setAttribute('aria-current', 'true'); }
+    card.setAttribute('aria-label', shut ? `${item.title}, læst. ${item.copy.locked ?? ''}` : `${item.title}, borð ${item.number}${fresh ? ', nýtt' : ''}`);
+    card.append(make('span', 'level-number', String(item.number)));
+    if (shut) card.append(make('span', 'level-lock', '🔒'));
+    if (fresh) card.append(newTag());
     card.addEventListener('click', () => {
       // (a locked card says "oh" as it shakes its head; an open one taps)
       if (shut) { uiSound('oh'); card.classList.remove('nope'); void card.offsetWidth; card.classList.add('nope'); return; }
@@ -169,8 +168,10 @@ function levelCards() {
 function newTag() { const tag = Object.assign(document.createElement('span'), { className: 'new-tag', textContent: 'Nýtt!' }); tag.setAttribute('aria-hidden', 'true'); return tag; }
 // (the page plays one level: another level is another page, ?bord=N)
 function goToLevel(item) {
-  const next = new URLSearchParams(location.search); next.delete('play'); next.delete('bord'); if (item.number > 1) next.set('bord', String(item.number));
-  const query = next.toString(); location.assign(`${location.pathname}${query ? `?${query}` : ''}`);
+  const next = new URLSearchParams(location.search);
+  next.set('play', '1'); next.set('bord', String(item.number));
+  const href = `${location.pathname}?${next}`;
+  if (params.get('inbook') === '1') location.replace(href); else location.assign(href);
 }
 // (Task 7) The ending card's second button: the next level once it is open (level 1's card: "Steinagljúfrið →"), or the way back the level's copy names (level 2's:
 // "Berjalundurinn"); none while the next level is still shut.
@@ -840,7 +841,6 @@ applyLevelDom();
 // (the motion the world and the tap hint use: calm when the tablet asks for it, until "Rólegri hreyfing" says otherwise; Mosi's button waits for the round)
 $('game').dataset.motion = reducedMotion ? 'reduced' : 'full'; $('mosi-help').hidden = true;
 // (every button taps as it is pressed: Litla Yatzy's page sounds, uiSound)
-$('start').addEventListener('click', () => { uiSound('tap'); start(); });
 // Any tap on the game counts as the child doing something (the finger and Mosi's repeat wait for hesitation).
 $('game').addEventListener('pointerdown', noteInput);
 $('again').addEventListener('click', () => { start({ restart: true }); uiSound('tap'); });
