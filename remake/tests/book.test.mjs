@@ -128,7 +128,7 @@ test('the revised film bypasses the previous day’s copy, and the class photo h
   assert.equal(url.pathname, '/myndbond/tennur.mp4');
   assert.match(url.searchParams.get('v'), /^[0-9a-f]{8}$/);
   const poster = fs.readFileSync(new URL(film('bekkjarmynd').poster));
-  assert.deepEqual(imageSize(poster), { width: 640, height: 360 });
+  assert.deepEqual(imageSize(poster), { width: 960, height: 540 }, 'sharper than the others, for its tile is twice as wide');
 });
 
 test('every friend has a clip of the class photo’s film, and the upload list has them all', async () => {

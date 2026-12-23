@@ -528,7 +528,7 @@
 .tile.video-tile-wide { grid-column: span 2; width: calc(2 * var(--tile-w) + var(--gap)); --tilt: -1deg; }
 .video-tile-wide::before { width: 22%; }
 .video-tile-wide .tile-picture { aspect-ratio: auto; height: calc(var(--tile-w) * .6675); }
-.video-tile-wide .tile-picture img { object-position: 50% 40%; }
+.video-tile-wide .tile-picture img { object-position: 50% 59%; }
 .video-tile-wide .video-play-badge { inset: auto 2.5% 8% auto; width: calc(var(--tile-w) * .24); height: calc(var(--tile-w) * .24); }
 /* "3D myndbönd" (videos.js BOOK_3D): the right page's last column, set apart by a dashed rule and a faint wash, headed in the
    book's hand with "3D" in the glasses' two colours (a red copy to the left, a cyan one to the right: plain letters, no drawing).
