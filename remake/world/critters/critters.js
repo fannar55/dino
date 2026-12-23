@@ -931,6 +931,6 @@ export async function critterKinds(world, kinds, { asMade = false, ...options } 
   critters.group.visible = false;
   const first = asMade ? [...critters.group.clone().children] : []; // with the same geometry and material, which go with the critters
   await critters.loaded;
-  critters.group.add(...first);
+  for (const mesh of first) critters.group.add(mesh);
   return [{ object: critters.group, dispose: critters.dispose }];
 }

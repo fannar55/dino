@@ -1397,8 +1397,8 @@ test('when world.loadModel supplies froskur.glb, the frog swaps to the rigged lo
   critters.dispose();
 });
 
-test('a chapter that puts critters out later has one of each kind drawn ahead, with its painted model in and out of sight', async () => {
-  const s = stage();
+test('a chapter that puts critters out later has one of each kind drawn ahead, with its painted model in and out of sight', async t => {
+  const s = stage(), said = t.mock.method(console, 'error', () => {});
   s.world.loadModel = url => loadGlb(new URL(url));
   const before = s.world.scene.children.length;
   const [made] = await critterKinds(s.world, ['frog', 'turtle']);
@@ -1406,6 +1406,7 @@ test('a chapter that puts critters out later has one of each kind drawn ahead, w
   const names = [];
   made.object.traverse(o => { if (o.isMesh) names.push(...Object.keys(o.morphTargetDictionary ?? {})); });
   assert.ok(names.includes('leap') && names.includes('stretch'), names.join());
+  assert.deepEqual(said.mock.calls.map(call => call.arguments[0]), [], 'and three has nothing to say about it');
   made.dispose();
   assert.equal(s.world.scene.children.length, before);
 });
