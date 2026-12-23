@@ -923,11 +923,14 @@ export function createCritters(world, { spots = [], birds = [], onReact, ripple,
 
 /**
  * One of each of `kinds` as createCritters draws it once its painted model is in (`options`: createCritters' own that change how it is
- * drawn), out of sight: for the stand-ins of a chapter that puts them out later (engine/stand-ins.js).
+ * drawn), out of sight: for the stand-ins of a chapter that puts them out later (engine/stand-ins.js). `asMade`: as they are first
+ * made too, for a chapter that makes them as it comes to them, and so draws a frame of them before the painted model is in.
  */
-export async function critterKinds(world, kinds, options = {}) {
+export async function critterKinds(world, kinds, { asMade = false, ...options } = {}) {
   const critters = createCritters(world, { ...options, spots: kinds.map(kind => ({ name: `stand-in ${kind}`, kind, position: [0, 0, 0], heading: 0 })) });
   critters.group.visible = false;
+  const first = asMade ? [...critters.group.clone().children] : []; // with the same geometry and material, which go with the critters
   await critters.loaded;
+  critters.group.add(...first);
   return [{ object: critters.group, dispose: critters.dispose }];
 }

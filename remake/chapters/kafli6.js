@@ -1780,7 +1780,7 @@ export const chapter = {
    * once while the start button waits (main.js: warmTheRest).
    */
   things: async world => standIns(world, [
-    ...sparkleKinds(world), ...cottonKinds(), ...stoneKinds(), ...await critterKinds(world, ['frog']), ...landKinds(), ...gardenKinds(),
+    ...sparkleKinds(world), ...cottonKinds(), ...stoneKinds(), ...await critterKinds(world, ['frog'], { asMade: true }), ...landKinds(), ...gardenKinds(),
     ...traceKinds(), ...valleyKinds(world), ...digitKinds(), ...glitterKinds(world), ...starKinds(), ...skyKinds(world),
   ]),
   shots: {}, // every shot belongs to its place: chapter.locations.<place>.shots

@@ -1410,6 +1410,20 @@ test('a chapter that puts critters out later has one of each kind drawn ahead, w
   assert.equal(s.world.scene.children.length, before);
 });
 
+test('a chapter that makes its critters as it comes to them draws a frame of them as they are first made: that too is drawn ahead', async () => {
+  const s = stage();
+  s.world.loadModel = url => loadGlb(new URL(url));
+  const looks = async options => {
+    const [made] = await critterKinds(s.world, ['frog'], options);
+    const how = [];
+    made.object.traverse(o => { if (o.isMesh) how.push('crouch' in o.morphTargetDictionary ? 'painted' : 'as made'); });
+    made.dispose();
+    return how.sort();
+  };
+  assert.deepEqual(await looks(), ['painted']);
+  assert.deepEqual(await looks({ asMade: true }), ['as made', 'painted']);
+});
+
 test('when world.loadModel supplies snigill, bjalla, skjaldbaka and fugl GLBs, all four swap cleanly and react without sinking', async () => {
   const s = stage();
   s.world.loadModel = url => loadGlb(new URL(url));
