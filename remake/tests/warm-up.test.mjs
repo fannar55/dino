@@ -251,7 +251,7 @@ test('only a few are asked for at a time: a draw that needs one waits for those 
   const { renderer, scene, camera, built, done } = threeKinds(true);
   const waiting = [];
   const tick = async () => { waiting.push(built.length - done.size); done.add(built[done.size]); };
-  assert.equal(await buildAhead(renderer, scene, camera, [scene], { tick, atOnce: () => 1 }), 3);
+  assert.equal(await buildAhead(renderer, scene, camera, [scene], { tick, slice: Infinity, atOnce: () => 1 }), 3);
   assert.deepEqual(waiting, [1, 1, 1]);
 });
 

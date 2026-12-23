@@ -279,6 +279,9 @@ export function createBookScene(world,doc=document,art={},progress={},prologue=f
   }
   return {
     draw, tap:props.tap, chimes:props.chimes, targets:()=>coverTargets(camera),
+    // What the cover shows first later on, the boy's blink and the gold seam round the door, drawn once under the loading star:
+    // a shader built as it is first drawn holds the picture (tests/formali-ready.test.mjs).
+    ready(fromBook){draw(1.36,.1,fromBook);},
     dispose(handedOff=prologue){
       cast.dispose();
       lights.dispose();

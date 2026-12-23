@@ -86,7 +86,7 @@ test('with no card the story waits in the same way, behind the black; a show tha
 });
 
 /** What is done once the button shows (prepareLater), for a chapter that makes something later: `log` says what, in turn. */
-function laterRig({ things = true, make = async () => {}, tapped = false } = {}) {
+function laterRig({ things = true, make = async () => {}, tapped = false, film = null } = {}) {
   const from = main.indexOf('/** What the chapter makes later'), to = main.indexOf('function update(dt)');
   assert.ok(from > 0 && to > from);
   const log = [];
@@ -97,6 +97,7 @@ function laterRig({ things = true, make = async () => {}, tapped = false } = {})
       ...(things ? { things() {} } : {}), prepare: ['dalur'],
       later: { fetch() { log.push('fetched'); }, async make() { log.push('made'); await make(); } },
     },
+    cover: film && { film }, hals: { isOpen: false }, drawNow() { log.push('the cover'); },
     warmDrawing() {}, describeWarm: () => '',
     warmTheRest: async () => { log.push('the rest'); return {}; },
     warmChapterInParts: async () => { log.push('drawn'); return {}; },
@@ -133,6 +134,34 @@ test('once the story plays, the chapter makes what comes later itself, and a pla
   await page.prepareLater();
   assert.equal(page.restDrawn, null);
   assert.deepEqual(log, ['fetched', 'dalur', 'shaders']);
+});
+
+test('the opening film is made ready after the first place and before the later ones; the tap does not wait for it, for it begins with its globe', async () => {
+  const { rest: ready, done } = drawing();
+  let given;
+  const film = { ready(options) { given = options; log.push('the film'); return ready; } };
+  const { log, page } = laterRig({ film });
+  const all = page.prepareLater();
+  await page.restDrawn;
+  await settled();
+  assert.deepEqual(log, ['fetched', 'the rest', 'made', 'drawn', 'the film']);
+  assert.equal(given.waiting(), true);
+  given.over();
+  assert.equal(log.pop(), 'the cover', 'what it draws the cover goes over');
+  page.hals.isOpen = true;
+  assert.equal(given.waiting(), false, 'not over the board of a game');
+  page.hals.isOpen = false;
+  page.cover = { film: null }; // the door is open: the film shows itself
+  assert.equal(given.waiting(), false);
+  done();
+  await all;
+  assert.equal(log.at(-1), 'dalur');
+});
+
+test('a film that cannot be made ready is said once, and the places come after it', async () => {
+  const { log, page } = laterRig({ film: { ready: async () => { throw new Error('no picture'); } } });
+  await page.prepareLater();
+  assert.deepEqual(log, ['fetched', 'the rest', 'made', 'drawn', 'said', 'dalur']);
 });
 
 test('the frames the wait takes from the card do not lower the sharpness', () => {

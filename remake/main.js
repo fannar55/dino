@@ -950,13 +950,14 @@ async function makeLater(warmed) {
 /**
  * Once the start button shows: the rest of the start place; then what the chapter makes later (chapter.later: its files fetched as the
  * button shows, the rest made while the button still waits, else the chapter makes it under a black of its own), for it may stand in
- * the first view (chapter 3's far friends); then the places the chapter goes to later (chapter.prepare), built one after another a
- * slice at a time (the scene's first change of place waits for its build if the child gets there first), each drawn once while the
- * button still waits or the screen is black (else the scene draws each as it comes there, under the black: the frame loop). A
- * warm-up's draws on the canvas are drawn over at once with the view behind the button.
+ * the first view (chapter 3's far friends); then the opening film's pictures, before a first play of chapter 1; then the places the
+ * chapter goes to later (chapter.prepare), built one after another a slice at a time (the scene's first change of place waits for its
+ * build if the child gets there first), each drawn once while the button still waits or the screen is black (else the scene draws
+ * each as it comes there, under the black: the frame loop). A warm-up's draws on the canvas are drawn over at once with the view
+ * behind the button.
  */
 async function prepareLater() {
-  const warmed = (world.warmUps ??= []);
+  const warmed = (world.warmUps ??= []), film = cover?.film;
   chapter.later?.fetch?.(world);
   if (!stage.started) warmDrawing();
   const first = (async () => {
@@ -965,6 +966,9 @@ async function prepareLater() {
   })();
   if (chapter.things) restDrawn = first; // what a quick tap waits for
   await first;
+  // the opening film's own pictures (chapters/formali-film.js): a child who has tapped by now watches its globe for ten seconds first
+  await film?.ready({ waiting: () => cover?.film === film && !hals.isOpen, over: drawNow })
+    .catch(error => console.warn('[warm-up] the opening film could not be made ready ahead:', error?.message ?? error));
   for (const name of locations ? chapter.prepare ?? [] : []) {
     const began = performance.now();
     slicing.stats = { slices: 0, longest: 0 };

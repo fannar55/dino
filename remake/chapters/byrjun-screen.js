@@ -143,6 +143,7 @@ function mount({ world, context, output, prologue, art, melody, doorSound, butto
       film = createFilm(world, doc, true, art);
       film.draw(0);
     }
+    stage.ready(prologue);
     draw();
     doc.body.classList.add('byrjun');
     door.hidden = false;
@@ -180,6 +181,8 @@ function mount({ world, context, output, prologue, art, melody, doorSound, butto
     return {
       draw, dispose,
       get replaySound() { return replaySound; },
+      /** The film behind the door until it begins, for main.js to make ready while the cover waits. */
+      get film() { return film; },
       takeFilm() {
         const prepared = film;
         handedOff = Boolean(prepared);
