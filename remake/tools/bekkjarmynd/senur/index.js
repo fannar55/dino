@@ -7,6 +7,10 @@ import { kambedla } from './kambedla.js';
 import { mosi } from './mosi.js';
 import { sloedla } from './sloedla.js';
 
+// Lines 55-109: each part in a file of its own, loaded on its own, so that a mistake in one leaves the others' shots as they are.
+const LATER = ['gramedla', 'uggedla', 'thorsedla', 'allir', 'egill'];
+const later = await Promise.all(LATER.map(name => import(`./${name}.js${new URL(import.meta.url).search}`).then(m => ({ name, make: m[name] }), error => ({ name, error }))));
+
 const SHUTTER = 1 / 60; // the shutter stands open half of each picture's time
 
 export function direct(film, times) {
@@ -19,12 +23,14 @@ export function direct(film, times) {
     mouth(speaker, t) { for (const l of Object.values(lines)) if (l.speaker === speaker && l.mouth && t >= l.at && t < l.end) return mouthAt(l.mouth, t - l.at); return 0; },
     speaking(speaker, t) { return Object.values(lines).some(l => l.speaker === speaker && t >= l.at && t < l.end - 0.35); },
   };
-  const us = company(film, say), SCENES = { ...hluti1(film, say, us), ...flugedla(film, say, us), ...kambedla(film, say, us), ...mosi(film, say, us), ...sloedla(film, say, us) };
+  const us = company(film, say), SCENES = { ...hluti1(film, say, us), ...flugedla(film, say, us), ...kambedla(film, say, us), ...mosi(film, say, us), ...sloedla(film, say, us) }, broken = [];
+  for (const { name, make, error } of later) try { if (error) throw error; Object.assign(SCENES, make(film, say, us)); } catch (e) { broken.push(`${name}.js: ${e?.stack ?? e}`); }
   const shotAt = t => order.find(key => t >= shots[key].from - 1e-6 && t < shots[key].to - 1e-6) ?? order[order.length - 1];
 
   function pose(key, t) {
     const { from, to } = shots[key];
     film.clear();
+    if (!SCENES[key]) throw new Error(`There is no shot called ${key}. ${broken.join('\n')}`);
     const { track, ...look } = SCENES[key](t, t - from, to - from) ?? {};
     film.air(t);
     return { look, track: track ?? {} };
