@@ -35,7 +35,9 @@ export const SIGHT = 100; // metres from the camera (seen from above) to a secti
 // ...and in the flight more than that: so far that each of its trees with a card is its card (batch.js cardReach) and its other
 // plants nothing yet (their cut, banks.js FAR_CUT) when it comes, so its coming changes nothing seen (showReach)
 export const DOWNWASH = 8; // metres round her body within which the reeds and the plants bend away from her
-export const FINEST = 30; // metres from a still camera (seen from above) within which a tree has its finest leaves too (`fresh`)
+// metres from a still camera (seen from above) within which a tree has its finest leaves too (`fresh`): they are a third level to keep in
+// memory, and at 20 m the far pool's buffers are 6 MB more than without it (18 MB at 30)
+export const FINEST = 20;
 
 /**
  * Build Árdalurinn. Options: grey (the stand-ins of chunk 1; otherwise the real look: look.js, the forest's plants, the game's

@@ -20,6 +20,7 @@ const assets = readForestModels(await loadGlb(new URL('../assets/forest/skogur.g
 const route = createRoute();
 const [px, pz] = FAR_POOL.center;
 const eye = new THREE.Vector3(px, 4, pz + 14), aim = new THREE.Vector3(px, 4, pz - 30);
+const stands = [FAR_POOL.center, [px - 10, pz - 47], [px + 27, pz - 28], [px + 45, pz + 2]]; // where the chapter stands: by the water, and among its trees
 
 /** The valley round the far pool, as chapters 5 and 6 build it, seen from over the water. */
 function pool(options = {}) {
@@ -31,7 +32,7 @@ function pool(options = {}) {
   };
   world.camera.position.copy(eye);
   world.camera.lookAt(aim);
-  const place = createArdalur(world, { grey: false, route, at: FAR_POOL.center, views: [{ shot: 'here', position: eye, looks: [aim] }], ...options });
+  const place = createArdalur(world, { grey: false, route, at: stands, views: [{ shot: 'here', position: eye, looks: [aim] }], ...options });
   const meshes = [];
   place.group.traverse(o => { if (o.isMesh && o.userData.cull && o.material.name !== 'ardalur-ground') meshes.push(o); });
   /** The next frame, `others` thousand triangles of everything but the crowns in the last one. */
