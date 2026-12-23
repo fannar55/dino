@@ -80,7 +80,8 @@ function deeper(look, k) {
 }
 const slope = { ...deeper(pool, 0.05), name: 'nearly night on the slope' };
 
-// Inside the cloud: the cloud's fog and sky one soft blue lilac of the evening, a little under the slope's sky, deeper above; the sky's
+// Inside the cloud: the cloud's fog and sky one soft blue lilac of the evening, a little under the slope's sky (one colour all the way
+// up, or the hills' edges show against it); the sky's
 // glow darker than that (so the sun's disc does not shine through the grey); the sun soft and the footlights as outside, pale and
 // warm, so the two stand clear in the grey. The fog's density is the cloud's own (world/fjall/cloud.js holds it); its glow strength
 // the old inCloud's.
@@ -90,7 +91,7 @@ const inCloud = {
   name: 'in the cloud, nearly night',
   sun: { ...slope.sun, color: '#cfc4ea', intensity: 0.85 },
   hemi: { sky: '#8b98d0', ground: '#f6e6cc', intensity: Math.max(2.1, slope.hemi.intensity) },
-  sky: { ...slope.sky, zenith: '#666a92', horizon: GREY, glow: '#585b7c', cloud: '#7c80a8', cloudShade: '#61658f' },
+  sky: { ...slope.sky, zenith: GREY, horizon: GREY, glow: '#585b7c', cloud: '#7c80a8', cloudShade: '#61658f' },
   fog: { ...slope.fog, color: GREY, sunColor: '#8c8698', sunStrength: LOOKS.inCloud.fog.sunStrength, density: LOOKS.inCloud.fog.density },
 };
 

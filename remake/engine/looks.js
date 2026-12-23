@@ -173,12 +173,15 @@ LOOKS.kafli2Clear = clearAir(LOOKS.lateMorning);
 LOOKS.kafli3Clear = clearAir(LOOKS.lateMorning);
 
 // Chapter 4 sees its valley from the air, hundreds of metres of it: half its mist, or the river and its woods are one pale haze. Her
-// yellow and Flugeðla's red are strong of themselves: less is laid on them than on Mosi in chapter 1.
-LOOKS.kafli4Clear = clearAir(LOOKS.earlyAfternoon, { sun: { intensity: 3.2 }, fog: { density: 0.0074 }, skin: { chroma: 1.08 } });
+// yellow and Flugeðla's red are strong of themselves, and the flight's low sun turns bright leaves lime: a step less colour than chapter 1.
+LOOKS.kafli4Clear = clearAir(LOOKS.earlyAfternoon, { sun: { intensity: 3.2 }, fog: { density: 0.0074 }, grade: { vibrance: 0.94 }, skin: { chroma: 1.14 } });
 
 // Chapter 5 looks from the shade under the big trees round the pool into the low sun: the sun stronger, and more of the sky's light in
-// the shade. Its big trees fill the picture, so the colours are held back a step, or the leaves are lime and not gold green.
-LOOKS.kafli5Clear = clearAir(LOOKS.goldenAfternoon, { sun: { intensity: 3.2 }, hemi: { intensity: 0.66 }, grade: { vibrance: 0.94 }, skin: { chroma: 1.16 } });
+// the shade. Its big trees fill the picture, so the colours are held back a step, or the leaves are lime and not gold green; and a gentler
+// curve than chapter 1's, for its show goes on into the night and the ground there may not go black.
+LOOKS.kafli5Clear = clearAir(LOOKS.goldenAfternoon, {
+  sun: { intensity: 3.2 }, hemi: { intensity: 0.66 }, skin: { chroma: 1.16 }, grade: { contrast: 0.25, pivot: 0.23, vibrance: 0.94, shade: [-0.004, 0.014, 0.042] },
+});
 
 // Chapter 6's picture is dark for most of its way (kafli6-looks.js): a gentler curve round a darker middle, so nothing in its night goes
 // black, a little more colour and a clearer lit edge round the characters. And its cloud lies close round them: clear for a few steps only.
