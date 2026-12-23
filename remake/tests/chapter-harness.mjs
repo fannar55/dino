@@ -758,7 +758,7 @@ export async function playUnattended(chapterModule, { limit = 600, seeking = tru
       madeLater = true;
       await chapter.later.make(world);
     }
-    const warming = draws?.onFrame({ t, world });
+    const warming = draws?.onFrame({ t, world, locations });
     if (warming) await warming; // the first frame's: the game stands still while the warm-ups' models load
     onFrame?.({ t, world, stage, director, pointer, sunFace, ui, book, seen, shot: shotNow });
     for (const [name, jaw] of jaws) {

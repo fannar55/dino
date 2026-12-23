@@ -10,8 +10,8 @@
 // shadow it did not cast): nothing else can build a program, and a whole chapter is looked through in seconds. What is new is drawn
 // wherever it stands, in the picture or beside it.
 //
-// The harness has the story, its props and its characters, but not the painted forest, the baked story models or any texture: what is
-// made of those is left to a walk in a browser.
+// The harness has the story, its props, its characters and chapter 4's valley, but not the painted forest, the baked story models or
+// any texture: what is made of those is left to a walk in a browser.
 import * as THREE from 'three';
 import { fakeGl } from './fake-gl.mjs';
 import { keepPrograms } from '../engine/keep-programs.js';
@@ -43,17 +43,34 @@ export function firstDraws() {
     warmUp({ info: renderer.info, getContext: () => context, render: (...args) => { renderer.render(...args); keep(); } }, made.scene, made.camera, made);
     made.dispose?.();
   };
-  /** As main.js: the start place, all that is in the scene there with what the story makes along the way, then each later place's. */
-  async function warm(world) {
+  /**
+   * As main.js: the start place, a place the story cuts to in view, all that is in the scene at the start with what the story makes
+   * along the way, each later place, and the whole once more for a chapter that makes something later (chapter.later).
+   */
+  async function warm(world, locations) {
     const { chapter, scene, camera, location } = world;
-    const one = (made, objects = made?.objects) => draw({ scene, camera, objects, dispose: () => made?.dispose() });
+    const one = (made, objects = []) => draw({ scene, camera, objects: [...objects, ...(made?.objects ?? [])], dispose: () => made?.dispose() });
+    const thePlace = async (name, first) => {
+      const forest = await locations.prepare(name), here = world.forest;
+      if (first) await chapter.locations[name].ready?.(world, forest);
+      here.group.visible = false;
+      forest.group.visible = true;
+      world.forest = forest;
+      forest.update?.(0, world.clock.time);
+      one(chapter.warmUp?.(world, { place: name }), [forest.group]);
+      forest.group.visible = false;
+      here.group.visible = true;
+      world.forest = here;
+    };
     while (world.loading?.size) await Promise.allSettled([...world.loading]); // the files the script's setup asked for
     one(chapter.warmUp?.(world, { place: location }));
+    for (const name of chapter.readyFirst ?? []) await thePlace(name, true);
     if (chapter.things) {
       const made = [warmDust(world), await chapter.things(world)].filter(Boolean);
       one({ objects: [scene], dispose: () => made.forEach(m => m.dispose()) });
     }
-    for (const place of [...(chapter.readyFirst ?? []), ...(chapter.prepare ?? []), null]) one(chapter.warmUp?.(world, { place }));
+    for (const name of chapter.prepare ?? []) await thePlace(name, false);
+    if (chapter.later?.make) one(chapter.warmUp?.(world, { place: null }));
   }
   const known = new Set(), fresh = [];
   /** What the frame shows that no frame before it did. */
@@ -89,7 +106,7 @@ export function firstDraws() {
     onFrame(frame) {
       if (warmed) return void play(frame);
       warmed = true;
-      return warm(frame.world).then(() => play(frame)); // the harness waits
+      return warm(frame.world, frame.locations).then(() => play(frame)); // the harness waits
     },
   };
 }

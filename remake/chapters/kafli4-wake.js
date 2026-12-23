@@ -7,29 +7,51 @@ const { smoothstep: ease, clamp } = T.MathUtils;
 const { sin, cos, PI } = Math;
 const windowAt = (t,a,b,c,d) => ease(t,a,b)*(1-ease(t,c,d));
 
+const spume = () => new T.MeshBasicMaterial({
+  color:0xeeffff,transparent:true,opacity:.54,depthWrite:false,toneMapped:false,
+});
+/** What the flight shows for a moment, for the chapter's stand-ins (engine/stand-ins.js): the wind in Egill's clothes, the rush at the
+ *  edges of the picture, the beads on the lens, the sun through the canopy, the spray under her wings, the log Mosi leaps over. */
+export function wakeKinds(world) {
+  const lens=new T.Group();
+  rush(lens);
+  lensSpray(lens,world.camera);
+  sunbeams(lens);
+  return [
+    ...clothesOf(world.actors.get('egill')).map(skin=>[inTheWind(skin.material,{ value:new T.Vector2() }),{ skin }]),
+    lens,[spume(),{ crowd:true }],[new T.MeshStandardMaterial({ roughness:.89 })],
+  ];
+}
+
 // An actor's skin is usually shared. Keep this flutter local to Egill on the saddle.
-function flutter(actor) {
-  const skins = [], air = { value:new T.Vector2() };
+function clothesOf(actor) {
+  const skins=[];
   actor.model.traverse(o => {
-    const source = o.material;
-    if (!o.isSkinnedMesh || !source?.isMeshStandardMaterial || o.userData?.followsBody) return;
-    const cloth = source.clone();
-    cloth.customProgramCacheKey = () => source.customProgramCacheKey() + '-vaengir';
-    cloth.onBeforeCompile = (shader, renderer) => {
-      source.onBeforeCompile(shader, renderer);
-      shader.uniforms.uAirflow = air;
-      shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nuniform vec2 uAirflow;')
-        .replace('#include <begin_vertex>', `#include <begin_vertex>
+    if (o.isSkinnedMesh && o.material?.isMeshStandardMaterial && !o.userData?.followsBody) skins.push(o);
+  });
+  return skins;
+}
+function inTheWind(source, air) {
+  const cloth = source.clone();
+  cloth.customProgramCacheKey = () => source.customProgramCacheKey() + '-vaengir';
+  cloth.onBeforeCompile = (shader, renderer) => {
+    source.onBeforeCompile(shader, renderer);
+    shader.uniforms.uAirflow = air;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nuniform vec2 uAirflow;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
           float gust = sin(12.0*uAirflow.x + 43.0*position.z + 24.0*position.y);
           float hair = smoothstep(1.0,1.095,position.y);
           float hem = smoothstep(.405,.486,position.y)*(1.-smoothstep(.48,.55,position.y));
           transformed.x -= uAirflow.y*(hair*(.011+.008*gust) + hem*(.003+.003*gust));
           transformed.y += uAirflow.y*.004*gust*hair;`);
-    };
-    skins.push({ o, source, cloth });
-    o.material = cloth;
-  });
+  };
+  return cloth;
+}
+function flutter(actor) {
+  const air = { value:new T.Vector2() };
+  const skins = clothesOf(actor).map(o => ({ o, source:o.material, cloth:inTheWind(o.material,air) }));
+  for (const { o, cloth } of skins) o.material = cloth;
   return {
     update(t,speed) { air.value.set(t,speed); },
     dispose() { for (const {o, source, cloth} of skins) { o.material=source; cloth.dispose(); } }
@@ -189,9 +211,7 @@ function sunbeams(root) {
 
 function skim(root, c) {
   const {world,route,flier}=c;
-  const foam=new T.InstancedMesh(new T.OctahedronGeometry(1),new T.MeshBasicMaterial({
-    color:0xeeffff,transparent:true,opacity:.54,depthWrite:false,toneMapped:false,
-  }),100);
+  const foam=new T.InstancedMesh(new T.OctahedronGeometry(1),spume(),100);
   foam.name='Undir vængjunum';
   foam.frustumCulled=false;
   root.add(foam);
