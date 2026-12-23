@@ -169,8 +169,11 @@ test('composing a new tune can light any of the five flowers first',()=>{
 test('all five keys stay playable if a painted library fails, with fewer triangles in the painted bases',()=>{
   const cost=forestModels=>{
     const scene=new T.Scene(),camera=new T.PerspectiveCamera(51,1.66);
-    const c={world:{scene,camera,forestModels},members:{},compose:true,s:{time:0,target(){}},aim(){},glow:{place(){},reset(){}}};
+    const taps=new Set(); // the row of stamps is a replay button: five targets that hear a touch, and none once the keys are gone
+    const s={time:0,target(){},onTap(name){taps.add(name); return()=>taps.delete(name);}};
+    const c={world:{scene,camera,forestModels},members:{},compose:true,s,aim(){},glow:{place(){},reset(){}}};
     const keys=makeKeys(c);
+    assert.equal(taps.size,5);
     let triangles=0;
     for(const key of keys.players){
       keys.strike(key.group,true);
@@ -181,6 +184,7 @@ test('all five keys stay playable if a painted library fails, with fewer triangl
     }
     keys.dispose();
     assert.equal(scene.children.length,0);
+    assert.equal(taps.size,0);
     return triangles;
   };
   assert.ok(cost(world.forestModels)<.7*cost(undefined));
