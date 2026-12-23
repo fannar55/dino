@@ -75,12 +75,12 @@ export function egill(film, say, us = company(film, say)) {
     // his lunch box: the plum comes out of it
     const him = { x: 0, z: 0.75, yaw: 84 }, c = cos(him.yaw * PI / 180), sn = sin(him.yaw * PI / 180), own = (a, h, b) => V(him.x + a * c - b * sn, h, him.z + a * sn + b * c);
     const open = ramp(t, OPENS - 0.05, OPENS + 0.25), takes = ramp(t, OPENS + 0.15, TAKES), up = ramp(t, TAKES + 0.05, SHOWN, E.io), down = hump(t, OPENS - 0.45, OPENS - 0.15, TAKES + 0.1, SHOWN - 0.1), hop = leap(t, SHOWN + 0.12, { high: 0.12, long: 0.34 });
-    const box = own(0.27, 0.6 + hop + 0.008 * sin(t * 1.7) - 0.05 * sad, 0.05); props.lunchbox.place(box.x, box.y, box.z, { yaw: him.yaw, pitch: 4 }); props.lunchbox.open(E.back(open));
+    const box = own(0.27, 0.6 + hop + 0.008 * sin(t * 1.7) - 0.05 * sad, 0.05); props.lunchbox.place(box.x, box.y, box.z, { yaw: him.yaw + 180, pitch: -4 }); props.lunchbox.open(E.back(open));
     const inBox = props.lunchbox.group.localToWorld(props.lunchbox.plum.clone()), grip = V(0.012, -0.055, 0), high = own(0.3, 1.1 + hop, -0.24), path = inBox.clone().sub(grip).lerp(high, up).add(V(0, 0.2 * up * (1 - up), 0.12 * up * (1 - up)));
     const eye = at3(camera.position), talk = say.mouth('egill', t);
-    kid(EGILL, t, { ...him, y: hop, sway: 0.3, look: -10 * sad * (1 - 0.6 * talk), at: [[[0.1, 0.1, 2.1], 0.85 * sad * (1 - 0.5 * ramp(t, 779.0, 779.4) * (1 - ramp(t, 781.0, 781.4)))], [eye, 1 - 0.7 * sad - 0.9 * down], [at3(box), 0.95 * down]], tilt: -5 * sad + 5 * hump(t, SHOWN, SHOWN + 0.3, 786.2, 786.6), touch: { right: { world: at3(own(0.24, 0.565 + hop - 0.05 * sad, 0.08)), k: 1, elbow: [-0.3, -0.6, 0.6] }, left: { world: at3(takes > 0 ? own(0.2, 0.66, -0.06).lerp(path, takes) : own(0.2, 0.62 - 0.05 * sad, -0.06)), k: 1, elbow: [-0.3, -0.6, 0.6] } } });
+    kid(EGILL, t, { ...him, y: hop, sway: 0.3, look: -10 * sad * (1 - 0.6 * talk), at: [[[0.1, 0.1, 2.1], 0.85 * sad * (1 - 0.15 * ramp(t, 779.0, 779.4) * (1 - ramp(t, 781.0, 781.4)))], [eye, 1 - 0.7 * sad - 0.9 * down], [at3(box), 0.95 * down]], turn: 9 * sin((t - 779.4) * 3.6) * hump(t, 779.4, 779.9, 780.9, 781.5), tilt: -5 * sad + 5 * hump(t, SHOWN, SHOWN + 0.3, 786.2, 786.6), touch: { right: { world: at3(own(0.24, 0.565 + hop - 0.05 * sad, 0.08)), k: 1, elbow: [-0.3, -0.6, 0.6] }, left: { world: at3(takes > 0 ? own(0.2, 0.66, -0.06).lerp(path, takes) : own(0.2, 0.62 - 0.05 * sad, -0.06)), k: 1, elbow: [-0.3, -0.6, 0.6] } } });
     const hand = point('egill', 'leftHand').sub(grip), plum = inBox.clone().lerp(hand, ramp(t, TAKES - 0.04, TAKES + 0.02)); if (open > 0.05) props.plum.place(plum.x, plum.y, plum.z, { yaw: 40, roll: 8 * up });
-    friends.face(talk + 0.35 * hump(t, SHOWN - 0.3, SHOWN - 0.1, SHOWN + 0.2, SHOWN + 0.6), mix(1, 0.75, glad), (0.02 + 0.35 * (1 - sad) + 0.6 * glad) * (1 - 0.3 * talk));
+    friends.face(talk + 0.35 * hump(t, SHOWN - 0.3, SHOWN - 0.1, SHOWN + 0.2, SHOWN + 0.6), mix(1, 0.75, glad), (-12 * sad + 0.35 * (1 - sad) + 0.6 * glad) * (1 - 0.3 * talk));
     // the bird sat on the lid, and has to move
     const lid = box.clone().add(V(0, 0.075, 0)), flies = clamp((t - OPENS + 0.12) / 0.75), horn = point('mosi', 'head').add(V(0, 0.42, 0.05)); if (flies <= 0) props.bird.sit(t, lid.x, lid.y, lid.z, 64, { size: 1.5, seed: 8 }); else if (flies < 1) { const g = E.io(flies), p = lid.clone().lerp(horn, g); props.bird.set(p.x, p.y + 0.5 * g * (1 - g), p.z + 0.4 * g * (1 - g), 20, { size: mix(1.5, 2, g), tail: 20 * sin(t * 60), tilt: 12 }); } else props.bird.sit(t, horn.x, horn.y, horn.z, 110, { size: 2, seed: 9 });
     return { sharp: camera.position.distanceTo(V(0, 1, 0.8)), aperture: 0.01, track: { meters: away([0, 1, 0.8]), focus: faceOf(EGILL) } };
@@ -91,7 +91,7 @@ export function egill(film, say, us = company(film, say)) {
   const mind = my.pin('kambedla', 'Head', [1.9, 2.1, -0.03]);
   function plomur(t, s, long) {
     const hers = w('fimmtan', 2), his = w('fimmtan', 10), wide = ramp(t, 789.7, 791.2, E.io5), k = s / long;
-    lens(film, t, { from: [mix(-0.35, 0.02, wide), TOP + mix(0.36, 0.27, wide), mix(1.75, 1.52, wide) - 0.02 * s], to: [mix(-0.62, 0.0, wide), TOP + mix(0.27, 0.1, wide), -0.2], fov: mix(34, 26, wide), near: 0.1, shake: 0.25 });
+    lens(film, t, { from: [mix(-0.35, 0.02, wide), TOP + mix(0.36, 0.27, wide), mix(1.75, 1.52, wide) - 0.02 * s], to: [mix(-0.62, 0.0, wide), TOP + mix(0.38, 0.1, wide), -0.2], fov: mix(34, 26, wide), near: 0.1, shake: 0.25 });
     light(mix(-0.35, 0, wide), TOP, 0, 1.6);
     // a table for them: the bench, lifted
     props.bench.visible = true; props.bench.position.set(0.3, TOP - 0.2975, 0); film.later(() => props.bench.position.set(0, 0, 0));
@@ -104,8 +104,8 @@ export function egill(film, say, us = company(film, say)) {
     // Kambeðla looks at the one: as large as the brain in her head
     const look = hump(t, 787.0, 787.6, 788.9, 789.3), gone = ramp(t, 790.0, 791.6);
     mind.learn();
-    headAt('kambedla', -1.12 - 0.4 * gone, -0.95, 24, { y: -0.62, time: 0.5 + 0.4 * sin(t * 0.8), look: -16 - 5 * look + 6 * hump(t, his, his + 0.3, 793.4, 794), turn: 16, tilt: 5 * hump(t, hers + 0.6, hers + 0.9, 789.6, 790), blink: blinks(t, 787.3, 789.2, 792.5) });
-    const m = mind.now(), see = hump(t, hers - 0.35, hers + 0.05, 789.7, 790.1); if (see > 0) { xrays.kambedla.look(V(m.x + 0.02, m.y - 0.02, m.z + 0.05), 0.36, see); props.brain.place(m.x, m.y, m.z, { yaw: 42, pitch: -14, size: max(0.001, see) }); props.brain.light(0.55 + 0.3 * sin(t * 4)); }
+    headAt('kambedla', -1.1 - 0.4 * gone, -0.95, 2, { y: -0.6, time: 0.5 + 0.4 * sin(t * 0.8), look: -16 - 5 * look + 6 * hump(t, his, his + 0.3, 793.4, 794), turn: 3, tilt: 5 * hump(t, hers + 0.6, hers + 0.9, 789.6, 790), blink: blinks(t, 787.3, 789.2, 792.5) });
+    const m = mind.now(), see = hump(t, hers - 0.35, hers + 0.05, 789.7, 790.1); if (see > 0) { xrays.kambedla.look(V(m.x + 0.02, m.y - 0.02, m.z + 0.05), 0.36, see); props.brain.place(m.x, m.y, m.z, { yaw: 5, pitch: -14, size: max(0.001, see) }); props.brain.light(0.55 + 0.3 * sin(t * 4)); }
     const eyes = clamp((t - ROLLS[0] + 0.3) / (ROLLS[last] - ROLLS[0] + 0.3)), row = [FIRST + GAP * 14 * eyes, TOP + 0.03, 0], wow = hump(t, 791.0, 791.6, 793.9, 794.6), eye = at3(camera.position), up = ramp(t, 792.4, 792.8);
     kid(EGILL, t, { x: 0.02, z: -0.44, yaw: 90, y: 0.02 + leap(t, 792.4, { high: 0.06, long: 0.3 }), sway: 0.25, at: [[t < 790.1 ? [FIRST, TOP + 0.03, 0] : row, 1 - 0.7 * up], [eye, 0.7 * up]], look: -3, tilt: 5 * hump(t, 788.2, 788.6, 789.6, 790) - 5 * up, touch: both({ at: [mix(0.2, 0.1, up), mix(0.62, 0.93, up), mix(0.16, 0.2, up)], k: 1, elbow: [-0.1, -0.4, 1] }) });
     friends.face(0.55 * wow, 1, 0.7 + 0.3 * up);
@@ -118,7 +118,7 @@ export function egill(film, say, us = company(film, say)) {
   // ---- 105: and you who are watching -------------------------------------------------------------------------------------------------------------------------------------------
   function thu(t, s, long) {
     const you = w('lika', 1), brain = w('lika', 10), count = w('lika', 16), k = s / long, near = ramp(t, 813.2, 818.6, E.io);
-    lens(film, t, { from: [mix(0.5, 0.15, k), mix(1.5, 1.36, near), mix(8.4, 6.6, near)], to: [0, mix(1.62, 1.5, near), 0], fov: 42, shake: 0.7 });
+    lens(film, t, { from: [mix(0.5, 0.15, k), mix(1.5, 1.36, near), mix(8.6, 7.1, near)], to: [mix(0, 0.12, near), mix(1.62, 1.53, near), 0], fov: 42, shake: 0.7 });
     light(0, 1.7, -0.6, 8.5);
     const eye = at3(camera.position), turns = n => ramp(t, you - 0.45 + 0.05 * (n % 5), you - 0.02 + 0.05 * (n % 5)), wave = ramp(t, 816.4, 816.8);
     // the big heads turn to us too
@@ -129,7 +129,7 @@ export function egill(film, say, us = company(film, say)) {
     headAt('uggedla', 1.75, -5.2, mix(130, 100, at), { time: 0.8 + b(4), look: -10, turn: -4 * at, jaw: 0.16 * hump(t, 816.8, 817.2, 818.4, 818.9), blink: blinks(t, 815.4) });
     headAt('sloedla', -4.6, -3.0, mix(20, 52, at), { time: b(5), look: -6, blink: blinks(t, 814.2) });
     headAt('thorsedla', -0.25, -4.6, 88, { clip: 'lowerHead', time: 2.6, blink: blinks(t, 813.8, 817.1) });
-    she.stand(0, { x: 4.0, z: -2.6, yaw: 116, idle: t, turn: -4, look: -6 });
+    she.stand(0, { x: 4.55, z: -0.9, yaw: 116, idle: t, turn: -4, look: -6 });
     const ROWS = [[5, -0.85, 2.05], [12, 0.85, 2.05], [9, 1.65, 1.75], [7, -1.65, 1.75], [3, 0.42, 1.1], [0, -0.45, 1.1], [14, 1.3, 0.95], [1, -1.3, 0.95], [16, 2.45, 1.3], [8, -2.45, 1.3], [4, 3.1, 0.7], [13, -3.1, 0.7]];
     const bodies = [[EGILL, 0, 2.55], ...ROWS];
     bodies.forEach(([i, x, z], n) => {
