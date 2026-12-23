@@ -2455,8 +2455,8 @@ test('the book opened after a find lands on the spread that holds the new animal
   book.close();
 
   button.dispatchEvent(new Event('click'));
-  assert.equal(book.spread, 1, 'no new find: the first spread, as always');
-  assert.equal(nods('turtle'), 1, 'and nothing nods');
+  assert.equal(book.spread, 2, 'the turtle is still unread and is the only new animal');
+  assert.equal(nods('turtle'), 1, 'the landing nod is not repeated');
   book.close();
 
   journal.addFinding('snail'); // chapter 1's snail is on the first spread
@@ -2472,7 +2472,11 @@ test('the book opened after a find lands on the spread that holds the new animal
   assert.equal(book.tab, 'dinosaurs');
   book.close();
   button.dispatchEvent(new Event('click'));
-  assert.equal(book.spread, 1, 'the book was opened since the fish came: the first spread');
+  assert.equal(book.spread, 1, 'there is still an unread animal on the first spread');
+  book.openCard('snail');
+  book.close();
+  button.dispatchEvent(new Event('click'));
+  assert.equal(book.spread, 2, 'the remaining unread animals are all on the second spread');
 });
 
 // ---------------------------------------------------------------------------------------------

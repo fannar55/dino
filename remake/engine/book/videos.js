@@ -513,8 +513,12 @@ export function createVideosPage(leaf, { save, favourite = null, audio = null, w
     const list = section ? section.available : grouped ? [] : unlocked;
     const total = Math.max(1, Math.ceil(list.length / FILMS_PER_SPREAD));
     pageIndex = Math.max(0, Math.min(total - 1, pageIndex));
-    const spread = grouped && !section ? groups.map(cover) :
-      list.slice(Math.ceil(pageIndex * list.length / total), Math.ceil((pageIndex + 1) * list.length / total)).map(row => row.tile);
+    const start = Math.ceil(pageIndex * list.length / total);
+    const end = Math.ceil((pageIndex + 1) * list.length / total);
+    const spread = grouped && !section ? groups.map(cover) : list.slice(start, end).map(row => row.tile);
+    const unread = row => row.tile.classList.contains('new');
+    prev.classList.toggle('has-unseen', list.slice(0, start).some(unread));
+    next.classList.toggle('has-unseen', list.slice(end).some(unread));
     toolbar.hidden = !section;
     heading.textContent = section?.name ?? '';
     arrows.hidden = total < 2;
@@ -598,6 +602,21 @@ export function createVideosPage(leaf, { save, favourite = null, audio = null, w
     item.tile.animate(keyframes, { duration: NOD_MS, delay, easing: 'cubic-bezier(.3, 1.4, .5, 1)' });
   }
 
+  // Follow Mosi's invitation to the right shelf. The child still chooses
+  // whether to play the film. Nothing is marked seen by this shortcut.
+  function reveal(id, delay) {
+    const item = items.find(row => row.video.id === id);
+    if (!item || !isVideoNew(item.video, bookState(save))) return;
+    const group = categories.find(g => g.available.includes(item));
+    if (!group) return;
+    const list = grouped ? group.available : items.filter(row => row.available);
+    section = grouped ? group : null;
+    pageIndex = Math.floor(list.indexOf(item) * Math.ceil(list.length / FILMS_PER_SPREAD) / list.length);
+    arrange();
+    onChange?.();
+    nod(id, delay);
+  }
+
   function tap(item, fromContents = false) {
     const state = bookState(save);
     if (!isVideoUnlocked(item.video, state)) {
@@ -625,5 +644,5 @@ export function createVideosPage(leaf, { save, favourite = null, audio = null, w
     const item = items.find(entry => entry.video.id === id);
     if (item && storyComplete(bookState(save))) tap(item, true);
   }
-  return { render, hasNew, nod, replay, reset, back, greet };
+  return { render, hasNew, nod, reveal, replay, reset, back, greet };
 }

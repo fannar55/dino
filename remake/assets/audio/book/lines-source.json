@@ -943,5 +943,8 @@
  { "id": "book_val_vinir", "speaker": "mosi", "text": "Viltu spyrja vin? Snertu myndina hans!" },
  { "id": "book_val_kort", "speaker": "mosi", "text": "Sjáðu, Egill! Hér á kortinu sérðu hvert við höfum farið." },
  { "id": "book_val_safn", "speaker": "mosi", "text": "Snertu steingerving til að heyra meira um hann!" },
- { "id": "book_val_kaflar", "speaker": "mosi", "text": "Snertu hátalarann til að heyra hvað kaflinn heitir." }
+ { "id": "book_val_kaflar", "speaker": "mosi", "text": "Snertu hátalarann til að heyra hvað kaflinn heitir." },
+ { "id": "book_mosi_punktur", "speaker": "mosi", "text": "Sérðu gula punktinn, Egill? Þar er eitthvað nýtt í bókinni!" },
+ { "id": "book_mosi_kikja", "speaker": "mosi", "text": "Egill, eigum við að kíkja í bókina? Þar er eitthvað nýtt!" },
+ { "id": "book_mosi_tonleikar", "speaker": "mosi", "text": "Heyrðu, Egill! Við getum horft á tónleikana aftur í bókinni!" }
 ]

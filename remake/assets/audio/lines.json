@@ -8923,5 +8923,20 @@
   "src": "assets/audio/book/book_val_kaflar.mp3",
   "duration": 3.85,
   "mouth": "000ffb508eb97fec00efffddddc803bdef94bdcc8ddd04eeb0a9d008deeaff407530000000000"
+ },
+ "book_mosi_punktur": {
+  "src": "assets/audio/book/book_mosi_punktur.mp3",
+  "duration": 4.33,
+  "mouth": "003edabb00dedcceb08fd00acb5adcdc03000000000000addcbd90effee90000fb0ffa0ada9700000000000"
+ },
+ "book_mosi_kikja": {
+  "src": "assets/audio/book/book_mosi_kikja.mp3",
+  "duration": 4.41,
+  "mouth": "bfffea00000000000dfcfdcee830ea03eed0dfc04ec8600000000000acdbdced0cffedd700000000000000000"
+ },
+ "book_mosi_tonleikar": {
+  "src": "assets/audio/book/book_mosi_tonleikar.mp3",
+  "duration": 4.57,
+  "mouth": "0afdbcfb3000aeefb700000000000009ee7d4dfa0eb408d520cddddc4effa0bd0000dcfb0ffc09eca60000000000"
  }
 }

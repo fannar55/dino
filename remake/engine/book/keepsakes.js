@@ -195,7 +195,7 @@ function lightLetter(doc, card, save, audio) {
   return { read, stop() { clear(); clearTimeout(notes); reading = null; } };
 }
 
-export function createKeepsakes(doc, { root, spread, save, audio, claim, press }) {
+export function createKeepsakes(doc, { root, spread, save, audio, claim, press, onChange }) {
   const bar = doc.createElement('div');
   bar.className = 'egill-keepsakes';
   spread.append(bar);
@@ -220,6 +220,13 @@ export function createKeepsakes(doc, { root, spread, save, audio, claim, press }
     origin = null;
   }
   function hold() { if (doc.hidden) movie?.pause(); }
+  function markRead(btn, id) {
+    if (!btn.classList.contains('has-unseen')) return;
+    save.addSeen('keepsake:' + id);
+    btn.classList.remove('has-unseen');
+    btn.removeAttribute('aria-description');
+    onChange?.();
+  }
   function show(btn, id) {
     claim();
     close();
@@ -237,6 +244,7 @@ export function createKeepsakes(doc, { root, spread, save, audio, claim, press }
       letter = lightLetter(doc, card, save, audio);
     }
     if (id === FIREFLY) {
+      markRead(btn, id);
       card.className = 'egill-note egill-firefly';
       card.innerHTML = firefly + '<p>Gullna ljósflugan</p><p>Egill og Þórseðla hjálpuðu mér heim til hinna ljósfluganna við Spegilvatn.</p>';
     }
@@ -244,6 +252,7 @@ export function createKeepsakes(doc, { root, spread, save, audio, claim, press }
       card.className = 'egill-note egill-ferry' + (golden ? ' egill-leaf' : '');
       card.innerHTML = golden ? '<header>' + leaf + '<span>Hátt yfir trjánum</span></header>' : '<header>' + ticket + '<span>Ferjumiði Egils</span></header>';
       movie = doc.createElement('video');
+      movie.addEventListener('playing', () => markRead(btn, id), { once: true });
       movie.setAttribute('aria-label', golden ? 'Egill á hálsi Þórseðlu' : 'Laumufarþeginn á horni Mosa');
       movie.playsInline = true;
       movie.muted = Boolean(audio?.muted);
@@ -351,7 +360,16 @@ export function createKeepsakes(doc, { root, spread, save, audio, claim, press }
       bar.append(btn);
       items.set(id, btn);
     }
+    // The letter and stamp are presented in the forest. The two short
+    // films and the firefly's page are discoveries inside the book.
+    for (const [id, btn] of items) {
+      const fresh = [TICKET, LEAF, FIREFLY].includes(id) && !state.seen.includes('keepsake:' + id);
+      btn.classList.toggle('has-unseen', fresh);
+      if (fresh) btn.setAttribute('aria-description', 'Nýtt!');
+      else btn.removeAttribute('aria-description');
+    }
     bar.hidden = !items.size;
   }
-  return { close, render, get isOpen() { return Boolean(dialog); } };
+  const hasNew = () => [...items.values()].some(btn => btn.classList.contains('has-unseen'));
+  return { close, render, hasNew, get isOpen() { return Boolean(dialog); } };
 }

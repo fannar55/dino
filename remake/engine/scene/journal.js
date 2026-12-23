@@ -54,12 +54,12 @@ function needId(id, call) {
  *                           flies again and is kept once. A cancelled flight lands at once: the star was earned.
  *   addFinding(id, from, { again })  an animal goes in the book (saved at once); false when it was in it already. A new one's
  *                           picture (the book's pictureOf) flies from `from` ({ x, y } in screen pixels; the middle of the screen
- *                           without it) into the button, where the book nods, `newAnimal` sounds and a badge shows until the book is
- *                           opened. With `again`, an animal the book has already, found in a new place (chapter 2's frog, whose card
- *                           has a page for the Fen), flies in all the same, once while the game runs, and nothing is saved.
+ *                           without it) into the button, where the book nods, `newAnimal` sounds and a badge shows for unread cards.
+ *                           With `again`, an animal the book has already, found in a new place (chapter 3's frog, whose card
+ *                           has a page for the Fen), flies in once. The new page is remembered separately from the finding.
  *   addPlace(id, from)      a place goes on the book's map (saved at once); false when it was on it already. A new one's marker, a
  *                           small round pin in its hue (placeHue), flies from `from` ({ x, y } in screen pixels; the middle of the
- *                           screen without it) into the button, where the book nods and badges as for an animal.
+ *                           screen without it) into the button, where the book nods. A new story on the map earns a badge.
  *   update(dt)              moves what moves, with game time
  *   show(on = true)         brings the button out, or puts it away; it comes out by itself with the first star or find
  *   open(tab, { nod }), close(), isOpen  the book for a scene that ends in it: open() opens it on its dinosaurs (or on `tab`, such as
@@ -75,7 +75,7 @@ function needId(id, call) {
  *                           pieces drawn are kept as seen) and the sound, and it is counted on the game clock by update(dt) below.
  *                           (map-moment.js draws the map, map-page.js, which takes its friends and hues from this file: the two
  *                           import each other, and each uses the other only when called, not as it loads.)
- * A tap on the button opens the book on its animals as the child's, which holds the game until the child shuts it. An animal found
+ * A tap on the button opens the child's book on a new page if possible. It holds the game until the child shuts it. An animal found
  * since the book was last opened asks it to open on that animal's spread of the Dýrin page, where its tile nods (the newest, if
  * there were more); any opening of the book answers it.
  */
@@ -138,13 +138,24 @@ export function createJournal(doc, save, { book = null, audio = null, win = glob
     button.classList.toggle('beckon', buttonBeckons);
   }
 
-  /** Opening the book takes the badge off: the child has seen what is new in it. On its animals, it opens for the newest find. */
+  // A scripted opening (especially the turn to the map) says nothing about
+  // which discoveries the child has actually looked at.
+  function showNews(on) {
+    badgeEl.hidden = !on;
+    if (on) button.setAttribute('aria-description', 'Nýtt efni í bókinni');
+    else button.removeAttribute('aria-description');
+  }
+
   function openBook(tab, by, { nod = null } = {}) {
     beckonButton(false);
-    badgeEl.hidden = true;
+    if (!book?.watchUnread) showNews(false);
     const find = newest;
     newest = null;
-    book?.open(tab, by, { find, nod });
+    const preferUnread = by === 'child' && !find && !!book?.unreadTabs?.length && !storyComplete(save.get());
+    if (preferUnread) {
+      tab = book.unreadTabs.includes('animals') ? 'animals' : book.unreadTabs[0];
+    }
+    book?.open(tab, by, { find, nod, preferUnread });
   }
 
   /** Swell an element and let it settle, over `seconds` of game time. */
@@ -189,11 +200,11 @@ export function createJournal(doc, save, { book = null, audio = null, win = glob
     flight.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%) rotate(${turn.toFixed(0)}deg) scale(${scale.toFixed(3)})`;
   }
 
-  /** A new animal is in the book: it nods, the book's bell sounds, and the button wears a badge until the book is opened. */
+  /** The book nods and its bell sounds as the picture lands. */
   function welcome() {
     swell(button, BUMP_SECONDS, 0.15);
     audio?.sfx?.('newAnimal');
-    badgeEl.hidden = false;
+    if (!book?.watchUnread) showNews(true);
     book?.refresh?.();
   }
 
@@ -265,9 +276,11 @@ export function createJournal(doc, save, { book = null, audio = null, win = glob
     needId(id, 'journal.addFinding');
     const isNew = save.addFinding(id);
     if (!isNew && (!again || foundAgain.has(id))) return false;
-    if (!isNew) {
-      foundAgain.add(id); // found again in a new place: it flies in, and the save has it already
-      book?.foundAgain?.(id); // and its card opens on the page that place added
+    if (again) {
+      // The card may already have been unlocked by a star, without a
+      // previous tap in the forest. The Fen still offers its extra page.
+      foundAgain.add(id);
+      if (!isNew || save.get().seen.includes(id)) book?.foundAgain?.(id);
     }
     newest = id;
     show();
@@ -458,8 +471,9 @@ export function createJournal(doc, save, { book = null, audio = null, win = glob
 
   render();
   badgeEl.hidden = true;
+  book?.watchUnread?.(showNews);
   const held = save.get();
-  show(held.stars.length > 0 || held.findings.length > 0 || held.places?.length > 0);
+  show(held.stars.length > 0 || held.findings.length > 0 || held.places?.length > 0 || !badgeEl.hidden);
 
   return {
     addStar,

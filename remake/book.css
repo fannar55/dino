@@ -1934,6 +1934,58 @@ body:has(:is(.eitt, .veiddu, .hals, .junior-frame):not([hidden])) #book *::after
 .book .ribbon .ribbon-new {
   --dot: clamp(9px, 1.9cqw, 15px); top: 3px; right: 2px; background: #ffd454;
 }
+.book .film-nav.has-unseen, .book .egill-token.has-unseen { position: relative; }
+.book .spread-turn.has-unseen::after, .book .film-nav.has-unseen::after, .book .egill-token.has-unseen::before,
+.book .map-marker.has-unseen::before, .book .award-switch.has-unseen::after {
+  content: ''; pointer-events: none; position: absolute;
+  width: clamp(10px, 1.8vmin, 16px); aspect-ratio: 1; top: -2px; right: -2px;
+  border-radius: 50%; background: #ffd454; box-shadow: 0 0 0 1.5px #fffceb, 0 0 0 2.5px #704027;
+}
+.book .spread-turn.has-unseen::after { top: auto; bottom: 7%; right: 7%; }
+.book .spread-turn.prev.has-unseen::after { left: 7%; right: auto; }
+.book .map-marker.has-unseen::before {
+  z-index: 1; top: calc(50% - .49 * var(--d)); right: calc(50% - .49 * var(--d));
+  width: clamp(8px, calc(.24 * var(--d)), 14px);
+}
+/* The same warm light follows Mosi's voice from the small book to the
+   ribbon. These are ordinary taps, independent of the guided tutorial. */
+.book .ribbon.news-focus .ribbon-new {
+  box-shadow: 0 0 0 2px #fffceb, 0 0 0 4px #814524, 0 0 10px 6px #ffd957;
+}
+.book .ribbon.news-focus { z-index: 3; filter: drop-shadow(0 0 6px #ffda64) brightness(1.13); }
+.journal-button.news-focus, .book .egill-token.news-focus { box-shadow: 0 0 0 4px #ffe478, 0 0 22px 6px #ffc753; }
+.mosi-reminder {
+  position: fixed; z-index: 3; left: max(16px, env(safe-area-inset-left)); bottom: calc(12px + env(safe-area-inset-bottom));
+  box-sizing: border-box; display: flex; align-items: center; gap: .55em; width: max-content;
+  max-width: min(25em, 50vw - 202px); padding: .38em 1em .38em .42em;
+  border: 2px solid #633b20; border-radius: 2em 1.4em 1.4em 2em;
+  background: linear-gradient(#fffef4, #ffefbf); color: var(--book-ink); box-shadow: 0 3px 0 #c48032, 0 5px 16px #30190c55;
+  font-family: var(--book-font); font-weight: 900; font-size: clamp(14px, min(1.58vw, 2.45vmin), 22px); line-height: 1.14;
+  text-wrap: balance; pointer-events: none;
+}
+.mosi-reminder img {
+  width: 2.85em; height: 2.85em; flex: none; border-radius: 50%; border: 2px solid #805328;
+  background: radial-gradient(#ffffea, #ffda64); object-fit: cover;
+}
+.mosi-reminder.in-saddle {
+  left: auto; right: max(14px, env(safe-area-inset-right)); top: calc(max(12px, env(safe-area-inset-top)) + 78px);
+  bottom: auto; max-width: min(22em, 90vw);
+}
+@media (max-height: 390px) {
+  .mosi-reminder { max-width: min(27em, 100vw - 254px); padding-block: .2em; bottom: calc(8px + env(safe-area-inset-bottom)); }
+  .mosi-reminder.in-saddle { top: calc(max(12px, env(safe-area-inset-top)) + 59px); }
+}
+@media (max-width: 760px) and (min-height: 391px), (max-width: 520px) {
+  .mosi-reminder:not(.in-saddle) {
+    max-width: min(26em, 94vw); left: 50%; translate: -50%; bottom: auto; top: max(17%, 74px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mosi-reminder { animation: mosi-suggest .25s ease-out; }
+  .book .ribbon.news-focus .ribbon-new, .journal-button.news-focus .journal-badge { animation: news-point 1.25s ease-in-out 4; }
+  @keyframes mosi-suggest { from { opacity: 0; transform: translateY(6px); } }
+  @keyframes news-point { 45% { scale: 1.24; } }
+}
 .book .book-leaf .book-page .book-tiles button.latest .badge-new { background: #ffce35; }
 .book .book-leaf .book-page .book-tiles button.latest.new::after,
 .book .book-leaf .book-page .book-tiles button.pond-book.latest::before {

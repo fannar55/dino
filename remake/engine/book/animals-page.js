@@ -30,7 +30,8 @@ const MISSING = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' vi
  *   nod(id, delay)    the card's tile nods, after `delay` ms (a new animal, where the book has opened for it)
  *   dispose()         takes the page away
  */
-export function createAnimalsPage(doc, roots, { cards = [], media = new Map(), save, audio = null, onOpenCard = null, onChange = null, findMe = null, win = globalThis.window } = {}) {
+export function createAnimalsPage(doc, roots, { cards = [], media = new Map(), save, audio = null, onOpenCard = null, onChange = null, findMe = null, refound = null, win = globalThis.window } = {}) {
+  const freshCard = (card, state) => isNew(card, state) || !!refound?.has(card.id);
   const leaves = (Array.isArray(roots) ? roots : [roots]).map(root => [...root.querySelectorAll('.book-tiles')]);
   const spreads = [...new Set(cards.map(card => card.spread ?? 1))].sort((a, b) => a - b); // leaves[i] is spreads[i]'s
   const make = (tag, className) => {
@@ -87,7 +88,7 @@ export function createAnimalsPage(doc, roots, { cards = [], media = new Map(), s
     if (now - lastOpen < SAME_TAP_MS) return; // a double tap opens one card
     lastOpen = now;
     audio?.sfx?.('tile');
-    const wasNew = save.addSeen(tile.card.id);
+    const wasNew = save.addSeen(tile.card.id) || refound?.has(tile.card.id);
     onOpenCard?.(tile.card, tile.picture.getBoundingClientRect());
     render(); // "Nýtt!" is gone behind the card
     if (wasNew) onChange?.();
@@ -130,7 +131,7 @@ export function createAnimalsPage(doc, roots, { cards = [], media = new Map(), s
       if (!tiles.has(card.id)) tiles.set(card.id, build(card));
       const tile = tiles.get(card.id);
       const found = isUnlocked(card, state);
-      const fresh = found && isNew(card, state);
+      const fresh = found && freshCard(card, state);
       tile.el.classList.toggle('found', found && !fresh);
       tile.el.classList.toggle('new', fresh);
       tile.el.classList.toggle('unfound', !found);
@@ -146,7 +147,7 @@ export function createAnimalsPage(doc, roots, { cards = [], media = new Map(), s
 
   function hasNew() {
     const state = bookState(save);
-    return cards.some(card => !card.unlock.start && isNew(card, state));
+    return cards.some(card => freshCard(card, state));
   }
 
   function dispose() {

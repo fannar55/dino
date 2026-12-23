@@ -38,8 +38,8 @@ import { restoreSolo } from '../yatzy-junior/rules.js';
 // spread, and a card's picture zooms (zoom.js). A dog-eared corner turns to the next spread, on the right page's outer corner (the
 // lower page's, on a tablet held upright), and one on the left turns back, with the ribbons' page turn and its sound; the corner on
 // shows once an animal of a later spread is found, so chapter 1's book is as it was. The Dýrin ribbon remembers no spread between
-// opens: the book opens on the first, unless a find asks (open's `find`, the journal's newest find), when it opens on that animal's
-// spread and its tile nods; open's `nod` (a card's id, the dinosaur or animal) nods that tile on the page the book shows, once the
+// opens. A tap can jump to an unread spread. An explicit find (open's `find`, the journal's newest find) takes priority and
+// its tile nods. Open's `nod` (a card's id, the dinosaur or animal) nods that tile on the page the book shows, once the
 // book has grown. Only earned games appear on the two Leikir pages. Their pictures follow the player from
 // the invitation into the book. Wins and concert tickets share the collection with fossils.
 // The Kortið leaf is the map (map-page.js): the forest and the Fen painted across the spread, the trail the child has travelled drawn
@@ -337,12 +337,15 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
   let gameLayout = '';
 
   // Each content ribbon's own "Nýtt!", while a newly unlocked card, game, fossil or video has not been tapped yet (renderRibbonNew).
-  const ribbonBadges = new Map(['dinosaurs', 'animals', 'games', 'fossils', 'videos'].map(name => {
+  const ribbonBadges = new Map(TABS.filter(name => name !== 'contents').map(name => {
     const badge = make('span', 'ribbon-new');
     badge.textContent = 'Nýtt!';
     badge.setAttribute('aria-hidden', 'true');
     return [name, badge];
   }));
+  let unreadTabs = [];
+  let notifyJournal = null;
+  let suggestedVideo = null;
 
   const spine = make('div', 'book-spine');
   spine.setAttribute('aria-hidden', 'true');
@@ -358,7 +361,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
   root.setAttribute('aria-label', 'Landkönnuðabók Egils');
   root.replaceChildren(spread);
   const keepsakes = createKeepsakes(doc, {
-    root, spread, save, audio, claim,
+    root, spread, save, audio, claim, onChange: () => renderRibbonNew(),
     press: (button, onTap) => pressable(button, { audio, win, sound: null, onTap }),
   });
   const friends = createBookFriends(doc, {
@@ -438,10 +441,19 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
       if (entry.play) returnFromGame();
     },
   });
-  const refound = new Set(); // the cards whose animals were found again in a new place, until each is next opened (foundAgain)
+  // The new page on a familiar animal (the frog in the Fen) is its own
+  // discovery. Keep it across chapter loads until the card is opened.
+  const refound = new Set();
+  const seen = save.get().seen ?? [];
+  for (const { id } of animalCards) {
+    if (seen.includes('refind:' + id) && !seen.includes('reread:' + id)) refound.add(id);
+  }
+  function readRefind(card) {
+    if (refound.delete(card.id)) save.addSeen('reread:' + card.id);
+  }
   const onOpenCard = (card, fromRect) => {
     const page = refound.has(card.id) ? card.refind : 0; // found again: its newest page, once
-    refound.delete(card.id);
+    readRefind(card);
     cardViewer.open(card, fromRect, page);
   };
   // The Safnið leaf: the fossil collection (museum-page.js), whose cards (group 'fossil', when the data has them) open as an animal's do.
@@ -474,12 +486,21 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     awardsButton.textContent = inAwards ? '← Steingervingar' : '★ Límmiðar og miðar';
     if (inAwards) museum.stop();
   }
-  pressable(awardsButton, { win, audio, sound: 'turn', onTap: () => showAwards(!inAwards) });
+  let newAwards = [];
+  pressable(awardsButton, { win, audio, sound: 'turn', onTap: () => {
+    showAwards(!inAwards);
+    if (inAwards && newAwards.length) {
+      for (const id of newAwards) save.addSeen(id);
+      newAwards = [];
+    }
+    renderRibbonNew();
+  } });
 
   function backInBook() {
     if (tab === 'videos' && videosPage.back()) return true;
     if (tab !== 'fossils' || !inAwards) return false;
     showAwards(false);
+    renderRibbonNew();
     audio?.sfx?.('turn');
     return true;
   }
@@ -501,7 +522,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     },
     onChange: () => renderRibbonNew(),
   });
-  const animals = createAnimalsPage(doc, animalLeaves.map(leaf => leaf.el), { cards: animalCards, media, save, audio, win, onOpenCard, onChange: () => renderRibbonNew() });
+  const animals = createAnimalsPage(doc, animalLeaves.map(leaf => leaf.el), { cards: animalCards, media, save, audio, win, onOpenCard, refound, onChange: () => renderRibbonNew() });
   // The Risaeðlur leaf: the same page over the dinosaur cards, whose friends not met yet have Mosi say he will meet them later.
   const dinosaurs = createAnimalsPage(doc, [leaves.get('dinosaurs').el], { cards: dinosaurCards, media, save, audio, win, onOpenCard, findMe: DINOSAUR_FIND_ME, onChange: () => renderRibbonNew() });
   // The Kortið page: a tap on a place found has Mosi say its name and a sentence (the chapter's line, through the book's sound). The
@@ -527,7 +548,10 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     onTap: id => {
       const row = chapterAsked(id, save, chapterId);
       if (row) mapAsk.open(row, { picture: MAP_PICTURES[id], hue: placeHue(id) });
-      else audio?.narrate?.(id === 'gramedla' ? DINOSAUR_FIND_ME : `k2_mosi_map_${id}`);
+      else {
+        audio?.narrate?.(id === 'gramedla' ? DINOSAUR_FIND_ME : `k2_mosi_map_${id}`);
+        if (save.addSeen('map-place:' + id)) renderRibbonNew();
+      }
     },
     ...(liveMap ? { liveMap } : {}),
   });
@@ -557,7 +581,6 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     renderGameTiles(state);
     map.render();
     museum.render();
-    awardsButton.hidden = !sheet.getAttribute('data-wins')?.split('/').some(Number) && tickets.hidden;
     collection.el.classList.toggle('has-awards', !awardsButton.hidden);
     emptyTickets.hidden = !tickets.hidden;
     showAwards(inAwards);
@@ -635,16 +658,33 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     }
   }
 
-  /** Ribbons wear their "Nýtt!" while a newly earned card, game, fossil or video has not been tapped yet (never for items open from the start). */
+  function markNew(el, fresh) {
+    el.classList.toggle('has-unseen', fresh);
+    if (fresh) el.setAttribute('aria-description', 'Nýtt!');
+    else el.removeAttribute('aria-description');
+  }
+
+  /** Link the outer badge to each reachable, unopened item. */
   function renderRibbonNew(state = bookState(save)) {
     const freshGames = GAME_TILES.some(spec => spec.ribbonNew && spec.isOpen(state, save) && !state.seen.includes(spec.seen))
       || (state.stars.includes(SLOEDLA_STAR) && !state.seen.includes('pond-play'))
       || (festivalOpen(state) && !state.seen.includes('festival-play'));
+    // The map's far friends tell a short story only until their own
+    // chapter replaces it with a replay button. The Fen has no button.
+    let newPlace = false;
+    for (const [id, marker] of map.markers) {
+      const fresh = map.stateOf(id) === 'found' && !map.asking(id) && !state.seen.includes('map-place:' + id);
+      markNew(marker, fresh);
+      if (fresh) newPlace = true;
+    }
+    const newFossil = museum.hasNew();
+    markNew(awardsButton, inAwards ? newFossil : newAwards.length > 0);
     const status = [
       ['dinosaurs', dinosaurs.hasNew()],
       ['animals', animals.hasNew()],
       ['games', freshGames],
-      ['fossils', museum.hasNew()],
+      ['map', newPlace],
+      ['fossils', newFossil || newAwards.length > 0],
       ['videos', videosPage?.hasNew?.() ?? false],
     ];
     for (const [name, fresh] of status) {
@@ -659,7 +699,21 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     }
     ++batch;
     for (const leaf of allLeaves) highlightFinds(leaf, state);
+    // The dot on Dýrin can refer to an animal on the other side of a
+    // page turn. Keep a trail to it even after a manual swipe back.
+    for (const [i, leaf] of animalLeaves.entries()) {
+      for (const [way, corner] of Object.entries(leaf.corners)) {
+        const fresh = animalLeaves.some((other, j) => (way === 'next' ? j > i : j < i) && other.latest);
+        markNew(corner, fresh);
+      }
+    }
+    // The closed journal and the open book always report the same discoveries,
+    // including the ones on another spread or inside a film category.
+    unreadTabs = status.filter(([, fresh]) => fresh).map(([name]) => name);
+    notifyJournal?.(hasUnread());
   }
+
+  const hasUnread = () => unreadTabs.length > 0 || keepsakes.hasNew();
 
   /**
    * The full fossil collection is celebrated, once (museum-page.js), in a book the child holds that shows Safnið: a book a script
@@ -734,10 +788,17 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
       slot.setAttribute('data-place', String(open ? opened.size : 0));
     }
     gamesLeft.setAttribute('data-open', String(opened.size));
-    renderStickerSheet(opened);
+    const wins = renderStickerSheet(opened);
     pond.hidden = !opened.has('sloedla');
     const concerts = pond.hidden ? [] : save.getTickets?.() ?? [];
+    // A first sticker of each kind and a first ticket per song count.
+    // Winning again or improving a score does not keep calling Egill back.
+    newAwards = [
+      ...STICKER_KINDS.filter((_, i) => wins[i]).map(kind => 'sticker:' + kind.game),
+      ...concerts.map(ticket => 'ticket:' + ticket.song),
+    ].filter(id => !state.seen.includes(id));
     tickets.hidden = !concerts.length;
+    awardsButton.hidden = !wins.some(Boolean) && tickets.hidden;
     tickets.replaceChildren(...concerts.map(({ song, stars, best }) => {
       const stub = make('span', 'concert-ticket');
       stub.setAttribute('data-track', song);
@@ -783,7 +844,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     // Older saves can have wins ahead of the story. Keep them until the game's tile opens.
     const counts = STICKER_KINDS.map(kind => opened.has(kind.game) ? kind.read(save) : 0);
     const key = counts.join('/');
-    if (sheet.getAttribute('data-wins') === key) return; // nothing new for the sticker sheet
+    if (sheet.getAttribute('data-wins') === key) return counts; // nothing new for the sticker sheet
     sheet.setAttribute('data-wins', key);
     const total = counts.reduce((sum, n) => sum + n, 0);
     const shown = stickersShown(counts);
@@ -800,6 +861,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
       ? 'Engir límmiðar enn'
       : parts.length <= 2 ? parts.join(' og ') : `${parts.slice(0, -1).join(', ')} og ${parts.at(-1)}`;
     sheet.setAttribute('aria-label', label[0].toUpperCase() + label.slice(1));
+    return counts;
   }
 
   /** A tile that is not open yet wiggles (and says so with its sound), as a tile does that waits for its star. */
@@ -885,7 +947,10 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
 
   /** The card, the video player and what is zoomed are put away at once, as the book is shut or turns to another page. */
   function putCardAway() {
-    if (inAwards) showAwards(false);
+    if (inAwards) {
+      showAwards(false);
+      renderRibbonNew();
+    }
     videosPage?.reset();
     keepsakes.close();
     mapAsk.close();
@@ -1100,6 +1165,8 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     ribbons.get(next)?.classList.remove('beckon');
     if (next === tab) return;
     const from = tab;
+    const film = next === 'videos' && suggestedVideo;
+    suggestedVideo = null;
     audio?.stop?.({ fade: true });
     finishTurn(); // a turn still under way lands where it was going
     putCardAway();
@@ -1109,6 +1176,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     const nextLeaf = leafOf(next);
     const willTurn = isOpen && canAnimate() && !reducedMotion(win) && old !== nextLeaf;
     renderIfNeeded();
+    if (film) videosPage.reveal(film, willTurn ? TURN_MS : 0);
     showTab(willTurn ? old : null);
     audio?.sfx?.('turn');
     if (willTurn) pageTurn(old, nextLeaf, TABS.indexOf(next) > TABS.indexOf(from));
@@ -1146,11 +1214,11 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
   /** A find the book has already, made again in a new place: its card opens on its newest page the next time the child opens it. */
   function foundAgain(findId) {
     const card = cardOfFind(findId);
-    if (card) refound.add(card.id);
+    if (card && save.addSeen('refind:' + card.id)) refound.add(card.id);
   }
 
   let returnFocus = null;
-  function open(next = tab, by = 'script', { find = null, nod = null } = {}) {
+  function open(next = tab, by = 'script', { find = null, nod = null, preferUnread = false } = {}) {
     if (!TABS.includes(next)) throw new TypeError(`The book has no page "${next}": it has ${TABS.slice(0, -1).join(', ')} and ${TABS.at(-1)}`);
     const found = next === 'animals' ? cardOfFind(find) : null; // a find asks for its spread, and its tile nods there
     if (isOpen) {
@@ -1181,6 +1249,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     tab = next;
     spreadIndex = found ? Math.max(0, spreadNumbers.indexOf(found.spread ?? 1)) : 0; // the Dýrin page remembers no spread
     render();
+    if (preferUnread && tab === 'animals' && !found) preferNewAnimals();
     showTab();
     if (holder === 'child') pause(true);
     audio?.sfx?.('open');
@@ -1198,6 +1267,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
 
   function close() {
     stopPageHint();
+    suggestedVideo = null;
     closeEl.classList.remove('beckon');
     for (const ribbon of ribbons.values()) ribbon.classList.remove('beckon');
     if (!isOpen) return;
@@ -1241,6 +1311,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
       showTab();
     }
     save.addSeen(card.id);
+    readRefind(card);
     (dinosaur ? dinosaurs : animals).render();
     renderRibbonNew();
     return cardViewer.open(card, null, page);
@@ -1285,9 +1356,18 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     }, 2400);
   }
 
+  // A ribbon or an unprompted tap on the journal can take the shortcut.
+  // A script or a specific find always gets the spread it asked for.
+  function preferNewAnimals() {
+    if (animalLeaves[spreadIndex].latest) return;
+    const unread = animalLeaves.findIndex(leaf => leaf.latest);
+    if (unread >= 0) spreadIndex = unread;
+  }
+
   for (const [name, ribbon] of ribbons) {
     pressable(ribbon, { audio, sound: null, win, onTap: () => {
       if (name !== tab) {
+        if (name === 'animals') preferNewAnimals();
         turnTo(name);
         offerPageHint(name);
       } else if (!backInBook()) audio?.sfx?.('tap');
@@ -1371,6 +1451,13 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     playGame,
     returnFromGame,
     refresh: render,
+    suggestVideo(id) { suggestedVideo = id; },
+    get unreadTabs() { return unreadTabs; },
+    get hasUnreadKeepsake() { return keepsakes.hasNew(); },
+    watchUnread(listener) {
+      notifyJournal = listener;
+      listener(hasUnread());
+    },
     pictureOf,
     openCard,
     openVideo,
