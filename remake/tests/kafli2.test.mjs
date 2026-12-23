@@ -25,6 +25,7 @@ import { createSaddle, ride, floatTo } from '../engine/riding.js';
 import { ringsFor } from '../engine/neck-ride.js';
 import { waterShape } from '../world/props/water.js';
 import { playUnattended } from './chapter-harness.mjs';
+import { firstDraws } from './first-draws.mjs';
 import { createFakeContext } from './fake-audio.mjs';
 import { WAITING_FOR_VOICE } from './waiting-for-voice.mjs';
 
@@ -355,8 +356,9 @@ const sceneStart = (world, n) => world.chapterTimeline.find(mark => mark.scene =
 const IDLE_LIMIT = 450;
 
 // The chapter played as a capture seeks it (the harness's default), once, for the tests that only look at what happened.
+const draws = { capture: firstDraws(), idle: firstDraws() }; // what each of the two plays builds in view
 let played = null;
-const playCapture = () => (played ??= playUnattended(kafli2, { limit: IDLE_LIMIT, shaped: true }));
+const playCapture = () => (played ??= playUnattended(kafli2, { limit: IDLE_LIMIT, shaped: true, draws: draws.capture }));
 
 // The chapter as it plays for a child who taps nothing, once, with how dark the picture was in its last frame and, from scene 3 on, what
 // the scenes did frame by frame (`probes.frames`: where she, Mosi and Egill were, her sail and head, the camera, Þórseðla's head), the
@@ -369,7 +371,7 @@ function playIdle() {
     let wrapped = false, parts = null;
     const sample = (world, name) => world.actors.get(name);
     const run = await playUnattended(kafli2, {
-      seeking: false, limit: IDLE_LIMIT, shaped: true,
+      seeking: false, limit: IDLE_LIMIT, shaped: true, draws: draws.idle,
       onFrame({ ui, world, stage, pointer, shot }) {
         last.fade = ui.fadeLevel;
         const s = stage.s;
@@ -762,6 +764,11 @@ test('the dragonfly hangs over the third print\'s water, and darts up and away, 
   assert.ok(watched.farthest > 0.4, `it darted ${watched.farthest?.toFixed(2)} m as it did`);
   const buzz = run.soundLog.find(e => e.name === CRITTER_SOUNDS.dragonfly && e.at >= watched.splash.at - 1e-6);
   assert.ok(buzz && buzz.at - watched.splash.at < 0.3, 'with its buzz');
+});
+
+test('nothing in the chapter is built as the child watches: every shader it draws with was drawn before the story began', async () => {
+  await Promise.all([playCapture(), playIdle()]);
+  for (const [play, { seen }] of Object.entries(draws)) assert.deepEqual(seen, [], play);
 });
 
 test('the warm-up draws a print with its water and the trail\'s animals; behind the start button only the actors', async () => {

@@ -153,6 +153,22 @@ test('a crowd or a pool that has nobody in it yet is drawn with one, for none is
   assert.deepEqual(counts(), [0, 3, 0]);
 });
 
+test('a view may hide things again as it is made ready, as the forest does when it is culled for it: they are drawn all the same', () => {
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera();
+  const bubbles = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial());
+  bubbles.visible = false;
+  const animals = new THREE.InstancedMesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial(), 5);
+  animals.count = 0;
+  scene.add(bubbles, animals);
+  const cull = () => { bubbles.visible = false; animals.count = 0; };
+  const drawn = [];
+  const { renderer } = recordingRenderer([]);
+  renderer.render = () => drawn.push([bubbles.visible, animals.count]);
+  warmUp(renderer, scene, camera, { objects: [scene], shots: [cull, cull] });
+  assert.deepEqual(drawn, [[true, 1], [true, 1]]);
+  assert.deepEqual([bubbles.visible, animals.count], [false, 0]);
+});
+
 test('a crowd with nobody in it casts its shadow too, so nothing is built as the first of them comes into the sun', () => {
   const { context, canvas, built } = fakeGl();
   const renderer = new THREE.WebGLRenderer({ canvas, context });

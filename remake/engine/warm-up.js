@@ -39,10 +39,7 @@ export function warmUp(renderer, scene, camera, { objects = [], shots = [], shad
   const was = { position: camera.position.clone(), quaternion: camera.quaternion.clone(), up: camera.up.clone(), fov: camera.fov, zoom: camera.zoom };
   const wasShadowAuto = renderer.shadowMap?.autoUpdate;
   const target = new THREE.Vector3();
-  let draws = 0;
-  try {
-    applyFog(scene);
-    if (!shadow && renderer.shadowMap) renderer.shadowMap.autoUpdate = false;
+  const show = () => {
     for (const root of objects) {
       for (let o = root.parent; o; o = o.parent) {
         keep(o);
@@ -58,6 +55,11 @@ export function warmUp(renderer, scene, camera, { objects = [], shots = [], shad
         if (o.geometry?.instanceCount === 0) o.geometry.instanceCount = 1;
       });
     }
+  };
+  let draws = 0;
+  try {
+    applyFog(scene);
+    if (!shadow && renderer.shadowMap) renderer.shadowMap.autoUpdate = false;
     for (const shot of shots.length ? shots : [null]) {
       if (typeof shot === 'function') shot(camera);
       else if (shot) {
@@ -70,6 +72,7 @@ export function warmUp(renderer, scene, camera, { objects = [], shots = [], shad
         }
       }
       camera.updateMatrixWorld();
+      show(); // once the view is ready: what goes with it may hide them again (the forest, as it is culled for the view)
       if (shadow && renderer.shadowMap) renderer.shadowMap.needsUpdate = true; // in case the shadow map is drawn on demand
       renderer.render(scene, camera);
       draws++;
