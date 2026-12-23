@@ -411,6 +411,10 @@ chapters built 29 to 234 shaders each while the child watched, up to 26 s of sta
 - Each chapter's test plays it and asks that nothing is built as the child watches (`tests/first-draws.mjs`). It knows no
   painted forest, baked model or texture, so a new one of those is looked at in a browser.
 
+The warm-up asks for all its shaders before it draws anything with them (`engine/warm-up.js`, `buildAhead`): the driver builds
+several at a time and the page goes on meanwhile. A draw builds its own and holds the page until it is done, so chapter 3's
+start took 20 s that way and 6 s this way, on the reference laptop with other work running.
+
 ## 12. Asset pipeline
 
 Characters (decision: always our bake tool, four-legged and two-legged alike):

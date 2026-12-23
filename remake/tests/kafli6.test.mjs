@@ -83,7 +83,7 @@ function playIt({ seeking = true, aspect = 1.6, reduced = false, child = null, p
         if (Math.abs(t - (pause.at - FRAME)) < FRAME / 2) (seen.around[key] ??= {}).before = c.cloud?.level ?? null;
         if (Math.abs(t - (pause.at + pause.seconds + FRAME)) < FRAME / 2) (seen.around[key] ??= {}).after = c.cloud?.level ?? null;
       }
-      watchMountain(world, c, seen.mountain);
+      watchMountain(frame, c, seen.mountain);
       watchFarewell(world, c, seen.farewell);
       watchHer(world, c, seen.her);
       watchClimb(world, c, seen.climb);
@@ -144,13 +144,14 @@ function watchFarewell(world, c, seen) {
 }
 
 /** The mountain as the chapter plays it (world/fjall): the glade's glow on the slope, the pebbles, the top's shape, the last wisp. */
-function watchMountain(world, c, seen) {
+function watchMountain({ world, ui }, c, seen) {
   const place = world.forest;
   if (!place) return;
   if (c.scene === 3 && place.far) seen.glade.push({ time: c.s.time, level: place.far.kambedla.glow.material.uniforms.uLevel.value });
   if (c.scene === 4 && place.pebbles) seen.hop = Math.max(seen.hop, ...place.pebbles.stones.map(stone => stone.lift ?? 0));
   if (c.scene === 6 && place.summit && c.meet && !seen.summit) seen.summit = { at: place.summit.group.position.clone(), stand: c.meet.stand };
-  if (c.scene === 7 && place.veil) seen.veil.push(place.veil.level);
+  // (as the child sees it: a top built ahead is there one frame before the chapter sets it up, under the black)
+  if (c.scene === 7 && place.veil && ui.fadeLevel < 1) seen.veil.push(place.veil.level);
 }
 
 /**
