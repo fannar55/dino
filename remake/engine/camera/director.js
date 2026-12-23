@@ -88,6 +88,7 @@ export function createDirector({ camera, world, shots = {}, lint = true }) {
   const warnings = [];
   let mode = null; // { kind, label, step(mode) -> finished, handle, continuous, elapsed, dt, then, free }
   let held = null; // the shot being held, or the one a move is heading to: push and zoom build on it
+  let rest = 0; // the `soft` an orbit ended on: it holds no shot, and its background stays as it was until the next one
   let time = 0;
   let lastCut = -Infinity;
   let cuts = 0; // how many there have been: engine/soft-focus.js switches at once on one and pulls the focus in a move
@@ -224,6 +225,7 @@ export function createDirector({ camera, world, shots = {}, lint = true }) {
   // mode its owner cancels (explore).
   function begin(kind, label, step, { continuous = false, open = false } = {}) {
     if (kind !== 'drive') rig.roll = 0;
+    rest = 0;
     if (mode && !mode.handle.done) {
       endHint();
       const old = mode.handle;
@@ -305,7 +307,7 @@ export function createDirector({ camera, world, shots = {}, lint = true }) {
   }
 
   /** Circle around a point (or actor) by `degrees`; positive turns from +X toward +Z. */
-  function orbit({ around, degrees = 40, duration, radius, height, fov, ease = 'inOut' } = {}) {
+  function orbit({ around, degrees = 40, duration, radius, height, fov, ease = 'inOut', soft = 0 } = {}) {
     const centreSpec = around ?? rig.target.clone();
     const centre = resolve(centreSpec, new THREE.Vector3());
     const rel = rig.position.clone().sub(centre);
@@ -337,7 +339,7 @@ export function createDirector({ camera, world, shots = {}, lint = true }) {
     if (ease === 'linear') warn('orbit is linear; camera moves ease in and out');
     const curve = EASE[ease] ?? EASE.inOut;
     held = null;
-    return begin('orbit', `orbit ${degrees} deg`, m => {
+    const handle = begin('orbit', `orbit ${degrees} deg`, m => {
       const t = progress(m.elapsed, d);
       const e = curve(t);
       resolve(centreSpec, centre);
@@ -348,6 +350,9 @@ export function createDirector({ camera, world, shots = {}, lint = true }) {
       rig.fov = f0 + (f1 - f0) * e;
       return t >= 1;
     });
+    mode.soft = soft;
+    mode.then = () => { rest = soft; };
+    return handle;
   }
 
   /** Dolly along the view toward what the camera looks at (a soft push in, or out with a negative distance). */
@@ -427,9 +432,11 @@ export function createDirector({ camera, world, shots = {}, lint = true }) {
    * each frame (chapter 4's flight camera, engine/camera/flight-camera.js, which keeps and lints its own rules). Continuous: the
    * handle is done at once, and the next cut, move or drive ends it.
    */
-  function drive(label, step) {
+  function drive(label, step, { soft = 0 } = {}) {
     held = null;
-    return begin('drive', label, m => { step(rig, m.dt, m.elapsed); return false; }, { continuous: true });
+    const handle = begin('drive', label, m => { step(rig, m.dt, m.elapsed); return false; }, { continuous: true });
+    mode.soft = soft;
+    return handle;
   }
 
   /**
@@ -619,7 +626,7 @@ export function createDirector({ camera, world, shots = {}, lint = true }) {
     get mode() { return mode?.kind ?? 'still'; },
     get busy() { return Boolean(mode && !mode.continuous); },
     /** Metres from the camera past which this shot is out of focus (engine/soft-focus.js), 0 for a sharp one. */
-    get soft() { return mode?.soft ?? held?.soft ?? 0; },
+    get soft() { return mode?.soft ?? held?.soft ?? (mode || held ? 0 : rest); },
     get cuts() { return cuts; },
     get handheldLevel() { return hand.level; },
     cut, move, orbit, push, lookAt, zoom, follow, drive, explore, look, hint, handheld, stop, update, apply,

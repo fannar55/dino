@@ -116,7 +116,7 @@ const beside = (group, side, back) => {
   return [at[0] - Math.sin(h) * side - Math.cos(h) * back, at[1] + Math.cos(h) * side - Math.sin(h) * back];
 };
 const SET_SHOTS = {
-  set_egill_view: { position: up(around(47.5, 23.8), LEVEL + 1.16), target: up(around(139, 29), LEVEL + 3.15), fov: 47 },
+  set_egill_view: { position: up(around(47.5, 23.8), LEVEL + 1.16), target: up(around(139, 29), LEVEL + 3.15), fov: 47, soft: 34 },
   set_between_lights: { position: up(around(326, 16), LEVEL + 2.45), target: up(around(197, 15), LEVEL + 3), fov: 53 },
   // each group in its part: all of it, and close
   set_grazers: seen(CHOIR.grazers.at, 138, 17, 1.4, 2.4, 46),
@@ -144,7 +144,9 @@ const SET_SHOTS = {
   // GPU time (the budget is 6), from here 3.4
   set_wheel: { position: up(around(264, 17), LEVEL + 1.2), target: up(around(221, 24), LEVEL + 4.4), fov: 46 },
   // her, out in the pool: close from the north-east (the choir's banks behind her), and low from the east with the sky over her
-  set_her_close: seen(WADE.at, 140, 9, 1.5, 1.7, 34), // she wades deep: her head is a metre and a half over the water, three when she blows her horn
+  // (she wades deep: her head is a metre and a half over the water, three when she blows her horn; the trees behind her are out of
+  // focus, the groups that dance on the bank, 21 to 30 m off, are not)
+  set_her_close: { ...seen(WADE.at, 140, 9, 1.5, 1.7, 34), soft: 28 },
   set_her_low: seen(WADE.at, 112, 13, 1.0, 2.4, 44),
   // her horn in the dusk: from the pool's middle, low, her dark reed and the trees behind her and the air over her crest in frame
   // (the notes of her horn rise eight metres there: kafli5-show.js), the low sun just off the frame's left
@@ -172,7 +174,7 @@ const SET_SHOTS = {
   // the sky over the pool, for the flyers: from the north bank's shallows, looking up
   set_sky: { position: up(around(300, 21), LEVEL + 1.2), target: up(around(170, 3), LEVEL + 10), fov: 50 },
   // the audience: Egill close, and Flugeðla at her decks in the shallows
-  set_egill_close: { position: up(around(47, 21), LEVEL + 1.1), target: up(around(47.5, 25.6), LEVEL + 0.65), fov: 34 }, // he stands ankle-deep: his face is 0.8 m over the water
+  set_egill_close: { position: up(around(47, 21), LEVEL + 1.1), target: up(around(47.5, 25.6), LEVEL + 0.65), fov: 34, soft: 24 }, // he stands ankle-deep: his face is 0.8 m over the water; soft past the small ones on the bank behind him
   // Both the crest and the contact with the floating record, even on the push.
   set_flugedla: { position: up(around(60, 14), LEVEL + 4.4), target: up([FAR_POOL.landing[0]-.85,FAR_POOL.landing[1]-.19], LEVEL + 1.55), fov: 42 },
   // "Hopp!": Egill low in the picture, in its right third, Mosi on the bank behind him on the left. The word stands in the upper
@@ -183,7 +185,8 @@ const SET_SHOTS = {
 
 /**
  * The shots, each a position and a target in metres ([x, y, z]) and a lens. Heights are over the ground under them (the pool's bed
- * under the water is 1.4 m under its surface).
+ * under the water is 1.4 m under its surface). `soft` is metres from the camera past which a close shot is out of focus in chapter 5
+ * itself (engine/soft-focus.js): past everybody it is for, and past the groups that dance.
  */
 export const SHOTS = {
   // Scene 1: the pool as chapter 4 left it, from low over the water: Flugeðla in the shallows, Egill and Mosi on the bank by her
@@ -195,7 +198,7 @@ export const SHOTS = {
   bank_talk: { position: up(around(46, 15.5), LEVEL + 1.6), target: up(around(43, 26.6), LEVEL + 1.9), fov: 46 },
   // Keep the little volunteer beside Egill, clear of his cheek. The solo is
   // a tighter reverse from Slóeðla's side of the water.
-  bank_offer: seen(SPOTS.egill, 33, 2.22, 1.02, .61, 31),
+  bank_offer: { ...seen(SPOTS.egill, 33, 2.22, 1.02, .61, 31), soft: 24 },
   bank_hum: seen(SPOTS.egill, 57, 1.88, 1.02, .64, 29),
   // Scenes 3 to 6: the choir. From over the north-east shallows, looking south-west across the pool: the five groups in their bow and
   // the reed at once, at 16:10 and on a tablet held upright (the lens widens upright: the director keeps the 16:10 frame's width).
@@ -203,7 +206,7 @@ export const SHOTS = {
   // Scene 6: her out in the pool where she wades (WADE), close, from low over the water west of her: she fills a quarter of the
   // frame's height and her reed is behind her on the left (the sun 80 degrees off the axis). Flugeðla beats the time out of it, in the
   // shallows by Egill's bank.
-  sloedla_out: { position: up(around(159, 17), LEVEL + 2.2), target: up(WADE.at, LEVEL + 2.4), fov: 46 },
+  sloedla_out: { position: up(around(159, 17), LEVEL + 2.2), target: up(WADE.at, LEVEL + 2.4), fov: 46, soft: 27 },
   // Scene 7: they turn to the west, where the roar comes from: from in front of them, west of them, looking back east at their faces.
   west_listen: { position: up(around(66, 14), LEVEL + 1.8), target: up(around(42, 26.6), LEVEL + 2.2), fov: 46 },
   ...SET_SHOTS,

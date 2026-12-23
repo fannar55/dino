@@ -375,10 +375,10 @@ export function createFlightCamera(director, flier, { world = null, egill = null
    * shot to keep in view instead of her), and the shot's own: a fixed shot's (side, lead; a call shot's callShot, back, above, aside,
    * its `fov` and its `look` as a share), or for a bound one `raise` (metres the camera and its look go up together: she holds her head
    * high perched on the snag) and `fov`, and for the orbit `seconds`: a shorter circle at its own pace that ends where the whole one
-   * ends (its last part); and for a fixed one `tall`, the most its frame grows in height on a tall screen (lensFor). Returns the
-   * director's handle.
+   * ends (its last part); and for a fixed one `tall`, the most its frame grows in height on a tall screen (lensFor). `soft` is metres
+   * from the camera past which a close shot is out of focus (engine/soft-focus.js). Returns the director's handle.
    */
-  function shot(name, { quick = false, look = null, raise = 0, fov = null, seconds = null, tall = null, ...options } = {}) {
+  function shot(name, { quick = false, look = null, raise = 0, fov = null, seconds = null, tall = null, soft = 0, ...options } = {}) {
     // a number for `look`, and a `fov`, are a fixed shot's own (the call shot's): they go to its builder
     if (typeof look === 'number') { options.look = look; look = null; }
     if (fov !== null && FIXED[name]) options.fov = fov;
@@ -422,7 +422,7 @@ export function createFlightCamera(director, flier, { world = null, egill = null
       const lookAt = look ?? made.look ?? (ahead ? out => out.copy(fixed.position).add(ahead) : out => { out.copy(flier.pose.position); out.y += 0.6; return out; });
       fixed = { position, fov: made.fov, look: lookAt, track, tall };
     }
-    const handle = director.drive(`flight ${name}`, step);
+    const handle = director.drive(`flight ${name}`, step, { soft });
     step(director.rig, 0);
     director.apply();
     for (const fn of [...cutListeners]) fn(name);

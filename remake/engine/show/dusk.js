@@ -59,6 +59,7 @@ export function createDusk(world) {
   number(hemi, 'intensity', look => look.hemi?.intensity);
   number(renderer, 'toneMappingExposure', look => look.exposure, LIFT.exposure);
   number(scene, 'environmentIntensity', look => look.envIntensity);
+  number(world.forest?.leaves, 'value', look => look.leaves); // the leaves' own green, where the place can calm it (world/ardalur)
 
   // a look as this place takes it: a colour for each colour held (null: the look leaves it as it was) and a share for each number
   const read = new Map();

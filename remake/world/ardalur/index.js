@@ -15,7 +15,7 @@ import { createTerrain, createRouteIndex, groundSteps, groundDrawnAt, CORRIDOR, 
 import { createRiverSurface, createFallsSlot, createPoolSurface, poolPlants, landPlants, createLandWaters } from './river.js';
 import { bankSteps, plantSteps, outcropProps, LUSH, viewKeeper, FAR_CUT, propFarModel } from './banks.js';
 import { beltSteps } from './belt.js';
-import { groundPaint, createGroundMaterial, createPlantMaterials } from './look.js';
+import { groundPaint, createGroundMaterial, createPlantMaterials, withNightLeaves } from './look.js';
 import { createGorgeSight, createHazeSight, ABOVE_SECTOR } from './sight.js';
 import { createAnimals } from './animals.js';
 import { createLife } from './life.js';
@@ -35,6 +35,9 @@ export const SIGHT = 100; // metres from the camera (seen from above) to a secti
 // ...and in the flight more than that: so far that each of its trees with a card is its card (batch.js cardReach) and its other
 // plants nothing yet (their cut, banks.js FAR_CUT) when it comes, so its coming changes nothing seen (showReach)
 export const DOWNWASH = 8; // metres round her body within which the reeds and the plants bend away from her
+// metres from a still camera (seen from above) within which a tree has its finest leaves too (`fresh`): they are a third level to keep in
+// memory, and at 20 m the far pool's buffers are 6 MB more than without it (18 MB at 30)
+export const FINEST = 20;
 
 /**
  * Build Árdalurinn. Options: grey (the stand-ins of chunk 1; otherwise the real look: look.js, the forest's plants, the game's
@@ -50,11 +53,16 @@ export const DOWNWASH = 8; // metres round her body within which the reeds and t
  * `trees` are a chapter's own trees, standing in the valley as given where its rules let a tree stand, and `treeless` circles
  * ({ x, z, r }) where no tree of the valley's own grows (banks.js plantSteps; chapter 4: the white tree's patch round the snag);
  * stats.left lists those of `trees` that may not stand.
+ * `fresh` is chapter 1's new look of the same plants in the same places (world/forest/config.js FOREST.lush): the lush paint and the
+ * bark's grain, the crowns in view as fine as the frame has room for (where a chapter stands still, those near its cameras with their
+ * finest leaves), setSoft, which cuts the view in two for a soft background (engine/soft-focus.js), and `leaves.value`, how much of
+ * the day's green the leaves have, 1 until a night look asks for less (engine/show/dusk.js).
  */
-export function createArdalur(world, { grey = false, seed = 4, route = createRoute(), budget = () => 3, now = () => performance.now(), critters = {}, cardFrom = FOREST.lod.cardFrom, at = null, views: moreViews = [], keep = [], choir = null, trees = [], treeless = [], lush = false, perchGeometry = null, garden = null } = {}) {
+export function createArdalur(world, { grey = false, seed = 4, route = createRoute(), budget = () => 3, now = () => performance.now(), critters = {}, cardFrom = FOREST.lod.cardFrom, at = null, views: moreViews = [], keep = [], choir = null, trees = [], treeless = [], lush = false, perchGeometry = null, garden = null, fresh = false } = {}) {
   // the lush valley (banks.js LUSH): chapter 4's flight; an object is LUSH with some of its parts changed (a probe's, a test's)
   const thick = lush && !grey ? (lush === true ? LUSH : { ...LUSH, ...lush }) : null;
   const spots = at === null ? null : typeof at[0] === 'number' ? [at] : at; // where a chapter that stands still stands
+  const crowns = fresh && !grey ? { size: FOREST.lush.crownSize, room: 0, drawn: 0, most: FOREST.lush.triangles } : null;
   const terrain = createTerrain(route, { seed });
   const index = createRouteIndex(route);
   const sections = createSections(route);
@@ -64,14 +72,14 @@ export function createArdalur(world, { grey = false, seed = 4, route = createRou
   const real = grey ? null : (() => {
     const noise = createNoiseTexture(seed);
     const leaf = createLeafTexture();
-    const library = createSpeciesLibrary(seed, world.forestModels);
+    const library = createSpeciesLibrary(seed, world.forestModels, { lush: Boolean(crowns) });
     // the band round cardFrom over which a far tree fades into its card: one uniform for the cards and the plants that fade (update)
     const cardFade = createCardFade();
     // the far land's haze: the trees' cards and the sections' ground fade into it as the far land does, while it shows (far-land.js)
     const haze = createFarHaze();
     return {
       noise, leaf, library, cardFade, haze, atlas: null, cards: null, paint: groundPaint(terrain, route), // (atlas, cards: once the props are known)
-      plants: createPlantMaterials(world, { noise, leaf, cardFade }), water: createWaterMaterial(world, { seed, river: true, noise }),
+      plants: createPlantMaterials(world, { noise, leaf, cardFade, fresh: Boolean(crowns) }), water: createWaterMaterial(world, { seed, river: true, noise }),
     };
   })();
   if (real) real.water.uniforms.uRingsUntil.value = -1; // no ring yet: rippleAt keeps it
@@ -117,6 +125,10 @@ export function createArdalur(world, { grey = false, seed = 4, route = createRou
   const low = real ? animals.groups.map(g => ({ x: g.point.x, z: g.point.z, side: terrain.where(g.point.x, g.point.z).side })) : [];
   // the still shots' views, where nothing stands by the camera or on its line of sight (banks.js VIEW, spec 6)
   const views = real ? [...stillViews(route, { heightAt: (x, z) => terrain.heightAt(x, z) }), ...moreViews] : [];
+  // where a tree has its finest leaves (`fresh`): round a standing chapter's own cameras; none where she flies, the whole valley's
+  // would be too much to hold, and no camera there stands near one for long
+  const stands = crowns && spots ? [...spots, ...moreViews.map(v => [v.position.x, v.position.z])] : null;
+  const finest = stands ? (x, z) => stands.some(([sx, sz]) => Math.hypot(sx - x, sz - z) < FINEST) : null;
   const keeper = thick?.belt ? viewKeeper(views) : null; // the belt's trees keep off the still shots' lines of sight too
   if (real) {
     // the far trees' pictures: every variant of the CARDED species as the library makes it, then the far shapes of the chapter's own
@@ -133,6 +145,7 @@ export function createArdalur(world, { grey = false, seed = 4, route = createRou
     }
     real.atlas = createCardAtlas(world.renderer ?? null, entries, { leafTone: world.q?.name === 'low' ? 1 : LEAF_MEAN });
     real.cards = createCardMaterial(real.atlas, { coverage: Boolean(world.q?.antialias), fade: real.cardFade, haze: real.haze });
+    if (real.plants.leaves) withNightLeaves(real.cards, real.plants.leaves);
   }
   const crest = Math.floor(route.progressAt(FAR.from) * index.count); // her path's sample at the crest of E, where the far land shows
 
@@ -182,7 +195,7 @@ export function createArdalur(world, { grey = false, seed = 4, route = createRou
     always.add(marks);
   }
   group.add(always);
-  const canopy = flight ? createCanopy(world, { group, terrain, route, life, animals, shore }) : null;
+  const canopy = flight ? createCanopy(world, { group, terrain, route, life, animals, shore, fresh: Boolean(crowns), noise: real.noise, leaf: real.leaf }) : null;
 
   // Each section's bounds seen from above (its route piece and the corridor round it), and when the flight first needs it.
   const bounds = sections.list.map(({ from, to }) => {
@@ -242,7 +255,7 @@ export function createArdalur(world, { grey = false, seed = 4, route = createRou
         ? yield* bankSteps({ terrain, index, route, ground, seed: seed * 1000 + i, materials })
         : yield* plantSteps({
           terrain, index, route, ground, seed: seed * 1000 + i, library: real.library, materials: real.plants, props, clear, low, views,
-          atlas: real.atlas, cards: real.cards, grove: seed, trees, treeless, lush: thick,
+          atlas: real.atlas, cards: real.cards, grove: seed, trees, treeless, lush: thick, finest,
         });
       // (a section the flight first comes to after the crest of E has none: the far land is the horizon by then)
       belt = thick?.belt && ground.samples[0] < crest
@@ -305,6 +318,24 @@ export function createArdalur(world, { grey = false, seed = 4, route = createRou
   const wantedSet = new Set();
   const shownSet = new Set();
   const keepFar = r => !shownSet.has(r.part);
+  // The crowns' room (`fresh`), as world/forest/forest.js reckons it: the tablet's triangles less all else the last two frames drew, the
+  // heavier of them, and a little more while a focus is pulled; and the view cut in two for a soft background (setSoft).
+  const seen = []; // the shown sections' plants, one list: the room is one for them all
+  let reckoned = -1, othersBefore = 0, split = null;
+  function crownRoom() {
+    const { frame = 0, triangles: drawn = 0 } = world.renderer?.info?.render ?? {};
+    if (frame === reckoned) return crowns.room;
+    reckoned = frame;
+    const others = drawn > crowns.drawn ? drawn - crowns.drawn : FOREST.lush.others, most = Math.max(others, othersBefore);
+    othersBefore = others;
+    return crowns.most - most + (split && !split.blurred ? FOREST.lush.pull : 0);
+  }
+  function setSoft(depth, blurred = true) {
+    if (!split && !depth) return;
+    if (split && depth && split.blurred === blurred && Math.abs(split.depth - depth) < 0.25) return;
+    split = depth ? { position: new THREE.Vector3(), forward: new THREE.Vector3(), depth, blurred, slack: 1.2 } : null;
+    lastCullCam = null; // cull again
+  }
   function cullSigOf() {
     let h = 1;
     for (let k = 0; k < lastVisible.length; k++) {
@@ -350,6 +381,7 @@ export function createArdalur(world, { grey = false, seed = 4, route = createRou
       if (!at && layer.dirty && (farOn || !queue.busy)) { remakeLayer(); layerRemade = true; }
       world.camera.getWorldDirection(curDir);
       const fogDensity = world.scene?.fog?.density ?? 0;
+      const room = crowns ? crownRoom() : 0;
       const moved = world.camera !== lastCullCam
         || camera.distanceToSquared(lastCullPos) > RECULL_MOVE_SQ
         || curDir.dot(lastCullDir) < RECULL_COS
@@ -357,7 +389,8 @@ export function createArdalur(world, { grey = false, seed = 4, route = createRou
         || cardFrom !== lastCullCardFrom || farOn !== lastCullFarOn || sightActive !== lastCullSight
         || fogDensity !== lastCullFog || world.camera.far !== lastCullFar
         || world.camera.fov !== lastCullFov || world.camera.aspect !== lastCullAspect
-        || cullSigOf() !== lastCullSig;
+        || cullSigOf() !== lastCullSig
+        || (crowns !== null && Math.abs(room - crowns.room) > FOREST.lush.settle);
       if (moved) {
         lastCullCam = world.camera;
         lastCullPos.copy(camera);
@@ -369,7 +402,17 @@ export function createArdalur(world, { grey = false, seed = 4, route = createRou
         lastCullFar = world.camera.far;
         lastCullFov = world.camera.fov;
         lastCullAspect = world.camera.aspect;
-        for (const i of lastVisible) cullBatches(plantMeshes[i], world.camera, 1.5, hide, cardFrom);
+        if (split) {
+          split.position.copy(camera);
+          split.forward.copy(curDir);
+        }
+        if (crowns) {
+          crowns.room = room;
+          seen.length = 0;
+          for (const i of lastVisible) for (const mesh of plantMeshes[i]) seen.push(mesh);
+          cullBatches(seen, world.camera, 1.5, hide, cardFrom, 0, crowns, split);
+          stats.crowns = crowns.drawn;
+        } else for (const i of lastVisible) cullBatches(plantMeshes[i], world.camera, 1.5, hide, cardFrom);
         lastCullSig = cullSigOf();
         // the far layer: the cards of the sections not shown, while the far land stands under them
         if (layer.mesh) {
@@ -382,7 +425,7 @@ export function createArdalur(world, { grey = false, seed = 4, route = createRou
         // the ground's tiles in view (only the frustum: the ground is what hides the rest)
         activeGrounds.length = 0;
         for (const i of lastVisible) if (groundMeshes[i]) activeGrounds.push(groundMeshes[i]);
-        cullBatches(activeGrounds, world.camera, 2);
+        cullBatches(activeGrounds, world.camera, 2, null, undefined, 0, null, split);
       } else if (layer.mesh && !farOn) {
         layer.mesh.visible = false;
       }
@@ -418,7 +461,7 @@ export function createArdalur(world, { grey = false, seed = 4, route = createRou
   }
 
   return {
-    group, route, terrain, sections, stats, materials, grey, rippleAt, gardenProps, reeds: pond?.props,
+    group, route, terrain, sections, stats, materials, grey, rippleAt, gardenProps, reeds: pond?.props, ...(crowns ? { setSoft, leaves: real.plants.leaves } : {}),
     treeTap: real?.plants.treeTap, treeSide: real?.plants.treeSide,
     /** Her downwash as the plants see it: her body (x, y, z) and how far round it they bend (w; 0 when she is not flying). */
     downwash,

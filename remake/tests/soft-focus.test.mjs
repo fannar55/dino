@@ -56,6 +56,26 @@ test('a shot says how far off its background goes soft, and a cut is counted', (
   assert.equal(director.cuts, cuts + 1, 'a move is no cut');
 });
 
+test('an orbit and a driven shot are sharp unless they ask, and an orbit that asked stays soft where it ends', () => {
+  const { director } = stand(SHOTS);
+  const run = seconds => { for (let t = 0; t < seconds; t += 1 / 30) director.update(1 / 30); };
+  director.cut('close');
+  director.orbit({ degrees: 4, duration: 2 });
+  assert.equal(director.soft, 0, 'as always');
+  director.cut('close');
+  director.orbit({ degrees: 4, duration: 2, soft: 9 });
+  assert.equal(director.soft, 9);
+  run(3);
+  assert.equal(director.mode, 'still');
+  assert.equal(director.soft, 9, 'the focus is not let go before the next shot');
+  director.drive('by hand', () => {});
+  assert.equal(director.soft, 0);
+  director.drive('by hand', () => {}, { soft: 6 });
+  assert.equal(director.soft, 6);
+  director.cut('wide');
+  assert.equal(director.soft, 0);
+});
+
 test('a sharp shot is drawn as always, a soft one in a far part and a near one, each thing once', () => {
   const { director, soft, passes, box, draw, split, camera, renderer } = stand(SHOTS);
   box('hero', 0);

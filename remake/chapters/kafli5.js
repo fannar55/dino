@@ -406,7 +406,7 @@ function* shyInTheReed(s, c) {
   const eyes = c.her.points().eyes;
   const close = new c.world.THREE.Vector3(...SHOTS.reed_close.position).lerp(eyes, .56);
   close.y = eyes.y + .44;
-  const face = {position:close.toArray(), target:[eyes.x-.2,eyes.y-.2,eyes.z-.14], fov:24, label:'in_the_reeds'};
+  const face = {position:close.toArray(), target:[eyes.x-.2,eyes.y-.2,eyes.z-.14], fov:24, soft:17, label:'in_the_reeds'};
   yield s.camera.cut(c.reduced ? face : {...face, target:eyes.toArray(), fov:29});
   yield s.wait(1.45);
   if (!c.reduced) s.camera.move(face,{duration:4.2,ease:'smooth'});
@@ -429,7 +429,7 @@ function* shyInTheReed(s, c) {
   if(visitor){
     const v=visitor.gather.at, start=s.time;
     const eye=[v.x+2.48,v.y+.97,v.z-2.63];
-    yield s.camera.cut({position:eye,target:[v.x-.48,v.y+.46,v.z-.75],fov:33},{check:false});
+    yield s.camera.cut({position:eye,target:[v.x-.48,v.y+.46,v.z-.75],fov:33,soft:14},{check:false});
     s.sfx('littleFlier',{pan:-.28,unsure:true});
     c.log({type:'littleWing',id:visitor.id});
     // Let him turn back while we see the flier, before the first syllable.
@@ -612,7 +612,8 @@ function* phraseDone(s, c, phrase) {
       yield s.all(s.wait(2.6), s.after(.17, () => say(s, c, 'egill', line, { hold: .18 })));
     }
     c.egill.lookAt(HER_HEAD, { weight: .8, maxPitch: 34 });
-    yield s.camera.cut(phrase + 1 === STEPS.length - 1 ? 'sloedla_out' : 'reed_close'); // the last step comes out of the reed's shot, into the pool's
+    // the last step comes out of the reed's shot, into the pool's; nothing hides in the reed any more, so what is behind her is soft
+    yield s.camera.cut(phrase + 1 === STEPS.length - 1 ? 'sloedla_out' : { ...SHOTS.reed_close, soft: pastHer(SHOTS.reed_close, phrase), label: 'reed_close' });
     if (!c.reduced) s.camera.push({ distance: 1.65, duration: 3.2 });
     yield out;
     yield s.wait(0.5);
@@ -624,6 +625,10 @@ function* phraseDone(s, c, phrase) {
     c.interlude = false;
   }
 }
+
+/** Metres from `shot`'s camera to past her, tail and all, all the way from step `from` to the next (kafli5-pool.js STEPS). */
+const HER_TAIL = 7; // m her tail reaches behind her place
+const pastHer = ({ position: [x, , z] }, from) => HER_TAIL + Math.max(...[STEPS[from], STEPS[from + 1]].map(({ at }) => Math.hypot(at[0] - x, at[1] - z)));
 
 /** Runs `play` on the band's next half beat: her horn keeps the band's time (at once when that is now). */
 function onTheBeat(s, c, play) {
@@ -884,7 +889,7 @@ function onSet(s, c, event) {
       if (!then || c.reduced) break;
       const duration = then.beats * BEAT;
       if (then.push !== undefined) s.camera.push({ distance: then.push, duration });
-      else if (then.orbit !== undefined) s.camera.orbit({ degrees: then.orbit, duration });
+      else if (then.orbit !== undefined) s.camera.orbit({ degrees: then.orbit, duration, soft: SHOTS[cut].soft });
       else if (then.zoom !== undefined) s.camera.zoom(then.zoom, { duration });
       break;
     }
@@ -1280,7 +1285,10 @@ export const chapter = {
   id: 'kafli5',
   title: titleOf('kafli5'),
   next: 'kafli6', // "Áfram": the invitation for Grameðla
-  look: 'goldenAfternoon',
+  look: 'kafli5Clear', // the golden afternoon in clear air (engine/looks.js)
+  softFocus: true, // behind the closest faces the banks are out of focus (a shot's `soft`: engine/soft-focus.js)
+  // the same picture for less work (engine/savings.js); not the shadows at half rate: the dancing crowds are no actors, and theirs would lag
+  savings: ['ljos', 'litur', 'rammi', 'villur', 'skogur'],
   // Her song's own tempo and key, and no file: the page plays no theme under this chapter (the band's loop and Flugeðla's set are
   // its music, below), and the forest dances and the effects ring on the song's beat and notes (engine/audio/theme.js).
   theme: 'kafli5/song/song.json',
@@ -1288,7 +1296,7 @@ export const chapter = {
   locations: {
     // Árdalurinn round the far pool only, in its real look, with the choir's frogs and turtles; built before the start button shows
     tjorn: {
-      build: world => buildPool(world), // (kafli5-place.js: its views and kept ground)
+      build: world => buildPool(world, { fresh: world.chapter?.id === 'kafli5' }), // (kafli5-place.js: its views and kept ground; the chapter's trees in the new look)
       shots: SHOTS,
       // every shot drawn once before the start (the first video stalled 165 ms at the cut west), the music video's too (its first
       // recording stalled 233 ms at a first cut)
@@ -1531,8 +1539,11 @@ function hush(s, c) {
   c.log({ type: 'hush' });
 }
 
+/** The pond and the show stand in the light and with the settings they were approved in: the new look is the chapter's own. */
+const AS_APPROVED = { look: 'goldenAfternoon', savings: false, softFocus: false };
+
 export const pond = {
-  ...chapter, id:'tjornin', title:'Tjörnin mín', next:null, lines:{},
+  ...chapter, ...AS_APPROVED, id:'tjornin', title:'Tjörnin mín', next:null, lines:{},
   startShot:'choir_wide', startsItself:true, startButton:playStart,
   *script(s) {
     const c=setUp(s);
@@ -1553,6 +1564,7 @@ export const pond = {
 
 export const show = {
   ...chapter,
+  ...AS_APPROVED,
   id: 'djamm',
   title: 'Djamm skógarins',
   next: null, // the show alone hands over to no chapter (its end card has Aftur and Hætta)

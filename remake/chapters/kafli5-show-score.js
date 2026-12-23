@@ -165,7 +165,7 @@ export const LOOKS = {
     sky: { zenith: '#26356e', horizon: '#e9976f', glow: '#ffae78', cloud: '#e0a798', cloudShade: '#5c5784' },
     fog: { color: '#8f7f98', sunColor: '#f2a078' },
     water: { horizon: '#d98c74', zenith: '#2a3a72' },
-    mosiCloud: '#e2a69c', exposure: 0.9, envIntensity: 0.7,
+    mosiCloud: '#e2a69c', exposure: 0.9, envIntensity: 0.7, leaves: 0.4,
   },
   violet: { // the basic record in the night: the build, the drop, everyone's tune, Stoppdans; and the ending that is not one
     record: 'vamp', night: true, amount: 1,
@@ -173,7 +173,7 @@ export const LOOKS = {
     sky: { zenith: '#1d1650', horizon: '#a8548c', glow: '#ff9ac0', cloud: '#9a5c94', cloudShade: '#3c2c70' },
     fog: { color: '#54407a', sunColor: '#c86a98' },
     water: { horizon: '#8c5a8c', zenith: '#241a5c', deep: '#2a3060', glint: '#ffb0d8' },
-    mosiCloud: '#a86aa0', exposure: 0.92, envIntensity: 0.6,
+    mosiCloud: '#a86aa0', exposure: 0.92, envIntensity: 0.6, leaves: 0,
   },
   teal: { // the carnival: a turquoise night over a coral edge
     record: 'song3', night: true, amount: 1,
@@ -181,7 +181,7 @@ export const LOOKS = {
     sky: { zenith: '#0a4654', horizon: '#3a9c90', glow: '#a8f0d8', cloud: '#5cbcaa', cloudShade: '#145058' },
     fog: { color: '#2a6a70', sunColor: '#58b4a2' },
     water: { horizon: '#48b0a0', zenith: '#0c4a58', deep: '#0e6a70', glint: '#c8fff4' },
-    mosiCloud: '#6cc4b4', exposure: 0.92, envIntensity: 0.6,
+    mosiCloud: '#6cc4b4', exposure: 0.92, envIntensity: 0.6, leaves: 0,
   },
   blue: { // the drums alone, "Egill, segðu já!": deep blue, nearly night
     record: 'slagverk', night: true, amount: 1,
@@ -189,7 +189,7 @@ export const LOOKS = {
     sky: { zenith: '#08206a', horizon: '#3a7ee0', glow: '#ffc8a0', cloud: '#5a8ad8', cloudShade: '#122468' },
     fog: { color: '#2a4c9a', sunColor: '#6a96e8' },
     water: { horizon: '#3a7ee0', zenith: '#0a1c60', deep: '#123488', glint: '#c8dcff' },
-    mosiCloud: '#6a86cc', exposure: 0.9, envIntensity: 0.55,
+    mosiCloud: '#6a86cc', exposure: 0.9, envIntensity: 0.55, leaves: 0,
   },
   gold: { // the last chorus: the brightest and the warmest, a gold sky over a plum pool (a gold pool read as sand in stills)
     record: 'vidlag', night: true, amount: 1,
@@ -197,7 +197,7 @@ export const LOOKS = {
     sky: { zenith: '#b0643a', horizon: '#ffd070', glow: '#ffe09a', cloud: '#ffe0a0', cloudShade: '#a8603c' },
     fog: { color: '#c88a50', sunColor: '#ffc860' },
     water: { horizon: '#ffc860', zenith: '#6a2c48', deep: '#3c1838', glint: '#fff4c0' },
-    mosiCloud: '#ffe0a8', exposure: 1, envIntensity: 0.7,
+    mosiCloud: '#ffe0a8', exposure: 1, envIntensity: 0.7, leaves: 0.3,
   },
   night: { // after the set: the calm night the party is heard far away in, and the roar
     record: null, night: true, after: true, amount: 1,
@@ -205,7 +205,7 @@ export const LOOKS = {
     sky: { zenith: '#0a0c2c', horizon: '#5a4a8c', glow: '#ffc8a0', cloud: '#6a5ea0', cloudShade: '#181840' },
     fog: { color: '#3a3470', sunColor: '#7a6ab4' },
     water: { horizon: '#5a4a8c', zenith: '#0a0e34', deep: '#1a2058', glint: '#e0d8ff' },
-    mosiCloud: '#7468a8', exposure: 0.88, envIntensity: 0.55,
+    mosiCloud: '#7468a8', exposure: 0.88, envIntensity: 0.55, leaves: 0,
   },
 };
 /**

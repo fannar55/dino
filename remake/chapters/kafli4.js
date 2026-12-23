@@ -156,10 +156,10 @@ const TREE_SHOTS = {
   // The tree from above: from 7 m up behind Mosi (as high as the director lets a camera go), the sun at our back, looking a little
   // down over him and Egill, below in the frame, to her on the top, above.
   tre_above: { position: [-10.5, 7.0, -9.5], target: [4.5, 6.0, 2.9], fov: 52 },
-  // At her height: from 7 m up, 16 m off, almost level with her on the top, the open fen behind her.
-  tre_her: { position: [-1.5, 7.0, -7.5], target: [9, 11.8, 6.3], fov: 40 },
+  // At her height: from 7 m up, 16 m off, almost level with her on the top, the open fen behind her. (`soft`: past her, wings and all)
+  tre_her: { position: [-1.5, 7.0, -7.5], target: [9, 11.8, 6.3], fov: 40, soft: 26 },
   // Mosi and Egill looking up at her, from low in front of them.
-  tre_talk: { position: [7.5, 1.4, -6], target: [0.8, 3.0, 0.4], fov: 48 },
+  tre_talk: { position: [7.5, 1.4, -6], target: [0.8, 3.0, 0.4], fov: 48, soft: 17 },
   // Scene 3, the wind: held still while the child strokes. From low on Mosi's right, ahead of him: his face and Egill at the right,
   // looking and blowing up at her, she on the top of the white trunk at the upper left, the sky behind her for the leaves to fly in.
   tre_wind: { position: [6, 2.65, -10.6], target: [5, 5.85, 3], fov: 58 },
@@ -353,10 +353,10 @@ function* goodbyeAtThePool(s, c) {
     leaveTree();
     s.target('thorsedla', nodTarget);
     yield s.camera.cut({
-      label: 'fen_bow', position: [-1.28, 6.53, -3.22], target: [6.26, 5.11, -6.51], fov: 37,
+      label: 'fen_bow', position: [-1.28, 6.53, -3.22], target: [6.26, 5.11, -6.51], fov: 37, soft: BOW_SOFT,
     });
     if (!c.reduced) s.camera.move({
-      position: [.06, 6.62, -3.85], target: [6.68, 4.14, -6.29], fov: 29, label: 'fen_goodbye',
+      position: [.06, 6.62, -3.85], target: [6.68, 4.14, -6.29], fov: 29, label: 'fen_goodbye', soft: BOW_SOFT,
     }, { duration: 2.9, ease: 'smooth' });
     yield mosi.lookAt(HER_HEAD, { weight: 0.8, maxPitch: 45 });
     yield egill.lookAt(HER_HEAD, { weight: 0.9, maxPitch: 50 });
@@ -386,6 +386,7 @@ function* goodbyeAtThePool(s, c) {
  */
 const BOW_EYES = 4.6; // m over her ground her eyes come down to as they go: a little over Egill's in the saddle
 const BOW_HOLD = 1.6; // seconds her head holds down there
+const BOW_SOFT = 14; // m: past her, Mosi and Egill the Fen is out of focus while they say goodbye
 function* goodbye(s, c, by) {
   const her = c.thorsedla.raw;
   c.goodbyes.push({ by, at: s.time });
@@ -404,7 +405,7 @@ function* goodbye(s, c, by) {
       if (lowering) lowering.paused = true; // and holds there
       yield s.wait(BOW_HOLD);
       if (!c.reduced) s.camera.move({
-        position: [-1.28, 6.72, -3.27], target: [6.1, 5.3, -6.5], fov: 38, label: 'fen_bow_up',
+        position: [-1.28, 6.72, -3.27], target: [6.1, 5.3, -6.5], fov: 38, label: 'fen_bow_up', soft: BOW_SOFT,
       }, { duration: 2.05, ease: 'smooth' });
     }
     her.play('idle', { fade: 1.8 });
@@ -446,7 +447,7 @@ function* atTheWhiteTree(s, c) {
   s.place('flugedla');
   yield flugedla.lookAt(MOSI_HEAD, { weight: 0.8, maxAngle: 60, maxPitch: 50 });
   c.breeze = breeze(c);
-  if (!c.reduced) s.camera.move({ fov: 32, label: 'tre_still' }, { duration: 6, ease: 'smooth' });
+  if (!c.reduced) s.camera.move({ fov: 32, label: 'tre_still', soft: TREE_SHOTS.tre_her.soft }, { duration: 6, ease: 'smooth' });
   yield* say(s, c, 'flugedla', 'k4_flugedla_calm');
   yield s.camera.cut('tre_talk');
   yield flugedla.lookAt(EGILL_HEAD, { weight: 0.8, maxAngle: 60, maxPitch: 55 });
@@ -1046,11 +1047,14 @@ function qualityKey(q) {
   return JSON.stringify(q);
 }
 
+/** Whether the valley and the white tree wear chapter 1's new look: the chapter does; its film in the book (`screening`) stands as it was approved. */
+const newLook = world => world?.chapter?.id !== 'vaengir';
+
 export function whiteTreesFor(world) {
   const place = chapter.locations.hvitatre;
   const lush = lushValley(world ?? {});
   const q = world?.q ?? PRESETS.tablet;
-  const key = `${lush ? 'lush' : 'plain'}:${qualityKey(q)}`;
+  const fresh = newLook(world), key = `${lush ? 'lush' : 'plain'}:${qualityKey(q)}${fresh ? ':fresh' : ''}`;
   // Both sides of the take-off cut must use the same tree library.
   const assets = world?.forestModels;
   if (assets && !paintedTreeCaches.has(assets)) paintedTreeCaches.set(assets, new Map());
@@ -1061,7 +1065,7 @@ export function whiteTreesFor(world) {
   const seed = baseLayout.seed >>> 0;
   const of = { chapter, forestModels: assets };
   const { layout, terrain } = shapeGround(of, { ...baseLayout, shots: place.shots }, seed);
-  const plan = planForest({ world: of, layout, seed, terrain, library: createSpeciesLibrary(seed, assets), q });
+  const plan = planForest({ world: of, layout, seed, terrain, library: createSpeciesLibrary(seed, assets, { lush: fresh }), q });
   const snag = plan.placements.find(p => p.name === 'deadSnag' && Math.hypot(p.x - SNAG[0], p.z - SNAG[1]) < 1.5);
   const [tx, tz] = placementInfo(snag).tip ?? [snag.x, snag.z];
   const [sx, , sz] = ROUTE.tree;
@@ -1099,7 +1103,7 @@ export const TREE_CARDS = { from: 45, camera: 20 };
 const layouts = new Map();
 function hvitatreLayout(lush) {
   if (!lush) return HVITATRE_LAYOUT;
-  if (!layouts.has('lush')) layouts.set('lush', { ...HVITATRE_LAYOUT, moreTrees: takeOffForest(), farCards: { from: TREE_CARDS.from }, groundPieces: true });
+  if (!layouts.has('lush')) layouts.set('lush', { ...HVITATRE_LAYOUT, moreTrees: takeOffForest(), farCards: { from: TREE_CARDS.from }, groundPieces: true, lush: true });
   return layouts.get('lush');
 }
 /** TAKE_OFF's list of trees, in the white tree's own frame: [{ name, position, scale, variant, rot }]. */
@@ -1185,14 +1189,17 @@ export const chapter = {
   id: 'kafli4',
   title: titleOf('kafli4'),
   next: 'kafli5', // Boð til Slóeðlu: the far pool, as this chapter leaves it (kafli5.js)
-  look: 'earlyAfternoon',
+  look: 'kafli4Clear', // early afternoon in clear air (engine/looks.js)
+  softFocus: true, // behind the closest faces the place is out of focus (a shot's `soft`: engine/soft-focus.js)
+  savings: true, // the same picture for less work (engine/savings.js); she and Mosi move, so the shadows keep their full rate then
   // Chapter 2's song, out from the take-off till the last look at the far reed: the flight has its own (kafli4-flight.js SONG)
   theme: 'kafli2/theme.json',
   start: 'fen',
   locations: {
     // chapter 3's layout, planted for chapter 3's late morning sun: the planner keeps the sun's way into a clearing clear of big crowns,
     // and this chapter's sun stands elsewhere (world/forest/plan.js: plantedFor)
-    fen: { layout: { ...FEN.layout, plantedFor: kafli3.look }, shots: { ...FEN.shots, ...FEN_SHOTS }, warmUp: FEN_WARM },
+    // (lush, groundPieces: chapter 1's trees and light on the ground, world/forest/forest.js; the same plants in the same places)
+    fen: { layout: { ...FEN.layout, lush: true, groundPieces: true, plantedFor: kafli3.look }, shots: { ...FEN.shots, ...FEN_SHOTS }, warmUp: FEN_WARM },
     // with the lush valley the take-off's forest round it too (hvitatreLayout), ?skogur=0 the patch as it was
     hvitatre: { get layout() { return hvitatreLayout(lushValley(layoutWorld ?? {})); }, shots: TREE_SHOTS, warmUp: ['tre_arrive', 'tre_ground', 'tre_wind', 'tre_above'] },
     // the flight's valley in its real look; its shots are the flight camera's (engine/camera/flight-camera.js), and the far pool's for
@@ -1203,8 +1210,8 @@ export const chapter = {
       // the owner's small lizard first (world/ardalur/animals.js: loadCritters), so C's lizards are his from their first frame
       // and the white tree's trees round its snag (whiteTreesFor), and Mosi's way in to the far pool clear (FAR_POOL.wayIn); the lush
       // valley (world/ardalur/banks.js LUSH: groves of forest, thick understory, forest on the horizon and round the snag; the owner's
-      // word of 2026-11-19), ?skogur=0 the valley as it was
-      build: async world => createArdalur(world, { lush: lushValley(world),
+      // word of 2026-11-19), ?skogur=0 the valley as it was; `fresh`: chapter 1's new look of the same trees, in the chapter itself
+      build: async world => createArdalur(world, { lush: lushValley(world), fresh: newLook(world),
         grey: false, route: ROUTE, critters: await loadCritters(world), keep: FAR_POOL.wayIn, ...whiteTreesFor(world),
         perchGeometry: whitePerchGeometry(HVITATRE_LAYOUT.seed, world.forestModels),
       }),
@@ -1337,7 +1344,7 @@ export const chapter = {
 // No Fen, journal awards, tutorial or hand-over inside the book.
 export const screening = {
   id: 'vaengir', title: 'Vængir yfir dalnum', next: null, startsItself: true, startButton: playStart,
-  start: 'ardalur', look: chapter.look, startShot: 'pool_bank', shots: {},
+  start: 'ardalur', look: 'earlyAfternoon', startShot: 'pool_bank', shots: {}, // the film in the light it was approved in
   locations: { ardalur: chapter.locations.ardalur },
   actors: { egill: chapter.actors.egill, flugedla: chapter.actors.flugedla, mosi: chapter.actors.mosi },
   cast: chapter.cast, lines: chapter.lines,

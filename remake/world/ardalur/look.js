@@ -114,6 +114,32 @@ vec3 ardalurDownwash( vec3 wp, vec4 w ) {
 }`;
 const PIVOT_LINE = 'transformed += forestPivot( forestRest, aWind, aPivot );';
 
+// By night (`fresh` only) the leaves are calmer, darker and bluer, so that the characters are what is seen and not the wood round them:
+// uDayLeaf is how much of the day's green they have, 1 by day; a night look asks for less (engine/show/dusk.js, `leaves`). What is
+// not green, a flower's petals or a trunk, stays as it is.
+const NIGHT_GLSL = /* glsl */`
+uniform float uDayLeaf;
+vec3 nightLeaf( vec3 c, float leaf ) {
+  float grey = dot( c, vec3( 0.3, 0.59, 0.11 ) );
+  float night = ( 1.0 - uDayLeaf ) * smoothstep( 0.1, 0.5, leaf ) * smoothstep( 0.0, 0.15, ( c.g - max( c.r, c.b ) ) / max( c.g, 1e-3 ) );
+  return mix( c, ( grey + ( c - grey ) * 0.8 ) * vec3( 0.68, 0.74, 0.94 ), night );
+}`;
+const LEAF_LINE = /\n {2}gLeaf = ([\w.]+);/; // where the forest's shaders have a pixel's own colour and how much of a leaf it is
+/** `material` (the forest's plants or far trees' cards) with its leaves by night, `leaves` the uniform that says how much. */
+export function withNightLeaves(material, leaves) {
+  const base = material.onBeforeCompile, key = material.customProgramCacheKey;
+  material.onBeforeCompile = (shader, renderer) => {
+    base(shader, renderer);
+    shader.uniforms.uDayLeaf = leaves;
+    if (!LEAF_LINE.test(shader.fragmentShader)) console.warn('[ardalur] the vegetation shader changed: no leaves by night');
+    shader.fragmentShader = shader.fragmentShader
+      .replace(LEAF_LINE, (all, leaf) => `${all}\n  diffuseColor.rgb = nightLeaf( diffuseColor.rgb, ${leaf} );`)
+      .replace('void main() {', `${NIGHT_GLSL}\nvoid main() {`);
+  };
+  material.customProgramCacheKey = () => `${key.call(material)}-night`;
+  return material;
+}
+
 function withDownwash(material, key, downwash) {
   const base = material.onBeforeCompile;
   material.onBeforeCompile = (shader, renderer) => {
@@ -135,10 +161,12 @@ export const LEAF_FADE = [60, 90];
 /**
  * The plants' materials: the forest's (solid and double-sided thin parts), bending away under her, and each again fading into the far
  * trees' cards in the band round cardFrom (solidFade, thinFade: world/forest/batch.js CARD_BAND), by `cardFade`, the band's uniform
- * the cards' material shares (materials.js createCardFade; one of its own if none is given).
+ * the cards' material shares (materials.js createCardFade; one of its own if none is given). `fresh`: chapter 1's look of them, more
+ * sun through the leaves and the grain of the bark (world/forest/config.js FOREST.lush), and `leaves` (withNightLeaves).
  */
-export function createPlantMaterials(world, { noise, leaf, cardFade = createCardFade() }) {
+export function createPlantMaterials(world, { noise, leaf, cardFade = createCardFade(), fresh = false }) {
   const shared = createSharedUniforms(world, noise, leaf, 0);
+  if (fresh) shared.uDapple.value = FOREST.lush.dapple;
   shared.uCardFade = cardFade;
   // no footprints in the valley: the ferns lean from nobody (the forest's capsules, none of them used)
   const actors = {
@@ -151,19 +179,21 @@ export function createPlantMaterials(world, { noise, leaf, cardFade = createCard
     },
   };
   const downwash = { value: new THREE.Vector4(0, 0, 0, 0) };
-  const low = world.q?.name === 'low';
+  const low = world.q?.name === 'low', bark = fresh && !low, grain = bark ? '-bark' : '';
   // far off the painted leaves fade to their mean tone, and past LEAF_FADE[1] their texture is not read (most of a crown seen from the
   // flight is that far)
   const leafFade = low ? null : { from: LEAF_FADE[0], to: LEAF_FADE[1] };
-  const solid = withDownwash(createVegetationMaterial(shared, { side: THREE.FrontSide, key: 'ardalur-solid', low, actors, leafFade }), `ardalur-solid${low ? '-low' : leafFade ? '-fade' : ''}`, downwash);
+  const solid = withDownwash(createVegetationMaterial(shared, { side: THREE.FrontSide, key: 'ardalur-solid', low, actors, leafFade, bark }), `ardalur-solid${low ? '-low' : leafFade ? '-fade' : ''}${grain}`, downwash);
   const thin = withDownwash(createVegetationMaterial(shared, { side: THREE.DoubleSide, key: 'ardalur-thin', low, actors }), `ardalur-thin${low ? '-low' : ''}`, downwash);
   // with MSAA (the preset's antialias: the canvas and the glasses' eye targets) the band shares each pixel's samples out, not its pixels
   const coverage = Boolean(world.q?.antialias);
   const by = coverage ? '-a2c' : '';
-  const solidFade = withDownwash(createVegetationMaterial(shared, { side: THREE.FrontSide, key: 'ardalur-solid', low, actors, leafFade, cardFade: true, coverage }), `ardalur-solid${low ? '-low' : leafFade ? '-fade' : ''}-card${by}`, downwash);
+  const solidFade = withDownwash(createVegetationMaterial(shared, { side: THREE.FrontSide, key: 'ardalur-solid', low, actors, leafFade, cardFade: true, coverage, bark }), `ardalur-solid${low ? '-low' : leafFade ? '-fade' : ''}-card${by}${grain}`, downwash);
   const thinFade = withDownwash(createVegetationMaterial(shared, { side: THREE.DoubleSide, key: 'ardalur-thin', low, actors, cardFade: true, coverage }), `ardalur-thin${low ? '-low' : ''}-card${by}`, downwash);
+  const leaves = fresh ? { value: 1 } : null;
+  if (leaves) for (const m of [solid, thin, solidFade, thinFade]) withNightLeaves(m, leaves);
   return {
-    solid, thin, solidFade, thinFade, cardFade, downwash: downwash.value,
+    solid, thin, solidFade, thinFade, cardFade, leaves, downwash: downwash.value,
     treeTap: shared.uTreeTap.value, treeSide: shared.uTreeSide.value,
     dispose() { solid.dispose(); thin.dispose(); solidFade.dispose(); thinFade.dispose(); },
   };
