@@ -2,11 +2,12 @@ import * as THREE from 'three';
 import { applyFog } from './fog.js';
 
 // The warm-up draw. The first frame that draws a material builds its shader programs, and on ANGLE's D3D11 backend (the laptop's
-// Edge and Chrome; the tablet's Chrome has the same kind of cost) that takes 0.2 to 0.6 s of a frame. renderer.compile() and
-// compileAsync() leave most of it to the first draw, so only a draw pays it. A chapter's first play would stall wherever something
-// is drawn for the first time (the first blink, the ride, the critters, the glade's glimmer) and each stall makes the music jump.
-// So the warm-up draws all of it once where nobody sees a frame: behind the start button, and in a change of place while the
-// screen is black (main.js keeps the fade over the canvas meanwhile).
+// Edge and Chrome; the tablet's Chrome has the same kind of cost) that takes 0.2 to 0.6 s of a frame. A chapter's first play would
+// stall wherever something is drawn for the first time (the first blink, the ride, the critters, the glade's glimmer) and each
+// stall makes the music jump. So the warm-up draws all of it once where nobody sees a frame: behind the start button, and in a
+// change of place while the screen is black (main.js keeps the fade over the canvas meanwhile). Before the draws their shaders are
+// asked for all at once (buildAhead, below): that takes most of the wait away, and the draw the rest of it (the shadow's shaders,
+// the first use of each, what is sent to the graphics card).
 //
 //   warmUp(renderer, scene, camera, { objects, shots })  -> { draws, ms, programs }
 //
@@ -107,6 +108,37 @@ export function warmUp(renderer, scene, camera, { objects = [], shots = [], shad
     camera.updateMatrixWorld();
   }
   return { draws, ms: performance.now() - started, programs: (renderer.info.programs?.length ?? 0) - programsBefore };
+}
+
+/**
+ * The shaders of everything under `roots`, shown or not, built side by side before the draws that need them. A draw builds its own and
+ * holds the page until it is done, one after another; a driver that can (KHR_parallel_shader_compile) builds many at a time when it
+ * is asked for them ahead, and the page goes on meanwhile: chapter 3's 87 took 20 s of the laptop before the start button showed, and
+ * 6 s so. They are asked for `slice` ms a frame, `atOnce()` of them at a time (a draw waits for the queue before its own, and not every
+ * driver that says many builds many), and `tick()` waits for the next frame. Resolves with how many there were to build once they are
+ * done, or `alive()` is false, or none has been done for `most` ms: the draws build what is left, as they do all of it on a driver
+ * that builds one at a time.
+ */
+export async function buildAhead(renderer, scene, camera, roots, { tick, slice = 8, atOnce = () => 12, most = 8000, alive = () => true }) {
+  if (!renderer.extensions.has('KHR_parallel_shader_compile')) return 0;
+  const { programs } = renderer.info, before = programs.length;
+  const underWay = () => programs.reduce((sum, program) => sum + (program.isReady() ? 0 : 1), 0);
+  /** Until fewer than `few` are under way. */
+  const untilUnder = async few => {
+    const until = performance.now() + most;
+    while (alive() && performance.now() < until && underWay() >= few) await tick();
+  };
+  let from = performance.now();
+  for (const [mesh] of warmParts(roots)) {
+    if (!alive()) break;
+    renderer.compile(mesh, camera, scene);
+    await untilUnder(atOnce());
+    if (performance.now() - from < slice) continue;
+    await tick();
+    from = performance.now();
+  }
+  await untilUnder(1);
+  return programs.length - before;
 }
 
 /**

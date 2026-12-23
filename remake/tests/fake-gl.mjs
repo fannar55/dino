@@ -2,8 +2,11 @@
 //
 //   const { context, canvas, built } = fakeGl();
 //   const renderer = new THREE.WebGLRenderer({ canvas, context });
-export function fakeGl() {
-  const built = [];
+//
+//   fakeGl({ sideBySide: true })   as a driver that builds many at a time (KHR_parallel_shader_compile): a program is done once the
+//                                  test adds it to `done`
+export function fakeGl({ sideBySide = false } = {}) {
+  const built = [], done = new Set();
   const numbers = new Map(); // a constant's name -> its number, each its own
   const named = new Map();
   const constant = name => {
@@ -12,7 +15,7 @@ export function fakeGl() {
   };
   const own = {
     getContextAttributes: () => ({ alpha: false, antialias: false, depth: true, stencil: false }),
-    getExtension: () => null,
+    getExtension: name => (sideBySide && name === 'KHR_parallel_shader_compile' ? {} : null),
     getSupportedExtensions: () => [],
     getShaderPrecisionFormat: () => ({ rangeMin: 127, rangeMax: 127, precision: 23 }),
     getParameter(what) {
@@ -22,7 +25,7 @@ export function fakeGl() {
       if (name === 'SCISSOR_BOX' || name === 'VIEWPORT') return [0, 0, 300, 150];
       return name.startsWith('MAX_') ? 4096 : null;
     },
-    getProgramParameter: (program, what) => (/ACTIVE_/.test(named.get(what) ?? '') ? 0 : true),
+    getProgramParameter: (program, what) => (what === 0x91b1 ? done.has(program) : /ACTIVE_/.test(named.get(what) ?? '') ? 0 : true), // (COMPLETION_STATUS_KHR)
     getShaderParameter: () => true,
     getProgramInfoLog: () => '',
     getShaderInfoLog: () => '',
@@ -35,5 +38,5 @@ export function fakeGl() {
     has: () => true,
   });
   const canvas = { width: 300, height: 150, style: {}, addEventListener() {}, removeEventListener() {}, getContext: () => context };
-  return { context, canvas, built };
+  return { context, canvas, built, done };
 }

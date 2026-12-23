@@ -85,10 +85,57 @@ test('with no card the story waits in the same way, behind the black; a show tha
   assert.deepEqual(story.log, ['story']);
 });
 
-test('the wait is known as soon as the rest begins, and the frames it takes from the card do not lower the sharpness', () => {
-  const later = main.slice(main.indexOf('async function prepareLater()'), main.indexOf('function update(dt)'));
-  assert.match(later, /if \(chapter\.things\) warmed\.push\(\{ label: 'rest', \.\.\.await \(restDrawn = warmTheRest\(\)\) \}\);/);
-  assert.ok(later.indexOf('restDrawn = ') < later.indexOf('for (const name of locations'), 'before anything that takes a frame');
+/** What is done once the button shows (prepareLater), for a chapter that makes something later: `log` says what, in turn. */
+function laterRig({ things = true, make = async () => {}, tapped = false } = {}) {
+  const from = main.indexOf('/** What the chapter makes later'), to = main.indexOf('function update(dt)');
+  assert.ok(from > 0 && to > from);
+  const log = [];
+  const page = {
+    restDrawn: null, world: {}, stage: { started: tapped }, ui: { fadeLevel: 0 }, slicing: {},
+    console: { info() {}, warn() { log.push('said'); } },
+    chapter: {
+      ...(things ? { things() {} } : {}), prepare: ['dalur'],
+      later: { fetch() { log.push('fetched'); }, async make() { log.push('made'); await make(); } },
+    },
+    warmDrawing() {}, describeWarm: () => '',
+    warmTheRest: async () => { log.push('the rest'); return {}; },
+    warmChapterInParts: async () => { log.push('drawn'); return {}; },
+    warmPrepared: async () => ({}), shadersAhead: async () => { log.push('shaders'); return 0; },
+    locations: { prepare: async name => { log.push(name); return {}; }, isAlive: () => true },
+  };
+  new Function('page', `with (page) { ${main.slice(from, to)}; page.prepareLater = prepareLater; }`)(page);
+  return { log, page };
+}
+
+test('what the chapter makes later may stand in the first view (chapter 3: Slóeðla far off), so the tap waits for that too, and the places come after', async () => {
+  const { rest: made, done } = drawing();
+  const { log, page } = laterRig({ make: () => made });
+  const all = page.prepareLater();
+  assert.ok(page.restDrawn, 'the wait is known at once, before anything that takes a frame');
+  let waits = true;
+  page.restDrawn.then(() => { waits = false; });
+  await settled();
+  assert.deepEqual([log, waits], [['fetched', 'the rest', 'made'], true]);
+  done();
+  await all;
+  assert.deepEqual([log, waits], [['fetched', 'the rest', 'made', 'drawn', 'dalur'], false]);
+});
+
+test('what cannot be made ahead is said once, and holds neither the tap nor the places', async () => {
+  const { log, page } = laterRig({ make: async () => { throw new Error('no file'); } });
+  await page.prepareLater();
+  await page.restDrawn;
+  assert.deepEqual(log, ['fetched', 'the rest', 'made', 'said', 'dalur']);
+});
+
+test('once the story plays, the chapter makes what comes later itself, and a place built then has its shaders asked for; a chapter with no things has no wait', async () => {
+  const { log, page } = laterRig({ things: false, tapped: true });
+  await page.prepareLater();
+  assert.equal(page.restDrawn, null);
+  assert.deepEqual(log, ['fetched', 'dalur', 'shaders']);
+});
+
+test('the frames the wait takes from the card do not lower the sharpness', () => {
   const loop = main.slice(main.indexOf('renderer.setAnimationLoop('));
   assert.match(loop, /if \(opening\) \{[\s\S]*?adapt\(real, villaOpen \|\| document\.hidden \|\| slicedInFrame\);\s*slicedInFrame = false;\s*return;/);
 });
