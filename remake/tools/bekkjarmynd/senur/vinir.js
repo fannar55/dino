@@ -10,7 +10,7 @@ const { sin, cos, PI, min } = Math;
 /** One turn of each friend's walk: its seconds and the metres it carries them (measured from the foot that stands on the ground). */
 export const STEP = { kambedla: [2.43, 2.21], mosi: [2.92, 3.83], sloedla: [2.67, 3.39], gramedla: [2.5, 2.75], uggedla: [2.8, 3.11], thorsedla: [3.77, 3.92], flugedla: [1.6, 0.94] };
 /** From the root to the tip of the tail behind it and to the nose in front of it, standing (metres): who is measured stands between two marks. */
-export const REACH = { kambedla: [4.26, 2.74], mosi: [4.31, 4.69], sloedla: [5.48, 3.52] };
+export const REACH = { kambedla: [4.26, 2.74], mosi: [4.31, 4.69], sloedla: [5.48, 3.52], gramedla: [6.87, 5.13], uggedla: [8.23, 5.77], thorsedla: [13.51, 8.49] };
 
 /** The lens of the measuring shots, 40 m away: from close by the row, which lies in front of the friend, would look a child longer than it is. `KIDS` is where the row lies, `behind` where the friend stands and how big it is drawn there, so that a metre of it is a metre of the row. */
 export const LONG_LENS = { from: [0, 2.7, 40], near: 22, far: 0.34, KIDS: 1.95, behind: { z: -0.35, yaw: 0 } };
