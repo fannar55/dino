@@ -31,11 +31,12 @@ export function createRenderer(canvas, q) {
   }
 
   // Setting canvas.width / canvas.height clears the WebGL drawingbuffer; applying adaptive scale changes
-  // immediately before the next render prevents an empty frame from compositing after render().
+  // immediately before the next render prevents an empty frame from compositing after render(). The next one
+  // to the canvas: set while a picture is drawn aside (into a render target), it would take over that one's viewport.
   const rawRender = renderer.render.bind(renderer);
   const keep = keepPrograms(renderer); // a shader built once stays built
   renderer.render = (scene, cam) => {
-    if (sizePending) applySize(camera.current ?? cam);
+    if (sizePending && !renderer.getRenderTarget()) applySize(camera.current ?? cam);
     rawRender(scene, cam);
     keep();
   };

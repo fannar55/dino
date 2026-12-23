@@ -401,5 +401,5 @@ test('while the start screen is black for the warm-up a small gold star breathes
   assert.ok(main.indexOf("document.getElementById('fade')") < main.indexOf('await import('), '#fade is opaque before the first await');
   const rendererSrc = read('engine/renderer.js');
   assert.match(rendererSrc, /if \(dynamic !== before\) sizePending = true;/, 'adapt() defers canvas resize until the next render');
-  assert.match(rendererSrc, /if \(sizePending\) applySize\(/, 'renderer.render applies pending size right before drawing');
+  assert.match(rendererSrc, /if \(sizePending && !renderer\.getRenderTarget\(\)\) applySize\(/, 'renderer.render applies pending size right before drawing');
 });

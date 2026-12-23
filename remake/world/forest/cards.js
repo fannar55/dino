@@ -127,6 +127,7 @@ export function bakeGeometry(model, scale, dx, dy) {
  * card) and bottom the model's lowest point, or null for a model without a card; cardOf the same for the very model of an entry (a
  * chapter's own tree or a prop, whose shape is not the variant's own). The first entry of a name and variant is the one card() gives.
  * `cell`: pixels a cell (CELL, for trees 150 m off and more; a place whose cards stand nearer has bigger ones), `columns` across.
+ * `into`: the two pictures of an atlas made before, drawn into again (this function's own, below).
  */
 export function createCardAtlas(renderer, entries, options) {
   return runSync(createCardAtlasSteps(renderer, entries, options));
@@ -136,7 +137,7 @@ export function createCardAtlas(renderer, entries, options) {
  * createCardAtlas as steps (slices.js): a model at a time, and each of the two drawings (their shaders are made in them) in a step of
  * its own, after which the renderer is as it was, for the frames between the steps are drawn with it.
  */
-export function* createCardAtlasSteps(renderer, entries, { leafTone = 1, cell: CELL_PX = CELL, columns: COLUMNS = DEFAULT_COLUMNS } = {}) {
+export function* createCardAtlasSteps(renderer, entries, { leafTone = 1, cell: CELL_PX = CELL, columns: COLUMNS = DEFAULT_COLUMNS, into = null } = {}) {
   const rows = Math.max(1, Math.ceil(entries.length / COLUMNS));
   const cells = new Map();
   const named = new Map(), byModel = new Map();
@@ -154,12 +155,18 @@ export function* createCardAtlasSteps(renderer, entries, { leafTone = 1, cell: C
     yield;
   }
   const exposure = [...cells.values()].reduce((sum, { e }) => sum + e.exposure / cells.size, 0);
-  let texture, data, targets = [];
+  let texture, data, targets = [], drawAgain = null;
   if (renderer && typeof renderer.setRenderTarget === 'function') {
     const target = colorSpace => new THREE.WebGLRenderTarget(COLUMNS * CELL_PX, rows * CELL_PX, {
       colorSpace, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true,
     });
-    targets = [target(THREE.SRGBColorSpace), target(THREE.NoColorSpace)];
+    targets = into ?? [target(THREE.SRGBColorSpace), target(THREE.NoColorSpace)];
+    if (!into) {
+      // Once the browser has taken the WebGL context away and given it back, as a tablet does after sleep or when memory runs low, the
+      // pictures are empty (three does not bring back what was drawn into a render target) and the far trees gone: the same again.
+      drawAgain = () => createCardAtlas(renderer, entries, { leafTone, cell: CELL_PX, columns: COLUMNS, into: targets });
+      renderer.domElement?.addEventListener?.('webglcontextrestored', drawAgain);
+    }
     const scene = new THREE.Scene();
     const colour = new THREE.ShaderMaterial({ vertexShader: BAKE_VERTEX, fragmentShader: BAKE_COLOUR, uniforms: { uLeafTone: { value: leafTone } }, side: THREE.DoubleSide });
     const light = new THREE.ShaderMaterial({ vertexShader: BAKE_VERTEX, fragmentShader: BAKE_DATA, side: THREE.DoubleSide });
@@ -216,6 +223,7 @@ export function* createCardAtlasSteps(renderer, entries, { leafTone = 1, cell: C
     card: (name, variant) => named.get(`${name}:${variant}`)?.card ?? null,
     cardOf: model => byModel.get(model)?.card ?? null,
     dispose() {
+      if (drawAgain) renderer.domElement?.removeEventListener?.('webglcontextrestored', drawAgain);
       if (targets.length) targets.forEach(t => t.dispose());
       else { texture.dispose(); data.dispose(); }
     },
