@@ -36,7 +36,7 @@
 //   farCards  { from }: the trees of the carded kinds (cards.js CARDED) at least `from` m from the clearing's centre, where the place's
 //           cameras never come near, are still pictures of themselves (cards.js), never their mesh: one quad each, lit as the plants
 //           and bending with the wind as their tops do (the take-off's forest round chapter 4's white tree)
-//   groundPieces  true cuts the ground into pieces round the clearing (cutGround) and draws only those in view: its far rings have as
+//   groundPieces  true cuts the ground into pieces round the clearing (cutGroundSteps) and draws only those in view: its far rings have as
 //           many triangles as its near ones, and a camera in the clearing sees a sixth of them
 // Everything else (palette, densities, bands, wind weights) is in ./config.js. The pieces:
 //   terrain.js     height function, ground masks, ground mesh and material
@@ -88,7 +88,7 @@ const MOSS_REACH = 100;
 // A far tree's picture (layout.farCards): pixels a cell of its atlas. Such a tree stands 20 m or more from the camera, mostly under
 // 300 px tall on the tablet (the white tree's: half of them under 180 px), so a cell of this holds it at about a pixel a pixel.
 const FAR_CARD_CELL = 256;
-// The ground's pieces (cutGround): sectors round the clearing's centre, and rings out from it (metres), each ring's sector one piece.
+// The ground's pieces (cutGroundSteps): sectors round the clearing's centre, and rings out from it (metres), each ring's sector one piece.
 const GROUND_PIECES = { sectors: 48, rings: [3, 6, 9, 12, 15, 18, 22, 26, 30, 35, 40, 50, 60, 80, 110, 170] };
 // The plants are culled again once the camera has moved `move` m or turned `turn` radians (a degree and a half) since the last cull.
 const RECULL = { move: 0.4, turn: 0.0261 };
@@ -249,9 +249,9 @@ function farCardsOf(world, placements, [cx, cz], { from }, { shared, low, q }) {
  * and a ring out from it (GROUND_PIECES), each piece a range of the index with a sphere round all its triangles. The same vertices and
  * triangles, drawn whole until the first cull.
  */
-function cutGround(mesh, [cx, cz]) {
+export function* cutGroundSteps(mesh, [cx, cz]) {
   const g = mesh.geometry, pos = g.getAttribute('position'), all = g.index.array;
-  const { sectors, rings } = GROUND_PIECES;
+  const { sectors, rings } = GROUND_PIECES, STEP = 2000; // triangles a step (slices.js): some 60 ms of work at once stopped the story as a later place was built
   const pieces = new Map();
   for (let i = 0; i < all.length; i += 3) {
     let x = 0, z = 0;
@@ -261,11 +261,13 @@ function cutGround(mesh, [cx, cz]) {
     const key = (ring < 0 ? rings.length : ring) * sectors + sector;
     if (!pieces.has(key)) pieces.set(key, []);
     pieces.get(key).push(i);
+    if (i % (STEP * 3) === 0) yield;
   }
+  yield;
   const master = new all.constructor(all.length);
   const ranges = [];
   const box = new THREE.Box3(), v = new THREE.Vector3();
-  let k = 0;
+  let k = 0, paused = 0;
   for (const key of [...pieces.keys()].sort((a, b) => a - b)) {
     const start = k;
     box.makeEmpty();
@@ -277,6 +279,7 @@ function cutGround(mesh, [cx, cz]) {
     }
     const sphere = box.getBoundingSphere(new THREE.Sphere());
     ranges.push({ start, count: k - start, sphere, ref: sphere.center, minD: 0, maxD: Infinity, cull: Infinity, crown: null, plant: null, li: -1, name: 'ground' });
+    if (k - paused >= STEP * 3) { paused = k; yield; }
   }
   const index = new THREE.BufferAttribute(master.slice(), 1);
   index.setUsage(THREE.DynamicDrawUsage);
@@ -351,7 +354,7 @@ function* forestSteps(world, layout) {
   const groundMesh = new THREE.Mesh(yield* terrain.buildGroundGeometrySteps(q), floor.material);
   yield 'ground';
   groundMesh.name = 'Forest ground';
-  if (layout.groundPieces) cutGround(groundMesh, layout.clearing.center); // in pieces, of which the forest draws those in view
+  if (layout.groundPieces) yield* cutGroundSteps(groundMesh, layout.clearing.center); // in pieces, of which the forest draws those in view
   groundMesh.receiveShadow = true;
   groundMesh.renderOrder = 7;
   group.add(groundMesh);
@@ -431,7 +434,7 @@ function* forestSteps(world, layout) {
     antialias: q.antialias, seed, clear: layout.mossClear ?? [],
   });
   if (moss) group.add(moss.mesh);
-  const pieces = [groundMesh.userData.cull ? groundMesh : null, moss?.mesh].filter(Boolean); // culled as the plants are (cutGround, moss.js)
+  const pieces = [groundMesh.userData.cull ? groundMesh : null, moss?.mesh].filter(Boolean); // culled as the plants are (cutGroundSteps, moss.js)
   yield 'moss';
   // the mist lies over the water where there is any, its cards standing on the surface
   const mists = [];
