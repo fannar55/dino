@@ -1,0 +1,77 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import { loadGlb } from './glb.mjs';
+import { chapter as kafli2 } from '../chapters/kafli2.js';
+import { chapter as kafli3 } from '../chapters/kafli3.js';
+import { PRESETS } from '../engine/quality.js';
+import { pickLook } from '../engine/looks.js';
+import { sunDirection } from '../engine/lighting.js';
+import { createWind } from '../engine/wind.js';
+import { FEN, FOREST } from '../world/forest/config.js';
+import { readForestModels } from '../world/forest/painted.js';
+import { createForest } from '../world/forest/forest.js';
+
+// The far forest of a lush fen (world/forest/far-trees.js with config.js FEN.far.trees): its own conifers in loose groves where the flat
+// silhouettes stood, and never in the way of what the story shows far off.
+const assets = readForestModels(await loadGlb(new URL('../assets/forest/skogur.glb', import.meta.url)));
+
+async function forestOf(layout) {
+  const look = pickLook('kafli3Clear');
+  const world = {
+    THREE, renderer: { getDrawingBufferSize: v => v.set(1280, 800), info: { render: { frame: 0, triangles: 0 } } }, scene: new THREE.Scene(),
+    camera: new THREE.PerspectiveCamera(40, 1.6, 0.1, 1200), q: PRESETS.tablet, params: new URLSearchParams(), look,
+    lighting: { direction: sunDirection(look), sun: new THREE.DirectionalLight(), focusRadius: 10 }, wind: createWind(), chapter: { look: 'kafli3Clear', actors: {} },
+    heightAt: () => 0, actors: new Map(), forestModels: assets,
+  };
+  return createForest(world, layout);
+}
+const place = (chapter, name, over = {}) => forestOf({ ...chapter.locations[name].layout, actors: undefined, ...over });
+const fen = await place(kafli3, 'fen');
+const far = forest => forest.info.farTrees;
+const toLine = ([ax, az], [bx, bz], { x, z }) => {
+  const dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz), along = ((x - ax) * dx + (z - az) * dz) / l;
+  return { along, aside: Math.abs((x - ax) * dz - (z - az) * dx) / l };
+};
+
+test('a lush fen has its own trees far off, in a couple of triangles each; a fen that is not lush the silhouettes it had', async () => {
+  const trees = far(fen), kinds = new Set(trees.map(t => t.name));
+  assert.ok(trees.length > 150 && trees.length < 900, `${trees.length} trees`);
+  assert.ok(kinds.has('swampConifer') && !kinds.has('broadleaf'), [...kinds].join(' '));
+  const conifers = trees.filter(t => t.name === 'swampConifer').length, araucarias = trees.filter(t => t.name === 'araucaria').length;
+  assert.ok(araucarias > 0 && araucarias < conifers / 4, `${conifers} conifers and a few araucarias (${araucarias})`);
+  const plain = await place(kafli3, 'fen', { lush: false });
+  assert.equal(far(plain), null);
+  assert.equal(plain.info.farRings, FEN.far.rings);
+  assert.equal(fen.info.farRings, FEN.far.trees.backdrop);
+  assert.equal(FEN.far.trees.backdrop.length, 1, 'one calm ring behind them');
+  assert.ok(fen.info.farTriangles + 2 * trees.length < plain.info.farTriangles, 'and it all takes fewer triangles than the silhouettes did');
+});
+
+test('the fen still opens out: its far trees stand past everything it plants, with open stretches between their groves', () => {
+  const [cx, cz] = kafli3.locations.fen.layout.clearing.center, trees = far(fen).filter(t => t.name !== 'bush');
+  const radius = trees.map(t => Math.hypot(t.x - cx, t.z - cz));
+  assert.ok(Math.min(...radius) > kafli3.locations.fen.layout.forestEdge + FEN.reach + 15, `the nearest at ${Math.min(...radius).toFixed(0)} m`);
+  const nearest = trees.filter((t, i) => radius[i] < Math.min(...radius) + 8), turns = nearest.map(t => Math.atan2(t.z - cz, t.x - cx)).sort((a, b) => a - b);
+  const widest = Math.max(...turns.map((a, i) => (i ? a - turns[i - 1] : a - turns.at(-1) + Math.PI * 2)));
+  assert.ok(widest > 0.3, `the widest opening in the nearest row is ${(widest * 180 / Math.PI).toFixed(0)} degrees`);
+});
+
+test('no far tree stands in water, or before or behind a friend the lookout looks for', async () => {
+  for (const [chapter, name] of [[kafli2, 'siki'], [kafli3, 'fen'], [kafli3, 'dalur'], [kafli2, 'fenjaslod']]) {
+    const forest = name === 'fen' ? fen : await place(chapter, name), { layout } = chapter.locations[name], trees = far(forest);
+    assert.ok(trees.length > 100, `${name}: ${trees.length} trees`);
+    for (const t of trees) assert.ok(!(forest.water?.depthAt?.(t.x, t.z) > 0), `${name}: a tree in the water at ${t.x.toFixed(0)}, ${t.z.toFixed(0)}`);
+    const from = layout.lookout && [layout.lookout[0], layout.lookout[2]], friends = [...Object.values(layout.farFriends ?? {}), ...(layout.farOpen ?? [])];
+    for (const friend of friends) for (const t of trees) {
+      const { along, aside } = toLine(from, friend, t);
+      assert.ok(along < 0 || (aside > 8 && aside / along > 0.07), `${name}: a tree ${aside.toFixed(1)} m off the line to ${friend}, ${along.toFixed(0)} m out`);
+    }
+  }
+  assert.equal(kafli3.locations.fen.layout.farOpen.length, 1, 'Grameðla, whom the planner does not know of, has her line open too');
+});
+
+test('chapter 1\'s far forest is the one it had', () => {
+  assert.equal(FOREST.lush.far.rows.length, 7);
+  assert.ok(!FOREST.lush.far.rows.some(r => r.gaps), 'no openings in the wall round the glade');
+});

@@ -335,6 +335,24 @@ export const FEN = {
       { radius: 150, rows: 1, spacing: 6.5, height: [12, 17], crown: [6, 9.5], strip: [2.4, 4.0], color: ['#3a5a4c', '#5d7d6b'], haze: '#c7d8d0', topHaze: 0.45, araucaria: 0.15 },
       { radius: 190, rows: 1, spacing: 6, height: [12, 16], crown: [6, 9], strip: [2.6, 4.2], color: ['#4b6a5e', '#6d8b7d'], haze: '#d0dfd8', topHaze: 0.6, araucaria: 0.1 },
     ],
+    // In a lush place its own trees stand there instead, as FOREST.lush.far's do round a glade (far-trees.js): conifers and a few araucarias
+    // with bushes at their feet, past the last of the planted groves (`reach`, above), and one calm ring of silhouettes behind them.
+    //   gaps     of a row: the share of it that stands open, in a few long stretches one row behind another, for the fen opens out
+    //   sight    none within `aside` m of the line from the lookout to a far friend (layout.farFriends, farOpen), nor within `turn` radians
+    //            of it however far behind them: seen in the spyglass, a friend has only the calm ring at their back
+    trees: {
+      kinds: {
+        trees: [['swampConifer', 0], ['swampConifer', 1], ['swampConifer', 2], ['swampConifer', 3], ['swampConifer', 4], ['swampConifer', 5], ['araucaria', 0]],
+        under: [['bush', 0], ['bush', 1], ['bush', 2]],
+      },
+      rows: [
+        { radius: 128, spacing: 6, gaps: 0.62 }, { radius: 131, spacing: 4.5, of: 'under', scale: [1.2, 2.2], gaps: 0.5 },
+        { radius: 146, spacing: 6, gaps: 0.45 }, { radius: 149, spacing: 4.5, of: 'under', scale: [1.4, 2.6], gaps: 0.35 },
+        { radius: 166, spacing: 5.5, gaps: 0.35 },
+      ],
+      scale: [0.95, 1.35], clear: 60, sky: 0.86, cell: 256, columns: 4, samples: 4, sight: { aside: 9, turn: 0.075 },
+      backdrop: [{ radius: 195, rows: 1, spacing: 5.5, height: [12, 16], crown: [9, 12], strip: [4, 6], color: ['#4b6a5e', '#6d8b7d'], haze: '#d0dfd8', topHaze: 0.6, araucaria: 0 }],
+    },
   },
 };
 

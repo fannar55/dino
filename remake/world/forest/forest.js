@@ -21,6 +21,7 @@
 //   hummocks [{ center, radius, height }]: dry mounds raised out of the Fen's floor
 //   plants  [{ name, position: [x, z], scale, variant, rot, sky }]: plants the chapter places itself, first and where it says (in a forest too, plan.js 0b)
 //   mist    [{ center, radius, height, level }]: low mist over the place (world/props/mist.js), `forest.mists` in order
+//   farOpen     more points the lookout looks at, whose lines only a lush place's far trees keep out of (the planner does not know them)
 //   farFriends, lookout  where the friends far out in the Fen are and the point they are seen from: tall plants keep out of
 //           the lines between them
 //   mossClear [{ center: [x, z], radius }]: no hanging moss from inside these discs (moss.js), the plan unchanged
@@ -369,7 +370,7 @@ function* forestSteps(world, layout) {
   const farCards = layout.farCards ? farCardsOf(world, plan.placements, [ccx, ccz], layout.farCards, { shared, low, q }) : null;
   if (layout.farCards) yield 'far cards';
   // a lush place's far forest: pictures of its finest trees, in the cards' mesh with the others (it has no farCards of its own)
-  const farTrees = lush && !farCards && !terrain.biome.fen ? yield* createFarTreesSteps(world, { layout, seed, terrain, library, shared, q }) : null;
+  const farTrees = lush && !farCards ? yield* createFarTreesSteps(world, { layout, seed, terrain, library, shared, q, set: terrain.biome.fen ? FEN.far.trees : FOREST.lush.far }) : null;
   if (farTrees) yield 'far trees';
   const cards = farCards ?? farTrees;
   const batcher = createBatcher();
@@ -406,7 +407,8 @@ function* forestSteps(world, layout) {
   yield 'grass';
 
   // far forest and air; the Fen's treeline stands well out, so the Fen opens to it
-  const far = yield* createFarForestSteps({ layout, seed, terrain, q, rings: layout.farRings ?? (terrain.biome.fen ? FEN.far.rings : farTrees ? FOREST.lush.far.backdrop : FOREST.far.rings) });
+  const farRings = layout.farRings ?? (farTrees ? farTrees.backdrop : terrain.biome.fen ? FEN.far.rings : FOREST.far.rings);
+  const far = yield* createFarForestSteps({ layout, seed, terrain, q, rings: farRings });
   group.add(far.mesh);
   yield 'far';
   const air = createAtmosphere(world, { layout, seed, terrain, shared, sun: world.lighting.direction, q });
@@ -458,6 +460,8 @@ function* forestSteps(world, layout) {
     grassTriangles: grass.triangles,
     meshes: meshes.map(m => ({ name: m.name, tris: m.userData.triangles })),
     casters: casterMeshes.map(m => ({ name: m.name, tris: m.userData.triangles })),
+    farRings, // the silhouettes' rings, and a lush place's own far trees
+    farTrees: farTrees ? farTrees.placements.map(({ name, x, z, scale }) => ({ name, x, z, scale })) : null,
     farTriangles: far.triangles,
     groundTriangles: groundMesh.geometry.index.count / 3,
     waterTriangles: water ? water.triangles : 0,

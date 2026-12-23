@@ -657,6 +657,7 @@ export const chapter = {
         // there, a bright beard across her shoulder and beside her eye over his shoulder
         mossClear: [{ center: [EGILL_FEN.position[0] - 0.8, EGILL_FEN.position[2]], radius: 1.8 }],
         farFriends: FEN_FAR,
+        farOpen: [GRAMEDLA_FAR],
         berries: BERRY_BUSHES, // the berry bushes (world/props/berries.js): not the forest's, it reads no `berries`
         lookout: [5, 9.4, -9], // where the sight lines to the far friends start, that tall plants keep out of (Egill's head: LOOKOUT_HEAD)
         actors: {
