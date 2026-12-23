@@ -171,7 +171,10 @@ export function clearAir(look, over = {}) {
 // The fen is open and its ground dark gold: a stronger sun and more light from the sky, or the clearer colours leave its shade black.
 LOOKS.kafli2Clear = clearAir(LOOKS.lateMorning, { sun: { intensity: 3.5 }, hemi: { intensity: 0.8 }, exposure: 1.04, grade: { contrast: 0.26, vibrance: 1 } });
 
-LOOKS.kafli3Clear = clearAir(LOOKS.lateMorning);
+// The same fen with Þórseðla in it, whose own colour is the reed's gold: a step calmer, or she turns lemon yellow close to.
+LOOKS.kafli3Clear = clearAir(LOOKS.lateMorning, {
+  sun: { intensity: 3.4 }, hemi: { intensity: 0.85 }, exposure: 1.04, grade: { contrast: 0.22, vibrance: 0.92, light: [0.006, 0.004, -0.002] }, skin: { chroma: 1.04 },
+});
 
 LOOKS.kafli4Clear = clearAir(LOOKS.earlyAfternoon);
 

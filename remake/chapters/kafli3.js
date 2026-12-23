@@ -614,13 +614,17 @@ export const chapter = {
   id: 'kafli3',
   title: titleOf('kafli3'),
   next: 'kafli4', // Boð til Flugeðlu: main.js puts an "Áfram" over the book when the script ends
-  look: 'lateMorning',
+  look: 'kafli3Clear',
+  softFocus: true, // the background of a close shot is out of focus (`soft` in the shots)
+  savings: true, // engine/savings.js
   theme: 'kafli3/theme.json',
   start: 'fen',
   locations: {
     fen: {
       layout: {
         seed: 12,
+        lush: true,
+        groundPieces: true,
         simpleReedsAt: 6,
         clearing: { center: [0, 0], radius: 24 },
         forestEdge: 30,
