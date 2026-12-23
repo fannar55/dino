@@ -6,7 +6,8 @@
 // the white until then), which hides where the stage's ground ends, and above it, ahead of them, the mountain's top shows, golden in
 // the sunset (`summit`: the chapter puts it ahead of where the call left them).
 //
-//   const belt = createBelt(world, { grey, seed, prints, printSize, reduced, clear })
+//   const belt = createBelt(world, { grey, seed, prints, printSize, reduced, clear })     built at once; with `slice`
+//     (world/forest/slices.js runSliced's options) a slice at a time over frames: a promise of the same belt, in the scene only whole
 //     prints: [{ position: [x, z], heading, foot, water }]; reduced: the cloud's (the chapter's reducedMotion);
 //     clear: [{ at: [x, z], r } | { from: [x, z], to: [x, z], r }] where nothing grows (the call's walks and where she stands)
 //   belt.cloud, belt.prints (createMudPrints's, null with no prints), belt.heightAt(x, z), belt.seenAt(x, z) (its mesh, what feet stand
@@ -16,13 +17,14 @@
 //   belt.bank               the cloud blown back round them (look.js createCloudCards)
 import * as THREE from 'three';
 import { GREY } from '../ardalur/terrain.js';
-import { createMudPrints } from '../props/mud-prints.js';
+import { createMudPrintsSteps } from '../props/mud-prints.js';
 import { createSpeciesLibrary } from '../forest/species.js';
 import { Handle } from '../../engine/handle.js';
-import { createCloud } from './cloud.js';
-import { createNoiseTexture } from '../forest/materials.js';
-import { groundMesh, linear, mixRGB, patchAt, seeded, smooth } from './ground.js';
-import { createStageLook, plantMeshes, createCloudCards } from './look.js';
+import { createCloudSteps } from './cloud.js';
+import { createNoiseTextureSteps } from '../forest/materials.js';
+import { runSync, runSliced } from '../forest/slices.js';
+import { groundMeshSteps, linear, mixRGB, patchAt, seeded, smooth } from './ground.js';
+import { createStageLookSteps, plantMeshesSteps, createCloudCards } from './look.js';
 
 // the ground's reach, so far that the thinnest cloud a chapter stands in (level 0.25, about 40 m seen) has hidden its edge wholly (at
 // 90 m a thin line of horizon still showed on the upright tablet), and the cloud's
@@ -55,11 +57,17 @@ function clearOf(item, x, z) {
   return Math.hypot(x - ax - ex * k, z - az - ez * k) - item.r;
 }
 
-export function createBelt(world, { grey = false, seed = 6, prints = [], printSize = 5, reduced = false, clear = [] } = {}) {
+export function createBelt(world, { slice = null, ...options } = {}) {
+  const steps = beltSteps(world, options);
+  return slice ? runSliced(steps, slice) : runSync(steps);
+}
+
+/** createBelt as steps: each part of it a little at a time; the last step puts it all in the scene. */
+function* beltSteps(world, { grey = false, seed = 6, prints = [], printSize = 5, reduced = false, clear = [] }) {
   const heightAt = (x, z) => beltHeight(x, z);
   const group = new THREE.Group();
   group.name = 'Fjall: the belt of cloud';
-  const look = grey ? null : createStageLook(world, { seed });
+  const look = grey ? null : yield* createStageLookSteps(world, { seed });
   // the trodden band along her prints: the way she walked, and Mosi after her
   const path = prints.map(p => p.position);
   const nearPath = (x, z) => {
@@ -76,12 +84,15 @@ export function createBelt(world, { grey = false, seed = 6, prints = [], printSi
     if (path.length) c = mixRGB(c, PAINT.trodden, (1 - smooth((nearPath(x, z) - printSize * 0.2) / (printSize * 0.5))) * 0.5);
     return [...c, smooth((0.75 - ny) / 0.2)];
   };
-  const ground = groundMesh(heightAt, { radius: BELT.radius, step: 2.5, colour: GREY.ground, name: 'Belt ground', paint: look && paint, material: look?.ground });
+  const ground = yield* groundMeshSteps(heightAt, { radius: BELT.radius, step: 2.5, colour: GREY.ground, name: 'Belt ground', paint: look && paint, material: look?.ground });
   group.add(ground.mesh);
-  const cloud = createCloud(world, { centre: [0, 0], radius: BELT.cloud, heightAt, seed, reduced });
+  const cloud = yield* createCloudSteps(world, { centre: [0, 0], radius: BELT.cloud, heightAt, seed, reduced });
   group.add(cloud.group);
-  const marks = prints.length ? createMudPrints(world, { prints, heightAt, seed, size: printSize, shape: 'theropod', colours: grey ? null : PRINT_MUD }) : null;
-  if (marks) group.add(marks.group); // with the place: hidden while another one shows
+  yield;
+  const marks = prints.length ? yield* createMudPrintsSteps(world, { prints, heightAt, seed, size: printSize, shape: 'theropod', colours: grey ? null : PRINT_MUD }) : null;
+  // with the place: hidden while another one shows (createMudPrints puts it in the scene; taken out of it here in the same step)
+  if (marks) group.add(marks.group);
+  yield;
 
   // ---- stones, bushes and ferns, lost in the white: none on her way, nor where the chapter keeps clear ----
   const rng = seeded(seed * 31 + 7);
@@ -91,6 +102,7 @@ export function createBelt(world, { grey = false, seed = 6, prints = [], printSi
   const pick = () => { let k = rng(); for (const kind of KINDS) { if ((k -= kind[1]) <= 0) return kind; } return KINDS[0]; };
   if (look) {
     for (let tries = 0; tries < 900 && placements.length < 260; tries++) {
+      if (tries % 32 === 31) yield;
       const a = rng() * Math.PI * 2, d = Math.sqrt(rng()) * BELT.plants;
       const x = Math.cos(a) * d, z = Math.sin(a) * d;
       const [name, , [lo, hi]] = pick();
@@ -101,18 +113,19 @@ export function createBelt(world, { grey = false, seed = 6, prints = [], printSi
       placements.push({ name, variant: Math.floor(rng() * 4), lod, x, y: heightAt(x, z) - 0.05, z, rot: rng() * Math.PI * 2, scale, sky: 0.95, phase: rng() });
     }
   }
-  const plants = look ? plantMeshes(placements, { library: look.library, materials: look.plants, name: 'Belt plants' }) : null;
+  const plants = look ? yield* plantMeshesSteps(placements, { library: look.library, materials: look.plants, name: 'Belt plants' }) : null;
   if (plants) group.add(...plants.meshes);
 
   // ---- the little stones round the last print, that hop at her thud ----
   const pebbles = makePebbles(world, { prints, printSize, heightAt, seed, library: look?.library ?? null, free: (x, z) => !marks || marks.groundAt(x, z) <= heightAt(x, z) + 0.002 });
   if (pebbles.mesh) group.add(pebbles.mesh);
+  yield;
 
   // ---- the bank her roar leaves, and the top above it ----
   const last = prints.at(-1)?.position ?? [0, 0];
   let bank = null;
-  const bankNoise = grey ? null : createNoiseTexture((seed ^ 0x2c1b) >>> 0); // createCloudCards's own for this seed, made once
-  const top = makeSummit(world, { look, seed });
+  const bankNoise = grey ? null : yield* createNoiseTextureSteps((seed ^ 0x2c1b) >>> 0); // createCloudCards's own for this seed, made once
+  const top = yield* makeSummit(world, { look, seed });
   group.add(top.group);
   const summit = {
     group: top.group, heightAt: top.heightAt,
@@ -236,7 +249,7 @@ function makeBank(world, { centre, seed, heightAt, toward = 35, noise = null }) 
 }
 
 /** The mountain's top seen from the belt: a broad shape with a flat top, its sides rock, its top green, under the belt's ground at its foot. */
-function makeSummit(world, { look, seed }) {
+function* makeSummit(world, { look, seed }) {
   const group = new THREE.Group();
   group.name = 'The top, seen from the belt';
   // a plateau: its flat top's edge wanders a little round it, its shoulders round over and ease out into the slopes at its foot
@@ -251,7 +264,7 @@ function makeSummit(world, { look, seed }) {
   // (its grass a sunny yellow-green, so the low sun on it after the roar reads gold: LOOKS.afterRoar)
   const grass = linear('#b4b65c'), rock = linear('#b8a585'), scree = linear('#a8a27c');
   const paint = (x, z, y, ny) => [...mixRGB(mixRGB(scree, rock, smooth((0.85 - ny) / 0.3)), grass, smooth((ny - 0.72) / 0.12)), 0];
-  const ground = groundMesh(heightAt, { radius: SUMMIT.foot, step: 6, colour: GREY.ground, name: 'Summit', paint: look && paint, material: look?.ground });
+  const ground = yield* groundMeshSteps(heightAt, { radius: SUMMIT.foot, step: 6, colour: GREY.ground, name: 'Summit', paint: look && paint, material: look?.ground });
   ground.mesh.receiveShadow = false;
   group.add(ground.mesh);
   return {

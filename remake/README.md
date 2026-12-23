@@ -241,7 +241,8 @@ way (a splash, a ring on the water, a star, a bird out of a tree): one small thi
 all the rest of the start place while the button waits, by the maker's own materials (`waterKinds()`,
 `starKinds()`). A child who taps before that is done waits for it with the title standing, four seconds at
 most. `prepare: ['place']` builds a place once the start button shows, a slice
-at a time (`world/forest/slices.js`), and draws it while the button still waits, so going there later is
+at a time (`world/forest/slices.js`; a place with a builder of its own is handed the slicer then, `build(world, { slice })`,
+as chapter 6's three: without it the build is one long stop), and draws it while the button still waits, so going there later is
 only the two fades; `yield s.prepare('place')` waits for that build (a child who tapped before it was done
 waits under the black), and `s.goTo(name, { hold })` keeps the black until the promise `hold()` returns
 settles (models the chapter makes there). `later: { fetch, make }` is what main.js fetches as the button

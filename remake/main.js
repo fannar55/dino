@@ -913,7 +913,7 @@ async function getReady() {
     slicing.stats = { slices: 0, longest: 0 };
     let forest;
     try {
-      forest = await locations.prepare(name, { sliced: true });
+      forest = await locations.prepare(name, { sliced: true, slice: slicing });
       await chapter.locations[name].ready?.(world, forest);
     } catch (error) {
       // said once, here; the scene builds it at once as it goes there (locations.js drops a failed build)
@@ -974,7 +974,7 @@ async function prepareLater() {
     slicing.stats = { slices: 0, longest: 0 };
     let forest;
     try {
-      forest = await locations.prepare(name, { sliced: true });
+      forest = await locations.prepare(name, { sliced: true, slice: slicing });
     } catch (error) {
       // said once, here; the scene builds it at once as it goes there (locations.js drops a failed build)
       console.warn(`[warm-up] ${name} could not be built ahead; the scene builds it as it goes there:`, error?.message ?? error);
