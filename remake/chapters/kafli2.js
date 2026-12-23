@@ -643,7 +643,7 @@ function* leaving(s, c) {
     // Let an early goodbye keep the group shot. Otherwise come alongside
     // the saddle and follow Egill's gaze over Mosi's horns, without giving
     // away the giant on the far shore.
-    const saddle = { label: 'Stærri en þú?', position: [5.9, 2.01, 5.2], target: [2.65, 3.35, -2.24], fov: 27 };
+    const saddle = { label: 'Stærri en þú?', position: [5.9, 2.01, 5.2], target: [2.65, 3.35, -2.24], fov: 27, soft: 13 }; // past Mosi's tail, and Kambeðla's where the move starts
     let closer = false;
     if (!c.reduced) s.after(1.5, () => {
       if (!bye) {

@@ -100,7 +100,7 @@ test('locations as data: the glade, the trail and Síkið, with who stands where
   assert.equal(chapter.id, 'kafli2');
   assert.equal(chapter.title, 'Halló, bátur');
   assert.equal(chapter.next, 'kafli3', 'Boð til Þórseðlu follows');
-  assert.equal(chapter.look, 'lateMorning');
+  assert.equal(chapter.look, 'kafli2Clear');
   assert.ok(LOOKS[chapter.look], 'a look engine/looks.js has, not the morning an unknown name falls back to');
   assert.equal(LOOKS[chapter.look].sun.azimuth, 150, "the sun a little further round than chapter 1's");
   assert.equal(LOOKS[chapter.look].sun.elevation, 26, 'and a little lower');

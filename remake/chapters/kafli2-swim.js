@@ -10,6 +10,7 @@ import { storyGeometry } from '../world/story-models.js';
 import { clip } from './kafli1-visitors.js';
 import { expression } from './kafli1-friend.js';
 import { thorsedlaLife } from './kafli3-thorsedla.js';
+import { pickLook } from '../engine/looks.js';
 
 const V = T.Vector3, TAU = Math.PI * 2;
 const { smoothstep, degToRad: rad, clamp } = T.MathUtils;
@@ -397,10 +398,13 @@ const surfaceFromBelow = () => new T.ShaderMaterial({
         #include <colorspace_fragment>
       }`,
 });
+// The water's own haze, per metre: as thick ten metres off whatever clear air the chapter's look asks for (engine/fog.js, fog.clearNear).
+const HAZE = 0.11;
+export const seaHaze = look => HAZE * (1 + (pickLook(look).fog.clearNear ?? 0) / 10);
 export function underWater(c) {
   const { world, s } = c;
   const sea = new T.Group(), prev = world.scene.fog;
-  world.scene.fog = new T.FogExp2(0x319fa7, 0.11);
+  world.scene.fog = new T.FogExp2(0x319fa7, seaHaze(world.chapter?.look));
   const ceiling = new T.Mesh(new T.PlaneGeometry(320, 320), surfaceFromBelow());
   ceiling.rotation.x = Math.PI / 2;
   const bubbles = ship(new T.SphereGeometry(1, 7, 5), glint(0xcefffa), 50);

@@ -300,6 +300,8 @@ export const SIKI_LAYOUT = {
 const followHer = (...offset) => ({ actor: 'uggedla', part: 'feet', offset, local: true });
 const followMosi = (...offset) => ({ actor: 'mosi', part: 'feet', offset, local: true });
 
+// A close shot's `soft` is where the wood behind goes out of focus: past everybody in the shot, tail and all, and in none where there is
+// something to look for or tap far off (chapters/kafli1.js has the same rule).
 export const SIKI_SHOTS = {
   // The arrival: from far behind the path's start, a little up, the whole way down it to the water and the reed beyond; Mosi walks away.
   siki_arrive: { position: eye(-24, 3.0, 2.6), target: eye(6, 1.0, 1.7), fov: 48 },
@@ -322,13 +324,13 @@ export const SIKI_SHOTS = {
   ferry_dive: { position: [3.3, 1.54, -6.5], target: [6.4, 1.2, 2.5], fov: 50 },
   ferry_below: { position: followMosi(2.42, -1.48, 2.44), target: followMosi(0.2, 1.54, -0.42), fov: 60 },
   ferry_side: { position: followHer(-13.7, 5.6, -5.5), target: followHer(-0.9, 3.61, -1.4), fov: 49 },
-  ferry_guest: { position: followMosi(7.25, 4.52, 1.09), target: followMosi(1.85, 4.69, 0), fov: 43 },
+  ferry_guest: { position: followMosi(7.25, 4.52, 1.09), target: followMosi(1.85, 4.69, 0), fov: 43, soft: 16 },
   ferry_back: { position: [52, 5.4, 36], target: [67, 8, 50], fov: 24 },
   // Looking across the landing, Mosi comes up out of the water onto the moss.
   siki_hummocks: { position: [46, 2.0, 6], target: [44.5, 1.3, 24.5], fov: 52 },
   // For a tall screen: the sail over the reed, Mosi small below.
   siki_portrait: { position: eye(1.3, -6.3, 1.3), target: eye(12, -0.6, 2.42), fov: 37 },
-  siki_hello: { position: eye(1.5, -6.0, 1.4), target: eye(12.5, 1.0, 4.0), fov: 38 },
+  siki_hello: { position: eye(1.5, -6.0, 1.4), target: eye(12.5, 1.0, 4.0), fov: 38, soft: 18 },
 };
 
 // ---------------------------------------------------------------------------------------------
