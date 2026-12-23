@@ -1,9 +1,10 @@
 // Guests of lines 74-95 and the last photograph: the blue whale, and Þórseðla's giant cousin.
 import * as T from 'three';
 import { createCast } from '../../chapters/ferdin-cast.js';
-import { soft } from './hlutir.js';
+import { soft, thing } from './hlutir.js';
+import { builder, paint, painted, v3 } from './kit.js';
 
-const { max, min, sin, PI } = Math;
+const { max, min, sin, cos, abs, PI } = Math, rad = d => d * PI / 180;
 const smooth = (a, b, x) => { const k = min(1, max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 
 /** The blue whale, 25 m, its nose towards +x and its belly on the origin. `sway(k)`: the tail's beat, -1 to 1 (up is +); `lift`: the flukes held up, degrees. */
@@ -36,7 +37,100 @@ function giant(film, scene) {
   return { root, h, scale: 1.6, pose: o => cast.pose('thorsedla', { rim: 0, clip: 'idle', time: 0, ...o, h }), point: k => cast.point('thorsedla', k), hide() { cast.begin(); root.visible = false; } };
 }
 
+// ---- 74: the classroom on the second floor ----------------------------------------------------------------------------------------------------------------
+/**
+ * A corner of a classroom, open towards the viewer and upwards: the wall with the window stands at x = 0 and looks out along +x, the
+ * floor is y = 0, the window from z -0.35 to 1.95 and y 0.86 to 2.71 (as wide as Þórseðla's head needs). A desk with papers stands in it.
+ */
+function classroom(scene) {
+  const group = new T.Group(), b = builder(paint({ roughness: 0.85 })), g = builder(paint({ roughness: 0.45 })), W = [-0.35, 1.95], H = [0.86, 2.71], wall = '#f4e3b8', low = '#4fa39b', white = '#fdf8ea';
+  const side = (z0, z1, y0, y1, tone) => b.plain(tone, 0.09, (y0 + y1) / 2, (z0 + z1) / 2, 0.18, y1 - y0, z1 - z0);
+  side(-4.4, W[0], 0.86, 3.5, wall); side(W[1], 4.4, 0.86, 3.5, wall); side(W[0], W[1], H[1], 3.5, wall); side(-4.4, 4.4, 0, 0.86, low); b.box(white, -0.015, 0.86, 0, 0.05, 0.05, 8.8, 0.012); b.box(white, -0.02, 0.07, 0, 0.05, 0.14, 8.8, 0.012);
+  // the window's frame, its sill and the two casements that stand open outwards
+  for (const z of W) g.box(white, 0.05, (H[0] + H[1]) / 2, z, 0.26, H[1] - H[0] + 0.12, 0.09, 0.015); g.box(white, 0.05, H[1], (W[0] + W[1]) / 2, 0.26, 0.09, W[1] - W[0] + 0.1, 0.015); g.box(white, -0.06, H[0] + 0.005, (W[0] + W[1]) / 2, 0.42, 0.05, W[1] - W[0] + 0.3, 0.015);
+  for (const [z, s] of [[W[0], -1], [W[1], 1]]) { const deep = 0.52; for (const y of [H[0] + 0.07, H[1] - 0.07]) g.box(white, 0.18 + deep / 2, y, z + s * 0.1, deep, 0.07, 0.05, 0.012); for (const x of [0.2, 0.18 + deep - 0.03]) g.box(white, x, (H[0] + H[1]) / 2, z + s * 0.1, 0.06, H[1] - H[0] - 0.08, 0.05, 0.012); }
+  // the floor, of boards
+  for (let i = 0; i < 26; i++) b.box(['#c99257', '#d19c61', '#c58c50', '#cd975b'][i % 4], -3.2, -0.03, -4.3 + i * 0.34, 6.4, 0.06, 0.335, 0.008);
+  // a shelf with books by the wall, a pot plant on the sill
+  const books = ['#d8413f', '#3f86c4', '#f0b32f', '#3f9a63', '#7f52b8', '#e9782f', '#2c9aa0', '#e2659a'];
+  for (const y of [0.32, 0.98, 1.64]) { b.box('#b9793f', -0.2, y, -2.95, 0.34, 0.035, 1.5, 0.008); let z = -3.62, i = Math.round(y * 10); while (z < -2.3) { const wide = 0.035 + 0.03 * abs(sin(i * 7.3)), tall = 0.24 + 0.12 * abs(sin(i * 3.1)); b.box(books[i++ % 8], -0.2, y + 0.02 + tall / 2, z + wide / 2, 0.22, tall, wide - 0.004, 0.006); z += wide; if (i % 9 === 0) z += 0.12; } }
+  for (const z of [-3.7, -2.2]) b.box('#a86a33', -0.2, 1.0, z, 0.36, 2.0, 0.04, 0.01); b.box('#a86a33', -0.2, 2.0, -2.95, 0.36, 0.04, 1.54, 0.01);
+  g.can('#d9713f', -0.12, H[0] + 0.03, 1.72, 0.075, 0.1, 0.16); for (let i = 0; i < 11; i++) { const a = i * 2.4, up = 0.16 + 0.12 * abs(sin(i * 5.1)); g.stick('#3f9a4b', [-0.12, H[0] + 0.18, 1.72], [-0.12 + cos(a) * 0.13, H[0] + 0.2 + up, 1.72 + sin(a) * 0.13], 0.012, 0.004); }
+  // the teacher's desk
+  b.box('#dba35c', -1.8, 0.745, 0.42, 0.72, 0.035, 1.6, 0.012); b.box('#c48a45', -1.8, 0.665, 0.42, 0.62, 0.13, 1.46, 0.01); for (const [x, z] of [[-2.08, -0.28], [-1.52, -0.28], [-2.08, 1.12], [-1.52, 1.12]]) b.box('#b57c3b', x, 0.31, z, 0.07, 0.62, 0.07, 0.012);
+  for (const [i, x, z, a] of [[0, -1.78, 0.62, 0.2], [1, -1.75, 0.65, -0.1], [2, -1.8, 0.6, 0.05]]) b.box(['#fffdf6', '#fdf4dc', '#ffffff'][i], x, 0.766 + i * 0.006, z, 0.3, 0.005, 0.22, 0.002, { ry: a }); g.stick('#d8413f', [-1.86, 0.788, 0.56], [-1.7, 0.788, 0.66], 0.006);
+  g.can('#3f86c4', -1.62, 0.762, 0.98, 0.04, 0.045, 0.11); ['#f0b32f', '#d8413f', '#3f9a63', '#7f52b8'].forEach((tone, i) => g.stick(tone, [-1.62 + 0.012 * cos(i * 1.7), 0.8, 0.98 + 0.012 * sin(i * 1.7)], [-1.62 + 0.045 * cos(i * 1.7), 0.965 + 0.012 * i, 0.98 + 0.045 * sin(i * 1.7)], 0.0055));
+  g.ball('#d9322f', -1.98, 0.81, 0.9, 0.046); g.stick('#5a3b22', [-1.98, 0.85, 0.9], [-1.975, 0.875, 0.905], 0.003);
+  b.mesh('classroom', group); g.mesh('classroom, painted', group);
+  // the alphabet over the window and three drawings beside it
+  const sign = (map, y, z, w, h) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({ map, roughness: 0.9 })); m.rotation.y = -PI / 2; m.position.set(-0.012, y, z); m.receiveShadow = true; group.add(m); };
+  sign(painted(2048, 176, (c, w, h) => { const A = [...'AÁBDÐEÉFGHIÍJKLMNOÓPRSTUÚVXYÝÞÆÖ'], s = w / A.length; A.forEach((l, i) => { c.fillStyle = ['#d8413f', '#f0b32f', '#3f9a63', '#3f86c4', '#7f52b8', '#e9782f'][i % 6]; c.fillRect(i * s + 2, 2, s - 4, h - 4); c.fillStyle = '#fff'; c.font = '700 60px Nunito, sans-serif'; c.textAlign = 'center'; c.fillText(l, (i + 0.5) * s, h * 0.66); }); }), 3.02, 0.6, 5.4, 0.3);
+  const paper = draw => painted(320, 400, (c, w, h) => { c.fillStyle = '#fffdf4'; c.fillRect(0, 0, w, h); c.lineCap = c.lineJoin = 'round'; draw(c, w, h); });
+  sign(paper(c => { c.fillStyle = '#f0b32f'; c.beginPath(); c.arc(160, 150, 62, 0, 7); c.fill(); c.strokeStyle = '#f0b32f'; c.lineWidth = 14; for (let i = 0; i < 10; i++) { const a = i * PI / 5; c.beginPath(); c.moveTo(160 + 82 * cos(a), 150 + 82 * sin(a)); c.lineTo(160 + 116 * cos(a), 150 + 116 * sin(a)); c.stroke(); } c.fillStyle = '#62b04f'; c.fillRect(0, 310, 320, 90); }), 2.25, -0.95, 0.4, 0.5);
+  sign(paper(c => { c.strokeStyle = '#3f86c4'; c.lineWidth = 16; c.strokeRect(70, 190, 180, 150); c.strokeStyle = '#d8413f'; c.beginPath(); c.moveTo(50, 195); c.lineTo(160, 90); c.lineTo(270, 195); c.closePath(); c.stroke(); c.strokeStyle = '#7f52b8'; c.strokeRect(138, 260, 44, 80); }), 2.18, -1.45, 0.4, 0.5);
+  sign(paper(c => { c.fillStyle = '#58a84f'; c.beginPath(); c.ellipse(170, 230, 90, 56, 0, 0, 7); c.fill(); c.lineWidth = 34; c.strokeStyle = '#58a84f'; c.beginPath(); c.moveTo(110, 215); c.quadraticCurveTo(70, 170, 78, 105); c.stroke(); c.beginPath(); c.moveTo(250, 235); c.lineTo(300, 280); c.stroke(); for (const x of [125, 215]) { c.beginPath(); c.moveTo(x, 270); c.lineTo(x, 325); c.stroke(); } c.fillStyle = '#222'; c.beginPath(); c.arc(74, 100, 6, 0, 7); c.fill(); }), 2.3, -1.95, 0.4, 0.5);
+  return thing(scene, group);
+}
+
+/** The teacher: the man's model with grey hair, glasses and a red jumper, with elbows. `arm(right, up, out, elbow)` in degrees: swung forward, out from the side, bent. */
+async function teacher(scene) {
+  const S = [0, 1.36, 0.2], ALONG = [-0.891, 0.453], at = d => [0, S[1] + ALONG[0] * d, S[2] - (-ALONG[1]) * d], el = at(0.3);
+  const one = await soft(scene, 'pabbi', { tall: 1.85, joints: [[0, 0.95, 0], [0, S[1], -S[2], 0], [0, S[1], S[2], 0], [0, 1.5, 0, 0], [el[0], el[1], -el[2], 1], [el[0], el[1], el[2], 2]], weigh: (x, y, z) => {
+    const side = abs(z), rim = 0.235 + 0.62 * (1.1 - y), pit = smooth(1.08, 1.2, y), along = -0.891 * (y - 1.4) + 0.453 * (side - 0.2), arm = smooth(-0.02 - 0.05 * pit, 0.02 + 0.05 * pit, side - rim) * smooth(-0.02, 0.12, along), head = smooth(1.5, 1.6, y) * (1 - smooth(0.16, 0.2, side)), low = smooth(0.24, 0.36, along);
+    return [max(0, 1 - arm - head), z < 0 ? arm * (1 - low) : 0, z >= 0 ? arm * (1 - low) : 0, head * (1 - arm), z < 0 ? arm * low : 0, z >= 0 ? arm * low : 0];
+  } });
+  one.group.traverse(o => { if (!o.isMesh) return; const m = o.material; m.onBeforeCompile = s => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest;').replace('#include <map_fragment>', `#include <map_fragment>
+      { vec3 was = pow(max(diffuseColor.rgb, vec3(0.)), vec3(1. / 2.2)); float g = dot(was, vec3(.3, .59, .11)), top = max(was.r, max(was.g, was.b)), low = min(was.r, min(was.g, was.b)), sat = (top - low) / max(top, .01);
+        float wool = (1. - smoothstep(.10, .19, sat)) * smoothstep(.80, .84, vRest.y) * (1. - smoothstep(1.52, 1.58, vRest.y));
+        diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.40, .035, .055) * (g / .40), vec3(.86, .82, .74) * (g / .72), smoothstep(.50, .66, g)), wool);
+        float hair = smoothstep(1.50, 1.56, vRest.y) * max(smoothstep(.565, .62, sat), (1. - smoothstep(.36, .43, g)) * smoothstep(.3, .4, sat)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.62, .62, .64) * pow(g / .5, 1.7), hair); }`);
+  }; m.customProgramCacheKey = () => 'kennari'; });
+  const glasses = new T.Group(), steel = new T.MeshStandardMaterial({ color: '#26303c', roughness: 0.35, metalness: 0.4 }); for (const s of [-1, 1]) { const ring = new T.Mesh(new T.TorusGeometry(0.036, 0.0042, 10, 32), steel); ring.rotation.y = PI / 2; ring.position.set(0.152, 0.185, s * 0.043); glasses.add(ring); const arm = new T.Mesh(new T.CylinderGeometry(0.0032, 0.0032, 0.14, 8), steel); arm.rotation.z = PI / 2; arm.position.set(0.085, 0.188, s * 0.088); glasses.add(arm); }
+  const bridge = new T.Mesh(new T.CylinderGeometry(0.0035, 0.0035, 0.022, 8), steel); bridge.rotation.x = PI / 2; bridge.position.set(0.156, 0.19, 0); glasses.add(bridge); one.bones[3].add(glasses);
+  const wrist = v3(0, ALONG[0] * 0.36, ALONG[1] * 0.36);
+  return { ...one, glasses, head(turn = 0, look = 0, tilt = 0) { one.bend(3, tilt, -turn, look); }, arm(right, up = 0, out = 0, elbow = 0, twist = 0) { const s = right ? 1 : -1; one.bend(right ? 2 : 1, s * (27 - out), 0, up); one.bend(right ? 5 : 4, 0, s * twist, elbow); }, /** Where a hand is, in the world (after settle). */ hand(right) { return one.bones[right ? 5 : 4].localToWorld(v3(wrist.x, wrist.y, (right ? 1 : -1) * wrist.z)); } };
+}
+
+/** A coffee pot of blue enamel; its handle's middle is the origin, the spout towards +x. `spout`: the tip, in its own metres. */
+function coffeePot(scene) {
+  const group = new T.Group(), b = builder(paint({ roughness: 0.3, metalness: 0.1 })), x = 0.115, blue = '#2f6fb0';
+  b.can(blue, x, -0.13, 0, 0.082, 0.062, 0.2); b.can('#1f2b3a', x, -0.135, 0, 0.084, 0.084, 0.012); b.can('#1f2b3a', x, 0.066, 0, 0.064, 0.064, 0.008); b.can(blue, x, 0.072, 0, 0.06, 0.02, 0.024); b.ball('#1f2b3a', x, 0.105, 0, 0.014);
+  b.stick(blue, [x + 0.055, -0.05, 0], [x + 0.135, 0.045, 0], 0.024, 0.014); b.stick('#1f2b3a', [x + 0.133, 0.043, 0], [x + 0.14, 0.052, 0], 0.0145, 0.0145);
+  const points = [[x - 0.05, 0.05, 0], [x - 0.115, 0.06, 0], [x - 0.13, 0, 0], [x - 0.115, -0.06, 0], [x - 0.068, -0.075, 0]]; for (let i = 0; i < 4; i++) b.stick('#1f2b3a', points[i], points[i + 1], 0.011);
+  for (let i = 0; i < 40; i++) { const a = i * 2.39996, y = -0.12 + 0.18 * ((i * 0.618) % 1), r = 0.0815 - (y + 0.13) * 0.1; b.ball('#f3f6f8', x + r * cos(a), y, r * sin(a), 0.0028); }
+  b.mesh('coffee pot', group); return { ...thing(scene, group), spout: v3(x + 0.142, 0.053, 0) };
+}
+
+/** A big mug on the desk with coffee in it, what runs over, and the stream from the pot. */
+function mug(scene) {
+  const group = new T.Group(), R = 0.056, HIGH = 0.125, shell = new T.LatheGeometry([[0, 0.004], [R - 0.012, 0.004], [R - 0.004, 0.01], [R, 0.03], [R, HIGH - 0.003], [R - 0.0025, HIGH], [R - 0.005, HIGH - 0.003], [R - 0.005, 0.03], [R - 0.01, 0.012], [0, 0.012]].map(([a, b]) => new T.Vector2(a, b)), 48);
+  const white = new T.MeshStandardMaterial({ color: '#fbf6ea', roughness: 0.3 }), brown = new T.MeshStandardMaterial({ color: '#3a1d0c', roughness: 0.12, envMapIntensity: 1.4 }), cup = new T.Mesh(shell, white); white.side = T.DoubleSide; group.add(cup);
+  const ear = new T.Mesh(new T.TorusGeometry(0.03, 0.0075, 12, 28, PI * 1.15), white); ear.rotation.set(0, PI / 2, 0); ear.position.set(0, 0.066, R + 0.002); ear.rotation.z = -PI * 0.575; group.add(ear);
+  const band = new T.Mesh(new T.CylinderGeometry(R + 0.0006, R + 0.0006, 0.028, 48, 1, true), new T.MeshStandardMaterial({ color: '#d8413f', roughness: 0.35 })); band.position.y = 0.066; group.add(band);
+  const top = new T.Mesh(new T.CircleGeometry(R - 0.004, 40), brown); top.rotation.x = -PI / 2; group.add(top);
+  const runs = new T.Group(); group.add(runs); const drops = []; for (let i = 0; i < 9; i++) { const a = i * 0.72 + 0.3 * sin(i * 5), d = new T.Mesh(new T.CapsuleGeometry(0.0085 + 0.004 * abs(sin(i * 3.3)), 1, 6, 12), brown); d.userData = { a, late: 0.12 * i % 0.55, wide: 0.6 }; runs.add(d); drops.push(d); }
+  const lip = new T.Mesh(new T.TorusGeometry(R - 0.002, 0.0055, 10, 48), brown); lip.rotation.x = PI / 2; lip.position.y = HIGH; group.add(lip);
+  const pool = new T.Group(); group.add(pool); const spots = []; for (let i = 0; i < 12; i++) { const a = i * 2.39996, d = new T.Mesh(new T.SphereGeometry(1, 28, 10), brown); d.userData = { x: cos(a) * 0.1 * Math.sqrt(i / 12), z: sin(a) * 0.13 * Math.sqrt(i / 12), r: 0.075 + 0.035 * abs(sin(i * 4.1)), late: i / 16 }; pool.add(d); spots.push(d); }
+  const stream = new T.Mesh(new T.CylinderGeometry(0.0062, 0.0048, 1, 14), brown); stream.castShadow = true; stream.visible = false; scene.add(stream); stream.frustumCulled = false;
+  const one = thing(scene, group);
+  return { ...one, top: HIGH, hide() { one.hide(); stream.visible = false; },
+    /** `k` 0 to 1: how full. `over` (seconds): how long it has run over. */
+    fill(k, over = 0) {
+      top.position.y = 0.016 + (HIGH - 0.016 + (over > 0 ? 0.002 : -0.002)) * k; const r = (R - 0.005) / (R - 0.004); top.scale.setScalar(r); lip.visible = over > 0; lip.scale.setScalar(over > 0 ? 1 : 0.9);
+      for (const d of drops) { const { a, late } = d.userData, long = HIGH * smooth(late, late + 0.45, over); d.visible = long > 0.004; d.scale.set(1, max(0.001, long), 0.55); d.rotation.y = -a + PI / 2; d.position.set((R + 0.001) * cos(a), HIGH - long / 2, (R + 0.001) * sin(a)); }
+      for (const d of spots) { const { x, z, r: wide, late } = d.userData, s = wide * smooth(0.35 + late, 1.9 + late * 1.6, over); d.visible = s > 0.002; d.position.set(x, 0.0005, z); d.scale.set(s, 0.0045, s * 1.15); }
+    },
+    /** The stream, from a point down to the coffee (world). */
+    pour(from, k) { const low = group.localToWorld(v3(0, top.position.y, 0)); stream.visible = k > 0.01; const y0 = low.y, y1 = from.y; stream.position.set(from.x, (y0 + y1) / 2, from.z); stream.scale.set(k, max(0.001, y1 - y0), k); stream.updateMatrixWorld(true); },
+  };
+}
+
+/** The other bus: the same things once more. */
+function second(film, scene) { const group = film.props.bus.clone(true); return thing(scene, group); }
+
 export async function guests(film, { now, scene }) {
-  const [whale] = await Promise.all([blueWhale(now)]);
-  return { whale, giant: giant(film, scene) };
+  const [whale, kennari] = await Promise.all([blueWhale(now), teacher(now)]);
+  return { whale, giant: giant(film, scene), room: classroom(scene), kennari, pot: coffeePot(scene), mug: mug(scene), bus2: second(film, scene) };
 }
