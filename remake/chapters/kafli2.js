@@ -33,6 +33,8 @@ import { starKinds } from './kafli1-star.js';
 import { createSaddle, ride, floatTo, floatDown } from '../engine/riding.js';
 import { createMudPrints } from '../world/props/mud-prints.js'; // (the warm-up's throwaways)
 import { createCritters, critterKinds } from '../world/critters/critters.js';
+import { lakeFish } from '../world/critters/lake-fish.js';
+import { fetchLife } from '../world/forest/life.js';
 import {
   TRAIL_PATH, TRAIL_PRINTS, TRAIL_BARE, PRINT_SIZE, RIDE_POINTS, TRAIL_ON, RIDE_CAMERA, PRINT_ANIMALS, mosiAt, printsLow, printShot,
   printFollow, arriveOnTheTrail, countPrints,
@@ -883,13 +885,18 @@ export const chapter = {
   },
   /**
    * What the story makes along the way, on the trail and in Síkið, drawn once while the start button waits (main.js: warmTheRest):
-   * Mosi's face as it moves, the sparkles, the gold trail and her sail's lights, the crossing, the star, Þórseðla's leaves and the
-   * animals in the prints.
+   * Mosi's face as it moves, the sparkles, the gold trail and her sail's lights, the crossing, the star, Þórseðla's leaves, the
+   * animals in the prints and the fish she holds (her rig is made as the story comes to her). The trail and Síkið are built after this,
+   * with the frogs, the turtles and the flyers the glade has not: their models are fetched meanwhile, not waited for.
    */
-  things: async world => standIns(world, [
-    ...expressionKinds(world.actors.get('mosi')), ...sparkleKinds(world), ...lightKinds(world), ...crossingKinds(world), ...shoalKinds(),
-    ...starKinds(), leafWarm(world), ...await critterKinds(world, PRINT_ANIMALS.map(animal => animal.kind)),
-  ]),
+  things: async world => {
+    fetchLife(world);
+    return standIns(world, [
+      ...expressionKinds(world.actors.get('mosi')), ...sparkleKinds(world), ...lightKinds(world), ...crossingKinds(world), ...shoalKinds(),
+      ...starKinds(), leafWarm(world), lakeFish(world, 'gullfiskur', 1, world.q?.name === 'high'),
+      ...await critterKinds(world, PRINT_ANIMALS.map(animal => animal.kind)),
+    ]);
+  },
   shots: {}, // every shot belongs to a place: chapter.locations[name].shots
 
   // The script: a generator that yields what it waits for (remake/engine/scene/scheduler.js).

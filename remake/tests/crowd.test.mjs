@@ -8,7 +8,9 @@ import { createModel } from '../world/critters/models.js';
 import { clipPose, crowdModelFrom } from '../world/critters/crowd-models.js';
 import { pickQuality } from '../engine/quality.js';
 import { createForestLife } from '../world/forest/life.js';
+import { warmParts, warmUp } from '../engine/warm-up.js';
 import { loadGlb } from './glb.mjs';
+import { fakeGl } from './fake-gl.mjs';
 
 const world = () => ({ scene: new THREE.Scene() });
 const camera = () => {
@@ -611,6 +613,41 @@ test('crowds skip shadow-map rendering when castShadow is false and only upload 
   crowds.end();
   assert.ok(mesh.morphTexture.version > v1, 'morphTexture uploads when a morph weight changes');
   crowds.dispose();
+});
+
+test("a later place has its animals' own models from the start when the chapter fetched them ahead, so what is drawn ahead is what the story draws them with", async () => {
+  const { createForestLife, fetchLife } = await import('../world/forest/life.js?ahead'); // as the page has it at first: no animal's model is in
+  const { context, canvas, built } = fakeGl();
+  const renderer = new THREE.WebGLRenderer({ canvas, context });
+  const late = async url => { await new Promise(resolve => setTimeout(resolve, 5)); return loadGlb(new URL(url)); };
+  const there = { scene: new THREE.Scene(), actors: new Map(), camera: camera(), loadModel: late };
+  await fetchLife(there);
+  const shape = { signedAt: (x, z) => Math.hypot(x, z) - 10, pools: [{ at: [0, 0], rx: 10, rz: 10, rot: 0 }] };
+  const life = createForestLife(there, {
+    seed: 31,
+    layout: { biome: 'fen', clearing: { center: [0, 0], radius: 14 }, water: { level: 0, shape } },
+    terrain: { heightAt: (x, z) => (shape.signedAt(x, z) < 0 ? -0.35 : 0.22) },
+    water: { shape, level: 0, rippleAt() {} },
+    placements: [{ name: 'waterLily', x: -1.5, y: 0.01, z: -1.5, scale: 1.2 }, { name: 'rock', x: 11, y: 0.22, z: 1.5, scale: 1.1 }],
+  });
+  there.scene.add(life.group);
+  // as main.js draws a place ahead: its meshes are listed once and drawn a part a frame, each on a layer of its own
+  const draw = (meshes, layer) => {
+    for (const mesh of meshes) mesh.layers.enable(layer);
+    there.camera.layers.set(layer);
+    warmUp(renderer, there.scene, there.camera, { objects: meshes, shots: [() => life.update(0, 0)] });
+    for (const mesh of meshes) mesh.layers.disable(layer);
+  };
+  for (const part of warmParts([life.group])) {
+    draw(part, 31);
+    await new Promise(resolve => setTimeout(resolve, 15));
+  }
+  await life.loaded;
+  assert.ok(['frog', 'turtle', 'dragonfly', 'flyer'].every(kind => life.counts[kind] > 0), 'the wet land has animals the glade has not');
+  const before = built.length;
+  draw([...life.crowds.meshes, life.crowds.shades], 30); // all of them, wherever they are
+  assert.equal(built.length, before);
+  life.dispose();
 });
 
 test('forest life populates woodland clearings and wetlands with baked low-poly critters within budget', async () => {

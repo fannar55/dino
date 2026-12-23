@@ -19,11 +19,13 @@ import { PRINT_ANIMALS, PRINT_SIZE } from '../chapters/kafli2-trail.js';
 import {
   BERRY_ISLAND, SIKI_LAYOUT, SIKI_SHOTS, MOSI_BANK, EGILL_BANK, UGGEDLA_REED, FISHING_SPOTS, FISH_ARC, FERRY_LINE, MOSI_SWIM_LINE, HUMMOCK, UGGEDLA_DROP, THORSEDLA_FAR, arriveInSiki,
 } from '../chapters/kafli2-siki.js';
-import { riseSail, headUpWithFish, catchFish, swimAlong, tailSplash, createBackSeat, BIG_FISH, SINK } from '../chapters/kafli2-uggedla.js';
+import { lieLow, riseSail, headUpWithFish, catchFish, swimAlong, tailSplash, createBackSeat, BIG_FISH, SINK } from '../chapters/kafli2-uggedla.js';
 import { fishing, getUp, jumpOrder, jumpPath, FISH_SIZES, JUMP_SECONDS, HINT_AFTER, HELP_AFTER, FISH_COUNT, TAP_RADIUS } from '../chapters/kafli2-fishing.js';
 import { createSaddle, ride, floatTo } from '../engine/riding.js';
 import { ringsFor } from '../engine/neck-ride.js';
 import { waterShape } from '../world/props/water.js';
+import { loadStoryModels } from '../world/story-models.js';
+import { createForestLife } from '../world/forest/life.js';
 import { playUnattended } from './chapter-harness.mjs';
 import { firstDraws } from './first-draws.mjs';
 import { createFakeContext } from './fake-audio.mjs';
@@ -769,6 +771,46 @@ test('the dragonfly hangs over the third print\'s water, and darts up and away, 
 test('nothing in the chapter is built as the child watches: every shader it draws with was drawn before the story began', async () => {
   await Promise.all([playCapture(), playIdle()]);
   for (const [play, { seen }] of Object.entries(draws)) assert.deepEqual(seen, [], play);
+});
+
+// The chapter's start with its own baked models in, as on the tablet (the plays above have the fish and the animals made here), and what
+// is drawn as the start button waits.
+let baked = null;
+const withItsModels = () => (baked ??= (async () => {
+  const draws = firstDraws();
+  const { world } = await playUnattended(kafli2, {
+    limit: 0.2,
+    draws: {
+      async onFrame(frame) {
+        if (!frame.world.storyModels) await loadStoryModels(frame.world, 'kafli2');
+        return draws.onFrame(frame);
+      },
+    },
+  });
+  return { world, draws };
+})());
+
+test('the fish Uggeðla holds in her jaws is drawn before the story began too, for she gets it only as the story comes to her', async () => {
+  const { world, draws } = await withItsModels();
+  const c = world.chapterState;
+  lieLow(c);
+  c.uggedla.raw.root.visible = true;
+  c.uggedlaRig.fish.hold(BIG_FISH, 'gullfiskur');
+  draws.onFrame({ world, t: 1 });
+  assert.deepEqual(draws.seen, []);
+});
+
+test("Síkið's animals are fetched while the start button waits: it is built with the models it keeps, and they are drawn ahead with it", async () => {
+  const { world } = await withItsModels();
+  // the files are in now, and so are the animals' models if the chapter asked for them
+  await Promise.all(['skjaldbaka', 'flugdyr'].map(name => world.loadModel(file(`../assets/critters/${name}.glb`).href)));
+  await new Promise(resolve => setImmediate(resolve));
+  const life = createForestLife(world, { layout: SIKI_LAYOUT, terrain: world, water: { shape: waterShape(SIKI_LAYOUT.water) } });
+  const { crowds, counts } = life;
+  assert.ok(counts.turtle && counts.flyer, 'animals the glade has not');
+  await life.loaded;
+  assert.ok(life.crowds === crowds, 'nothing of them is exchanged once the models come');
+  life.dispose();
 });
 
 test('the warm-up draws a print with its water and the trail\'s animals; behind the start button only the actors', async () => {

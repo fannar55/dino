@@ -112,6 +112,14 @@ function fetchTemplate(world, kind) {
   return TEMPLATE_PROMISES.get(kind);
 }
 
+/**
+ * Every animal's model fetched now, for a chapter that comes later to a place with animals the first has not (chapter 2: from the dry
+ * glade to the wet land). A place whose models are in is built with them. Else it is built with the animals made here, and they are
+ * exchanged once the models come: all its animals anew, too late for what is drawn of the place ahead (main.js), so the black over
+ * the change of place waited for them.
+ */
+export const fetchLife = world => Promise.all(Object.keys(ASSET_URLS).map(kind => fetchTemplate(world, kind)));
+
 const PERCH_SPECIES = new Set(['broadleaf', 'araucaria', 'treeFern', 'swampConifer', 'deadSnag', 'bush']);
 const COVER_SPECIES = new Set(['rock', 'rockSmall', 'log', 'cycad', 'fern', 'mushrooms', 'mossHummock']);
 
