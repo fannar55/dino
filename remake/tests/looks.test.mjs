@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { LOOKS, pickLook, blendLooks } from '../engine/looks.js';
+import { LOOKS, pickLook, blendLooks, clearAir } from '../engine/looks.js';
 
 const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255); // sRGB 0..1, as written
 const between = (value, a, b, k) => Math.abs(value - (a + (b - a) * k));
@@ -60,4 +60,32 @@ test('the four looks have every field morning has, and one sun', () => {
   assert.equal(LOOKS.lowSun.sky.glow, lowSun.sky.glow);
   assert.equal(LOOKS.lowSun.fog.density, lowSun.fog.density);
   assert.equal(LOOKS.redGold.sun.color, redGold.sun.color);
+});
+
+// The clear air of chapter 1's new look, for a chapter with a light of its own (clearAir): the light stays the chapter's, the mist is
+// thinner and thinnest near the camera, and the picture gets chapter 1's colours.
+test('clearAir: a look in clear air keeps its own sun and sky, and leaves the look it came from as it was', () => {
+  const before = JSON.stringify(LOOKS.lateMorning), look = clearAir(LOOKS.lateMorning);
+  assert.equal(JSON.stringify(LOOKS.lateMorning), before, 'the look given in is untouched');
+  assert.deepEqual([look.sun, look.hemi, look.sky], [LOOKS.lateMorning.sun, LOOKS.lateMorning.hemi, LOOKS.lateMorning.sky]);
+  assert.equal(look.fog.color, LOOKS.lateMorning.fog.color);
+  assert.ok(Math.abs(look.fog.density - 0.75 * LOOKS.lateMorning.fog.density) < 1e-9, 'three quarters of its mist');
+  assert.equal(look.fog.clearNear, LOOKS.clearMorning.fog.clearNear);
+  assert.deepEqual([look.grade, look.skin], [LOOKS.clearMorning.grade, LOOKS.clearMorning.skin]);
+});
+
+test('clearAir: what a chapter gives with it lies on top, part by part', () => {
+  const look = clearAir(LOOKS.lowSun, { sun: { intensity: 3.3 }, fog: { density: 0.004 }, grade: { contrast: 0.1 } });
+  assert.deepEqual(look.sun, { ...LOOKS.lowSun.sun, intensity: 3.3 });
+  assert.deepEqual([look.fog.density, look.fog.clearNear, look.fog.color], [0.004, LOOKS.clearMorning.fog.clearNear, LOOKS.lowSun.fog.color]);
+  assert.deepEqual(look.grade, { ...LOOKS.clearMorning.grade, contrast: 0.1 });
+});
+
+test('chapters 2 to 6 each have their own light in clear air, with the sun where their light had it', () => {
+  for (const [name, from] of [['kafli2Clear', 'lateMorning'], ['kafli3Clear', 'lateMorning'], ['kafli4Clear', 'earlyAfternoon'], ['kafli5Clear', 'goldenAfternoon'], ['kafli6Clear', 'lowSun']]) {
+    const look = pickLook(name);
+    assert.equal(look, LOOKS[name], name);
+    assert.deepEqual([look.sun.azimuth, look.sun.elevation], [LOOKS[from].sun.azimuth, LOOKS[from].sun.elevation], `${name}: the sun of ${from}`);
+    assert.ok(look.grade && look.fog.clearNear > 0, name);
+  }
 });

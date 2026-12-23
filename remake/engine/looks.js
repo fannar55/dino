@@ -156,6 +156,28 @@ export function blendLooks(a, b, k) {
   return out;
 }
 
+/**
+ * `look` in the clear air of chapter 1's new look (clearMorning): its own sun and sky, three quarters of its mist and the least of it
+ * near the camera, chapter 1's colours in the picture and its lit edge round the characters. `over` lies on top, part by part.
+ * The colours (grade) and fog.clearNear are compiled with the chapter's first look: a light it eases to later keeps them.
+ */
+export function clearAir(look, over = {}) {
+  const { grade, skin, fog: { clearNear } } = LOOKS.clearMorning, out = { ...look, grade, skin, fog: { ...look.fog, density: 0.75 * look.fog.density, clearNear } };
+  for (const [part, value] of Object.entries(over)) out[part] = value && typeof value === 'object' ? { ...out[part], ...value } : value;
+  return out;
+}
+
+// Chapters 2 to 6 in clear air, each tuned by eye from its own light.
+LOOKS.kafli2Clear = clearAir(LOOKS.lateMorning);
+
+LOOKS.kafli3Clear = clearAir(LOOKS.lateMorning);
+
+LOOKS.kafli4Clear = clearAir(LOOKS.earlyAfternoon);
+
+LOOKS.kafli5Clear = clearAir(LOOKS.goldenAfternoon);
+
+LOOKS.kafli6Clear = clearAir(LOOKS.lowSun);
+
 export function pickLook(name) {
   return LOOKS[name] || LOOKS.morning;
 }
