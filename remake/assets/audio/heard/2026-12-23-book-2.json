@@ -1,0 +1,39 @@
+{
+  "set": "book",
+  "date": "2026-12-23",
+  "source": "jano-book-bekkjarmynd-valid.json",
+  "verdicts": {
+    "book/book_myndband_bekkjarmynd_4": {
+      "verdict": "ja",
+      "key": "650b4e76f2cef2992985e2bc796d96bf51ca0a8cb2e8bbf3ec5aa9881f1cfcf5",
+      "mp3": "4d1e05898a8d4991fbc53edfa8b42d5ceec181515b62ee50180228d4f09483d8",
+      "speaker": "egill",
+      "text": "Þetta eru bara vinir mínir! Mega þeir vera með á myndinni?",
+      "note": "Taka B á valsíðunni, í spjalli 2026-12-23: „Já, nota þær“"
+    },
+    "book/book_myndband_bekkjarmynd_14": {
+      "verdict": "ja",
+      "key": "f1f45b21fe1bcf16f72ee6bf69b998f3bbfa17d4cc9d7b8dcaaee6bb14d61244",
+      "mp3": "7eeb981d9aaecf1c949e02ec35a228d2e781d5acc9a9e98a9d2f339c58e2f00b",
+      "speaker": "narrator",
+      "text": "Stattu kyrr og breiddu úr vængjunum. Krakkar, leggist í röð undir vængina!",
+      "note": "Taka A á valsíðunni, í spjalli 2026-12-23: „Já, nota þær“"
+    },
+    "book/book_myndband_bekkjarmynd_33": {
+      "verdict": "ja",
+      "key": "e77b6db58abc437264ab0f76e0f114c364608f3b430c81ba57ecc5a994e398e4",
+      "mp3": "588b40d554f1c20f0c6d8da6e77612284edab1e58cdb74af83c793159b7941c2",
+      "speaker": "mosi",
+      "text": "Má ég vera fremst?",
+      "note": "Taka B á valsíðunni, í spjalli 2026-12-23: „Já, nota þær“"
+    },
+    "book/book_myndband_bekkjarmynd_37": {
+      "verdict": "ja",
+      "key": "d7429649c6c783f8a290e858967360440f89ef2a6ac4297d3c8f1e5017d6964b",
+      "mp3": "33f0430e38d08af7606e88bdc9502339bc1930bac7bceef08bfad6957a4b7d6f",
+      "speaker": "narrator",
+      "text": "Hausinn á Mosa er lengri en pabbi er hár!",
+      "note": "Taka A á valsíðunni, í spjalli 2026-12-23: „Já, nota þær“"
+    }
+  }
+}

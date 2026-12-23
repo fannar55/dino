@@ -871,9 +871,10 @@
     "mosi": {
       "chosen": "hratt",
       "word": "Mosi",
-      "stem": "Mosi$",
+      "stem": "Mos[ia]$",
       "forms": [
-        "Mosi"
+        "Mosi",
+        "Mosa"
       ],
       "recipes": {
         "hratt": {
@@ -881,7 +882,8 @@
         },
         "ipa": {
           "say": {
-            "Mosi": "\"/ˈmɔːsɪ/\""
+            "Mosi": "\"/ˈmɔːsɪ/\"",
+            "Mosa": "\"/ˈmɔːsa/\""
           },
           "seed": 42,
           "note": "IPA /ˈmɔːsɪ/: stutt opið o, ekki ó."
@@ -3938,6 +3940,63 @@
           },
           "seed": 7,
           "note": "Taka A valin fyrir „Lauf á hausinn!“ með Agli ásamt framburði orðsins lauf."
+        },
+        "samhengi": {
+          "context": "Mosi er með stóran haus. Sjáið hausinn á honum Mosa!",
+          "seed": 42,
+          "note": "Taka A valin 2026-12-23 fyrir „Hausinn á Mosa er lengri en pabbi er hár!“. Fremst í línu segir röddin „Hásinn“ eins og skrifað, og með hljóðtákn á þessu orði einu verður „Mosa“ að „Mósa“. Aðdragandinn er aðeins sendur sem samhengi."
+        }
+      },
+      "chosen": "hratt"
+    },
+    "leggist": {
+      "word": "leggist",
+      "stem": "[Ll]eggist$",
+      "forms": [
+        "leggist",
+        "Leggist"
+      ],
+      "recipes": {
+        "hratt": {
+          "note": "Sent eins og það er skrifað. Talgreinir heyrði þá „leggjast“."
+        },
+        "leggjist": {
+          "say": {
+            "leggist": "leggjist",
+            "Leggist": "Leggjist"
+          },
+          "context": "Nú megið þið leggjast niður. Leggist á bakið!",
+          "seed": 7,
+          "note": "Taka A valin 2026-12-23 fyrir „Krakkar, leggist í röð undir vængina!“. Skrifað „leggjist“, með aðdraganda sem er ekki talaður."
+        },
+        "ipa": {
+          "say": {
+            "leggist": "\"/ˈlɛcːɪst/\"",
+            "Leggist": "\"/ˈlɛcːɪst/\""
+          },
+          "seed": 7,
+          "note": "HAFNAÐ 2026-12-22: „leggist er rangt sagt“. Þessi hljóðtákn verða að „lekkist“, með kk."
+        }
+      },
+      "chosen": "leggjist"
+    },
+    "mega": {
+      "word": "mega",
+      "stem": "[Mm]ega$",
+      "forms": [
+        "mega",
+        "Mega"
+      ],
+      "recipes": {
+        "hratt": {
+          "note": "Óbreytt í „Hinir teningarnir mega vera hvað sem er“ í Litla Yatzy."
+        },
+        "meiga": {
+          "say": {
+            "mega": "meiga",
+            "Mega": "Meiga"
+          },
+          "note": "Orð eigandans 2026-12-22: „mega er borið fram meiga“. Taka B valin 2026-12-23 fyrir „Mega þeir vera með á myndinni?“ með Agli. Prófaðu þessa fyrst í nýjum línum."
         }
       },
       "chosen": "hratt"
