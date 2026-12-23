@@ -68,13 +68,13 @@ test('the river birds have broader wings at both distances, folded around the sa
   }
 });
 
-function flightScene() {
+function flightScene(options = {}) {
   const world = {...art,scene:new T.Scene(),camera:new T.PerspectiveCamera(),q:{name:'tablet'}};
   const life=createLife(world,route,{critters,heightAt,flight:true});
   life.crowds.ready();
   const animals=createAnimals(world,route,{critters,heightAt,shore});
   const group = new T.Group();
-  const canopy=createCanopy(world,{group,route,terrain,animals,life,shore});
+  const canopy=createCanopy(world,{group,route,terrain,animals,life,shore,...options});
   const step = (flight,time=flight)=>{
     world.flightTime=flight;
     life.update(1/30,time);
@@ -82,6 +82,35 @@ function flightScene() {
   };
   return {world,life,animals,group,step,dispose(){canopy.dispose();animals.dispose();life.dispose();}};
 }
+
+test('the trees along the river take chapter 1\'s paint and bark when asked, on the same shapes; the film\'s are as they were', t=>{
+  const read=options=>{
+    const scene=flightScene(options), out=[];
+    t.after(()=>scene.dispose());
+    scene.group.traverse(o=>{ if(o.isMesh && !o.isInstancedMesh) out.push(o); });
+    return out;
+  };
+  const was=read(), now=read({fresh:true,noise:new T.Texture(),leaf:new T.Texture()});
+  assert.ok(was.length>30);
+  assert.deepEqual(now.map(m=>m.name),was.map(m=>m.name));
+  const key=m=>m.material.customProgramCacheKey();
+  const same=(a,b)=>Buffer.from(a.buffer).equals(Buffer.from(b.buffer));
+  const greener=[];
+  for(const [i,m] of was.entries()) {
+    const [a,b]=[m,now[i]].map(o=>o.geometry.attributes);
+    assert.ok(!a.aLay && !key(m).includes('lush'),`${m.name} has nothing new`);
+    assert.ok(same(b.position.array,a.position.array) && same(now[i].geometry.index.array,m.geometry.index.array),`${m.name} has the same shape`);
+    if(m.name==='Laufþak'||m.name==='Árbakki') {
+      const lay=b.aLay.array;
+      assert.ok(lay.includes(1) && lay.includes(-1),`${m.name}: leaves and wood`);
+      assert.ok(key(now[i]).includes('lush'));
+      // the leaves alone: how far their green stands from their red, against how bright they are
+      const clear=c=>lay.reduce((sum,l,k)=>l===1 ? sum+(c.getY(k)-c.getX(k))/c.getY(k) : sum,0);
+      greener.push(clear(b.color)/clear(a.color));
+    }
+  }
+  assert.ok(greener.length>=8 && greener.every(n=>n>1.05),greener.map(n=>n.toFixed(2)).join(', '));
+});
 
 test('one marked visitor hesitates, takes off, catches up and lands beside Egill after the crossing', t=>{
   const scene=flightScene();

@@ -191,7 +191,7 @@ export function createArdalur(world, { grey = false, seed = 4, route = createRou
     always.add(marks);
   }
   group.add(always);
-  const canopy = flight ? createCanopy(world, { group, terrain, route, life, animals, shore }) : null;
+  const canopy = flight ? createCanopy(world, { group, terrain, route, life, animals, shore, fresh: Boolean(crowns), noise: real.noise, leaf: real.leaf }) : null;
 
   // Each section's bounds seen from above (its route piece and the corridor round it), and when the flight first needs it.
   const bounds = sections.list.map(({ from, to }) => {

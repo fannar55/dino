@@ -2,6 +2,9 @@
 // frustum-cullable batches. The high meadow uses simple crowns, never a full forest.
 import * as T from 'three';
 import { createSpeciesLibrary } from '../forest/species.js';
+import { FOREST } from '../forest/config.js';
+import { LEAF_MEAN } from '../forest/materials.js';
+import { LEAF_PICTURE } from '../forest/leaf-picture.js';
 import { seeded } from './banks.js';
 import { riverDetails } from './river-details.js';
 
@@ -13,6 +16,7 @@ function geometry(src) {
   const geo = new T.BufferGeometry();
   for (const [name, data] of Object.entries({ position: src.pos, normal: src.nrm, color: src.col }))
     geo.setAttribute(name, new T.Float32BufferAttribute(data, 3));
+  if (src.lay) geo.setAttribute('aLay', new T.Int8BufferAttribute(src.lay, 1));
   geo.setIndex(src.idx);
   return geo;
 }
@@ -27,11 +31,53 @@ export function whitePerchGeometry(seed, assets) {
   return geo;
 }
 
+// In the new look (`fresh`: world/forest/config.js FOREST.lush) these trees have the paint of those behind them: the lush library's
+// colours, the simple crowns' greens a step clearer as well, and the forest's own leaves and grain of bark, which the shader lays on
+// what `aLay` says is leaf (LEAF) or wood (WOOD); rocks, flowers and cliffs have none (0). Nothing more is drawn.
+const LEAF = 1, WOOD = -1;
+const { chroma, lift, shade, bark: GRAIN } = FOREST.lush;
+const lushGreen = rgb => {
+  const srgb = rgb.map(v => Math.pow(v, 1 / 2.03)), grey = .3*srgb[0] + .59*srgb[1] + .11*srgb[2], light = lift * (shade[0] + shade[1]) / 2;
+  return srgb.map(v => Math.pow(Math.min(1, Math.max(0, (grey + (v - grey) * chroma.leaf) * light)), 2.03));
+};
+function painted(material, { noise, leaf }) {
+  const turn = LEAF_PICTURE.turn * Math.PI / 180, { side, size, tone } = LEAF_PICTURE;
+  const [c, s] = [Math.cos(turn), Math.sin(turn)].map(v => (v / side).toFixed(6)), f = v => v.toFixed(5);
+  material.onBeforeCompile = shader => {
+    Object.assign(shader.uniforms, { uNoise: { value: noise }, uLeaf: { value: leaf } });
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float aLay;\nvarying float vLay;\nvarying vec3 vAt;\nvarying vec3 vFaces;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vLay = aLay;\n  vAt = position;\n  vFaces = normal;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform sampler2D uNoise;\nuniform sampler2D uLeaf;\nvarying float vLay;\nvarying vec3 vAt;\nvarying vec3 vFaces;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+  // as world/forest/materials.js lays them: the leaves along the axis the surface faces most, the grain up the trunk
+  vec3 an = abs( vFaces );
+  float texel = max( length( dFdx( vAt ) ), length( dFdy( vAt ) ) );
+  if ( vLay > 0.5 ) {
+    float most = max( an.x, max( an.y, an.z ) );
+    float next = an.x + an.y + an.z - most - min( an.x, min( an.y, an.z ) );
+    float shown = smoothstep( 0.0, 0.12, most - next ) * ( 1.0 - smoothstep( 60.0, 90.0, length( vViewPosition ) ) );
+    vec2 luv = mat2( ${c}, -${s}, ${s}, ${c} ) * ( an.y == most ? vAt.xz : ( an.x == most ? vAt.zy : vAt.xy ) );
+    float leafStep = textureLod( uLeaf, luv, log2( ${f(size / side)} * texel ) ).r;
+    diffuseColor.rgb *= mix( ${f(LEAF_MEAN)}, mix( ${f(tone[0])}, ${f(tone[1])}, leafStep ), shown );
+  } else if ( vLay < -0.5 ) {
+    vec2 at = vec2( an.x > an.z ? vAt.z : vAt.x, vAt.y ) * vec2( ${GRAIN.lay.map(f).join(', ')} );
+    float level = log2( ${f(128 * GRAIN.lay[0])} * texel );
+    float grain = 0.6 * textureLod( uNoise, at, level ).a + 0.4 * textureLod( uNoise, at * 2.7 + 0.31, level + 1.4 ).a;
+    diffuseColor.rgb *= 1.0 + ${f(GRAIN.depth)} * ( grain - 0.5 ) * smoothstep( 0.0, 0.2, abs( an.x - an.z ) );
+  }`);
+  };
+  material.customProgramCacheKey = () => 'ardalur-canopy-lush';
+  return material;
+}
+
 function patch(root, material, name, shadow = false) {
-  const src = { pos: [], nrm: [], col: [], idx: [] };
+  const fresh = Boolean(material.userData.lay);
+  const src = { pos: [], nrm: [], col: [], idx: [], lay: fresh ? [] : null };
   const transform = new T.Matrix4(), normal = new T.Matrix3(), v = new T.Vector3();
   const quat = new T.Quaternion(), lean = new T.Quaternion();
-  function add(data, x, y, z, width, height, depth, angle, axis = UP, tilt = 0, rgb = null) {
+  function add(data, x, y, z, width, height, depth, angle, axis = UP, tilt = 0, rgb = null, lay = null) {
     if (!data) return;
     const start = src.pos.length / 3;
     quat.setFromAxisAngle(UP, angle);
@@ -45,6 +91,9 @@ function patch(root, material, name, shadow = false) {
       src.nrm.push(v.x, v.y, v.z);
       const k = rgb ? .87 + .22*v.y : .84 + (data.exp?.[i/3] ?? 1)*.41;
       for (let j = 0; j < 3; j++) src.col.push(k*(rgb ? rgb[j] : Math.pow(Math.max(0, data.col[i+j]), 2.03)));
+      if (!fresh) continue;
+      const leaf = data.wind?.[i+2] ?? .3; // a plant of the library knows its leaves from its wood (MeshBuilder: sway, flutter, leaf)
+      src.lay.push(lay ?? (leaf > .5 ? LEAF : leaf < .1 ? WOOD : 0));
     }
     for (const i of data.idx) src.idx.push(start+i);
   }
@@ -69,19 +118,21 @@ function shape(geo) {
   return { pos, nrm, idx };
 }
 
+/** The trees and rocks at either wing of the flight. `fresh` and its `noise` and `leaf`: the valley's own (index.js). */
 export function createCanopy(world, valley) {
-  const { route, terrain } = valley;
+  const { route, terrain, fresh = false } = valley;
   const art = (name, level) => {
     const data = world.forestModels?.get(name)?.[level];
     if (data) return { pos:data.x, nrm:data.normals, col:data.rgb, idx:data.index };
   };
   const low = world.q?.name === 'low';
   const random = seeded(97043);
-  const library = createSpeciesLibrary(3001, world.forestModels);
+  const library = createSpeciesLibrary(3001, world.forestModels, { lush: fresh });
   const root = new T.Group();
   root.name = 'Vængir yfir dalnum';
   const bark = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide });
   const distant = new T.MeshLambertMaterial({ vertexColors: true, emissive: 0x28230f });
+  if (fresh && !low) for (const m of [bark, distant]) painted(m, valley).userData.lay = true;
   const shine = new T.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: .63, depthWrite: false });
   const segments = [];
   function segment(name, a, b) {
@@ -102,7 +153,7 @@ export function createCanopy(world, valley) {
   const cone = shape(new T.ConeGeometry(1,1,6));
   const trunk = shape(new T.CylinderGeometry(.7,1,1,5,1,true));
   const sun = tint('#fff5cc'), wood = tint('#563f31'), greys = ['#7a7460','#96947e','#656a5a'].map(tint);
-  const greens = ['#71913c','#789a42','#4f7d45','#95ae49','#8ba53d','#56823d'].map(tint);
+  const greens = ['#71913c','#789a42','#4f7d45','#95ae49','#8ba53d','#56823d'].map(tint).map(rgb => fresh ? lushGreen(rgb) : rgb);
   const trees = ['swampConifer','araucaria','broadleaf','broadleaf'];
   const flat = t => route.tangentAt(route.progressAt(t)).setY(0).normalize();
   const along = (t, off) => {
@@ -111,7 +162,7 @@ export function createCanopy(world, valley) {
   };
   function plant(batch, kind, x, y, z, scale, axis = UP, lean = 0, height = scale, angle = TAU*random()) {
     const species = library.get(kind, Math.floor(random()*2), 2);
-    for (const part of [species.solid,species.thin]) batch.add(part,x,y,z,scale,height,scale,angle,axis,lean);
+    for (const part of [species.solid,species.thin]) batch.add(part,x,y,z,scale,height,scale,angle,axis,lean,null,part === species.thin ? 0 : null);
   }
   function rooted(batch, kind, t, offset, scale, lean = 0) {
     const p = along(t, offset);
@@ -185,7 +236,7 @@ export function createCanopy(world, valley) {
         else crown(bank,x,ground,z,.84+random()*.61,i+row);
         const [bx,bz] = point(v.half+1+random()*2);
         if (i%5===0) plant(bank,i%2?'treeFern':'fern',bx,terrain.heightAt(bx,bz)-.14,bz,.88+random()*.74);
-        else bank.add(stone,bx,terrain.heightAt(bx,bz)+.35,bz,1.56,1.02,1.33,random(),UP,0,greens[i%6]);
+        else bank.add(stone,bx,terrain.heightAt(bx,bz)+.35,bz,1.56,1.02,1.33,random(),UP,0,greens[i%6],LEAF);
         if (i%4) continue;
         const [rx,rz] = point(v.half-.54-random()*1.14);
         bank.add(stone,rx,v.level-.24,rz,1.27,1.05,1.13,random(),UP,0,greys[i%3]);
@@ -303,13 +354,13 @@ export function createCanopy(world, valley) {
     // beyond the clearing on both graphics presets.
     const a=i%4?random():0, b=i%4?random():0;
     if (x>-1393 && x<-1344 && z<43 && z>-14) return;
-    hills.add(trunk,x,y+h*.35,z,.29*size,h*.7,.29*size,0,UP,0,wood);
+    hills.add(trunk,x,y+h*.35,z,.29*size,h*.7,.29*size,0,UP,0,wood,WOOD);
     if(i%4){
-      hills.add(stone,x,y+h*.78,z,width,h*.33,width,a,UP,0,greens[i%6]);
-      hills.add(stone,x+width*.57,y+h*.87,z-.18*width,width*.64,h*.26,width*.67,b,UP,0,greens[(i+2)%6]);
+      hills.add(stone,x,y+h*.78,z,width,h*.33,width,a,UP,0,greens[i%6],LEAF);
+      hills.add(stone,x+width*.57,y+h*.87,z-.18*width,width*.64,h*.26,width*.67,b,UP,0,greens[(i+2)%6],LEAF);
       if(i%5===1 && y<12) bloom(hills,x,y+h*.78,z,width,true);
     } else for(let j=0;j<4;j++)
-      hills.add(cone,x,y+h*(.46+j*.16),z,width*(1-.22*j),h*(.26-j*.018),width*(1-.22*j),0,UP,0,greens[i%6]);
+      hills.add(cone,x,y+h*(.46+j*.16),z,width*(1-.22*j),h*(.26-j*.018),width*(1-.22*j),0,UP,0,greens[i%6],LEAF);
   }
   for(let i=0;i<(low ? 640 : 1030);i++){
     const x=-1356-366*random(), v=route.river.at(route.river.nearest(x,126+.15*(x+1346)).d);
