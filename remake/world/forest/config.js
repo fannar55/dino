@@ -301,6 +301,10 @@ export const FEN = {
   waterLevel: -0.06,
   // Open sky: what a plant in the fen sees of it (the forest's deep band sees 0.09), and the shade a grove of conifers throws.
   sky: 0.86,
+  // The light the sunny reed throws back at bark, on the side away from the sun, in a lush place that is all fen (materials.js; linear
+  // colour). Without it the trunks that frame the picture were black. Only they get it: all of it within the first of `near` metres from the
+  // camera and none past the second, for farther off the air is light enough and more of it turns bark salmon.
+  barkFill: { light: [0.62, 0.61, 0.52], near: [6, 14] },
   // Grass in the Fen: golden reed, fullest within near[0] m of the middle, easing to densityRim by near[1] m and beyond; a trail,
   // part forest, keeps the lighter densityBlended (its budget). Away from the camera it thins as the forest's grass does but further
   // (FOREST.grass: to 0.18 by 19 m): to lodMin by lodFar m, so the reed near and in the middle distance is as it was, and only the

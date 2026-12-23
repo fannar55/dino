@@ -13,7 +13,7 @@ import { readForestModels } from '../world/forest/painted.js';
 import { createForest } from '../world/forest/forest.js';
 
 // The far forest of a lush fen (world/forest/far-trees.js with config.js FEN.far.trees): its own conifers in loose groves where the flat
-// silhouettes stood, and never in the way of what the story shows far off.
+// silhouettes stood, and never in the way of what the story shows far off. And its trunks near by, lit in the shade (config.js FEN.barkFill).
 const assets = readForestModels(await loadGlb(new URL('../assets/forest/skogur.glb', import.meta.url)));
 
 async function forestOf(layout) {
@@ -69,6 +69,19 @@ test('no far tree stands in water, or before or behind a friend the lookout look
     }
   }
   assert.equal(kafli3.locations.fen.layout.farOpen.length, 1, 'Grameðla, whom the planner does not know of, has her line open too');
+});
+
+test('bark in an open lush fen takes the light the ground throws back; the trail out of the forest and every other place have the bark they had', async () => {
+  const barks = ({ group }) => {
+    const out = new Set();
+    group.traverse(o => { const key = o.isMesh && o.material.customProgramCacheKey?.(); if (key && key.includes('-bark')) out.add(/-bark-fill/.test(key)); });
+    return [...out];
+  };
+  const { light, near } = FEN.barkFill;
+  assert.ok(light.every(v => v > 0) && light[0] > light[2] && near[0] < near[1], 'a warm light, near the camera only');
+  assert.deepEqual(barks(fen), [true]);
+  assert.deepEqual(barks(await place(kafli3, 'fen', { lush: false })), [], 'no grain and no such light where the place is not lush');
+  assert.deepEqual(barks(await place(kafli2, 'fenjaslod')), [false], 'half forest, half fen: chapter 2\'s glade stands in it');
 });
 
 test('chapter 1\'s far forest is the one it had', () => {

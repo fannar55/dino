@@ -5,7 +5,7 @@
 //   - fake canopy shade outside the shadow map: baked sky visibility per vertex plus a cheap
 //     dappled-light pattern, so the deep forest is darker without more shadow maps.
 import * as THREE from 'three';
-import { FOREST, BEAT_SHARE, PIVOT, WIND_PEAK } from './config.js';
+import { FEN, FOREST, BEAT_SHARE, PIVOT, WIND_PEAK } from './config.js';
 import { createRng } from './random.js';
 import { runSync } from './slices.js';
 import { GROW, cardBand } from './batch.js';
@@ -425,6 +425,7 @@ export function createVegetationMaterial(shared, { side = THREE.FrontSide, key, 
   if (bark) {
     key += '-bark';
     material.defines = { ...material.defines, FOREST_BARK: '' };
+    if (shared.uBarkFill) { key += '-fill'; material.defines.FOREST_BARK_FILL = ''; }
   }
   if (shared.uReedBed && side === THREE.DoubleSide) {
     key += '-reeds';
@@ -476,7 +477,7 @@ export function createVegetationMaterial(shared, { side = THREE.FrontSide, key, 
       // last of all that moves it (a place's own pushes after the dance too: world/ardalur/look.js, her downwash), before it is drawn
       ['#include <project_vertex>', `${GROW_LINE}\n${fadeLine}#include <project_vertex>`],
     ],
-    fragmentHead: `uniform sampler2D uNoise;\nuniform sampler2D uLeaf;\nuniform float uDapple;\nuniform float uWindTime;\nvarying float vSun;\nvarying float vLeaf;\nvarying vec3 vForestPos;\n#if !defined( DOUBLE_SIDED ) && !defined( FOREST_LOW )\nvarying vec3 vForestNormal;\n${LEAF_GLSL}\n#endif\n${bark ? `${BARK_GLSL}\n` : ''}${LIGHT_GLOBALS}${cardFade ? `\nvarying float vCardFade;\n${DITHER_GLSL}` : ''}`,
+    fragmentHead: `uniform sampler2D uNoise;\nuniform sampler2D uLeaf;\nuniform float uDapple;\nuniform float uWindTime;\nvarying float vSun;\nvarying float vLeaf;\nvarying vec3 vForestPos;\n#if !defined( DOUBLE_SIDED ) && !defined( FOREST_LOW )\nvarying vec3 vForestNormal;\n${LEAF_GLSL}\n#endif\n${bark ? `${BARK_GLSL}\n${shared.uBarkFill ? 'uniform vec3 uBarkFill;\n' : ''}` : ''}${LIGHT_GLOBALS}${cardFade ? `\nvarying float vCardFade;\n${DITHER_GLSL}` : ''}`,
     fragmentAfter: [
       ...fadeAfter,
       ['#include <color_fragment>', `
@@ -528,6 +529,13 @@ export function createVegetationMaterial(shared, { side = THREE.FrontSide, key, 
     vec2 barkAt = vec2( bn.x > bn.y ? vForestPos.z : vForestPos.x, vForestPos.y ) * BARK_LAY;
     float grain = 0.6 * textureLod( uNoise, barkAt, barkLevel ).a + 0.4 * textureLod( uNoise, barkAt * 2.7 + 0.31, barkLevel + 1.4 ).a;
     diffuseColor.rgb *= 1.0 + BARK_DEPTH * ( grain - 0.5 ) * smoothstep( 0.0, 0.2, abs( bn.x - bn.y ) );
+    #if defined( FOREST_BARK_FILL ) && NUM_DIR_LIGHTS > 0
+    // the light a sunny fen throws back at a trunk: all of it on the side away from the sun, none on the sunny side, and less at the edge
+    // between them, so the trunk reads as round
+    float away = 0.5 - 0.5 * dot( normalize( vNormal ), directionalLights[ 0 ].direction );
+    float close = 1.0 - smoothstep( ${FEN.barkFill.near.map(m => m.toFixed(1)).join(', ')}, distance( vForestPos, cameraPosition ) );
+    totalEmissiveRadiance += uBarkFill * diffuseColor.rgb * smoothstep( 0.1, 0.75, away ) * close;
+    #endif
   }
   #endif
   #endif`],

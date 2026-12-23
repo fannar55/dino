@@ -323,6 +323,7 @@ function* forestSteps(world, layout) {
   // (?lauf=180 has room for 180 thousand triangles a frame in place of the config's: fewer leaves, a lighter picture)
   const lush = layout.lush ? { size: FOREST.lush.crownSize, room: 0, drawn: 0, most: Number(world.params?.get?.('lauf')) * 1000 || FOREST.lush.triangles } : null;
   if (lush) shared.uDapple.value = FOREST.lush.dapple;
+  if (lush && terrain.biome.fen && !terrain.biome.blended) shared.uBarkFill = { value: new THREE.Vector3(...FEN.barkFill.light) };
   const without = new Set((world.params?.get?.('an') || '').split(',')); // ?an=sky,borkur shows the place without its cloud shadows or its bark's grain
   if (lush && !without.has('sky')) shared.uCloud = { value: new THREE.Vector4(0, 0, FOREST.lush.clouds.strength, 0) };
   const library = createSpeciesLibrary(seed, world.forestModels, { lush: Boolean(lush) });
