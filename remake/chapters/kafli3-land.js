@@ -44,6 +44,8 @@ const plants = [
 export const VALLEY = {
   layout: {
     seed: 33,
+    lush: true,
+    groundPieces: true,
     biome: 'fen',
     clearing: { center: [0, 0], radius: 29 },
     forestEdge: 36,

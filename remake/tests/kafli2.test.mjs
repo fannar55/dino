@@ -6,7 +6,7 @@ import * as kafli2 from '../chapters/kafli2.js';
 import * as kafli3 from '../chapters/kafli3.js';
 import { chapter as kafli1 } from '../chapters/kafli1.js';
 import { createSave, defaultChapter } from '../engine/save.js';
-import { LOOKS } from '../engine/looks.js';
+import { LOOKS, pickLook } from '../engine/looks.js';
 import { shapeGround } from '../world/forest/forest.js';
 import { planForest } from '../world/forest/plan.js';
 import { createSpeciesLibrary, SPECIES } from '../world/forest/species.js';
@@ -21,6 +21,7 @@ import {
 } from '../chapters/kafli2-siki.js';
 import { lieLow, riseSail, headUpWithFish, catchFish, swimAlong, tailSplash, createBackSeat, BIG_FISH, SINK } from '../chapters/kafli2-uggedla.js';
 import { fishing, getUp, jumpOrder, jumpPath, FISH_SIZES, JUMP_SECONDS, HINT_AFTER, HELP_AFTER, FISH_COUNT, TAP_RADIUS } from '../chapters/kafli2-fishing.js';
+import { seaHaze } from '../chapters/kafli2-swim.js';
 import { createSaddle, ride, floatTo } from '../engine/riding.js';
 import { ringsFor } from '../engine/neck-ride.js';
 import { waterShape } from '../world/props/water.js';
@@ -100,7 +101,7 @@ test('locations as data: the glade, the trail and Síkið, with who stands where
   assert.equal(chapter.id, 'kafli2');
   assert.equal(chapter.title, 'Halló, bátur');
   assert.equal(chapter.next, 'kafli3', 'Boð til Þórseðlu follows');
-  assert.equal(chapter.look, 'lateMorning');
+  assert.equal(chapter.look, 'kafli2Clear');
   assert.ok(LOOKS[chapter.look], 'a look engine/looks.js has, not the morning an unknown name falls back to');
   assert.equal(LOOKS[chapter.look].sun.azimuth, 150, "the sun a little further round than chapter 1's");
   assert.equal(LOOKS[chapter.look].sun.elevation, 26, 'and a little lower');
@@ -1340,6 +1341,15 @@ test('catching fish in the air: the jaw opens a little and never past 12 degrees
   // a fish that is high in the air is not caught lower
   const heights = seen.catches.map(r => r.fish.point.y);
   assert.ok(heights[2] - heights[0] > 1.5, 'three different heights');
+});
+
+test('the water is as thick with haze ten metres off whether the air above it is clear near or not', () => {
+  // the clear looks let the haze begin further off (engine/fog.js: a way of d metres counts as d * d / (d + clearNear)); under water it must not
+  const thick = (look, metres) => seaHaze(look) * metres * metres / (metres + (pickLook(look).fog.clearNear ?? 0));
+  assert.ok(!pickLook('lateMorning').fog.clearNear && pickLook('kafli2Clear').fog.clearNear > 0, 'one look with haze from the lens on, one clear near');
+  assert.ok(Math.abs(thick('kafli2Clear', 10) - thick('lateMorning', 10)) < 1e-9, `${thick('kafli2Clear', 10)} and ${thick('lateMorning', 10)}`);
+  assert.ok(Math.abs(thick('lateMorning', 10) - 1.1) < 1e-9, 'and as it has been from the start');
+  assert.equal(seaHaze(kafli2.chapter.look), seaHaze('kafli2Clear'), 'the chapter swims in the clear one');
 });
 
 test('Egill sits on her back in front of her sail, never in her skin, while she swims ten metres with him', async () => {

@@ -643,13 +643,13 @@ function* leaving(s, c) {
     // Let an early goodbye keep the group shot. Otherwise come alongside
     // the saddle and follow Egill's gaze over Mosi's horns, without giving
     // away the giant on the far shore.
-    const saddle = { label: 'Stærri en þú?', position: [5.9, 2.01, 5.2], target: [2.65, 3.35, -2.24], fov: 27 };
+    const saddle = { label: 'Stærri en þú?', position: [5.9, 2.01, 5.2], target: [2.65, 3.35, -2.24], fov: 27, soft: 11.5 }; // past Mosi's tail
     let closer = false;
-    if (!c.reduced) s.after(1.5, () => {
-      if (!bye) {
-        closer = true;
-        s.camera.move(saddle, { duration: 5.55 });
-      }
+    const near = !c.reduced && s.after(1.5, function* () {
+      if (bye) return;
+      closer = true;
+      yield s.camera.move({ ...saddle, soft: 0 }, { duration: 5.55 });
+      yield s.camera.move(saddle, { duration: 1.5 }); // there: only the focus is pulled now, for in the wide view the grass on both sides of the cut costs too much
     });
     yield* say(s, c, 'mosi', 'k2_mosi_next');
     yield egill.lookAt('mosi.head', { weight: 0.6, maxPitch: 30 });
@@ -658,6 +658,7 @@ function* leaving(s, c) {
     // otherwise slip behind his own caption on the way up.
     yield* say(s, c, 'mosi', 'k2_mosi_muchbigger');
     if (closer) {
+      near.cancel(); // the lines may be skipped before the camera is there
       egill.lookAt([0, 12, -2.3], { weight: .76, maxPitch: 30 });
       yield s.camera.move({ ...saddle, label: 'Miklu stærri', target: [1.54, 4.78, -2.36], fov: 31 }, { duration: 1.75 });
       egill.lookAt('mosi.head', { weight: .6, maxPitch: 30 });
@@ -776,7 +777,9 @@ export const chapter = {
   id: 'kafli2',
   title: titleOf('kafli2'),
   next: 'kafli3', // Boð til Þórseðlu: the Fen, from the hummocks (kafli3.js)
-  look: 'lateMorning',
+  look: 'kafli2Clear',
+  softFocus: true, // the background of a close shot is out of focus (`soft` in the shots)
+  savings: true, // engine/savings.js
   // Its own song, "Dino Trail" (assets/audio/kafli2/theme.json, read by main.js as the page loads: engine/audio/theme.js); its effects
   // are tuned to its key (B-flat pentatonic for now: the owner picks B-flat or E-flat as do), and the forest dances on every second of its 133.3
   // beats a minute (theme.json danceBeats). Chapter 3 plays the same song.
@@ -791,6 +794,8 @@ export const chapter = {
     fenjaslod: {
       layout: {
         seed: 11,
+        lush: true,
+        groundPieces: true,
         clearing: { center: [0, 0], radius: 14 },
         forestEdge: 20,
         path: TRAIL_PATH,
