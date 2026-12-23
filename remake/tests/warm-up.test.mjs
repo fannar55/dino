@@ -196,6 +196,34 @@ test('a crowd with nobody in it casts its shadow too, so nothing is built as the
   assert.equal(built.length, before);
 });
 
+test('every shadow is drawn with a shader of its own, whichever was cast before it: they share one material, and three does not see all that sets them apart', () => {
+  const { context, canvas, built } = fakeGl();
+  const renderer = new THREE.WebGLRenderer({ canvas, context });
+  renderer.shadowMap.enabled = true;
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1.6, 0.1, 2000);
+  const sun = new THREE.DirectionalLight();
+  sun.castShadow = true;
+  const box = new THREE.BoxGeometry();
+  const wing = new THREE.Mesh(box, new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }));
+  const shell = new THREE.Mesh(box, new THREE.MeshLambertMaterial());
+  const crowd = new THREE.InstancedMesh(box, shell.material, 1);
+  scene.add(sun);
+  renderer.render(scene, camera); // the game has drawn a frame by then: three knows the lights
+  scene.add(wing, shell, crowd);
+  let counted = 0;
+  const count = () => { counted++; };
+  shell.onBeforeShadow = count; // a crowd has one of its own (world/critters/crowd.js)
+  for (const mesh of [wing, shell, crowd]) mesh.castShadow = true;
+  warmUp(renderer, scene, camera, { objects: [wing, shell, crowd] });
+  assert.equal(counted, 1, 'what a mesh does before its shadow is done too');
+  assert.equal(Object.hasOwn(wing, 'onBeforeShadow'), false, 'and is as it was after');
+  assert.equal(shell.onBeforeShadow, count);
+  const before = built.length;
+  wing.visible = false; // the shell's shadow follows the crowd's now, not the wing's
+  renderer.render(scene, camera);
+  assert.equal(built.length, before);
+});
+
 test('a warm-up in parts: a part a shader, a few meshes a part', () => {
   const shared = new THREE.MeshStandardMaterial();
   const crowdOf = frames => {

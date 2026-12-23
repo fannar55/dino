@@ -25,7 +25,7 @@ import { applyFog } from './fog.js';
 // Afterwards every flag and the camera are as they were, and a 1-pixel read waits for the GPU, so what the draws cost is paid
 // here. `programs` is how many shader programs the draws built; they stay built when the throwaways are thrown away
 // (engine/keep-programs.js).
-const ownShadow = THREE.Object3D.prototype.onAfterShadow;
+const { onBeforeShadow: noBefore, onAfterShadow: ownShadow } = THREE.Object3D.prototype;
 const vec = (value, out) => (Array.isArray(value) ? out.fromArray(value) : out.copy(value));
 
 /** Whether a mesh casts a shadow in a warm-up. */
@@ -34,8 +34,15 @@ export const castsShadow = mesh => mesh.castShadow || Boolean(mesh.userData.cast
 export function warmUp(renderer, scene, camera, { objects = [], shots = [], shadow = true } = {}) {
   const started = performance.now();
   const programsBefore = renderer.info.programs?.length ?? 0;
-  const flags = new Map(); // object -> { visible, frustumCulled, castShadow, count, instances }: what to put back
-  const keep = o => { if (!flags.has(o)) flags.set(o, { visible: o.visible, frustumCulled: o.frustumCulled, castShadow: o.castShadow, count: o.count, instances: o.geometry?.instanceCount }); };
+  const flags = new Map(); // object -> { visible, frustumCulled, castShadow, count, instances, before }: what to put back
+  const keep = o => { if (!flags.has(o)) flags.set(o, { visible: o.visible, frustumCulled: o.frustumCulled, castShadow: o.castShadow, count: o.count, instances: o.geometry?.instanceCount, before: o.onBeforeShadow }); };
+  // Every shadow is cast with one material they all share, changed for each mesh (its sides, its map), and three does not notice every
+  // such change: a mesh is drawn with the shader of the one before it, and its own is built later, when another goes before it. So
+  // here each asks for its own.
+  const asksForItsOwn = before => function (...args) {
+    args[5].needsUpdate = true;
+    before.apply(this, args);
+  };
   const was = { position: camera.position.clone(), quaternion: camera.quaternion.clone(), up: camera.up.clone(), fov: camera.fov, zoom: camera.zoom };
   const wasShadowAuto = renderer.shadowMap?.autoUpdate;
   const target = new THREE.Vector3();
@@ -51,6 +58,7 @@ export function warmUp(renderer, scene, camera, { objects = [], shots = [], shad
         o.visible = true;
         o.frustumCulled = false;
         o.castShadow = castsShadow(o);
+        o.onBeforeShadow = asksForItsOwn(flags.get(o).before);
         if (o.count === 0) o.count = 1; // three hands the GPU no draw for none, and only a draw pays for all of it
         if (o.geometry?.instanceCount === 0) o.geometry.instanceCount = 1;
       });
@@ -85,6 +93,8 @@ export function warmUp(renderer, scene, camera, { objects = [], shots = [], shad
       o.visible = f.visible;
       o.frustumCulled = f.frustumCulled;
       o.castShadow = f.castShadow;
+      if (f.before === noBefore) delete o.onBeforeShadow;
+      else o.onBeforeShadow = f.before;
       if (f.count === 0) o.count = 0;
       if (f.instances === 0) o.geometry.instanceCount = 0;
     }

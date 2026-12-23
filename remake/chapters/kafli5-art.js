@@ -111,6 +111,9 @@ export function instruments(world,place,art) {
   return {updatePads,paint};
 }
 
+const rock=()=>new T.MeshLambertMaterial({vertexColors:true});
+/** The cliffs in the west below, for the chapter's stand-ins (engine/stand-ins.js). */
+export const cliffKinds=()=>[[rock()]];
 export function westCliffs(world,root) {
   const {face,top,base,width,z:mid}=world.forest.route.falls;
   const parts=[];
@@ -127,7 +130,7 @@ export function westCliffs(world,root) {
   }
   const cliffs=assemble(world,parts);
   if(cliffs) {
-    const mesh=new T.Mesh(cliffs,new T.MeshLambertMaterial({vertexColors:true}));
+    const mesh=new T.Mesh(cliffs,rock());
     mesh.name='Fossinn í tunglsljósi';root.add(mesh);
   }
 }

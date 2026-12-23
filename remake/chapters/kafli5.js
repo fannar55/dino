@@ -49,7 +49,11 @@ import { SWIM_STROKE } from '../engine/audio/fen-sounds.js';
 import { endCard, playStart } from '../engine/book/show-cards.js';
 import { leaveShow } from '../engine/book/show-player.js';
 import { POND, pondCheckpoint } from '../engine/save.js';
-import { makeKeys } from './kafli5-keys.js';
+import { keyKinds, makeKeys } from './kafli5-keys.js';
+import { cliffKinds } from './kafli5-art.js';
+import { starKinds } from './kafli1-star.js';
+import { sparkleKinds } from '../world/props/sparkles.js';
+import { standIns } from '../engine/stand-ins.js';
 import { pondMagic, songStar, westward } from './kafli5-magic.js';
 import { createDusk } from '../engine/show/dusk.js';
 import { createBigNumber } from '../engine/show/big-number.js';
@@ -1312,6 +1316,8 @@ export const chapter = {
     // choir_wide and reed_close are already warmed by tjorn.warmUp
     return { objects, shots: ['pool_open'], dispose() {} };
   },
+  /** What the story makes along the way (the soloists' islands, the star, the cliffs in the west): drawn once while the start button waits (main.js: warmTheRest). */
+  things: async world => standIns(world, [...keyKinds(), ...starKinds(), ...sparkleKinds(world), ...cliffKinds()]),
   shots: {}, // every shot belongs to the place: chapter.locations.tjorn.shots
 
   *script(s) {
