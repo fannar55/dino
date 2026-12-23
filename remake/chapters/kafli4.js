@@ -1046,11 +1046,14 @@ function qualityKey(q) {
   return JSON.stringify(q);
 }
 
+/** Whether the valley and the white tree wear chapter 1's new look: the chapter does; its film in the book (`screening`) stands as it was approved. */
+const newLook = world => world?.chapter?.id !== 'vaengir';
+
 export function whiteTreesFor(world) {
   const place = chapter.locations.hvitatre;
   const lush = lushValley(world ?? {});
   const q = world?.q ?? PRESETS.tablet;
-  const key = `${lush ? 'lush' : 'plain'}:${qualityKey(q)}`;
+  const fresh = newLook(world), key = `${lush ? 'lush' : 'plain'}:${qualityKey(q)}${fresh ? ':fresh' : ''}`;
   // Both sides of the take-off cut must use the same tree library.
   const assets = world?.forestModels;
   if (assets && !paintedTreeCaches.has(assets)) paintedTreeCaches.set(assets, new Map());
@@ -1061,7 +1064,7 @@ export function whiteTreesFor(world) {
   const seed = baseLayout.seed >>> 0;
   const of = { chapter, forestModels: assets };
   const { layout, terrain } = shapeGround(of, { ...baseLayout, shots: place.shots }, seed);
-  const plan = planForest({ world: of, layout, seed, terrain, library: createSpeciesLibrary(seed, assets), q });
+  const plan = planForest({ world: of, layout, seed, terrain, library: createSpeciesLibrary(seed, assets, { lush: fresh }), q });
   const snag = plan.placements.find(p => p.name === 'deadSnag' && Math.hypot(p.x - SNAG[0], p.z - SNAG[1]) < 1.5);
   const [tx, tz] = placementInfo(snag).tip ?? [snag.x, snag.z];
   const [sx, , sz] = ROUTE.tree;
@@ -1099,7 +1102,7 @@ export const TREE_CARDS = { from: 45, camera: 20 };
 const layouts = new Map();
 function hvitatreLayout(lush) {
   if (!lush) return HVITATRE_LAYOUT;
-  if (!layouts.has('lush')) layouts.set('lush', { ...HVITATRE_LAYOUT, moreTrees: takeOffForest(), farCards: { from: TREE_CARDS.from }, groundPieces: true });
+  if (!layouts.has('lush')) layouts.set('lush', { ...HVITATRE_LAYOUT, moreTrees: takeOffForest(), farCards: { from: TREE_CARDS.from }, groundPieces: true, lush: true });
   return layouts.get('lush');
 }
 /** TAKE_OFF's list of trees, in the white tree's own frame: [{ name, position, scale, variant, rot }]. */
@@ -1185,14 +1188,16 @@ export const chapter = {
   id: 'kafli4',
   title: titleOf('kafli4'),
   next: 'kafli5', // Boð til Slóeðlu: the far pool, as this chapter leaves it (kafli5.js)
-  look: 'earlyAfternoon',
+  look: 'kafli4Clear', // early afternoon in clear air (engine/looks.js)
+  savings: true, // the same picture for less work (engine/savings.js); she and Mosi move, so the shadows keep their full rate then
   // Chapter 2's song, out from the take-off till the last look at the far reed: the flight has its own (kafli4-flight.js SONG)
   theme: 'kafli2/theme.json',
   start: 'fen',
   locations: {
     // chapter 3's layout, planted for chapter 3's late morning sun: the planner keeps the sun's way into a clearing clear of big crowns,
     // and this chapter's sun stands elsewhere (world/forest/plan.js: plantedFor)
-    fen: { layout: { ...FEN.layout, plantedFor: kafli3.look }, shots: { ...FEN.shots, ...FEN_SHOTS }, warmUp: FEN_WARM },
+    // (lush, groundPieces: chapter 1's trees and light on the ground, world/forest/forest.js; the same plants in the same places)
+    fen: { layout: { ...FEN.layout, lush: true, groundPieces: true, plantedFor: kafli3.look }, shots: { ...FEN.shots, ...FEN_SHOTS }, warmUp: FEN_WARM },
     // with the lush valley the take-off's forest round it too (hvitatreLayout), ?skogur=0 the patch as it was
     hvitatre: { get layout() { return hvitatreLayout(lushValley(layoutWorld ?? {})); }, shots: TREE_SHOTS, warmUp: ['tre_arrive', 'tre_ground', 'tre_wind', 'tre_above'] },
     // the flight's valley in its real look; its shots are the flight camera's (engine/camera/flight-camera.js), and the far pool's for
@@ -1203,8 +1208,8 @@ export const chapter = {
       // the owner's small lizard first (world/ardalur/animals.js: loadCritters), so C's lizards are his from their first frame
       // and the white tree's trees round its snag (whiteTreesFor), and Mosi's way in to the far pool clear (FAR_POOL.wayIn); the lush
       // valley (world/ardalur/banks.js LUSH: groves of forest, thick understory, forest on the horizon and round the snag; the owner's
-      // word of 2026-11-19), ?skogur=0 the valley as it was
-      build: async world => createArdalur(world, { lush: lushValley(world),
+      // word of 2026-11-19), ?skogur=0 the valley as it was; `fresh`: chapter 1's new look of the same trees, in the chapter itself
+      build: async world => createArdalur(world, { lush: lushValley(world), fresh: newLook(world),
         grey: false, route: ROUTE, critters: await loadCritters(world), keep: FAR_POOL.wayIn, ...whiteTreesFor(world),
         perchGeometry: whitePerchGeometry(HVITATRE_LAYOUT.seed, world.forestModels),
       }),
@@ -1337,7 +1342,7 @@ export const chapter = {
 // No Fen, journal awards, tutorial or hand-over inside the book.
 export const screening = {
   id: 'vaengir', title: 'Vængir yfir dalnum', next: null, startsItself: true, startButton: playStart,
-  start: 'ardalur', look: chapter.look, startShot: 'pool_bank', shots: {},
+  start: 'ardalur', look: 'earlyAfternoon', startShot: 'pool_bank', shots: {}, // the film in the light it was approved in
   locations: { ardalur: chapter.locations.ardalur },
   actors: { egill: chapter.actors.egill, flugedla: chapter.actors.flugedla, mosi: chapter.actors.mosi },
   cast: chapter.cast, lines: chapter.lines,
