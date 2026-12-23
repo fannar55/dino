@@ -150,41 +150,45 @@ export function thorsedla(film, say, us = company(film, say)) {
   const seesaw = tilt => { film.seesaw.position.set(0, -60, 0); props.goal.visible = false; film.dry(); props.giantSeesaw.place(PIVOT[0], 0, PIVOT[1]); props.giantSeesaw.tilt(tilt); return props.giantSeesaw.at; };
   const CHIN = { x: PIVOT[0] + SEAT.right[1] + 8.9, z: PIVOT[1] };
   function thungur(t, s, long) {
-    const goes = clamp((t - SEST) / 0.34), tilt = goes <= 0 ? DOWN : t < SEST + 0.34 ? mix(DOWN, -UP, goes * goes) : -UP + 1.1 * exp(-(t - SEST - 0.34) * 6) * abs(sin((t - SEST - 0.34) * 15)), at = seesaw(tilt), whip = ramp(t, SEST + 0.14, 632.93, E.in);
-    const talks = w('thungur', 5), sits = [talks + 1.55, talks + 2.0], place = at(-16.5, 0, 1.6);
-    lens(film, t, { from: [-23.6, 1.75, 8.3], to: [mix(-9.5, -13.5, whip), mix(3.0, 10.5, whip), mix(1.4, 2.0, whip)], fov: 41, shake: 1 + 3 * hump(t, SEST, SEST + 0.1, SEST + 0.3, SEST + 0.5) });
-    light(-3, 3, 0, 27);
+    const goes = clamp((t - SEST) / 0.34), tilt = goes <= 0 ? DOWN : t < SEST + 0.34 ? mix(DOWN, -UP, goes * goes) : -UP + 1.1 * exp(-(t - SEST - 0.34) * 6) * abs(sin((t - SEST - 0.34) * 15)), at = seesaw(tilt), whip = ramp(t, SEST + 0.12, 632.88, E.io);
+    const talks = w('thungur', 5), sits = [talks + 1.5, talks + 1.95], place = at(-17.0, 0, SEAT.wide - 0.06), in_ = ramp(t, 625.87, talks + 1.4, E.io);
+    lens(film, t, { from: [mix(-22.4, -23.4, in_), mix(3.4, 2.5, in_), mix(19.4, 14.6, in_)], to: [mix(mix(-0.4, -0.6, in_), -14.5, whip), mix(mix(2.6, 1.75, in_), 10.4, whip), mix(mix(-3.4, -3.2, in_), 5.0, whip)], fov: 34, shake: 1 + 3 * hump(t, SEST, SEST + 0.1, SEST + 0.3, SEST + 0.5) });
+    light(-1, 3, 0, 29);
     // he: his head comes down, slowly, slowly
-    const down = keys(t, [[626, 0.25], [talks + 0.6, 0.25], [SEST - 0.05, 2.42, E.io], [SEST + 0.32, 3.45, E.in], [633.4, 3.5]]);
+    const down = keys(t, [[626, 0.25], [talks + 0.4, 0.25], [SEST - 0.05, 2.5, E.io], [SEST + 0.32, 3.62, E.in], [633.4, 3.66]]);
     him({ x: CHIN.x, z: CHIN.z, yaw: 180, clip: 'lowerHead', time: down, blink: blinks(t, 627.2, 630.2) + ramp(t, SEST - 0.7, SEST - 0.4) * (1 - ramp(t, SEST + 0.05, SEST + 0.15)) * 0.7 }); my.bird.on(t, crown.now(), { yaw: 200, size: 3.4 });
-    // Egill: runs onto his end and sits down
-    const his = [CHIN.x - 8.5, 4.5, CHIN.z], fly = max(0, t - SEST - 0.26), spot = { x: place[0], y: place[1], z: place[2], yaw: 4 }, eye = at3(camera.position), path = [[talks + 0.1, -22.4, 5.4], [sits[0] - 0.05, place[0], place[2]]];
-    const wave = hump(t, 631.2, 631.45, 632.1, 632.35), shock = ramp(t, SEST + 0.05, SEST + 0.15), look = [[his, 1 - 0.7 * hump(t, 630.6, 630.9, 631.3, 631.6)], [eye, 0.7 * hump(t, 630.6, 630.9, 631.3, 631.6)]];
-    if (t < sits[0]) go(EGILL, t, path, { faces: 4, begin: 20, y: 0.42 * ramp(t, sits[0] - 0.75, sits[0] - 0.5) + leap(t, sits[0] - 0.85, { high: 0.25, long: 0.4 }), at: [CHIN.x - 6, 6, 1.5] });
+    // Egill: runs to the low end, and sits down on its edge
+    const his = at3(point('thorsedla', 'head')), fly = max(0, t - SEST - 0.26), spot = { x: place[0], y: place[1] - 0.24, z: place[2] - 0.05, yaw: 58 }, eye = at3(camera.position), path = [[talks - 0.05, -27.0, 13.2], [sits[0] - 0.05, spot.x + 0.17, spot.z + 0.3]];
+    const wave = hump(t, 631.0, 631.25, 631.95, 632.2), shock = ramp(t, SEST + 0.05, SEST + 0.15), us_ = 0.8 * hump(t, 630.8, 631.0, 631.2, 631.45), look = [[his, 1 - us_], [eye, us_ + 0.01]];
+    if (t < sits[0]) go(EGILL, t, path, { faces: 58, begin: -20, at: t < sits[0] - 0.4 ? [spot.x + 2, 1, spot.z] : his });
     else {
-      const k = ramp(t, ...sits), low = () => seated(EGILL, t, { ...spot, y: spot.y + 15 * fly + (fly > 0 ? 0.1 : 0), seat: 0.08, knees: 14, apart: 9, sway: 0.4, at: look, hands: wave > 0 || shock > 0 ? { right: { up: 0.9 * max(wave, shock), open: 1 }, left: { up: 0.9 * shock, open: 1 } } : null, touch: wave + shock < 0.5 ? both({ at: [-0.02, 0.5, 0.26], k: (1 - wave) * (1 - shock) * 0.9 }) : null });
-      if (k < 1) cross(k, () => kid(EGILL, t, { ...spot, at: look }), low); else low();
+      const k = ramp(t, ...sits), low = () => seated(EGILL, t, { ...spot, y: spot.y + 15 * fly, seat: 0.37, knees: 84 - 40 * shock, apart: 8, swing: 10 * (1 - shock), sway: 0.4, at: look, hands: wave > 0 || shock > 0 ? { right: { up: 0.95 * max(wave, shock), open: 1 }, left: { up: 0.9 * shock, open: 1 } } : null });
+      if (k < 1) cross(E.io(k), () => kid(EGILL, t, { x: spot.x + 0.17, z: spot.z + 0.3, y: 0, yaw: 58, at: his }), low); else low();
     }
-    friends.face(0.8 * shock, 0.5 + 0.5 * shock, 1);
-    for (const [n, [i, x, z]] of [[0, -19.8, 9.9], [7, -11.6, 9.6], [12, -10.4, 9.1], [3, -9.2, 9.8], [14, -8.0, 9.2]].entries()) if (n) kid(i, t, { x, z, yaw: 180 + 40, at: t < SEST ? (t < 630.6 ? his : place) : [place[0], 12 * ramp(t, SEST, 632.9), 2] });
+    friends.face(0.9 * shock, 0.5 + 0.5 * shock, 1);
+    for (const [n, [i, x, z]] of [[7, -7.6, 9.3], [12, -6.3, 8.8], [3, -5.2, 9.4], [14, -4.0, 8.9]].entries()) kid(i, t, { x, z, yaw: 200, at: t < SEST ? (t < 629 ? his : t < 630.6 ? at(-17, 1, 6) : his) : [spot.x, 12 * ramp(t, SEST, 632.9), 6], hands: both({ up: 0.8 * ramp(t, SEST + 0.1, SEST + 0.35), open: 1 }) });
     if (t > SEST + 0.3) my.dust(t, SEST + 0.33, { x: PIVOT[0] + SEAT.right[1], z: PIVOT[1], far: 4.5, long: 1.2, n: 22, size: 1.7, alpha: 0.4 });
-    return { sharp: 9.4, aperture: 0.002, track: { meters: away([-9, 2, 1]), focus: t > 629 && t < SEST ? faceOf(EGILL) : undefined } };
+    return { sharp: 11, aperture: 0.0015, track: { meters: away([-17, 1, 8]), focus: t > sits[0] && t < SEST ? faceOf(EGILL) : t < talks ? project(his) : undefined } };
   }
   // up in the sky: once round in the air, and onto Flugeðla's back
-  const CATCH = M.gripur, SPOT = [-15.5, 17.6, 3.0];
+  const LEAN = 34;
+  const CATCH = M.gripur, SPOT = [-15.5, 17.6, 3.0]; let caught = null;
   function upp(t, s, long) {
-    const at = seesaw(-UP), top = CATCH - 0.2, y = SPOT[1] + 0.2 - 4.9 * (top - t) ** 2 * 0.92, on = ramp(t, CATCH - 0.04, CATCH + 0.06), after = max(0, t - CATCH), dive = CATCH - t;
+    const at = seesaw(-UP);
     him({ x: PIVOT[0] + 11.5, y: at(11.5)[1], z: PIVOT[1], yaw: 180, pitch: UP, time: 1, look: 24 });
-    // she comes from the left and below, and carries on to the right with him
-    const S = o => she.pose({ clip: t < CATCH - 0.5 ? 'fly' : 'glide', time: t < CATCH - 0.5 ? t * 1.7 : t, ...o }), hers = { x: SPOT[0] - 8.6 * dive, y: SPOT[1] - 1.15 - (dive > 0 ? 1.5 * dive : 0) - 0.55 * hump(t, CATCH, CATCH + 0.16, CATCH + 0.22, CATCH + 0.7) + 1.2 * after * after, z: SPOT[2] + 1.0 * dive, yaw: 4, pitch: dive > 0 ? 9 : 9 * exp(-after * 3) + 6 * after, roll: 6 * sin(t * 3), look: dive > 0.1 ? 26 : 4, turn: 14 * hump(t, CATCH + 0.15, CATCH + 0.4, 636, 637) };
-    S(hers); const saddle = point('flugedla', 'saddle');
-    const rides = () => { friends.pose('egill', { x: 0, z: 0, yaw: hers.yaw, clip: 'sit', time: t }); const seat = point('egill', 'seat'); return kid(EGILL, t, { x: saddle.x - seat.x, y: saddle.y - seat.y + 0.02, z: saddle.z - seat.z, yaw: hers.yaw, pitch: hers.pitch * 0.5, clip: 'sit', time: t, sway: 0.3, at: [at3(camera.position), 0.6], hands: both({ up: ramp(t, CATCH + 0.2, CATCH + 0.45) * (0.85 + 0.12 * sin(t * 14)), open: 1 }) }); };
-    const turn = clamp((t - 632.93) / (CATCH - 0.12 - 632.93)), flies = () => { const a = 360 * E.io(turn), c = 0.6, r_ = rad(a), root = kid(EGILL, t, { x: SPOT[0] + c * sin(r_), y: y + c - c * cos(r_), z: SPOT[2], yaw: 4, pitch: a, sway: 0, look: 8, hands: both({ up: 0.62 + 0.2 * sin(t * 17), open: 1 }) }); for (const [side, s_] of [['Left', -1], ['Right', 1]]) { bend(root, `${side}UpperLeg`, 0, -s_ * 12, 26 + 26 * sin(t * 15 + s_ * 1.6)); bend(root, `${side}LowerLeg`, 0, 0, -30 - 20 * sin(t * 15 + s_ * 1.6 + 1)); } return root; };
-    const cam = [-11.2, min(y, SPOT[1]) * 0.9 + 3.3, 14.6]; lens(film, t, { from: cam, to: [SPOT[0] + 3.2 * after, y * (1 - on) + (hers.y + 1.1) * on, SPOT[2]], fov: 40, shake: 1.4 });
-    light(SPOT[0], y, SPOT[2], 9);
-    if (on < 1) flies(); else rides();
+    // she comes from the left and below, leans over so that we see her back, and carries on to the right with him
+    const S = o => she.pose({ clip: t < CATCH - 0.45 ? 'fly' : 'glide', time: t < CATCH - 0.45 ? t * 1.7 : 1.2 + 0.3 * sin(t * 3), ...o });
+    const hers = t_ => { const dive = CATCH - t_, after = max(0, -dive); return { x: SPOT[0] - 8.6 * dive, y: SPOT[1] - 1.15 - (dive > 0 ? 1.5 * dive : 0) - 0.55 * hump(t_, CATCH, CATCH + 0.16, CATCH + 0.22, CATCH + 0.7) + 1.1 * after * after, z: SPOT[2] + 1.0 * dive, yaw: 4, pitch: dive > 0 ? 9 : 9 * exp(-after * 3) + 6 * after, roll: LEAN * ramp(t_, CATCH - 0.5, CATCH) + 5 * sin(t_ * 3), look: dive > 0.1 ? 26 : 4, turn: 14 * hump(t_, CATCH + 0.15, CATCH + 0.4, 636, 637) }; };
+    const seatOf = o => { friends.pose('egill', { x: 0, z: 0, clip: 'sit', time: t, ...o }); return point('egill', 'seat'); };
+    if (!caught) { S(hers(CATCH)); const saddle = point('flugedla', 'saddle'), seat = seatOf({ yaw: 4 }); caught = [saddle.x - seat.x, saddle.y - seat.y, saddle.z - seat.z]; }
+    const h_ = hers(t), on = t >= CATCH ? 1 : 0, after = max(0, t - CATCH), top = CATCH - 0.34, y = caught[1] + 4.5 * 0.34 * 0.34 - 4.5 * (top - t) ** 2; S(h_);
+    const rides = () => { const saddle = point('flugedla', 'saddle'), o = { yaw: h_.yaw, pitch: h_.pitch, roll: h_.roll * 0.75 }, seat = seatOf(o); return kid(EGILL, t, { x: saddle.x - seat.x, y: saddle.y - seat.y + 0.02, z: saddle.z - seat.z, ...o, clip: 'sit', time: t, sway: 0.3, at: [[at3(camera.position), 0.8]], hands: both({ up: ramp(t, CATCH + 0.12, CATCH + 0.36) * (0.85 + 0.12 * sin(t * 14)), open: 1 }) }); };
+    const turn = clamp((t - 632.93) / (CATCH - 0.08 - 632.93)), flies = () => { const a_ = 360 * E.io(turn), c = 0.6, r_ = rad(a_), root = kid(EGILL, t, { x: caught[0] + c * sin(r_), y: y + c - c * cos(r_), z: caught[2], yaw: 4, pitch: a_, sway: 0, look: 8, hands: both({ up: 0.62 + 0.2 * sin(t * 17), open: 1 }) }); for (const [side, s_] of [['Left', -1], ['Right', 1]]) { bend(root, `${side}UpperLeg`, 0, -s_ * 12, 26 + 26 * sin(t * 15 + s_ * 1.6)); bend(root, `${side}LowerLeg`, 0, 0, -30 - 20 * sin(t * 15 + s_ * 1.6 + 1)); } return root; };
+    const follow = 5.4 * after, seen = E.io(clamp((t - 632.93) / 1.2)); lens(film, t, { from: [-12.9 + 0.6 * follow, mix(y + 0.9, caught[1] - 0.5, seen), 12.4], to: [caught[0] + 1.0 + follow, mix(y + 0.7, caught[1] + 1.0 + 0.5 * after, seen), SPOT[2]], fov: 41, shake: 1.4 + 2 * hump(t, CATCH, CATCH + 0.05, CATCH + 0.12, CATCH + 0.4) });
+    light(caught[0], y, SPOT[2], 9);
+    if (on) rides(); else flies();
     friends.face(mix(0.9, 0.8, on), 1, 1);
-    return { sharp: 12.4, aperture: 0.003, track: { meters: away(SPOT), focus: on > 0.5 ? faceOf(EGILL) : undefined } };
+    return { sharp: 11, aperture: 0.003, track: { meters: away(SPOT), focus: t > CATCH + 0.1 ? faceOf(EGILL) : undefined } };
   }
 
   // seven hundred children: where each stands, when it is there, and by which way it comes
@@ -212,26 +216,69 @@ export function thorsedla(film, say, us = company(film, say)) {
   const onTray = (tilt, at, o) => { const p = at(11.7); return him({ x: p[0], y: p[1], z: p[2], yaw: 180, pitch: -tilt, ...o }); };
   function fleiri(t, s, long) {
     const tilt = SINK(t), at = seesaw(tilt), wide_ = ramp(t, FLOW - 0.5, FLOW + 1.3, E.io), oops = w('fleiri', 0);
-    lens(film, t, { from: [mix(-22.5, -4.5, wide_), mix(5.6, 8.6, wide_), mix(14.5, 35, wide_)], to: [mix(-11, 0.4, wide_), mix(4.6, 3.6, wide_), mix(0, 0, wide_)], fov: mix(38, 37, wide_), shake: 1 + 0.8 * hump(t, FLOW + 0.4, FLOW + 1.4, LEVEL, LEVEL + 1) });
-    light(mix(-10, 0, wide_), 3, 1, mix(20, 27, wide_));
+    lens(film, t, { from: [mix(-22.5, -2.2, wide_), mix(5.6, 10.4, wide_), mix(14.5, 43, wide_)], to: [mix(-11, 0.6, wide_), mix(4.9, 3.7, wide_), mix(0, 0, wide_)], fov: mix(38, 36.5, wide_), shake: 1 + 0.8 * hump(t, FLOW + 0.4, FLOW + 1.4, LEVEL, LEVEL + 1) });
+    light(mix(-10, 0, wide_), 3, 1, mix(20, 29, wide_));
     onTray(tilt, at, { time: t * 0.8, look: mix(-6, -12, wide_), turn: 8 * drift(t * 0.5, 3), blink: blinks(t, 635.9, 638.6, 641.2) }); my.bird.on(t, crown.now(), { yaw: 120, size: 3.4 });
     // Egill alone on the high end, and Flugeðla on her way again
     const p = at(-17.6, 0, 6.0), shrug = hump(t, oops, oops + 0.25, 636.6, 637.0), glad = ramp(t, FLOW + 0.4, FLOW + 0.8), his = [PIVOT[0] + 4, 7.4, PIVOT[1]];
     kid(EGILL, t, { x: p[0], y: p[1] + (t > FLOW + 1 ? 0.12 * abs(sin(t * 6)) : 0), z: p[2], yaw: 35, at: [[his, 1 - shrug - 0.4 * glad], [at3(camera.position), shrug], [[-24, 0, 14], 0.4 * glad]], tilt: 6 * shrug, hands: both({ open: max(shrug, 0.01), up: 0.25 * shrug + 0.75 * glad }) }); friends.face(0, 0.4 + 0.5 * shrug, 0.5 + 0.5 * glad);
-    const f = t - 635.23; if (f < 3) she.pose({ x: PIVOT[0] - 14 + 6.4 * f, y: 7.6 + 1.6 * f, z: 2.0 - 3.2 * f, yaw: -26, pitch: 12, roll: -8, clip: 'fly', time: t * 1.6 });
+    const f = t - 635.23; if (f < 3.4) she.pose({ x: -14.5 + 5.6 * f, y: 6.9 + 0.75 * f, z: -1.5 - 6.4 * f, yaw: -49, pitch: 7, roll: -8, clip: 'fly', time: t * 1.6 });
     HERE.slice(1).forEach(([i, x, z], n) => { const there = FLOW + 0.7 + 0.22 * n, q = at(x, 0, z), k = clamp((t - there + 0.8) / 0.8); if (k <= 0) go(i, t, [[there - 2.6, PIVOT[0] + x - 2, 19 + n], [there - 0.8, PIVOT[0] + x - 0.4, 11.0]], { faces: -90 }); else kid(i, t, { x: mix(PIVOT[0] + x - 0.4, q[0], k), y: q[1] * k + 4 * 2.0 * k * (1 - k) + (k >= 1 ? 0.12 * abs(sin(t * 6 + n)) : 0), z: mix(11.0, q[2], k), yaw: k < 1 ? -90 : 70, hands: both({ up: k < 1 ? 0.9 : 0.8, open: 1 }) }); });
     swarm(t, at, (x, z, n) => (chance(n + 7) < 0.55 ? 1 : 0));
-    const n = come(t) + HERE.length; return { sharp: mix(16, 38, wide_), aperture: 0.002, track: { meters: away([-1, 2, 0]), crowd: t > FLOW ? n : undefined, focus: t < FLOW ? faceOf(EGILL) : undefined } };
+    const n = come(t) + HERE.length; return { sharp: mix(12, 41, wide_), aperture: 0.002, track: { meters: away([-1, 2, 0]), crowd: t > FLOW ? n : undefined, focus: t < FLOW ? faceOf(EGILL) : undefined } };
   }
   function sjohundrud(t, s, long) {
-    const tilt = SINK(t), at = seesaw(tilt), up = ramp(t, 643.2, 647.0, E.io), out = ramp(t, 646.4, 649.6, E.io);
+    const tilt = SINK(t), at = seesaw(tilt), up = ramp(t, 643.4, 646.6, E.io), out = ramp(t, 646.6, 649.7, E.io);
     const wave = x => { const u = ((t - 643.0) * 0.55 - (x + 18.5) / 13 * 0.55) % 1; return hump(u < 0 ? u + 1 : u, 0, 0.12, 0.3, 0.46); };
-    lens(film, t, { from: mix(mix([-20.5, 4.0, 14.2], [-14.5, 8.2, 16.8], up), [2.6, 9.4, 36], out), to: mix(mix([-8, 3.0, 1.0], [-10.6, 2.6, 1.0], up), [1.6, 3.9, 0], out), fov: mix(mix(38, 36, up), 36.5, out), shake: 0.9 });
-    light(mix(-8, 1, out), 3, 1, mix(17, 27, out));
+    lens(film, t, { from: mix(mix([-22.6, 3.9, 14.4], [-18.6, 8.6, 17.6], up), [1.8, 10.6, 43.5], out), to: mix(mix([-10.4, 2.9, 1.0], [-11.9, 2.3, 1.0], up), [0.9, 3.9, 0], out), fov: mix(mix(38, 37, up), 36.5, out), shake: 0.9 });
+    light(mix(-9, 1, out), 3, 1, mix(17, 29, out));
     onTray(tilt, at, { time: t * 0.8, look: -12 + 10 * hump(t, 646.6, 647.4, 649, 650), turn: 6 * drift(t * 0.5, 3), blink: blinks(t, 643.6, 647.3, 649.4), jaw: 0.25 * ramp(t, LEVEL + 0.2, LEVEL + 0.7) }); my.bird.on(t, crown.now(), { yaw: 120, size: 3.4 });
     HERE.forEach(([i, x, z], n) => { const q = at(x, 0, z), k = wave(x), hop = 0.2 * abs(sin(t * 6.2 + n * 1.4)) * max(k, hump(t, LEVEL, LEVEL + 0.2, LEVEL + 1.4, LEVEL + 1.8)); kid(i, t, { x: q[0], y: q[1] + hop, z: q[2], yaw: 82, at: at3(camera.position), hands: both({ up: max(0.96 * k, 0.9 * hump(t, LEVEL, LEVEL + 0.2, LEVEL + 1.4, LEVEL + 1.8)), open: 1 }) }); }); friends.face(0.3, 0.5, 1);
-    swarm(t, at, (x, z, n) => max(wave(x), chance(n + 7) < 0.3 ? 0.6 : 0, hump(t, LEVEL, LEVEL + 0.2, LEVEL + 1.2, LEVEL + 1.7)));
-    return { sharp: mix(mix(12, 19, up), 38, out), aperture: 0.002, track: { meters: away([-1, 2, 0]), crowd: min(700, come(t) + HERE.length) } };
+    swarm(t, at, (x, z, n) => max(wave(x), chance(n + 7) < 0.42 ? 0.6 : 0, hump(t, LEVEL, LEVEL + 0.2, LEVEL + 1.2, LEVEL + 1.7)));
+    return { sharp: mix(mix(10, 16, up), 42, out), aperture: 0.002, track: { meters: away([-1, 2, 0]), crowd: min(700, come(t) + HERE.length), focus: t > 644.4 && t < 645.9 ? faceOf(EGILL) : undefined } };
+  }
+
+  // ---- 85: his footprint ------------------------------------------------------------------------------------------------------------------------------------------------------------
+  // The old world, a bank of wet clay. His left hind foot comes down in it, goes on, and Egill walks into the print with his lunch and sits
+  // down in it as in a bath.
+  const SPOR = M.spor, CLAY = [-2.6, -6.4], LAND = 3.775, STRIDE = 1.42, LIFTS = SPOR + 2.38 / STRIDE, DEEP = 0.27; let hind = null, bare = null;
+  /** No plants and rocks round the clay and between it and us. */
+  const weed = () => {
+    if (!bare) { bare = []; film.old.group.traverse(o => { if (!o.isInstancedMesh || !o.count || !o.visible) return; const full = o.instanceMatrix.array.slice(), less = full.slice(); for (let i = 0; i < o.count; i++) { const x = full[i * 16 + 12] - CLAY[0], z = full[i * 16 + 14] - CLAY[1]; if (hypot(x, z) < 4.6 || (abs(x) < 5.4 && z > -1.5 && z < 9)) less.fill(0, i * 16, i * 16 + 16); } bare.push([o, full, less]); }); }
+    const lay = n => { for (const one of bare) { one[0].instanceMatrix.array.set(one[n]); one[0].instanceMatrix.needsUpdate = true; } }; lay(2); film.later(() => lay(1));
+  };
+  function spor(t, s, long) {
+    evening(film, { fill: 0.95, sun: 1.3 }); weed();
+    const [cx, cz] = CLAY, down = ramp(t, SPOR - 0.12, SPOR + 0.04, E.in), top = props.clay.place(cx, cz, down * (0.97 + 0.03 * ramp(t, SPOR, SPOR + 0.4)), 180), floor = top - DEEP, up = ramp(t, LIFTS - 0.3, LIFTS + 1.3, E.io), near = ramp(t, 655.2, 658.6, E.io);
+    lens(film, t, { from: mix(mix([cx + 1.9, top + 0.85, cz + 6.6], [cx + 0.5, top + 3.7, cz + 3.6], up), [cx + 0.35, top + 2.35, cz + 2.95], near), to: mix(mix([cx - 0.3, top + 1.15, cz], [cx + 0.02, top + 0.05, cz], up), [cx, top + 0.18, cz - 0.02], near), fov: mix(41, 35, up), shake: 1 + 5 * hump(t, SPOR - 0.02, SPOR + 0.06, SPOR + 0.16, SPOR + 0.55) });
+    light(cx, 2.2, cz, mix(9, 5, up));
+    // he: walks to the left, and this one foot of his lands in the middle of the clay
+    const tau = LAND + STRIDE * (t - SPOR), v = 3.92 / 3.77 * STRIDE, walk = o => him({ clip: 'walk', yaw: 180, ...o });
+    if (!hind) { const root = walk({ x: 0, z: 0, time: LAND }); hind = root.getObjectByName('BackFootL').getWorldPosition(V(0, 0, 0)); }
+    const y = floor + DEEP * (1 - down * (1 - ramp(t, LIFTS - 0.02, LIFTS + 0.22)));
+    if (t < LIFTS + 6) walk({ x: cx - hind.x + 0.12 - v * (t - SPOR), y, z: cz - hind.z, time: tau });
+    if (t > SPOR) for (let i = 0; i < 26; i++) { // clay thrown up round the foot
+      const a = i * 2.4, q = (t - SPOR) / (0.45 + 0.35 * chance(i)); if (q >= 1) continue; const d = 0.75 + (0.5 + 0.9 * chance(i + 40)) * q, h = (0.5 + 0.9 * chance(i + 70)) * 4 * q * (1 - q);
+      wind.leaf(cx + d * cos(a), top + 0.05 + h, cz + d * 0.85 * sin(a), 0.05 + 0.05 * chance(i + 9), [t * 9 + i, i, t * 7], ['#5a3c26', '#6d4a30', '#7c5839'][i % 3]);
+    }
+    // Egill: walks in from the right, steps down, sits, opens the box
+    const IN = [653.2, 654.75], sits = [654.95, 655.4], opens = ramp(t, 656.25, 656.65), takes = ramp(t, 656.55, 656.85), me = { x: cx - 0.02, y: floor + 0.03, z: cz - 0.3, yaw: 74 }, c = cos(rad(me.yaw)), sn = sin(rad(me.yaw)), own = (a, h, b) => V(me.x + a * c - b * sn, me.y + h, me.z + a * sn + b * c), cam = at3(camera.position), box = own(0.31, 0.235, 0);
+    if (t > IN[0] - 0.1) {
+      const k = ramp(t, ...sits), ground = (x, z) => top + (abs(x - cx) < 1.5 ? props.clay.print(cx - x, cz - z, 1) : 0) + 0.02;
+      const come = () => { const p = way(t, [[IN[0], cx + 5.2, cz + 0.9], [IN[1], me.x + 0.12, me.z + 0.16]], { faces: me.yaw, begin: 190, soft: 0.3 }); return go(EGILL, t, [[IN[0], cx + 5.2, cz + 0.9], [IN[1], me.x + 0.12, me.z + 0.16]], { faces: me.yaw, begin: 190, soft: 0.3, y: ground(p.x, p.z), at: [[[cx, top, cz], 0.8 * (1 - ramp(t, 654.6, 654.9))], [cam, ramp(t, 654.7, 655)]], running: { hands: { left: { open: 0 } } } }); };
+      const bites = [657.35, 658.45], bite = bites.reduce((m, b) => max(m, hump(t, b - 0.35, b - 0.05, b + 0.05, b + 0.4)), 0), n = t < bites[0] ? 0 : t < bites[1] ? 1 : 2, chew = t > bites[0] ? 0.16 * abs(sin((t - bites[0]) * 9)) * (1 - bite) : 0;
+      const rest = () => seated(EGILL, t, { ...me, seat: 0.1, knees: 20, apart: 9, sway: 0.3 });
+      if (k <= 0) { come(); const hand = point('egill', 'leftHand'); props.oldBox.place(hand.x, hand.y - 0.11, hand.z, { yaw: 10, roll: 0 }); props.oldBox.open(0); }
+      else {
+        const h = (rest(), headOf(EGILL)), mouth = V(h.x + 0.235 * c, h.y - 0.075, h.z + 0.235 * sn), inBox = own(0.29, 0.31, 0.05), hold = own(0.27, 0.44, 0.12), hand = inBox.clone().lerp(hold, ramp(t, 656.75, 657.0)).lerp(mouth, bite);
+        const low = () => seated(EGILL, t, { ...me, seat: 0.1, knees: 20, apart: 9, sway: 0.3, at: [[at3(box), ramp(t, 655.9, 656.2) * (1 - ramp(t, 656.8, 657.1))], [cam, (t < 656.2 ? 1 - ramp(t, 655.9, 656.2) : ramp(t, 657.5, 657.8) * (1 - 0.8 * bite)) + 0.02]], look: 6 * bite, touch: k >= 1 ? { left: { world: at3(own(0.28, 0.23, -0.13)), k: ramp(t, 655.4, 655.7), elbow: [-0.3, -0.6, 0.6] }, right: takes > 0 ? { world: at3(hand.clone().add(V(-0.02, -0.03, 0))), k: takes } : null } : null });
+        if (k < 1) cross(E.io(k), come, low); else low();
+        const lap = ramp(t, 655.15, 655.45, E.io), left = point('egill', 'leftHand'); props.oldBox.place(mix(left.x, box.x, lap), mix(left.y - 0.11, box.y, lap), mix(left.z, box.z, lap), { yaw: mix(10, me.yaw, lap), pitch: 4 * lap }); props.oldBox.open(E.back(opens));
+        if (takes > 0) { const right = point('egill', 'rightHand'), at_ = inBox.clone().lerp(right.add(V(0.02 * c, 0.03, 0.02 * sn)), takes); props.lunchBread.place(at_.x, at_.y, at_.z, { yaw: me.yaw + 200, roll: 12 }); props.lunchBread.bites(n); }
+      }
+      friends.face(max(0.85 * hump(t, bites[0] - 0.3, bites[0] - 0.08, bites[0], bites[0] + 0.12), 0.85 * hump(t, bites[1] - 0.3, bites[1] - 0.08, bites[1], bites[1] + 0.12), chew), 0.5, 1);
+    }
+    return { sharp: camera.position.distanceTo(V(cx, top + 0.4, cz)), aperture: 0.005, track: { meters: away([cx, top, cz]), old: true, focus: t > 655 ? faceOf(EGILL) : undefined } };
   }
 
   // ---- 86: his photograph -------------------------------------------------------------------------------------------------------------------------------
@@ -252,5 +299,5 @@ export function thorsedla(film, say, us = company(film, say)) {
     return { sharp: 26, aperture: 0.004, glare: hump(t, CLICK - 0.02, CLICK + 0.02, CLICK + 0.05, CLICK + 0.4), track: { meters: away([0, 1.4, -1]), focus: project(at3(point('thorsedla', 'rightEye'))), lock: snap } };
   }
 
-  return { kennari, komdu, hals, nesti, halinn, atjan, straetoar, thungur, upp, fleiri, sjohundrud, smellurT };
+  return { kennari, komdu, hals, nesti, halinn, atjan, straetoar, thungur, upp, fleiri, sjohundrud, spor, smellurT };
 }

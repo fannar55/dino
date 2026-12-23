@@ -19,7 +19,16 @@ async function blueWhale(scene) {
     return [0, 0, 0, 0, 1];
   } });
   one.group.traverse(o => { if (o.isMesh) { o.material.roughness = 0.38; o.material.envMapIntensity = 1.15; } });
-  return { ...one, hide() { one.begin(); }, /** The tail: `k` -1 to 1 for its beat, `lift` degrees up all along it. */ sway(k, lift = 0) { [0, 2, 4, 6, 7].forEach((share, i) => one.bend(i, 0, 0, i ? -share * k - lift * [0, 0.16, 0.24, 0.3, 0.3][i] : 0)); one.settle(); } };
+  // foam along her sides where she cuts the water, and a wake behind her: 34 by 13 m, on the water, her nose at +x
+  const W = 1024, D = 384, data = new Uint8Array(W * D * 4);
+  for (let j = 0; j < D; j++) for (let i = 0; i < W; i++) {
+    const x = (i / W - 0.5) * 34 - 3, z = (j / D - 0.5) * 13, half = 1.75 * max(0, 1 - (abs(x - 1.5) / 10.5) ** 2.6) ** 0.5, off = abs(z) - half, n = hills(x * 0.9 + 30, z * 1.6 + 5, 4), fine = hills(x * 3.1, z * 4.4 + 9, 3);
+    const side = x > -9.5 && x < 11 ? Math.exp(-((off / (0.35 + 0.05 * (11 - x))) ** 2)) : 0, wake = x < 2 ? smooth(2, -8, x) * Math.exp(-((z / (1.6 + 0.16 * (2 - x))) ** 2)) * smooth(-20, -12, x) * 0.6 : 0;
+    const k = min(1, max(0, (side + wake) * 1.25 - 0.5)) * smooth(0.36, 0.62, n * 0.62 + fine * 0.38 + 0.24 * side); data.set([255, 255, 255, 235 * k], (j * W + i) * 4);
+  }
+  const map = new T.DataTexture(data, W, D); map.colorSpace = T.SRGBColorSpace; map.magFilter = map.minFilter = T.LinearFilter; map.needsUpdate = true;
+  const foam = new T.Mesh(new T.PlaneGeometry(34, 13).rotateX(-PI / 2), new T.MeshStandardMaterial({ map, transparent: true, depthWrite: false, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2 })); foam.visible = false; foam.renderOrder = 2; scene.add(foam);
+  return { ...one, foam(x, y, z, k = 1, size = 1) { foam.visible = k > 0.01; foam.position.set(x - 3 * size, y, z); foam.scale.set(size, 1, size); foam.material.opacity = k; }, hide() { one.begin(); foam.visible = false; }, /** The tail: `k` -1 to 1 for its beat, `lift` degrees up all along it. */ sway(k, lift = 0) { [0, 2, 4, 6, 7].forEach((share, i) => one.bend(i, 0, 0, i ? -share * k - lift * [0, 0.16, 0.24, 0.3, 0.3][i] : 0)); one.settle(); } };
 }
 
 /** Argentinosaurus: Þórseðla's own shape at 35 m in another colour. pose() as the friends', always at her true size. */
@@ -27,17 +36,21 @@ function giant(film, scene) {
   const { friends } = film, cast = createCast({ actors: new Map([['thorsedla', friends.world.actors.get('thorsedla')]]) }, scene), h = friends.heights.thorsedla * 1.6;
   const root = cast.pose('thorsedla', { h }); let skin = null;
   root.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; if (o.isSkinnedMesh && o.material.name !== 'eyelids') skin ??= o.material; } });
-  const before = skin.onBeforeCompile, key = skin.customProgramCacheKey();
+  const before = skin.onBeforeCompile, key = skin.customProgramCacheKey(), only = { value: new T.Vector4(0, 0, 0, 0) }, meshes = []; root.traverse(o => { if (o.isMesh) meshes.push(o); });
+  // what throws the shadow when only the leg is seen
+  const pillar = new T.Mesh(new T.CylinderGeometry(1.0, 0.95, 12, 24), new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); pillar.castShadow = true; pillar.visible = false; scene.add(pillar);
   skin.customProgramCacheKey = () => `${key} frænka`;
   skin.onBeforeCompile = (shader, renderer) => {
-    before.call(skin, shader, renderer);
-    shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+    before.call(skin, shader, renderer); shader.uniforms.uOnly = only;
+    shader.vertexShader = 'varying vec3 vOnly;\n' + shader.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vOnly = (modelMatrix * vec4(transformed, 1.)).xyz;');
+    shader.fragmentShader = 'varying vec3 vOnly; uniform vec4 uOnly;\n' + shader.fragmentShader.replace('void main() {', 'void main() {\n if (uOnly.z > 0. && (abs(vOnly.x - uOnly.x) > uOnly.z || abs(vOnly.z - uOnly.y) > uOnly.w)) discard;').replace('#include <map_fragment>', `#include <map_fragment>
       { vec3 was = pow(max(diffuseColor.rgb, vec3(0.)), vec3(1. / 2.2)); float g = dot(was, vec3(.3, .59, .11)), warm = clamp((was.r - was.b) * 1.35, 0., 1.);
         vec3 deep = vec3(.075, .036, .021), mid = vec3(.255, .125, .070), pale = vec3(.72, .53, .33);
         vec3 hers = mix(mix(deep, mid, smoothstep(.12, .62, g)), pale, smoothstep(.66, .95, g) * (1. - .55 * warm)); diffuseColor.rgb = mix(diffuseColor.rgb, hers, smoothstep(.02, .10, g)); }`);
   };
   skin.needsUpdate = true; root.visible = false;
-  return { root, h, scale: 1.6, pose: o => cast.pose('thorsedla', { rim: 0, clip: 'idle', time: 0, ...o, h }), point: k => cast.point('thorsedla', k), hide() { cast.begin(); root.visible = false; } };
+  const whole = () => { only.value.set(0, 0, 0, 0); pillar.visible = false; for (const m of meshes) m.castShadow = true; };
+  return { root, h, scale: 1.6, /** Nothing of her but what stands within `wide` and `deep` metres of (x, z): one leg. `y`: how high its sole is. */ leg(x, z, wide, deep, y = 0) { only.value.set(x, z, wide, deep); for (const m of meshes) m.castShadow = false; pillar.visible = true; pillar.position.set(x, y + 6, z); }, pose: o => cast.pose('thorsedla', { rim: 0, clip: 'idle', time: 0, ...o, h }), point: k => cast.point('thorsedla', k), hide() { cast.begin(); root.visible = false; whole(); } };
 }
 
 // ---- 74: the classroom on the second floor ----------------------------------------------------------------------------------------------------------------
@@ -143,7 +156,7 @@ function giantSeesaw(scene) {
   const rim = (x0, x1, z) => { for (const k of [-1, 1]) g.box('#d8413f', (x0 + x1) / 2, -0.12, k * (z + 0.09), x1 - x0 + 0.36, 0.34, 0.18, 0.05); for (const x of [x0 - 0.09, x1 + 0.09]) g.box('#d8413f', x, -0.12, 0, 0.18, 0.34, z * 2, 0.05); };
   rim(...left, wide); rim(...right, narrow); for (const k of [-1, 1]) g.box('#d8413f', 1, -0.12, k * 1.39, 13, 0.34, 0.18, 0.05);
   for (const z of [-4.2, 0, 4.2]) g.box('#b93432', -12, -0.29, z, 13, 0.22, 0.5, 0.05); g.box('#b93432', 0, -0.31, 0, 30, 0.26, 1.5, 0.06);
-  for (const [x, tall, half] of [[-6.2, 1.15, 0.9], [8.1, 1.7, 1.1]]) { for (const k of [-1, 1]) g.stick('#f0b32f', [x, 0, k * half], [x, tall, k * half], 0.09); g.stick('#f0b32f', [x, tall, -half - 0.35], [x, tall, half + 0.35], 0.1); for (const k of [-1, 1]) g.ball('#3f86c4', x, tall, k * (half + 0.38), 0.15); }
+  for (const [x, tall, half] of [[-6.2, 1.15, 0.9]]) { for (const k of [-1, 1]) g.stick('#f0b32f', [x, 0, k * half], [x, tall, k * half], 0.09); g.stick('#f0b32f', [x, tall, -half - 0.35], [x, tall, half + 0.35], 0.1); for (const k of [-1, 1]) g.ball('#3f86c4', x, tall, k * (half + 0.38), 0.15); }
   b.mesh('seesaw deck', plank); g.mesh('seesaw rim', plank); plank.position.y = high; group.add(plank);
   for (const z of [-0.95, 0.95]) s.add(slab([[-2.1, 0], [2.1, 0], [0.32, high - 0.42], [-0.32, high - 0.42]], 0.5, 0.08), '#2f6fb0', 0, 0, z); s.box('#24507f', 0, 0.06, 0, 4.8, 0.12, 3.2, 0.05); s.stick('#f0b32f', [0, high - 0.42, -1.6], [0, high - 0.42, 1.6], 0.2);
   s.mesh('seesaw stand', group);
@@ -195,10 +208,10 @@ function crowd(film, scene) {
 /** A low bank of wet clay in the old world, 13 by 10 m. `place(x, z, press, yaw)`: how deep his foot is in it (0 to 1); `floor(x, z)`: the height of its top there. */
 function clay(scene) {
   const W = 13, D = 10, NX = 230, NZ = 180, g = new T.PlaneGeometry(W, D, NX, NZ); g.rotateX(-PI / 2);
-  const p = g.attributes.position, n = p.count, tone = new Float32Array(n * 3), base = new Float32Array(n), dark = new T.Color('#5a3c26'), pale = new T.Color('#8a6545'), c = new T.Color(); let at = null, lies = 0;
+  const p = g.attributes.position, n = p.count, tone = new Float32Array(n * 3), base = new Float32Array(n), dark = new T.Color('#77553c'), pale = new T.Color('#ab8764'), c = new T.Color(); let at = null, lies = 0;
   for (let i = 0; i < n; i++) { const x = p.getX(i), z = p.getZ(i), edge = 1 - smooth(0.62, 1.0, Math.hypot(x / (W / 2), z / (D / 2)) + 0.16 * (hills(x * 0.5 + 3, z * 0.5, 3) - 0.5)); base[i] = -0.12 + 0.46 * edge + 0.035 * edge * (hills(x * 1.3, z * 1.3 + 7, 4) - 0.5); c.copy(dark).lerp(pale, smooth(0.3, 0.75, hills(x * 0.9 + 11, z * 0.9, 4))); tone.set([c.r, c.g, c.b], i * 3); }
   g.setAttribute('color', new T.BufferAttribute(tone, 3));
-  const mesh = new T.Mesh(g, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.34, envMapIntensity: 0.9 })), group = new T.Group(); group.add(mesh); const one = thing(scene, group);
+  const mesh = new T.Mesh(g, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.44, envMapIntensity: 0.9 })), group = new T.Group(); group.add(mesh); const one = thing(scene, group);
   /** The print: how much lower (or higher, at the rim) the clay is `u` metres ahead of its middle and `v` beside it. */
   const print = (u, v, k) => { const r = (abs(u / 0.72) ** 2.5 + abs(v / 0.62) ** 2.5) ** 0.4; if (r > 1.9) return 0; let d = -0.27 * (1 - smooth(0.86, 1.05, r)) + 0.075 * Math.exp(-(((r - 1.2) / 0.14) ** 2)); for (const s of [-1, 0, 1]) { const a = Math.hypot((u - 0.72 + 0.09 * abs(s)) / 0.17, (v - s * 0.34) / 0.15); d = min(d, -0.2 * (1 - smooth(0.7, 1.1, a))); } return d * k; };
   return {
@@ -229,5 +242,5 @@ function second(film, scene) { const group = film.props.bus.clone(true); return 
 
 export async function guests(film, { now, scene }) {
   const [whale, kennari] = await Promise.all([blueWhale(now), teacher(now)]);
-  return { whale, giant: giant(film, scene), room: classroom(scene), kennari, pot: coffeePot(scene), mug: mug(scene), bus2: second(film, scene), giantSeesaw: giantSeesaw(scene), crowd: crowd(film, scene), clay: clay(scene), sandwich: sandwich(scene), oldBox: lunchbox(scene) };
+  return { whale, giant: giant(film, scene), room: classroom(scene), kennari, pot: coffeePot(scene), mug: mug(scene), bus2: second(film, scene), giantSeesaw: giantSeesaw(scene), crowd: crowd(film, scene), clay: clay(scene), lunchBread: sandwich(scene), oldBox: lunchbox(scene) };
 }
