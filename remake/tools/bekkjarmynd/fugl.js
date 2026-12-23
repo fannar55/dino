@@ -11,7 +11,9 @@ const smooth = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a
 // Joints, in the model's own lengths (beak to tail is 1): legs (still), body, head, tail.
 const JOINTS = [[0.17, -0.297, 0], [0.12, -0.14, 0], [0.22, 0.05, 0], [-0.13, 0.03, 0]];
 
-export async function goldcrest(scene) {
+/** `like`: one that is made already: this one gets its body and its feathers, with bones of its own (a whole flock then loads as one). */
+export async function goldcrest(scene, like = null) {
+  if (like) return assemble(scene, like.made);
   const { scene: file } = await new GLTFLoader().loadAsync(FILE);
   let source = null; file.updateMatrixWorld(true); file.traverse(o => { if (o.isMesh) source ??= o; });
   const g = source.geometry, n = g.attributes.position.count, v = new T.Vector3(), turn = new T.Matrix3().getNormalMatrix(source.matrixWorld);
@@ -32,18 +34,22 @@ export async function goldcrest(scene) {
   geometry.setAttribute('position', new T.BufferAttribute(P, 3)); geometry.setAttribute('normal', new T.BufferAttribute(N, 3)); geometry.setAttribute('uv', g.attributes.uv.clone());
   geometry.setAttribute('skinIndex', new T.BufferAttribute(J, 4)); geometry.setAttribute('skinWeight', new T.BufferAttribute(W, 4));
   geometry.setIndex(new T.BufferAttribute(new Uint32Array(thin.corners), 1));
-  const bones = JOINTS.map(() => new T.Bone()), at = JOINTS.map(j => new T.Vector3(...j)), rest = [at[0], at[1].clone().sub(at[0]), at[2].clone().sub(at[1]), at[3].clone().sub(at[1])];
+  const map = source.material.map; map.anisotropy = 8;
+  return assemble(scene, { geometry, floor, triangles: thin.corners.length / 3, material: new T.MeshStandardMaterial({ map, roughness: 0.72, envMapIntensity: 0.8 }) });
+}
+
+function assemble(scene, made) {
+  const { geometry, floor, material } = made, bones = JOINTS.map(() => new T.Bone()), at = JOINTS.map(j => new T.Vector3(...j)), rest = [at[0], at[1].clone().sub(at[0]), at[2].clone().sub(at[1]), at[3].clone().sub(at[1])];
   bones[0].add(bones[1]); bones[1].add(bones[2], bones[3]);
   bones.forEach((b, i) => b.position.copy(rest[i]));
-  const map = source.material.map; map.anisotropy = 8;
-  const mesh = new T.SkinnedMesh(geometry, new T.MeshStandardMaterial({ map, roughness: 0.72, envMapIntensity: 0.8 }));
+  const mesh = new T.SkinnedMesh(geometry, material);
   mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false;
   const model = new T.Group(), group = new T.Group();
   model.add(bones[0], mesh); model.updateMatrixWorld(true); mesh.bind(new T.Skeleton(bones), new T.Matrix4());
   model.position.set(-JOINTS[0][0], -floor, 0); // its feet on the group's origin
   group.add(model); group.visible = false; scene.add(group);
   return {
-    group, triangles: thin.corners.length / 3,
+    group, made, triangles: made.triangles,
     /** `yaw` as the friends' (0 faces +x, 90 the viewer); `turn`, `look`: its head; `tail`, `tilt`: up; `crouch` 0 to 1; `size` over 1 is larger than life. */
     set(x, y, z, yaw = 60, { tilt = 0, turn: head = 0, look = 0, tail = 0, roll = 0, crouch = 0, size = 1 } = {}) {
       group.visible = true;

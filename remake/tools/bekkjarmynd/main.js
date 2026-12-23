@@ -31,9 +31,13 @@ try {
   /** What a shot changed that nobody else puts back: run before the next pose. */
   film.later = undo => afters.push(undo);
   const now = new T.Group(); now.name = 'the school and its yard'; scene.add(now); // hidden while the film is in the old world
-  const puddle = ground(now, marks(), PUDDLE).uniforms.uPuddle.value;
+  const { uPuddle: { value: puddle }, uRings: { value: rings } } = ground(now, marks(), PUDDLE).uniforms;
+  /** Rings on the puddle: [[x, z, seconds since it began, how strong (about 1)], …], eight at most; gone again before the next pose. */
+  film.rings = list => { rings.forEach((ring, i) => ring.set(...(list[i] ?? [0, 0, 0, 0]))); film.later(() => { for (const ring of rings) ring.set(0, 0, 0, 0); }); };
   /** Without its puddle the yard is one dry field: for a shot that would only see a corner of it. */
   film.dry = (dry = true) => { puddle.set(...PUDDLE); if (dry) puddle.set(9999, 9999, 1, 1); };
+  /** The puddle somewhere else in this shot: its middle and its half width and depth. */
+  film.pool = (x, z, wide = PUDDLE[2], deep = PUDDLE[3]) => puddle.set(x, z, wide, deep);
   const waves = sea(now);
   const far = mountains(now);
   town(now);

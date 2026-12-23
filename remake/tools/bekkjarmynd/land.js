@@ -23,12 +23,19 @@ export function heightAt(x, z) {
 const GROUND_GLSL = `
   varying vec3 vGround;
   uniform sampler2D uMarks;
-  uniform vec4 uYard; uniform vec3 uStrip; uniform vec4 uPuddle;
+  uniform vec4 uYard; uniform vec3 uStrip; uniform vec4 uPuddle; uniform vec4 uRings[8];
   float gHash(vec2 p) { vec3 a = fract(vec3(p.xyx) * vec3(.1031, .1030, .0973)); a += dot(a, a.yzx + 33.33); return fract((a.x + a.y) * a.z); }
   float gNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(gHash(i), gHash(i + vec2(1, 0)), f.x), mix(gHash(i + vec2(0, 1)), gHash(i + 1.), f.x), f.y); }
   float gHills(vec2 p) { return gNoise(p) * .5 + gNoise(p * 2.03 + 7.1) * .27 + gNoise(p * 4.1 + 3.7) * .15 + gNoise(p * 8.3) * .08; }
   float gBox(vec2 p, vec2 a, vec2 b, float r) { vec2 d = abs(p - (a + b) * .5) - (b - a) * .5 + r; return length(max(d, 0.)) + min(max(d.x, d.y), 0.) - r; }
   float puddle(vec2 p) { vec2 q = (p - uPuddle.xy) / uPuddle.zw; return length(q) + .34 * (gNoise(p * .9 + 4.) - .5) + .16 * (gNoise(p * 2.3) - .5) - 1.; }
+  // rings on its water, each (x, z, seconds since it began, how strong): the slope of the surface at p
+  vec2 ringSlope(vec2 p) {
+    vec2 s = vec2(0.);
+    for (int i = 0; i < 8; i++) { vec4 r = uRings[i]; if (r.w <= 0. || r.z <= 0.) continue; vec2 d = p - r.xy; float l = max(length(d), .001), front = .72 * r.z, x = front - l;
+      s += d / l * r.w * cos(x * 24.) * smoothstep(-.03, .05, x) * exp(-x * 2.1) * exp(-r.z * .95) / (1. + .8 * l); }
+    return s;
+  }
 `;
 
 /** The ground: grass, asphalt with its painted games, the paved strip and the puddle, in one mesh. */
@@ -44,7 +51,7 @@ export function ground(scene, marks, puddleAt) {
   geometry.computeVertexNormals();
   const uniforms = {
     uMarks: { value: marks }, uYard: { value: new T.Vector4(YARD.x0, YARD.z0, YARD.x1, YARD.z1) },
-    uStrip: { value: v3(STRIP.z0, STRIP.z1, STRIP.slab) }, uPuddle: { value: new T.Vector4(...puddleAt) },
+    uStrip: { value: v3(STRIP.z0, STRIP.z1, STRIP.slab) }, uPuddle: { value: new T.Vector4(...puddleAt) }, uRings: { value: Array.from({ length: 8 }, () => new T.Vector4(0, 0, 0, 0)) },
   };
   const material = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 });
   material.onBeforeCompile = shader => {
@@ -95,7 +102,7 @@ export function ground(scene, marks, puddleAt) {
         float det = dot(dx, r1);
         vec3 slope = sign(det) * (dFdx(bump) * r1 + dFdy(bump) * r2);
         normal = normalize(abs(det) * normal - slope * .8);
-      }`);
+      } else { vec2 ring = ringSlope(at); if (dot(ring, ring) > 0.) normal = normalize((viewMatrix * vec4(-ring.x, 1., -ring.y, 0.)).xyz); }`);
   };
   const mesh = new T.Mesh(geometry, material);
   mesh.name = 'ground';
