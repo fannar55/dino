@@ -16,21 +16,27 @@ export const CHARACTERS = {
   uggedla: 'spinosaurus.glb',
 };
 
-export function readGlb(name) {
-  const glb = fs.readFileSync(new URL(`../assets/characters/${CHARACTERS[name]}`, import.meta.url));
+export const readGlb = name => readFile(new URL(`../assets/characters/${CHARACTERS[name]}`, import.meta.url));
+
+function readFile(url) {
+  const glb = fs.readFileSync(url);
   const jsonLength = glb.readUInt32LE(12);
   return { glb, jsonLength, json: JSON.parse(glb.subarray(20, 20 + jsonLength).toString('utf8')) };
 }
 
 /** A fresh copy of a character (tests pose and move it). */
-export function loadCharacter(name) {
-  const { glb, jsonLength, json } = readGlb(name);
+export const loadCharacter = name => parseGlb(readGlb(name));
+/** A fresh copy of any other of the remake's models, by its path under assets/. */
+export const loadModel = path => parseGlb(readFile(new URL(`../assets/${path}`, import.meta.url)));
+
+function parseGlb({ glb, jsonLength, json }) {
   const stripped = JSON.parse(JSON.stringify(json));
   delete stripped.images;
   delete stripped.textures;
   delete stripped.samplers;
   for (const material of stripped.materials ?? []) {
     delete material.normalTexture;
+    delete material.emissiveTexture;
     if (material.pbrMetallicRoughness) {
       delete material.pbrMetallicRoughness.baseColorTexture;
       delete material.pbrMetallicRoughness.metallicRoughnessTexture;

@@ -3,6 +3,7 @@
 import * as T from 'three';
 import { installDepthShadows } from '../engine/shadows.js';
 import { seededRandom } from '../engine/random.js';
+import { buildAhead } from '../engine/warm-up.js';
 import { createCast } from './ferdin-cast.js';
 import { createLights } from './ferdin-lights.js';
 import { planet, daylight, lens } from './formali-sky.js';
@@ -364,6 +365,12 @@ function locationCard(scene,doc) {
   };
 }
 
+// A moment of each picture that shows something for the first time, for `ready` below: the stars round the globe, the harbour, the yard,
+// its card, a blink, the leaf, the butterfly, the bell's star and its light, the way through the gate, Mosi far off, then the title:
+// its book, the letters, a blink there and the star that lands. (tests/formali-ready.test.mjs plays the film through after them.)
+const FIRSTS=[1.5,10.6,15.1,15.9,16.6,22.4,32,43.4,43.9,45.4,52.2,62.4,62.9,63.75,65.1];
+const nextFrame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+
 export function createFilm(world,doc=document,fromBook=false,art=world.openingArt??{}) {
   const {renderer}=world;
   const scene=new T.Scene(), camera=new T.PerspectiveCamera(42,1,.028,560);
@@ -388,8 +395,8 @@ export function createFilm(world,doc=document,fromBook=false,art=world.openingAr
   const rng=seededRandom('ljós á stígnum');
   const motes=Array.from({length:235},()=>[rng()*7,rng()*4,rng()*26,rng()*6.28]);
 
-  function draw(t) {
-    renderer.info.reset();
+  /** The whole scene as it is at `t`, whatever it was before. */
+  function pose(t) {
     camera.aspect=renderer.domElement.width/renderer.domElement.height;
     const closing=t>=CUE.cut;
     scene.fog=t>=10.5&&!closing?fog:null;
@@ -428,11 +435,47 @@ export function createFilm(world,doc=document,fromBook=false,art=world.openingAr
     camera.updateMatrixWorld();
     guideAt(t,p,camera,wing,glow,reduced);
     glow.finish();
+  }
+  function draw(t) {
+    renderer.info.reset();
+    pose(t);
     renderer.render(scene,camera);
   }
+
+  // A shader built as it is first drawn holds the picture: the cut to the yard stood for four seconds. So what the film comes to is
+  // made ready ahead, once. The shaders are asked for side by side, which holds nothing, so that goes on while the globe turns too.
+  // As long as nobody watches the film yet (`waiting()`) each picture is drawn once as well, for what goes to the graphics card and
+  // for the shadows, and what is on the screen is drawn over it at once (`over()`).
+  let made=null, gone=false;
+  async function makeReady({waiting,over,tick}) {
+    const asked=new Set();
+    for(const t of FIRSTS){
+      if(gone)return;
+      pose(t);
+      const fresh=[];
+      scene.traverseVisible(o=>{
+        const key=o.material&&[o.uuid,o.material.version,Boolean(scene.fog)].join();
+        if(!key||asked.has(key))return;
+        asked.add(key);
+        fresh.push(o);
+      });
+      // (the film may have drawn a frame of its own meanwhile)
+      const again=async()=>{await tick();if(!gone)pose(t);};
+      await buildAhead(renderer,scene,camera,fresh,{tick:again,atOnce:()=>4,alive:()=>!gone});
+    }
+    for(const t of FIRSTS){
+      if(gone||!waiting())return;
+      draw(t);
+      over();
+      await tick();
+    }
+  }
+
   return {
     draw,
+    ready:({waiting=()=>false,over=()=>{},tick=nextFrame}={})=>made??=makeReady({waiting,over,tick}),
     dispose(){
+      gone=true;
       toy?.dispose();cast.dispose();glow.dispose();sky.dispose();location.dispose();
       const resources=new Set();
       scene.traverse(o=>{

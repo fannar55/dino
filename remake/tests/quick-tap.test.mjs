@@ -98,10 +98,86 @@ test('handed over from the chapter before, with no tap here: the rest begins bef
   assert.equal(page.startReady, true);
 });
 
-test('the wait is known as soon as the rest begins, and the frames it takes from the card do not lower the sharpness', () => {
-  const later = main.slice(main.indexOf('async function prepareLater()'), main.indexOf('function update(dt)'));
-  assert.match(later, /if \(chapter\.things\) warmed\.push\(\{ label: 'rest', \.\.\.await \(restDrawn = warmTheRest\(\)\) \}\);/);
-  assert.ok(later.indexOf('restDrawn = ') < later.indexOf('for (const name of locations'), 'before anything that takes a frame');
+/** What is done once the button shows (prepareLater), for a chapter that makes something later: `log` says what, in turn. */
+function laterRig({ things = true, make = async () => {}, tapped = false, film = null } = {}) {
+  const from = main.indexOf('/** What the chapter makes later'), to = main.indexOf('function update(dt)');
+  assert.ok(from > 0 && to > from);
+  const log = [];
+  const page = {
+    restDrawn: null, world: {}, stage: { started: tapped }, ui: { fadeLevel: 0 }, slicing: {},
+    console: { info() {}, warn() { log.push('said'); } },
+    chapter: {
+      ...(things ? { things() {} } : {}), prepare: ['dalur'],
+      later: { fetch() { log.push('fetched'); }, async make() { log.push('made'); await make(); } },
+    },
+    cover: film && { film }, hals: { isOpen: false }, drawNow() { log.push('the cover'); },
+    warmDrawing() {}, describeWarm: () => '',
+    warmTheRest: async () => { log.push('the rest'); return {}; },
+    warmChapterInParts: async () => { log.push('drawn'); return {}; },
+    warmPrepared: async () => ({}), shadersAhead: async () => { log.push('shaders'); return 0; },
+    locations: { prepare: async name => { log.push(name); return {}; }, isAlive: () => true },
+  };
+  new Function('page', `with (page) { ${main.slice(from, to)}; page.prepareLater = prepareLater; }`)(page);
+  return { log, page };
+}
+
+test('what the chapter makes later may stand in the first view (chapter 3: Slóeðla far off), so the tap waits for that too, and the places come after', async () => {
+  const { rest: made, done } = drawing();
+  const { log, page } = laterRig({ make: () => made });
+  const all = page.prepareLater();
+  assert.ok(page.restDrawn, 'the wait is known at once, before anything that takes a frame');
+  let waits = true;
+  page.restDrawn.then(() => { waits = false; });
+  await settled();
+  assert.deepEqual([log, waits], [['fetched', 'the rest', 'made'], true]);
+  done();
+  await all;
+  assert.deepEqual([log, waits], [['fetched', 'the rest', 'made', 'drawn', 'dalur'], false]);
+});
+
+test('what cannot be made ahead is said once, and holds neither the tap nor the places', async () => {
+  const { log, page } = laterRig({ make: async () => { throw new Error('no file'); } });
+  await page.prepareLater();
+  await page.restDrawn;
+  assert.deepEqual(log, ['fetched', 'the rest', 'made', 'said', 'dalur']);
+});
+
+test('once the story plays, the chapter makes what comes later itself, and a place built then has its shaders asked for; a chapter with no things has no wait', async () => {
+  const { log, page } = laterRig({ things: false, tapped: true });
+  await page.prepareLater();
+  assert.equal(page.restDrawn, null);
+  assert.deepEqual(log, ['fetched', 'dalur', 'shaders']);
+});
+
+test('the opening film is made ready after the first place and before the later ones; the tap does not wait for it, for it begins with its globe', async () => {
+  const { rest: ready, done } = drawing();
+  let given;
+  const film = { ready(options) { given = options; log.push('the film'); return ready; } };
+  const { log, page } = laterRig({ film });
+  const all = page.prepareLater();
+  await page.restDrawn;
+  await settled();
+  assert.deepEqual(log, ['fetched', 'the rest', 'made', 'drawn', 'the film']);
+  assert.equal(given.waiting(), true);
+  given.over();
+  assert.equal(log.pop(), 'the cover', 'what it draws the cover goes over');
+  page.hals.isOpen = true;
+  assert.equal(given.waiting(), false, 'not over the board of a game');
+  page.hals.isOpen = false;
+  page.cover = { film: null }; // the door is open: the film shows itself
+  assert.equal(given.waiting(), false);
+  done();
+  await all;
+  assert.equal(log.at(-1), 'dalur');
+});
+
+test('a film that cannot be made ready is said once, and the places come after it', async () => {
+  const { log, page } = laterRig({ film: { ready: async () => { throw new Error('no picture'); } } });
+  await page.prepareLater();
+  assert.deepEqual(log, ['fetched', 'the rest', 'made', 'drawn', 'said', 'dalur']);
+});
+
+test('the frames the wait takes from the card do not lower the sharpness', () => {
   const loop = main.slice(main.indexOf('renderer.setAnimationLoop('));
   assert.match(loop, /if \(opening\) \{[\s\S]*?adapt\(real, villaOpen \|\| document\.hidden \|\| slicedInFrame\);\s*slicedInFrame = false;\s*return;/);
 });

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { warmUp, warmParts } from '../engine/warm-up.js';
+import { buildAhead, warmUp, warmParts } from '../engine/warm-up.js';
 import { createCrowds } from '../world/critters/crowd.js';
 import { fakeGl } from './fake-gl.mjs';
 
@@ -224,6 +224,54 @@ test('every shadow is drawn with a shader of its own, whichever was cast before 
   assert.equal(built.length, before);
 });
 
+/** Three things to draw, one of them hidden until the story shows it, on a driver that builds many shaders at a time or one. */
+function threeKinds(sideBySide) {
+  const { context, canvas, built, done } = fakeGl({ sideBySide });
+  const renderer = new THREE.WebGLRenderer({ canvas, context });
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1.6, 0.1, 2000);
+  scene.add(new THREE.DirectionalLight());
+  renderer.render(scene, camera);
+  const box = new THREE.BoxGeometry(), spray = new THREE.InstancedMesh(box, new THREE.MeshBasicMaterial({ transparent: true }), 1);
+  spray.visible = false;
+  scene.add(new THREE.Mesh(box, new THREE.MeshLambertMaterial()), new THREE.Mesh(box, new THREE.MeshStandardMaterial()), spray);
+  return { renderer, scene, camera, built, done };
+}
+
+test('the shaders of what is to be drawn are asked for side by side, a few ms a frame, and waited for with the page free: the draws find them built', async () => {
+  const { renderer, scene, camera, built, done } = threeKinds(true);
+  const asked = [];
+  const tick = async () => { if (asked.push(built.length) === 6) for (const program of built) done.add(program); };
+  assert.equal(await buildAhead(renderer, scene, camera, [scene], { tick, slice: 0 }), 3);
+  assert.deepEqual(asked, [1, 2, 3, 3, 3, 3], 'a frame for each here, and none waits until the one before it is done');
+  warmUp(renderer, scene, camera, { objects: [scene] });
+  assert.equal(built.length, 3);
+});
+
+test('only a few are asked for at a time: a draw that needs one waits for those before it, on a driver that says many and builds one', async () => {
+  const { renderer, scene, camera, built, done } = threeKinds(true);
+  const waiting = [];
+  const tick = async () => { waiting.push(built.length - done.size); done.add(built[done.size]); };
+  assert.equal(await buildAhead(renderer, scene, camera, [scene], { tick, slice: Infinity, atOnce: () => 1 }), 3);
+  assert.deepEqual(waiting, [1, 1, 1]);
+});
+
+test('a shader that is never done does not hold the warm-up for ever, nor does a place that was let go meanwhile', async () => {
+  const { renderer, scene, camera, built } = threeKinds(true);
+  let frames = 0;
+  const tick = async () => { frames++; await new Promise(resolve => setTimeout(resolve, 1)); };
+  await buildAhead(renderer, scene, camera, [scene], { tick, slice: Infinity, most: 20 });
+  assert.ok(frames > 0, 'it waited');
+  const other = threeKinds(true);
+  assert.equal(await buildAhead(other.renderer, other.scene, other.camera, [other.scene], { tick, slice: 0, alive: () => other.built.length < 2 }), 2);
+  assert.equal(built.length, 3);
+});
+
+test('a driver that builds one at a time is asked for none ahead: the draws ask for each in a frame of its own, as a child may tap between them', async () => {
+  const { renderer, scene, camera, built } = threeKinds(false);
+  assert.equal(await buildAhead(renderer, scene, camera, [scene], { tick: () => assert.fail('nothing to wait for') }), 0);
+  assert.equal(built.length, 0);
+});
+
 test('a warm-up in parts: a part a shader, a few meshes a part', () => {
   const shared = new THREE.MeshStandardMaterial();
   const crowdOf = frames => {
@@ -249,7 +297,7 @@ test('a warm-up in parts: a part a shader, a few meshes a part', () => {
 test('main.js draws the chapter once before the start button shows, builds its later places once it shows, and draws each new place before it fades in', async () => {
   const fs = await import('node:fs');
   const main = fs.readFileSync(new URL('../main.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
-  assert.match(main, /import \{ castsShadow, warmParts, warmUp \} from '\.\/engine\/warm-up\.js';/);
+  assert.match(main, /import \{ buildAhead, castsShadow, warmParts, warmUp \} from '\.\/engine\/warm-up\.js';/);
   // behind the start button: black until the warm-up is done, then the button
   const start = main.slice(main.indexOf('// Wait for a tap'), main.indexOf("if (params.get('orbit') === '1')"));
   assert.match(start, /ui\.setFade\(1\);/);
@@ -258,6 +306,10 @@ test('main.js draws the chapter once before the start button shows, builds its l
   const ready = main.slice(main.indexOf('async function getReady()'), main.indexOf('const describeWarm'));
   assert.match(ready, /await characterLodsReady\(\);/);
   assert.match(ready, /chapter\.warmUp\?\.\(world, \{ place: world\.location \}\)/, 'drawn for the start place: what it shows');
+  // every warm-up asks for its shaders ahead, side by side, before the draws that need them: many at a time behind the black, a few
+  // once the child sees the picture
+  assert.match(main, /const shadersAhead = \(roots, alive\) => buildAhead\(renderer, scene, camera, roots, \{[\s\S]{0,60}atOnce: \(\) => \(startReady \? \d : \d\d\)/);
+  assert.match(ready, /const ahead = await shadersAhead\(\[scene\]\);\s*const drawn = warmViews\(warm\.shots \?\? \[\], warm\);/);
   // the start button waits only for the places the chapter names in readyFirst (cut to later with no black: chapter 4's Árdalurinn),
   // each built a slice at a time, made ready and drawn in parts; a place that fails is said once and left to the scene
   assert.doesNotMatch(ready, /chapter\.prepare/, 'the start button does not wait for the later places');
@@ -275,21 +327,23 @@ test('main.js draws the chapter once before the start button shows, builds its l
   // drawn in parts, a group of meshes by their materials a frame, never over a game that has the canvas (Háls og hali)
   const parts = main.slice(main.indexOf('async function canvasFree()'), main.indexOf('/** Everything that is done behind the black'));
   assert.match(parts, /while \(hals\.isOpen\) await nextFrames\(\d+\);/);
-  assert.match(parts, /for \(const meshes of warmParts\(roots\)\) \{\s*await canvasFree\(\);[\s\S]*?await nextFrames\(1\);/);
-  assert.match(later, /await chapter\.later\.make\(world\);[\s\S]*?await warmChapterInParts\(\[\], null\)/);
+  assert.match(parts, /await canvasFree\(\);\s*sum\.programs \+= await shadersAhead\(roots, alive\);[^\n]*\s*for \(const meshes of warmParts\(roots\)\) \{\s*await canvasFree\(\);\s*if \(!alive\(\) \|\| \(stage\.started && ui\.fadeLevel < 0\.999\)\) break;[\s\S]*?await nextFrames\(1\);/, 'the draws stop as the scene plays in view');
+  // and a place built while the scene plays in view: it is drawn as the scene comes there, but its shaders are ready by then
+  assert.match(later, /else entry\.programs = await shadersAhead\(\[forest\.group\], \(\) => locations\.isAlive\(name, forest\)\);/);
+  const making = main.slice(main.indexOf('async function makeLater('), main.indexOf('/**\n * Once the start button shows:'));
+  assert.match(making, /await chapter\.later\.make\(world\);[\s\S]*?await warmChapterInParts\(\[\], null\)/);
   // the chapter's first find's drawing, shown once behind the button or under the first black; a long black shows the star
   assert.match(later, /if \(!stage\.started\) warmDrawing\(\);/);
   // the rest of the start place first of all, for it is what the child comes to first: everything in the scene, in parts, and the
   // things the story makes along the way (for a chapter that names them); what cannot be drawn ahead is said once and never keeps the
-  // later places from being built
-  assert.match(later, /warmDrawing\(\);\s*if \(chapter\.things\) warmed\.push\(\{ label: 'rest', \.\.\.await \(restDrawn = warmTheRest\(\)\) \}\);\s*for \(const name of locations/);
+  // later places from being built (what the chapter makes later comes next: quick-tap.test.mjs)
+  assert.match(later, /if \(chapter\.things\) warmed\.push\(\{ label: 'rest', \.\.\.await warmTheRest\(\) \}\);/);
   const rest = main.slice(main.indexOf('async function warmTheRest()'), main.indexOf('/** Draw a place the chapter goes to later once'));
   assert.match(rest, /things\.push\(warmDust\(world\), await chapter\.things\(world\)\);/);
   assert.match(rest, /await warmInParts\(\[\], \[scene\]\)/);
   assert.match(rest, /\} catch \(error\) \{[\s\S]*?console\.warn\([\s\S]*?\} finally \{/);
   const frame = main.slice(main.indexOf('renderer.setAnimationLoop('));
   assert.match(frame, /if \(warmedPlace !== null\) starInTheBlack\(now\);\s*if \(warmedPlace !== null && stage\.started && ui\.fadeLevel >= 0\.999\) warmDrawing\(\);/);
-  assert.match(later, /if \(chapter\.later\?\.make && !stage\.started\) \{\s*const began = performance\.now\(\);\s*await chapter\.later\.make\(world\);/);
   // a slice may take 25 ms of a frame while the button waits, 8 while the scene plays, 80 under the black
   assert.match(main, /slicing\.budget = \(\) => \(!stage\.started \? 25 : ui\.fadeLevel >= 0\.999 \? 80 : 8\);/);
   assert.match(main, /world\.warmObjects = objects => \{/);
