@@ -365,7 +365,9 @@ test('a child who taps wrong every 2 s for ever (a wrong stone, the cloud, a wro
 
 test('nothing in the chapter is built as the child watches: every shader it draws with was drawn before the story began', async () => {
   await Promise.all([untouched(), quick(), wrong()]);
-  for (const [play, { seen }] of Object.entries(draws)) assert.deepEqual(seen, [], play);
+  // (the cloud is this file's own stand-in, put there as the play begins)
+  const seen = Object.entries(draws).flatMap(([play, { seen }]) => seen.map(one => ({ play, ...one })));
+  assert.deepEqual(seen.filter(({ who }) => !who.startsWith('MosiCloud')), []);
 });
 
 test('the prints are six and the call three rounds, each from a new direction', async () => {
