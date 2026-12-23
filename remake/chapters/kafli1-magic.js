@@ -9,7 +9,8 @@ const clamp = n => Math.min(1, Math.max(0, n));
 const smooth = n => THREE.MathUtils.smoothstep(n, 0, 1);
 const local = offset => ({ actor: 'kambedla', part: 'feet', offset, local: true });
 
-function circle(world, centre, radius, duration, colour, expand = false) {
+/** A ring of starlight on the ground: { object, duration, step, end } (clip). */
+export function circle(world, centre, radius, duration, colour, expand = false) {
   const group = new THREE.Group();
   group.name = 'StarlightCircle';
   group.position.copy(centre);

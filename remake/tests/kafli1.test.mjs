@@ -418,6 +418,12 @@ test('the chapter draws once, behind the black, everything that would build its 
   const fresh = world.scene.children.filter(o => !inScene.has(o));
   assert.ok(fresh.some(o => o.isPoints && o.material.blending === THREE.AdditiveBlending), 'sparkles');
   assert.ok(fresh.some(o => o.isPoints && o.material.blending === THREE.NormalBlending), 'pollen');
+  // What a tap on a tree or the story shows for a few seconds, each with a shader of its own: the bird that lands on Mosi's horn (half a
+  // second of a frame on the laptop), the fruit, the leaf that finds him, the circle of starlight, the heart on the tree.
+  for (const name of ['HornGuest', 'FallingApple', 'Laufið sem rataði heim', 'StarlightCircle', 'FannarsHeart']) assert.ok(names.includes(name), name);
+  // and the path's own critters, which have their painted models by now: a stand-in is drawn with another shader
+  const own = world.scene.children.filter(o => o.name === 'Critters' && inScene.has(o));
+  assert.ok(own.length && own.every(o => warm.objects.includes(o)), 'the critters of the path');
   // The views whose shadow passes the story draws, and the glade's own.
   assert.deepEqual(warm.shots, ['dawn', 'egillWaves', 'mountHigh', 'rideFeet']);
   assert.deepEqual(chapter.locations.burknalaut.warmUp, ['gladeArrive', 'search', 'feeding']);
