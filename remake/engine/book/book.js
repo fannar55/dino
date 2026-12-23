@@ -304,7 +304,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     return { tile, badge, slot };
   };
   const brook = activity('tjornin', 'Tjörnin mín', 'búðu til lag');
-  const stage = activity('stjornusmidja', 'Stjörnuhátíðin', 'hljómsveit, stjörnumynd og hátíðarmynd');
+  const stage = activity('stjornusmidja', 'Stjörnuhátíðin', 'teiknaðu stjörnur og spilaðu lagið þitt');
   const { tile: pond, badge: pondBadge } = brook;
   const { tile: festival, badge: festivalBadge } = stage;
   const guide = make('img', 'game-guide');

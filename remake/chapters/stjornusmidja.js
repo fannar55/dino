@@ -1,132 +1,23 @@
-// Stjörnuhátíðin in the book. Same dancers and lamps, but the child now
-// conducts. No recording, network upload or access to the device camera.
+// Stjörnuhátíðin in the book opens directly on the child's saved sky.
 import { festivalStudio, party } from './hatid.js';
-import { floorPoint, MODELS } from './hatid-route.js';
-import { BEAT } from './hatid-score.js';
-import { pitches, pitchOf } from './hatid-pitches.js';
-import { FRIENDS } from '../engine/scene/journal-data.js';
+import { floorPoint } from './hatid-route.js';
+import { pitchOf } from './hatid-pitches.js';
 import { leaveShow } from '../engine/book/show-player.js';
-import { pictureButton } from '../engine/book/picture.js';
 
-const instruments = ['Plötur', 'Dropar', 'Bassi', 'Vængir', 'Horn', 'Tromma'];
-const stepLength = BEAT / 3;
-// Two bars, subdivided in threes. Rests leave room for another friend.
-const parts = [
-  [0, -1, 1, 2, -1, -1, 1, -1, 2, 0, -1, -1, 2, -1, 0, 1, -1, -1, 2, -1, 1, 0, -1, -1],
-  [-1, 3, 4, -1, -1, 2, -1, 4, 2, -1, 3, -1, -1, 3, 4, -1, -1, 2, -1, 4, 2, -1, 1, -1],
-  [0, -1, -1, -1, -1, -1, 3, -1, -1, -1, -1, -1, 4, -1, -1, -1, -1, -1, 3, -1, -1, -1, -1, -1],
-  [-1, -1, 0, -1, -1, 0, -1, -1, 0, -1, 0, 0, -1, -1, 0, -1, -1, 0, -1, -1, 0, -1, 0, 0],
-  [5, -1, -1, 4, -1, -1, 3, -1, -1, 1, -1, -1, 2, -1, -1, 3, -1, -1, 1, -1, -1, 0, -1, -1],
-  [0, -1, -1, 1, -1, -1, 0, -1, 0, 1, -1, -1, 0, -1, -1, 1, -1, -1, 0, -1, 0, 1, -1, 1],
-];
+const NOTE_SECONDS = 0.43;
+const MAX_STARS = 16;
 
-export function instrument(i, note) {
-  const hz = pitches[note];
-  return [
-    ['plateNote', { index: note, level: 0.73 }],
-    ['pearl', { index: note, pan: 0.25 }],
-    ['mountainVoice', { frequency: hz / 2, duration: 1.18, level: 0.78 }],
-    ['wingbeat', { rate: 1.65, level: 0.28, pan: -0.25 }],
-    ['mountainStrings', { frequency: hz, duration: 0.64, level: 0.66 }],
-    ['gramedlaThump', { rate: note ? 1.45 : 0.96, level: note ? 0.38 : 0.68 }],
-  ][i];
-}
-export { pitchOf };
-
-// The child plays the drawing first. Then the selected friends share that
-// same melody once, in drawing order. Even a single star can hold a chord.
-export function constellationScore(points, active) {
-  const friends = [...active];
-  if (!friends.length || !points.length) return [];
-  const notes = points.map((point, index) => ({ index, point, voices: [] }));
-  for (let k = 0; k < Math.max(points.length, friends.length); k++) {
-    notes[k % points.length].voices.push(friends[k % friends.length]);
-  }
-  return notes;
-}
-
-function playStar(s, { point, voices }) {
-  const pitch = pitchOf(point), pan = (point[0] - .5) * 1.25;
-  const mix = .78 / Math.sqrt(voices.length);
-  // The wings and drum are rhythmic, so a bell carries their star's pitch.
-  if (voices.every(i => i === 3 || i === 5)) s.sfx('starBell', { frequency: pitch, level: .64, pan });
-  for (const i of voices) {
-    const [sound, options] = instrument(i, pitches.indexOf(pitch));
-    options.level = (options.level ?? 1) * mix;
-    options.pan = pan;
-    if (i === 3 || i === 5) options.rate *= .8 + .4 * (1 - point[1]);
-    else options.frequency = i === 2 ? pitch / 2 : pitch;
-    s.sfx(sound, options);
-  }
-}
-
-// Advance on the held scene clock. Never play a backlog of notes after a slow frame.
-export function conductor(sound) {
-  const active = new Set([0, 5]);
-  let playing = true,
-    clock = 0,
-    last = -1;
-  return {
-    active,
-    get playing() {
-      return playing;
-    },
-    get beat() {
-      return clock / BEAT;
-    },
-    toggle(i) {
-      if (active.delete(i)) return;
-      active.add(i);
-      sound(
-        i,
-        parts[i].find((n) => n >= 0)
-      );
-    },
-    pause() {
-      playing = !playing;
-    },
-    step(dt) {
-      if (!playing) return;
-      clock += dt;
-      const index = Math.floor(clock / stepLength);
-      if (index === last) return;
-      last = index;
-      for (const i of active) {
-        const note = parts[i][index % 24];
-        if (note >= 0) sound(i, note);
-      }
-    },
-  };
-}
-
-const modes = ['Hljómsveitin mín', 'Stjörnumyndin mín', 'Hátíðarmynd'];
-const photoPlaces = {
-  egill: [0, -15.1],
-  mosi: [-3.5, -9.8],
-  kambedla: [3.65, -9.45],
-  sloedla: [-11.6, 1],
-  thorsedla: [-3.9, 13],
-  gramedla: [5.2, 7],
-  uggedla: [11.6, 2],
-  flugedla: [0, -4],
-};
-function shot(c, photo) {
-  const at = photo ? -19 : -32;
-  const [x, z] = floorPoint(0, at);
-  const [tx, tz] = floorPoint(0, at + 28);
-  c.shotLabel = photo ? 'portrait' : 'rehearsal';
+function shot(c) {
+  const [x, z] = floorPoint(0, -32);
+  const [tx, tz] = floorPoint(0, -4);
+  c.shotLabel = 'rehearsal';
   c.s.camera.cut(
-    {
-      position: [x, photo ? 2.15 : 3.38, z],
-      target: [tx, photo ? 5.12 : 6.3, tz],
-      label: c.shotLabel,
-      fov: photo ? 48 : 49,
-    },
+    { position: [x, 3.38, z], target: [tx, 6.3, tz], label: c.shotLabel, fov: 49 },
     { check: false }
   );
 }
 
-function drawLines(ctx, points, x, y, w, h, focus = -1) {
+function drawLines(ctx, points, w, h, focus) {
   ctx.save();
   ctx.shadowColor = '#81c9ff';
   ctx.shadowBlur = 12;
@@ -134,10 +25,10 @@ function drawLines(ctx, points, x, y, w, h, focus = -1) {
   ctx.lineWidth = 3.5;
   ctx.lineJoin = 'round';
   ctx.beginPath();
-  for (const [u, v] of points) ctx.lineTo(x + u * w, y + v * h);
+  for (const [u, v] of points) ctx.lineTo(u * w, v * h);
   ctx.stroke();
   points.forEach(([u, v], i) => {
-    const size = (i === focus ? 1.65 : 1) * Math.min(w / 38, 17);
+    const size = (i === focus ? 1.65 : 1) * Math.min(w / 40, h / 26, 17);
     ctx.fillStyle = i === focus ? '#fff' : '#ffdf77';
     ctx.shadowColor = '#ffb635';
     ctx.shadowBlur = 16;
@@ -145,48 +36,11 @@ function drawLines(ctx, points, x, y, w, h, focus = -1) {
     for (let j = 0; j < 10; j++) {
       const a = (j * Math.PI) / 5,
         r = size * (j % 2 ? 0.5 : 1);
-      ctx.lineTo(x + u * w + r * Math.sin(a), y + v * h - r * Math.cos(a));
+      ctx.lineTo(u * w + r * Math.sin(a), v * h - r * Math.cos(a));
     }
     ctx.fill();
   });
   ctx.restore();
-}
-
-// Capture the live WebGL frame immediately after rendering, even on browsers
-// that clear the drawing buffer. The keepsake also carries the child's stars.
-function photograph(c, doc, points) {
-  const { world } = c,
-    renderer = world.renderer;
-  const canvas = doc.createElement('canvas');
-  canvas.width = 1440;
-  canvas.height = 1000;
-  const ctx = canvas.getContext('2d');
-  const lens = world.camera.clone();
-  lens.aspect = 1400 / 850;
-  lens.fov = 48;
-  lens.updateProjectionMatrix();
-  const oldRatio = renderer.getPixelRatio();
-  const { width, height } = renderer.domElement;
-  try {
-    renderer.setPixelRatio(1);
-    renderer.setSize(1400, 850, false);
-    renderer.render(world.scene, lens);
-    ctx.fillStyle = '#fff2ce';
-    ctx.fillRect(0, 0, 1440, 1000);
-    ctx.drawImage(renderer.domElement, 20, 20, 1400, 850);
-  } finally {
-    renderer.setPixelRatio(oldRatio);
-    renderer.setSize(Math.round(width / oldRatio), Math.round(height / oldRatio), false);
-  }
-  ctx.strokeStyle = '#ca8b35';
-  ctx.lineWidth = 5;
-  ctx.strokeRect(11, 11, 1418, 978);
-  drawLines(ctx, points, 498, 54, 444, 186);
-  ctx.fillStyle = '#442b55';
-  ctx.font = '900 48px Nunito, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('Egill og vinirnir á Stjörnuhátíðinni', 720, 946);
-  return canvas.toDataURL('image/png');
 }
 
 export function studioControls(c, doc) {
@@ -208,108 +62,16 @@ export function studioControls(c, doc) {
   };
   const win = doc.defaultView;
   const framed = win?.parent && win.parent !== win && new URLSearchParams(win.location.search).get('syning') === '1';
-  const title = add('h2', root, 'fest-title', 'Stjörnuhátíðin');
-  const tabs = add('nav', root, 'fest-tabs');
-  tabs.setAttribute('aria-label', 'Stjörnuhátíðin');
-  const buttons = ['Hljómsveitin', 'Teikna stjörnur', 'Taka mynd'].map((label, i) => {
-    const card = pictureButton(doc, {
-      art: ['party', 'sky', 'picture'][i], color: ['plum', 'lake', 'gold'][i], label, onClick: () => select(i),
-    });
-    tabs.append(card);
-    return card;
-  });
-  const panes = modes.map((name, i) => add('div', root, ['fest-band', 'fest-drawing', 'fest-photo'][i]));
-  const band = panes[0];
-  let mode,
-    since = 0,
-    age = 0,
-    focus = -1,
-    noteStart = null,
-    score = [],
-    next = 0;
+  root.setAttribute('aria-label', 'Teikna stjörnur');
+  const drawing = add('div', root, 'fest-drawing');
   let points = s.journal.constellation;
-  const played = FRIENDS.map(() => -100);
-  const normal = c.stands.party;
-  const arranged = structuredClone(normal);
-  for (const [who, at] of Object.entries(photoPlaces)) {
-    arranged[who].at = floorPoint(...at);
-    arranged[who].heading = -135 + (Math.atan2(at[0], 19 + at[1]) * 180) / Math.PI;
-  }
-  const music = conductor((i, n) => {
-    s.sfx(...instrument(i, n));
-    played[i] = s.time;
-  });
-  const pads = add('div', band, 'fest-pads');
-  const keys = FRIENDS.map(({ key, name }, i) => {
-    const b = button(
-      pads,
-      '',
-      () => {
-        music.toggle(i);
-        syncBand();
-        if (music.active.has(i) && !c.reduced) {
-          c.cut(key === 'flugedla' ? 'stage_dj' : 'solo_' + key);
-          focus = i;
-          since = s.time;
-        }
-      },
-      'fest-pad'
-    );
-    const img = add('img', b, '');
-    img.src = new URL('../assets/eitt/' + (i === 0 ? 'stegosaurus-tail' : MODELS[key]) + '.webp', import.meta.url).href;
-    img.alt = '';
-    add('span', b, '', instruments[i]);
-    b.setAttribute('aria-label', name + ' – ' + instruments[i]);
-    return b;
-  });
-  const play = button(
-    band,
-    '',
-    () => {
-      music.pause();
-      syncBand();
-    },
-    'fest-play'
-  );
-  const all = button(
-    band,
-    '',
-    () => {
-      if (music.active.size === keys.length) music.active.clear();
-      else keys.forEach((_, i) => music.active.add(i));
-      syncBand();
-    },
-    'fest-all'
-  );
-  function syncBand() {
-    keys.forEach((key, i) => key.setAttribute('aria-pressed', String(music.active.has(i))));
-    play.textContent = music.playing ? 'Ⅱ  Hlé' : '▶  Spila';
-    all.textContent = music.active.size === keys.length ? 'Þögn' : 'Allir með';
-  }
-  syncBand();
-
-  const drawing = panes[1];
+  let noteStart = null, next = 0;
   const sky = add('canvas', drawing, 'fest-sky');
-  sky.width = 1080;
-  sky.height = 450;
   sky.tabIndex = 0;
   sky.setAttribute('aria-label', 'Snertu himininn eða notaðu örvatakkana og Enter til að tengja stjörnur.');
   let cursor = null,
     previous = null;
   const hint = add('p', drawing, 'fest-hint');
-  // Each selected friend has a lamp lit by its first note. These stars
-  // are not part of the drawing saved in the book and photo.
-  const lamps = add('div', drawing, 'fest-lamps');
-  lamps.setAttribute('aria-label', 'Hljómsveitin mín');
-  const stars = FRIENDS.map(({ name, colour }, i) => {
-    const lamp = add('span', lamps, '', '★');
-    lamp.style.setProperty('--friend', colour);
-    lamp.setAttribute('aria-label', name + ' – ' + instruments[i]);
-    const face = add('img', lamp, '');
-    face.src = keys[i].firstElementChild.src;
-    face.alt = '';
-    return lamp;
-  });
   const tools = add('div', drawing, 'fest-tools');
   const undo = button(tools, '↶  Afturkalla', () => {
     if (points.length) points.pop();
@@ -324,42 +86,37 @@ export function studioControls(c, doc) {
       stop();
       return;
     }
+    if (!points.length) return;
     next = 0;
-    score = constellationScore(points, music.active);
-    stars.forEach((star, i) => {
-      star.hidden = !music.active.has(i);
-      star.classList.remove('lit', 'playing');
-    });
     noteStart = s.time;
-    listen.textContent = 'Ⅱ  Stöðva';
-  });
-  const clear = button(tools, 'Ný mynd', () => {
+    listen.textContent = '■  Stöðva';
+  }, 'fest-play');
+  const clear = button(tools, 'Ný teikning', () => {
+    if (!points.length) return;
     previous = points;
     points = [];
     save();
   });
   const note = (p) => s.sfx('starBell', { frequency: pitchOf(p), level: 0.85, pan: (p[0] - 0.5) * 1.3 });
-  const paint = (at = -1) => {
+  const paint = () => {
     const ctx = sky.getContext('2d');
     ctx.clearRect(0, 0, sky.width, sky.height);
     for (let i = 0; i < 150; i++) {
       ctx.fillStyle = 'rgba(215,231,255,' + (0.26 + 0.27 * Math.cos(i * 0.4)) + ')';
-      ctx.fillRect((i * 767.25) % 1080, (i * i * 93.23) % 450, (i % 3) + 1, (i % 3) + 1);
+      ctx.fillRect((i * 767.25) % sky.width, (i * i * 93.23) % sky.height, (i % 3) + 1, (i % 3) + 1);
     }
-    drawLines(ctx, points, 0, 0, 1080, 450, at);
-    const finale = noteStart != null && next > points.length;
-    hint.hidden = finale;
-    lamps.hidden = !finale;
-    hint.textContent =
-      points.length === 16
+    drawLines(ctx, points, sky.width, sky.height, noteStart == null ? -1 : next - 1);
+    hint.textContent = noteStart != null
+      ? 'Stjörnurnar spila lagið þitt!'
+      : points.length === MAX_STARS
         ? 'Stjörnumyndin er full. Spilaðu lagið þitt!'
         : points.length
-          ? 'Stjörnurnar þínar sjást á hátíðarmyndinni.'
+          ? 'Bættu við stjörnu eða spilaðu lagið.'
           : 'Snertu himininn og búðu til lag úr stjörnum.';
     clear.disabled = listen.disabled = !points.length;
     undo.disabled = !points.length && !previous;
-    undo.textContent = !points.length && previous ? '↶  Fá myndina aftur' : '↶  Afturkalla';
-    if (cursor && points.length < 16) {
+    undo.textContent = !points.length && previous ? '↶  Fá aftur' : '↶  Afturkalla';
+    if (cursor && points.length < MAX_STARS) {
       ctx.strokeStyle = '#fff';
       ctx.lineWidth = 4;
       ctx.beginPath();
@@ -369,7 +126,6 @@ export function studioControls(c, doc) {
   };
   function stop() {
     noteStart = null;
-    score = [];
     listen.textContent = '▶  Spila';
     paint();
   }
@@ -378,7 +134,7 @@ export function studioControls(c, doc) {
     s.journal.setConstellation(points);
   }
   function place(p) {
-    if (points.length >= 16) return;
+    if (points.length >= MAX_STARS) return;
     points.push(p);
     note(p);
     save();
@@ -403,7 +159,7 @@ export function studioControls(c, doc) {
     paint();
   });
   sky.addEventListener('pointerdown', (event) => {
-    if (event.button !== 0 || points.length >= 16) return;
+    if (event.button !== 0 || points.length >= MAX_STARS) return;
     const rect = sky.getBoundingClientRect();
     cursor = null;
     const p = [
@@ -413,121 +169,34 @@ export function studioControls(c, doc) {
     place(p);
   });
 
-  const photo = panes[2];
-  const print = add('img', photo, 'fest-print');
-  print.alt = 'Egill og vinirnir á Stjörnuhátíðinni';
-  const photoTools = add('div', photo, 'fest-tools');
-  let cameraAt = null;
-  const shutter = button(photoTools, 'Taka mynd', () => {
-    if (cameraAt != null) return;
-    status.textContent = '';
-    cameraAt = s.time;
-    shutter.disabled = true;
-    s.sfx('starBell', { frequency: 523.25 });
-  });
-  const download = add('a', photoTools, 'fest-download', 'Vista mynd');
-  download.download = 'Stjornuhatid-Egill.png';
-  const repeat = button(photoTools, 'Önnur mynd', () => resetPhoto());
-  function resetPhoto() {
-    cameraAt = null;
-    shutter.disabled = false;
-    shutter.hidden = false;
-    shutter.textContent = 'Taka mynd';
-    print.hidden = download.hidden = repeat.hidden = true;
-    print.removeAttribute('src');
-    download.removeAttribute('href');
-  }
-  const status = add('div', root, 'fest-status');
-  status.setAttribute('aria-live', 'polite');
-  const back = button(root, '← Til baka', () => mode >= 0 ? select(-1) : leaveShow(), 'fest-back');
-  function backKey(event) {
-    if (event.key !== 'Escape' || mode < 0) return;
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    select(-1);
-  }
-  function select(i) {
-    if (mode === i) return;
-    const previous = mode;
-    mode = i;
-    focus = -1;
-    root.classList.toggle('choosing', i < 0);
-    tabs.hidden = title.hidden = i >= 0;
-    back.hidden = framed && i < 0;
-    if (i < 0) buttons[previous]?.focus?.({preventScroll:true});
-    panes.forEach((pane, k) => {
-      pane.hidden = k !== i;
-    });
-    stop();
-    resetPhoto();
-    status.textContent = '';
-    c.stands.party = i === 2 ? arranged : normal;
-    for (const [who, spot] of Object.entries(c.stands.party)) {
-      c[who].raw.place(...spot.at, spot.heading);
-    }
-    // Give the child's own stars the middle of the sky on the keepsake.
-    const showCentre = !(i === 2 && points.length);
-    c.figures.set('uggedla', { level: showCentre ? 1 : 0 });
-    c.stars.uggedla.sprite.visible = showCentre;
-    shot(c, i === 2);
-    c.studioMode = modes[i] ?? null;
-  }
+  // Inside the book, its close button and Escape both ask before leaving.
+  if (!framed) button(root, '← Til baka', () => leaveShow(win), 'fest-back');
   doc.body.append(root);
-  win?.addEventListener('keydown', backKey, true);
-  select(-1);
+  // Match the visible sky without stretching individual stars or increasing
+  // the tablet's pixel budget. Saved coordinates stay relative to the sky.
+  function resize() {
+    const width = sky.clientWidth || 1080, height = sky.clientHeight || 450;
+    const scale = Math.sqrt((1080 * 450) / (width * height));
+    sky.width = Math.round(width * scale);
+    sky.height = Math.round(height * scale);
+    paint();
+  }
+  resize();
+  win?.addEventListener?.('resize', resize);
   return {
-    frame(dt) {
-      if (mode === 0) {
-        music.step(dt);
-        c.frame(72 + (music.beat % 64));
-        keys.forEach((key, i) => key.classList.toggle('hit', s.time - played[i] < 0.2));
-        if (focus !== -1 && s.time - since > 2.1) {
-          shot(c, false);
-          focus = -1;
-        }
-      } else if (mode === 1) {
-        if (noteStart != null) {
-          const t = s.time - noteStart;
-          const solo = points.length * .43;
-          const step = t < solo ? Math.floor(t / .43) : points.length + Math.floor((t - solo) / (stepLength * 2));
-          // A slow frame skips missed notes instead of playing a loud backlog.
-          if (step < next) return;
-          next = step + 1;
-          if (step < points.length) {
-            note(points[step]);
-            paint(step);
-          } else {
-            const event = score[step - points.length];
-            if (!event) { stop(); return; }
-            playStar(s, event);
-            for (const lamp of stars) lamp.classList.remove('playing');
-            for (const i of event.voices) stars[i].classList.add('lit', 'playing');
-            paint(event.index);
-          }
-        }
-      } else {
-        age += dt;
-        c.frame(76 + ((age * 0.75) % 3));
-        if (cameraAt != null) {
-          const left = Math.ceil(2 - (s.time - cameraAt));
-          shutter.textContent = String(Math.max(1, left));
-          if (left <= 0) {
-            cameraAt = null;
-            try {
-              print.src = download.href = photograph(c, doc, points);
-              shutter.hidden = true;
-              print.hidden = download.hidden = repeat.hidden = false;
-              s.sfx('starClaim');
-            } catch {
-              resetPhoto();
-              status.textContent = 'Myndin náðist ekki. Prófaðu aftur.';
-            }
-          }
-        }
-      }
+    frame() {
+      if (noteStart == null) return;
+      // Use the scene clock so pausing never doubles a note or plays a backlog.
+      const step = Math.floor((s.time - noteStart) / NOTE_SECONDS);
+      if (step < next) return;
+      if (step >= points.length) return stop();
+      next = step + 1;
+      note(points[step]);
+      paint();
     },
     dispose() {
-      win?.removeEventListener('keydown', backKey, true);
+      win?.removeEventListener?.('resize', resize);
+      noteStart = null;
       root.remove();
     },
   };
@@ -542,14 +211,12 @@ export const chapter = {
     const c = festivalStudio(s);
     let ui;
     try {
-      shot(c, false);
+      shot(c);
       yield s.ready();
       ui = studioControls(c, c.world.page ?? document);
       yield s.fade(0, 0.45);
-      let last = s.time;
       for (;;) {
-        ui.frame(s.time - last);
-        last = s.time;
+        ui.frame();
         yield;
       }
     } finally {
