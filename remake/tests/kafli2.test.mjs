@@ -319,15 +319,15 @@ test('the default chapter follows the stars: Kambeðla\'s, then Uggeðla\'s, and
   assert.equal(defaultChapter(saveWith(['k1_kambedla', 'k2_thorsedla'])), 'kafli2', 'an old chapter 2 save meets Uggeðla');
   assert.equal(defaultChapter(saveWith(['k1_kambedla', 'k2_uggedla'])), 'kafli3', "with Uggeðla's star, chapter 3");
   assert.equal(defaultChapter(saveWith(['k1_kambedla', 'k2_uggedla', 'k2_thorsedla'])), 'kafli4', "with Þórseðla's star, chapter 4");
-  // The page asks it when its address names no chapter; ?chapter= still says which.
-  assert.match(MAIN_TEXT, /params\.get\('chapter'\)\s*\|\|\s*defaultChapter\(save\)/);
+  // The page asks it when its address names no chapter; ?chapter= still says which (but never 'heim', the finished story's front page).
+  assert.match(MAIN_TEXT, /requested && requested !== 'heim' \? requested : defaultChapter\(save\);/);
 });
 
-test('chapter 1 hands over to chapter 2, chapter 2 to chapter 3 and chapter 3 to chapter 4 with an "Áfram" when the script ends', () => {
+test('chapter 1 hands over to chapter 2, chapter 2 to chapter 3 and chapter 3 to chapter 4 with "Næsti kafli" when the script ends', () => {
   assert.equal(kafli1.next, 'kafli2', 'chapter 1 names the next');
   assert.equal(chapter.next, 'kafli3', 'chapter 2 names chapter 3');
   assert.equal(kafli3.chapter.next, 'kafli4', 'chapter 3 names chapter 4');
-  // main.js: when the script's task is done (and did not fail), a raised "Áfram" pill goes after the book and leads to ?chapter=<next>
+  // main.js: when the script's task is done (and did not fail), a raised "Næsti kafli" pill goes after the book and leads to ?chapter=<next>
   const main = MAIN_TEXT.replace(/\r\n/g, '\n');
   assert.match(main, /scriptTask = stage\.start\(chapter\.script\)/, 'the page keeps the script\'s task');
   // (a chapter played again from the book's map may lead back to the story instead: engine/book/map-chapters.js, tests/map-chapters.test.mjs)
@@ -335,7 +335,7 @@ test('chapter 1 hands over to chapter 2, chapter 2 to chapter 3 and chapter 3 to
   assert.match(main, /const onward = onwardChapter\(\{ playing: chapterId, next: chapter\.next \?\? null, again: playedAgain, save \}\);\n\s*if \(!onward\) return;/, 'only a chapter that leads somewhere: its own next on a first play');
   assert.match(main, /const next = chapterSearch\(onward, location\.search\)\.slice\(1\);/, 'its address names that chapter');
   assert.match(main, /className = 'next-chapter'/);
-  assert.match(main, /<span>Áfram<\/span>/, 'and it says Áfram');
+  assert.match(main, /const label = returning \? 'Aftur í söguna' : 'Næsti kafli';/, 'and it says so, or the way back for a chapter played again');
   assert.match(main, /document\.getElementById\('book'\)\.after\(button\)/, 'over the book, under the games it opens');
   const css = fs.readFileSync(file('../book.css'), 'utf8');
   assert.match(css, /\.next-chapter \{[^}]*min-height: var\(--book-target\)/, 'a pill the size of the book\'s controls');
