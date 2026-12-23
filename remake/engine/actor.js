@@ -119,7 +119,7 @@ const STORYBOOK_SKIN_GLSL = `
 		reflectedLight.indirectDiffuse += material.diffuseColor * vec3( 0.10, 0.11, 0.05 ) * skinBounce * skinAo;
 		reflectedLight.directDiffuse += directionalLights[ 0 ].color * (
 			material.diffuseColor * vec3( 1.14, 0.90, 0.74 ) * ( skinWrap * 0.14 * mix( 0.78, 1.0, vSkinAo ) ) +
-			mix( vec3( 1.0, 0.94, 0.82 ), material.diffuseColor, 0.35 ) * ( skinRim * 0.08 )
+			mix( vec3( 1.0, 0.94, 0.82 ), material.diffuseColor, 0.35 ) * ( skinRim * SKIN_RIM )
 		);
 		if ( skinEyeMask > 0.001 ) {
 			vec3 eyeHalf = normalize( directionalLights[ 0 ].direction + geometryViewDir );
@@ -244,10 +244,27 @@ function eyeUniformsOf(eyes, hasAo) {
   };
 }
 
-const storybookMaterials = new WeakMap(), paintedSkins = new WeakMap();
-function storybookSkinOf(source, eyes, hasAo, aniso, iris) {
+// A look may ask for clearer characters (engine/looks.js `skin`): `chroma`, how far their colours go from their own grey, and `rim`, the
+// strength of the light round their outline. Both are written into the shader as constants, so they cost a frame next to nothing, and into
+// its text rather than the material's defines, which a copy of the material loses (three's MeshStandardMaterial.copy), so that a chapter's
+// own copy of a skin (an expression, a glow) keeps them with the rest of this shader.
+const SKIN = { chroma: 1, rim: 0.08 };
+const skinHead = ({ chroma, rim }) => `
+#define SKIN_RIM ${rim.toFixed(4)}
+${chroma === 1 ? '' : `#define SKIN_CHROMA ${chroma.toFixed(4)}
+`}`;
+const SKIN_COLOUR_GLSL = `
+	#ifdef SKIN_CHROMA
+	diffuseColor.rgb = max( vec3( 0.0 ), mix( vec3( dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) ), diffuseColor.rgb, SKIN_CHROMA ) );
+	#endif
+`;
+const storybookMaterials = new Map(), paintedSkins = new Map(); // by the skin's values: a WeakMap of the materials made with them
+function storybookSkinOf(source, eyes, hasAo, aniso, iris, skin) {
   if (!source?.isMeshStandardMaterial) return source;
-  const cache = iris ? paintedSkins : storybookMaterials;
+  const values = { ...SKIN, ...skin }, own = skin ? `-${values.chroma}-${values.rim}` : '';
+  const caches = iris ? paintedSkins : storybookMaterials;
+  if (!caches.has(own)) caches.set(own, new WeakMap());
+  const cache = caches.get(own);
   let copy = cache.get(source);
   if (copy) return copy;
   copy = source.clone();
@@ -270,7 +287,8 @@ function storybookSkinOf(source, eyes, hasAo, aniso, iris) {
     }
     if (shader.fragmentShader.includes('#include <common>') && shader.fragmentShader.includes('#include <roughnessmap_fragment>')) {
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', chunk => `${chunk}${STORYBOOK_FRAG_HEAD}`)
+        .replace('#include <common>', chunk => `${chunk}${skinHead(values)}${STORYBOOK_FRAG_HEAD}`)
+        .replace('#include <map_fragment>', chunk => `${chunk}${SKIN_COLOUR_GLSL}`)
         .replace('#include <roughnessmap_fragment>', chunk => `${chunk}${STORYBOOK_EYE_ROUGHNESS}`);
     }
     if (!shader.fragmentShader.includes('#include <lights_fragment_end>')) return;
@@ -279,20 +297,20 @@ function storybookSkinOf(source, eyes, hasAo, aniso, iris) {
       chunk => `${chunk}${STORYBOOK_SKIN_GLSL}`,
     );
   };
-  copy.customProgramCacheKey = () => 'storybook-skin';
+  copy.customProgramCacheKey = () => `storybook-skin${own}`;
   cache.set(source, copy);
   cache.set(copy, copy);
   return copy;
 }
-function applyStorybookSkin(model, renderer, iris) {
+function applyStorybookSkin(model, renderer, iris, skin) {
   const aniso = Math.min(4, renderer?.capabilities?.getMaxAnisotropy?.() || 1);
   model.traverse(o => {
     if (!o.isMesh) return;
     const hasAo = ensureSkinAo(o.geometry);
     const eyes = o.userData?.face?.eyes ?? null;
     o.material = Array.isArray(o.material)
-      ? o.material.map(m => storybookSkinOf(m, eyes, hasAo, aniso, eyes && iris))
-      : storybookSkinOf(o.material, eyes, hasAo, aniso, eyes && iris);
+      ? o.material.map(m => storybookSkinOf(m, eyes, hasAo, aniso, eyes && iris, skin))
+      : storybookSkinOf(o.material, eyes, hasAo, aniso, eyes && iris, skin);
   });
 }
 
@@ -438,7 +456,7 @@ export async function createActor(world, { name, url, gltf: given, position = [0
   });
   // Soft storybook skin lighting and simpler levels for far away + low-poly sun shadow (character-lod.js).
   if (world.renderer) {
-    applyStorybookSkin(model, world.renderer, iris);
+    applyStorybookSkin(model, world.renderer, iris, world.look?.skin);
     prepareCharacter(model, world.lighting?.sun);
   }
 

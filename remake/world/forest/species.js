@@ -1260,7 +1260,7 @@ export const SPECIES = {
  * Variant cache: getModel('broadleaf', 2, 0, { reach }) builds once per key. Keys include the
  * options that change the shape, so the same variant index always gives the same model.
  */
-export function createSpeciesLibrary(seed, assets = null) {
+export function createSpeciesLibrary(seed, assets = null, { lush = false } = {}) {
   const noise = createNoise(seed ^ 0x5bd1e995);
   const cache = new Map();
   const library = {
@@ -1284,7 +1284,7 @@ export function createSpeciesLibrary(seed, assets = null) {
         const rng = createRng(seed, `species:${name}:${variant}:${JSON.stringify(shapeOpts)}`);
         const made = spec.build(rng, { lod, noise, variant, ...opts });
         const model = typeof made?.next === 'function' ? yield* made : made;
-        cache.set(key, paintedModel(assets, name, variant, lod, model));
+        cache.set(key, paintedModel(assets, name, variant, lod, model, { lush }));
       }
       return cache.get(key);
     },

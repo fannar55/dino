@@ -280,6 +280,11 @@ void RE_IndirectDiffuse_Lambert( const in vec3 irradiance, const in vec3 geometr
 #define RE_Direct RE_Direct_Lambert
 #define RE_IndirectDiffuse RE_IndirectDiffuse_Lambert`;
 
+const BARK = FOREST.lush.bark;
+const BARK_GLSL = `
+#define BARK_LAY vec2( ${BARK.lay.map(n => n.toFixed(3)).join(', ')} )
+#define BARK_DEPTH ${BARK.depth.toFixed(3)}`;
+
 export const LIGHT_GLOBALS = /* glsl */`
 uniform float uTranslucency;
 float gSun = 1.0;
@@ -358,19 +363,40 @@ function patch(shader, parts) {
   if (parts.fragmentHead) f = f.replace('#include <common>', `#include <common>\n${parts.fragmentHead}`);
   if (parts.lights) {
     f = f.replace('#include <lights_lambert_pars_fragment>', LIGHTS_GLSL);
-    f = f.replace('#include <lights_fragment_begin>', forestLightsBegin());
+    f = f.replace('#include <lights_fragment_begin>', `${parts.beforeLights ?? ''}${forestLightsBegin()}`);
   }
   for (const [anchor, code] of parts.fragmentAfter || []) f = f.replace(anchor, `${anchor}\n${code}`);
   shader.vertexShader = v;
   shader.fragmentShader = f;
 }
 
+// Cloud shadows drift over the land of a lush place (config.js FOREST.lush.clouds): `strength` of the sun is taken in broad soft patches
+// that go with the wind, but not within `clear` metres of where the light is kept (uCloud.xy, the sun's own target), so the characters
+// stand in the sun and the forest behind them lives in light and shade. Reckoned at each corner, not each pixel, from four sines.
+const CLOUDS = FOREST.lush.clouds;
+const CLOUD_GLSL = /* glsl */`
+uniform vec4 uCloud;
+varying float vCloud;
+float forestCloud( vec2 p ) {
+  vec2 q = p - uCloud.w * vec2( ${CLOUDS.way.map(n => n.toFixed(3)).join(', ')} );
+  float n = sin( q.x * ${CLOUDS.scale[0].toFixed(4)} + 1.3 * sin( q.y * ${CLOUDS.scale[1].toFixed(4)} ) ) * sin( q.y * ${CLOUDS.scale[2].toFixed(4)} + 1.1 * sin( q.x * ${CLOUDS.scale[3].toFixed(4)} + 2.1 ) );
+  return 1.0 - uCloud.z * smoothstep( ${CLOUDS.edge[0].toFixed(2)}, ${CLOUDS.edge[1].toFixed(2)}, n ) * smoothstep( ${CLOUDS.clear[0].toFixed(1)}, ${CLOUDS.clear[1].toFixed(1)}, distance( p, uCloud.xy ) );
+}`;
+const clouded = parts => ({
+  ...parts,
+  vertexHead: `${parts.vertexHead ?? ''}\n${CLOUD_GLSL}`,
+  vertexAfter: [...parts.vertexAfter ?? [], ['#include <fog_vertex>', '  vCloud = forestCloud( ( modelMatrix * vec4( transformed, 1.0 ) ).xz );']],
+  fragmentHead: `${parts.fragmentHead ?? ''}\nvarying float vCloud;`,
+  beforeLights: '  gSun *= vCloud;\n',
+});
+
 export function patchLambert(material, key, uniforms, parts) {
+  const clouds = Boolean(uniforms.uCloud);
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, uniforms);
-    patch(shader, { lights: true, ...parts });
+    patch(shader, { lights: true, ...(clouds ? clouded(parts) : parts) });
   };
-  material.customProgramCacheKey = () => key;
+  material.customProgramCacheKey = () => clouds ? `${key}-clouds` : key;
   return material;
 }
 
@@ -385,7 +411,7 @@ export function patchLambert(material, key, uniforms, parts) {
  * with `coverage` (MSAA: alpha to coverage) covers 2 (1 - share) of each pixel's samples, clamped; the plain one never leaves a pixel
  * out, so the GPU tests depth before it shades.
  */
-export function createVegetationMaterial(shared, { side = THREE.FrontSide, key, low = false, actors, leafFade = null, cardFade = false, coverage = false, whitePerch = false }) {
+export function createVegetationMaterial(shared, { side = THREE.FrontSide, key, low = false, actors, leafFade = null, cardFade = false, coverage = false, whitePerch = false, bark = false }) {
   if (!actors) throw new Error('createVegetationMaterial needs `actors`, { glsl, uniforms }: the footprints the ferns lean away from');
   const material = new THREE.MeshLambertMaterial({ vertexColors: true, side });
   material.name = cardFade ? `${key}-card` : key;
@@ -396,6 +422,10 @@ export function createVegetationMaterial(shared, { side = THREE.FrontSide, key, 
   if (cardFade) key = `${key}-card${coverage ? '-a2c' : ''}`;
   if (cardFade && coverage) material.alphaToCoverage = true;
   if (whitePerch) material.defines = { ...material.defines, WHITE_PERCH: '' };
+  if (bark) {
+    key += '-bark';
+    material.defines = { ...material.defines, FOREST_BARK: '' };
+  }
   if (shared.uReedBed && side === THREE.DoubleSide) {
     key += '-reeds';
     material.defines = { ...material.defines, REED_BED: '' };
@@ -446,7 +476,7 @@ export function createVegetationMaterial(shared, { side = THREE.FrontSide, key, 
       // last of all that moves it (a place's own pushes after the dance too: world/ardalur/look.js, her downwash), before it is drawn
       ['#include <project_vertex>', `${GROW_LINE}\n${fadeLine}#include <project_vertex>`],
     ],
-    fragmentHead: `uniform sampler2D uNoise;\nuniform sampler2D uLeaf;\nuniform float uDapple;\nuniform float uWindTime;\nvarying float vSun;\nvarying float vLeaf;\nvarying vec3 vForestPos;\n#if !defined( DOUBLE_SIDED ) && !defined( FOREST_LOW )\nvarying vec3 vForestNormal;\n${LEAF_GLSL}\n#endif\n${LIGHT_GLOBALS}${cardFade ? `\nvarying float vCardFade;\n${DITHER_GLSL}` : ''}`,
+    fragmentHead: `uniform sampler2D uNoise;\nuniform sampler2D uLeaf;\nuniform float uDapple;\nuniform float uWindTime;\nvarying float vSun;\nvarying float vLeaf;\nvarying vec3 vForestPos;\n#if !defined( DOUBLE_SIDED ) && !defined( FOREST_LOW )\nvarying vec3 vForestNormal;\n${LEAF_GLSL}\n#endif\n${bark ? `${BARK_GLSL}\n` : ''}${LIGHT_GLOBALS}${cardFade ? `\nvarying float vCardFade;\n${DITHER_GLSL}` : ''}`,
     fragmentAfter: [
       ...fadeAfter,
       ['#include <color_fragment>', `
@@ -490,14 +520,24 @@ export function createVegetationMaterial(shared, { side = THREE.FrontSide, key, 
     #endif
     diffuseColor.rgb *= mix( LEAF_MEAN, mix( LEAF_TONE.x, LEAF_TONE.y, leafStep ), leafShown );
   }
+  #ifdef FOREST_BARK
+  else if ( vLeaf < 0.1 ) {
+    // the grain of bark and wood: streaks that run up the trunk, from the noise's finest layer drawn long
+    vec2 bn = abs( vForestNormal.xz );
+    float barkLevel = log2( 128.0 * BARK_LAY.x * max( length( dFdx( vForestPos ) ), length( dFdy( vForestPos ) ) ) );
+    vec2 barkAt = vec2( bn.x > bn.y ? vForestPos.z : vForestPos.x, vForestPos.y ) * BARK_LAY;
+    float grain = 0.6 * textureLod( uNoise, barkAt, barkLevel ).a + 0.4 * textureLod( uNoise, barkAt * 2.7 + 0.31, barkLevel + 1.4 ).a;
+    diffuseColor.rgb *= 1.0 + BARK_DEPTH * ( grain - 0.5 ) * smoothstep( 0.0, 0.2, abs( bn.x - bn.y ) );
+  }
+  #endif
   #endif`],
     ],
   });
 }
 
 /** Shadow-pass material that sways with the same wind and the same beat, so shadows match the moving crowns. */
-export function createWindDepthMaterial(shared, key, { side = THREE.FrontSide } = {}) {
-  const material = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side });
+export function createWindDepthMaterial(shared, key, { side = THREE.FrontSide, colorWrite = true } = {}) {
+  const material = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side, colorWrite });
   material.name = `${key}-depth`;
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, shared);

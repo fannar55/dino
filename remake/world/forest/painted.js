@@ -45,10 +45,17 @@ function readMesh(node) {
       rgb[3*i+k] = srgb(c.getComponent(i,k));
     }
   }
+  // How much of the sky a tree's vertex sees past its own tree (tools/bake-crown-sky.mjs), which the file keeps in the colour's alpha; full
+  // everywhere in a file that was not baked, and that is none.
+  let open = null;
+  if (c.itemSize === 4) {
+    open = Float32Array.from({ length: p.count }, (_, i) => c.getComponent(i, 3));
+    if (!open.some(v => v < .99)) open = null;
+  }
   g.computeBoundingBox();
   const {min, max} = g.boundingBox;
   const size = max.clone().sub(min).multiply(node.scale);
-  return { x, normals, rgb, index: g.index.array, size, floor: min.y * node.scale.y };
+  return { x, normals, rgb, open, index: g.index.array, size, floor: min.y * node.scale.y };
 }
 
 // Per-object geometry. Leave the immutable model bank intact for repeats.
@@ -137,11 +144,20 @@ export function hasPaintedLevels(assets, kind, variant) {
   return GROUND.has(kind) && Boolean(assetOf(assets, kind, variant));
 }
 
+// A lush tree's paint (config.js FOREST.lush): its own colours a step clearer, and light and dark in the crown by how open to the sky each
+// leaf is, so the layers of leaves read apart. All of it is in the vertices: nothing more is drawn or computed for it.
+const { chroma, shade: [INNER, OUTER], lift } = FOREST.lush;
+function lushPaint(r, g, blue, open) {
+  const leaf = clamp((g - r + .055) * 6), clear = chroma.bark + (chroma.leaf - chroma.bark) * leaf;
+  const grey = .3 * r + .59 * g + .11 * blue, light = (INNER + (OUTER - INNER) * Math.sqrt(open)) * lift;
+  return [r, g, blue].map(v => clamp((grey + (v - grey) * clear) * light));
+}
+
 // A single silhouette per level. Keep the original crown culling, including
 // the cap on how many crowns may be at their finest in the same frame.
-function geometry(src, id, kind, model, variant) {
+function geometry(src, id, kind, model, variant, lush = false) {
   const b = new MeshBuilder();
-  const { x, normals, rgb, index, size, floor } = src;
+  const { x, normals, rgb, open, index, size, floor } = src;
   const tree = TREES.has(kind), lily = kind === 'waterLily';
   const swaying = tree || kind === 'flowers';
   const span = Math.max(size.x, size.z);
@@ -170,7 +186,8 @@ function geometry(src, id, kind, model, variant) {
   for (let i = 0; i < x.length; i += 3) {
     const t = clamp((x[i+1] - floor) / size.y);
     const y = t * h + offset;
-    const r = rgb[i], g = rgb[i+1], blue = rgb[i+2];
+    let r = rgb[i], g = rgb[i+1], blue = rgb[i+2];
+    if (lush && tree && open) [r, g, blue] = lushPaint(r, g, blue, open[i/3]);
     const green = clamp((g - r + .055) * 6);
     const leaf = tree ? green * .81 : lily || kind === 'flowers' ? .56 : 0;
     const normal = [normals[i]/sx, normals[i+1]/sy, normals[i+2]/sz];
@@ -260,7 +277,7 @@ function mossOn(levels, lod, solid, id, kind, variant, model) {
   return trees.get(key);
 }
 
-export function paintedModel(assets, kind, variant, lod, model) {
+export function paintedModel(assets, kind, variant, lod, model, { lush = false } = {}) {
   if (kind === 'deadSnag' && model.solid.whitePerch && assets?.has('hvitratre')) {
     // Keep the procedural planting, footprint and landing point in all three
     // scenes. The upper fork is centred over its foot in Blender.
@@ -281,7 +298,7 @@ export function paintedModel(assets, kind, variant, lod, model) {
   if (!id) return model;
   const src = assets.get(id)?.[lod];
   if (!src) return model;
-  const solid = geometry(src, id, kind, model, variant);
+  const solid = geometry(src, id, kind, model, variant, lush);
   const painted = { ...model, forestAsset: id, solid, thin: null };
   if (model.moss) painted.moss = mossOn(assets.get(id), lod, solid, id, kind, variant, model);
   return painted;

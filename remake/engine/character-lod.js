@@ -220,9 +220,12 @@ function lodGeometries(geometry, eyes, levels = LEVELS) {
 // character far below the one the shadow follows cost a few thousand triangles for nothing). A skin whose userData.noShadow is
 // set casts none while it is (a chapter's budget: chapters/hatid.js, the party's far friends).
 const castersOf = new WeakMap(); // light -> Set of casters
-const entryOf = new WeakMap(); // caster -> its entry, for its bones
+const entryOf = new WeakMap(); // a caster, or a mesh with levels -> its entry, for its bones
 const casterMaterial = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
 casterMaterial.shadowSide = THREE.FrontSide; // as the characters' own skins (actor.js)
+// Their own material for the shadow pass: three's one is shared with casters that have no bones, and it looks its program up again at
+// every change between the two, some 0.1 ms each time.
+const casterDepth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
 
 const shown = object => { for (let o = object.parent; o; o = o.parent) if (!o.visible) return false; return true; };
 function shadowOnly(light, object) {
@@ -275,6 +278,7 @@ export function prepareCharacter(model, light, { levels = LEVELS, casterLevel = 
       roots: mesh.skeleton.bones.filter(bone => !bone.parent?.isBone), // brought up to date before the bones are read
     };
     entries.add(entry);
+    entryOf.set(mesh, entry);
     if (light?.castShadow && mesh.castShadow) {
       const caster = new THREE.SkinnedMesh(quarter, casterMaterial);
       caster.name = `${mesh.name} shadow`;
@@ -285,6 +289,7 @@ export function prepareCharacter(model, light, { levels = LEVELS, casterLevel = 
       // and bind pose, but give each pass its own palette and frame stamp.
       caster.bind(mesh.skeleton.clone(), mesh.bindMatrix);
       caster.castShadow = true;
+      caster.customDepthMaterial = casterDepth;
       caster.receiveShadow = false;
       caster.frustumCulled = false;
       // beside the skin, with its place (as the eyelid shells), so that it casts while the skin is hidden out of the frame
@@ -326,6 +331,25 @@ function touches(e, box) {
     if (box.intersectsSphere(sphere)) return true;
   }
   return false;
+}
+
+/**
+ * How far off a skinned mesh is as it stands now: the nearest and farthest metres from `position` along `forward`, by its bones
+ * (engine/soft-focus.js). One without levels (the saddle) has its bones' reaches reckoned the first time it is asked for.
+ */
+export function depthsOf(mesh, position, forward, out = { min: 0, max: 0 }) {
+  const reaches = entryOf.get(mesh)?.reaches ?? boneReaches(mesh);
+  const { bones } = mesh.skeleton;
+  out.min = Infinity;
+  out.max = -Infinity;
+  for (let b = 0; b < bones.length; b++) {
+    if (!(reaches[b] > 0)) continue;
+    const m = bones[b].matrixWorld, reach = reaches[b] * m.getMaxScaleOnAxis() * BONE_REACH + BONE_MARGIN;
+    const z = centre.setFromMatrixPosition(m).sub(position).dot(forward);
+    out.min = Math.min(out.min, z - reach);
+    out.max = Math.max(out.max, z + reach);
+  }
+  return out;
 }
 
 /**

@@ -46,7 +46,7 @@ export function depthShadowChunk(chunk = THREE.ShaderChunk.shadowmap_pars_fragme
  * Give `light` (a shadow-casting DirectionalLight) a depth-texture shadow map. Call before the
  * first frame: the shader chunk is read when materials compile.
  */
-export function installDepthShadows(renderer, light) {
+export function installDepthShadows(renderer, light, { spare = false } = {}) {
   const shadow = light?.shadow;
   if (!light?.castShadow || !shadow) return null;
   if (!THREE.ShaderChunk.shadowmap_pars_fragment.includes(PATCHED)) {
@@ -57,7 +57,7 @@ export function installDepthShadows(renderer, light) {
     }
     THREE.ShaderChunk.shadowmap_pars_fragment = chunk;
   }
-  return attachDepthShadow(renderer, light);
+  return attachDepthShadow(renderer, light, spare);
 }
 
 // A second scene drawn by the same renderer (the valley of Háls og hali, opened over the chapter) brings its own sun. Its shaders
@@ -79,7 +79,20 @@ function rebuildDepthTarget(renderer, entry) {
   target.textures[0] = depth;
 }
 
-function attachDepthShadow(renderer, light) {
+// A tablet's graphics card draws a target in tiles: what is on it is loaded from memory first and stored there again after, unless the
+// page says nobody needs it. That is so with the colour of these targets (one byte a pixel here, as small as they come).
+function forgetColour(renderer) {
+  const gl = renderer.getContext?.(), set = renderer.setRenderTarget.bind(renderer);
+  if (!gl?.invalidateFramebuffer) return;
+  const forget = () => gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.COLOR_ATTACHMENT0]);
+  renderer.setRenderTarget = (target, ...rest) => {
+    if (colourless.has(renderer.getRenderTarget())) forget();
+    set(target, ...rest);
+    if (colourless.has(target)) forget();
+  };
+}
+
+function attachDepthShadow(renderer, light, spare = false) {
   const shadow = light.shadow;
   const { x: width, y: height } = shadow.mapSize;
   const depth = new THREE.DepthTexture(width, height);
@@ -87,7 +100,7 @@ function attachDepthShadow(renderer, light) {
   depth.minFilter = THREE.LinearFilter;
   depth.magFilter = THREE.LinearFilter;
   depth.name = `${light.name || 'sun'}.shadowMap.depth`;
-  const target = new THREE.WebGLRenderTarget(width, height, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthTexture: depth });
+  const target = new THREE.WebGLRenderTarget(width, height, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthTexture: depth, format: spare ? THREE.RedFormat : THREE.RGBAFormat });
   const colour = target.textures[0];
   colour.name = `${light.name || 'sun'}.shadowMap.colour (unused)`;
   const entry = { target, colour, depth };
@@ -122,6 +135,7 @@ function attachDepthShadow(renderer, light) {
     wrapped.add(renderer);
     const clear = renderer.clear.bind(renderer);
     renderer.clear = (color = true, depthBit = true, stencil = true) => clear(color && !colourless.has(renderer.getRenderTarget()), depthBit, stencil);
+    if (spare) forgetColour(renderer);
   }
   return { target, depth };
 }

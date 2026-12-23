@@ -8,6 +8,8 @@ import { pickLook } from './engine/looks.js';
 import { createLighting } from './engine/lighting.js';
 import { installDepthShadows } from './engine/shadows.js';
 import { installDarkLights } from './engine/dark-lights.js';
+import { pickSavings, createShadowRate, createFrameCap } from './engine/savings.js';
+import { createVignette } from './engine/vignette.js';
 import { updateCharacterLods, whenReady as characterLodsReady } from './engine/character-lod.js';
 import { installFog } from './engine/fog.js';
 import { createSky } from './engine/sky.js';
@@ -205,8 +207,10 @@ const look = pickLook(params.get('look') || chapter.look);
 renderer.toneMappingExposure = look.exposure;
 
 const lighting = createLighting(scene, look, q);
-installDepthShadows(renderer, lighting.sun); // before any material compiles
+const savings = pickSavings(params, chapter.savings); // engine/savings.js: each has a switch in the address
+installDepthShadows(renderer, lighting.sun, { spare: savings.litur }); // before any material compiles
 installDarkLights(); // before any material compiles
+if (savings.villur && !/^(localhost|127\.|\[::1\])/.test(location.hostname)) renderer.debug.checkShaderErrors = false; // a developer sees them, a child never
 installFog(scene, look, lighting.direction); // before any material compiles
 const sky = createSky({ renderer, scene, look, sunDir: lighting.direction });
 const sunFace = createSunFace({ scene, lighting }); // the smiling sun, over the sky's own disc
@@ -214,7 +218,7 @@ const mosiCloud = addMosiCloud({ scene, lighting, look }); // and one cloud shap
 const wind = createWind();
 
 const world = {
-  THREE, renderer, scene, camera, clock, q, params, look, lighting, sky, mosiCloud, wind, chapter,
+  THREE, renderer, scene, camera, clock, q, params, look, lighting, sky, mosiCloud, wind, chapter, savings,
   heightAt: () => 0,
   actors: new Map(),
   effects: createEffects(), // sparkles and the like, on the game clock (engine/effects.js)
@@ -288,6 +292,13 @@ const gler = params.get('gler') !== null || chapter.gler
   : null;
 if (gler && chapter.gler) gler.enable(params.get('gler') !== '0');
 world.gler = gler;
+// Close shots with a soft background (engine/soft-focus.js), for a chapter that has them (chapter.softFocus); ?soft=0 draws them sharp.
+const softFocus = chapter.softFocus && !gler && params.get('soft') !== '0'
+  ? (await import('./engine/soft-focus.js')).createSoftFocus({ renderer, scene, camera, director, world })
+  : null;
+world.softFocus = softFocus;
+const vignette = savings.rammi && !gler ? createVignette(scene, document.querySelector('.vignette')) : null;
+const shadowsDue = savings.skuggar ? createShadowRate({ actors: world.actors, now: () => clock.time }) : null;
 
 let lines = {};
 try {
@@ -937,6 +948,7 @@ async function getReady() {
     const entry = { label: name, built: Math.round(performance.now() - began), slices: slicing.stats.slices, longest: Math.round(slicing.stats.longest) };
     warmed.push(Object.assign(entry, await warmPrepared(name, forest)));
   }
+  softFocus?.warm();
   if (!hals.isOpen) drawNow();
   world.warmUps = warmed; // for a probe: { label, draws, ms, programs } of each warm-up (prepareLater adds the places')
   console.info('[warm-up]', warmed.map(describeWarm).join('; '));
@@ -1020,6 +1032,7 @@ function update(dt) {
   world.effects.update(dt); // after the actors, so a trail follows where a rider is now
   if (controls) controls.update();
   else director.update(dt);
+  softFocus?.update(dt); // after the camera and before the forest, which sorts its triangles by it
   if (shadowFollowsCamera) {
     director.shadowFocus(shadowFocus);
     lighting.focus(shadowFocus.centre, shadowFocus.radius);
@@ -1392,9 +1405,15 @@ function drawNow() {
   else if (card) card.draw();
   else if (gler?.on) gler.draw();
   else {
-    renderer.render(scene, camera);
+    if (shadowsDue) {
+      renderer.shadowMap.autoUpdate = false;
+      if (shadowsDue(shadowFocus.centre)) renderer.shadowMap.needsUpdate = true;
+    }
+    if (!softFocus?.draw()) renderer.render(scene, camera);
+    renderer.shadowMap.autoUpdate = true;
     world.chapterState?.ride?.drawHome?.();
   }
+  vignette?.drawn(!opening && !cover && !card);
 }
 // While the child's book covers the screen the game stands still behind it (the clock is held), and the canvas keeps the last frame it
 // was given: nothing is drawn again, not the same frozen scene every frame for nothing. A resize clears the canvas, so that draws once.
@@ -1407,6 +1426,7 @@ const sceneCovered = () => clock.paused && (villaOpen || book.isOpen || eitt.isO
 function render() {
   if (hals.isOpen) { // the game draws its board on this canvas: the chapter waits
     drew = false;
+    vignette?.drawn(false);
     return;
   }
   drew = !sceneCovered();
@@ -1419,6 +1439,7 @@ const stats = installStats({
   getScale: () => display.resolutionScale,
   extra: () => `scene ${stage.elapsed.toFixed(1)} s  camera ${director.mode}`,
 });
+
 
 // A black the scene holds for longer than a moment (it waits for a place's build, or for models it makes there) shows the start's
 // small gold star breathing in its middle (style.css: .loading), as the black before the start button does; it fades with the black.
@@ -1450,7 +1471,9 @@ function starInTheBlack(now) {
 let last = performance.now();
 let frames = 0;
 let failures = 0;
+const frameDue = createFrameCap(Number(params.get('fps')) || 0);
 renderer.setAnimationLoop(now => {
+  if (!frameDue(now)) return;
   const real = (now - last) / 1000;
   last = now;
   if (opening) {

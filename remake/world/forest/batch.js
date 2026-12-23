@@ -107,7 +107,8 @@ function crownLod(placement, first) {
   // shot even when the planner's crown alone would be a tiny speck.
   const painted = Boolean(placement.model.forestAsset);
   const size = Math.max(cr.r, cr.ry, painted ? placement.model.height * .405 : 0) * sc;
-  return { centre, size, reach: size, first, level: 2, frame: -1, proj: 0, painted };
+  return { centre, size, reach: size, first, level: 2, frame: -1, proj: 0, painted, triangles: [0, 0, 0],
+    foot: { x: placement.x, y: placement.y, z: placement.z, tall: placement.model.height * sc } };
 }
 
 const TAU = Math.PI * 2;
@@ -289,7 +290,10 @@ export function createBatcher() {
         // pieces after the first mark are the crown: cullBatches picks their level per view, by a sphere that holds every level's
         // piece (one on screen at the frame's edge is ranked, so it never drops to coarse while it shows)
         const own = c2 > 0 && crown ? crown : null;
-        if (own) own.reach = Math.max(own.reach, sphere.center.distanceTo(own.centre) + sphere.radius);
+        if (own) {
+          own.reach = Math.max(own.reach, sphere.center.distanceTo(own.centre) + sphere.radius);
+          own.triangles[level ?? p.lod] += (k - start) / 3;
+        }
         ranges.push({
           start, count: k - start, sphere, cull: cutOf(p) || Infinity, minD, maxD, ref: ref || sphere.center,
           name: p.name, lod: level ?? p.lod, crown: own, carded, plant, li, near: null,
@@ -482,15 +486,31 @@ function topSwayOf(p) {
   return { sway: Math.round(Math.min(1, (most * p.scale) / SWAY) * 255), tree: Math.round(tree * 255) };
 }
 
-function rebuildIndex(mesh, keep, signature) {
+function rebuildIndex(mesh, keep, signature, split = null) {
   const data = mesh.userData.cull;
+  if (data.join) { // drawn from the mesh it stands in (join.js), which copies what is kept
+    let kept = 0;
+    for (const r of keep) kept += r.count;
+    if (signature !== data.signature) data.join.dirty = true;
+    data.signature = signature;
+    data.submitted = kept / 3;
+    return data.submitted;
+  }
+  if (split) {
+    for (const r of keep) r.side = sideOf(r.sphere, split);
+    keep.sort((a, b) => a.side - b.side);
+    for (const r of keep) signature = (Math.imul(signature, 31) + r.side + 2) | 0;
+  }
   if (signature === data.signature) return data.submitted;
   const index = mesh.geometry.index;
-  let offset = 0;
+  let offset = 0, nearEnd = 0, farStart = 0;
   for (const r of keep) {
     index.array.set(data.master.subarray(r.start, r.start + r.count), offset);
     offset += r.count;
+    if (split && r.side <= 0) nearEnd = offset;
+    if (split && r.side < 0) farStart = offset;
   }
+  mesh.userData.split = split ? { nearEnd, farStart, end: offset } : null;
   mesh.geometry.setDrawRange(0, offset);
   if (offset > 0) {
     index.clearUpdateRanges();
@@ -615,7 +635,62 @@ function bandOf(plant, d) {
   return li;
 }
 
-export function cullBatches(meshes, camera, margin = 1.5, hide = null, cardFrom = CARD_FROM, turn = 0) {
+/** Whether a one-piece tree shows its trunk in the frame, or the roots it stands on (two spheres up its lower part, as wide as its roots). */
+function trunkInFrame({ x, y, z, tall }) {
+  for (const up of [0.05, 0.22]) {
+    _sphere.center.set(x, y + tall * up, z);
+    _sphere.radius = tall * 0.14;
+    if (_frustum.intersectsSphere(_sphere)) return true;
+  }
+  return false;
+}
+
+/**
+ * The levels of a lush place's crowns (FOREST.lush): every one starts at its coarsest, then those that count most (`weight`: their size on
+ * screen, half of it for a tree with only its trunk in the frame, 0 for one that is not in it) are given the middle one and then the finest,
+ * each while it is large enough for it (`size`, as lod.crownSize) and `room`, the triangles this frame has for crowns, holds. So a bare
+ * view shows every leaf it can and a full one no more than the tablet draws. One that was finer keeps it a little longer (HYSTERESIS) and
+ * is asked for less room than a new one, so none goes back and forth.
+ */
+const SPARE = 6000; // triangles left over before a crown may go finer than it was
+const TRUNK_ONLY = 0.5;
+export function lushLevels(crowns, { size, room }) {
+  let left = room;
+  for (const c of crowns) {
+    c.level = Math.max(2, c.first);
+    left -= c.triangles[c.level];
+  }
+  crowns.sort((a, b) => b.weight - a.weight);
+  for (const finer of [1, 0]) {
+    for (const c of crowns) {
+      if (c.level !== finer + 1 || c.first > finer || !(c.triangles[finer] > 0)) continue;
+      const was = c.prev !== null && c.prev <= finer;
+      if (c.weight <= size[finer] * (was ? 1 - HYSTERESIS : 1)) continue;
+      const more = c.triangles[finer] - c.triangles[c.level];
+      if (left - more < (was ? 0 : SPARE)) continue;
+      c.level = finer;
+      left -= more;
+    }
+  }
+  return left;
+}
+
+/** Which side of a split view (cullBatches `split`) a sphere is on: -1 wholly nearer, 1 wholly farther, 0 across it. */
+export function sideOf({ center, radius }, { position, forward, depth, slack }) {
+  const z = (center.x - position.x) * forward.x + (center.y - position.y) * forward.y + (center.z - position.z) * forward.z;
+  return z + radius < depth - slack ? -1 : z - radius > depth + slack ? 1 : 0;
+}
+
+/**
+ * `lush` ({ size, room }): the crowns' levels by the room the frame has (lushLevels) and not by a fixed number of fine ones; `lush.drawn`
+ * is then the triangles of the crowns submitted.
+ *
+ * `split` ({ position, forward, depth, slack, blurred }): a view drawn in two parts, what is nearer than `depth` metres along `forward` and what is
+ * farther (engine/soft-focus.js). Each mesh's index then holds the triangles of the near part first and those of the far one last, those
+ * near the cut (within `slack` metres of it: the camera moves between two culls) between them for both; mesh.userData.split
+ * ({ nearEnd, farStart, end }) says where each ends and begins. With `blurred` a crown in the far part is out of focus: it stays at its coarsest.
+ */
+export function cullBatches(meshes, camera, margin = 1.5, hide = null, cardFrom = CARD_FROM, turn = 0, lush = null, split = null) {
   const lean = Math.sin(Math.min(turn, Math.PI / 2)); // metres of slack a metre away
   _m4.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
   _frustum.setFromProjectionMatrix(_m4);
@@ -639,7 +714,7 @@ export function cullBatches(meshes, camera, margin = 1.5, hide = null, cardFrom 
       c.proj = c.size / Math.max(0.5, dist);
       c.rank = c.prev === 0 ? c.proj * (1 + HYSTERESIS) : c.proj;
       c.level = 2;
-      c.shown = false;
+      c.shown = c.trunk = false;
       _sphere.set(c.centre, c.reach + margin + (lean ? lean * dist : 0));
       if (_frustum.intersectsSphere(_sphere)) _crowns.push(c);
     }
@@ -657,11 +732,19 @@ export function cullBatches(meshes, camera, margin = 1.5, hide = null, cardFrom 
         // radius of the visible crown. Spend the fine slots on leaves in shot.
         const test = c.painted ? _sphere.set(c.centre, c.size * .8) : r.sphere;
         if (_frustum.intersectsSphere(test)) c.shown = true;
+        else if (lush && !c.trunk) c.trunk = c.painted && trunkInFrame(c.foot);
       }
     }
-    _crowns.sort((a, b) => b.shown - a.shown || b.rank - a.rank);
+    if (lush) {
+      for (const c of _crowns) {
+        const blurred = split?.blurred && sideOf({ center: c.centre, radius: c.size }, split) > 0;
+        c.weight = blurred ? 0 : c.shown ? c.rank : c.trunk ? c.rank * TRUNK_ONLY : 0;
+      }
+    }
+    if (!lush) _crowns.sort((a, b) => b.shown - a.shown || b.rank - a.rank);
     const past = (prev, finer) => (prev !== null && prev <= finer ? 1 - HYSTERESIS : 1); // finer at the threshold, coarser past it
-    for (let i = 0; i < _crowns.length; i++) {
+    if (lush) lushLevels(_crowns, lush);
+    else for (let i = 0; i < _crowns.length; i++) {
       const c = _crowns[i];
       const mid = c.painted && c.shown && i < 6 ? .15 : CROWN_T1;
       const fine = i < CROWN_FINE && (!c.painted || c.shown);
@@ -669,7 +752,7 @@ export function cullBatches(meshes, camera, margin = 1.5, hide = null, cardFrom 
       c.level = Math.max(want, c.first);
     }
   }
-  let total = 0;
+  let total = 0, crownIndices = 0;
   for (const mesh of meshes) {
     if (mesh.userData.twinOf) continue; // drawn with its mesh, below
     const data = mesh.userData.cull;
@@ -714,17 +797,19 @@ export function cullBatches(meshes, camera, margin = 1.5, hide = null, cardFrom 
         continue;
       }
       keep.push(r);
+      if (r.crown) crownIndices += r.count;
       signature = (Math.imul(signature, 31) + i + 1) | 0;
     }
-    const n = rebuildIndex(mesh, keep, signature);
+    const n = rebuildIndex(mesh, keep, signature, split);
     mesh.visible = n > 0 && !mesh.userData.hidden;
     total += n;
     if (twin) {
-      const m = rebuildIndex(twin, fade, fading);
+      const m = rebuildIndex(twin, fade, fading, split);
       twin.visible = m > 0 && !mesh.userData.hidden;
       total += m;
     }
   }
+  if (lush) lush.drawn = crownIndices / 3;
   return total;
 }
 
@@ -767,7 +852,8 @@ export function cullCasters(meshes, centre, radius, sunDir) {
   for (const mesh of meshes) {
     const data = mesh.userData.cull;
     let signature = 11;
-    _casterKeep.length = 0;
+    const keep = data.join ? data.kept : _casterKeep;
+    keep.length = 0;
     const ranges = data.ranges;
     for (let i = 0; i < ranges.length; i++) {
       const r = ranges[i];
@@ -777,10 +863,10 @@ export function cullCasters(meshes, centre, radius, sunDir) {
       if (t < -reach || t > radius * 4 + r.sphere.radius) continue;
       const lateral2 = _rel.lengthSq() - t * t;
       if (lateral2 > reach * reach) continue;
-      _casterKeep.push(r);
+      keep.push(r);
       signature = (Math.imul(signature, 31) + i + 1) | 0;
     }
-    total += rebuildIndex(mesh, _casterKeep, signature);
+    total += rebuildIndex(mesh, keep, signature);
   }
   return total;
 }

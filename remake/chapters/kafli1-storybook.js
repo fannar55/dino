@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { LETTER, STAMP, MESSAGE, NARRATION, note } from '../engine/book/keepsakes.js';
 import { sparkleBurst } from '../world/props/sparkles.js';
 import { sceneryHit } from './kafli1-touch.js';
+import { clip } from './kafli1-visitors.js';
 import { storyGeometry } from '../world/story-models.js';
 
 const docOf = c => c.world.page ?? globalThis.document;

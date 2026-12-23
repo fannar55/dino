@@ -11,6 +11,7 @@ import { Handle } from '../handle.js';
 //   `frame` puts the subject at screen position u (0 left, 1 right), v (0 top, 1 bottom), and the
 //   composition then holds on any screen shape. Shots are authored for 16:10: a narrower screen
 //   widens the lens so the whole authored frame stays visible; a wider screen sees more at the sides.
+//   `soft` (metres from the camera, for a close shot): what lies farther is out of focus (engine/soft-focus.js).
 //
 // Free look hands the camera to the child for a while: `explore` sets limits around the current view,
 // `look` turns the view within them and `hint` pans it to a point. It follows a finger, not a script,
@@ -89,6 +90,7 @@ export function createDirector({ camera, world, shots = {}, lint = true }) {
   let held = null; // the shot being held, or the one a move is heading to: push and zoom build on it
   let time = 0;
   let lastCut = -Infinity;
+  let cuts = 0; // how many there have been: engine/soft-focus.js switches at once on one and pulls the focus in a move
   const hand = { level: 0, from: 0, to: 0, t: 1, duration: 1, handle: null };
   const va = new THREE.Vector3();
   const vb = new THREE.Vector3();
@@ -260,6 +262,7 @@ export function createDirector({ camera, world, shots = {}, lint = true }) {
       warn(`cut to "${label}" ${(time - lastCut).toFixed(1)} s after the previous cut (min ${LIMITS.minShot} s)`);
     }
     if (check) lastCut = time;
+    cuts++;
     const handle = holdShot(s, label);
     rig.position.copy(p);
     rig.target.copy(t);
@@ -355,7 +358,7 @@ export function createDirector({ camera, world, shots = {}, lint = true }) {
     const travel = Math.min(distance, Math.max(0, len - 0.4));
     const position = rig.position.clone().addScaledVector(dir, travel).toArray();
     const aimSpec = held?.frame ? { frame: held.frame } : { target: held?.target ?? rig.target.toArray() };
-    return move({ position, ...aimSpec, fov: fov ?? held?.fov ?? rig.fov, label: 'push' }, { duration, ease });
+    return move({ position, ...aimSpec, fov: fov ?? held?.fov ?? rig.fov, soft: held?.soft, label: 'push' }, { duration, ease });
   }
 
   /** Pan from where the camera stands to a new point, optionally framed at a screen position. */
@@ -390,7 +393,7 @@ export function createDirector({ camera, world, shots = {}, lint = true }) {
    * read every frame, for a camera that swings round the one it follows as it goes. `fov` is reached in `fovSeconds`, eased: a
    * long change of lens needs longer than the default to keep within the zoom limit (chapter 2's look at Grameðla far off).
    */
-  function follow(subject, { offset = [0, 1.4, 6], local = false, look = 'centre', lookOffset = [0, 0, 0], fov, fovSeconds = 1.5, stiffness = 1.6, maxSpeed = LIMITS.dolly } = {}) {
+  function follow(subject, { offset = [0, 1.4, 6], local = false, look = 'centre', lookOffset = [0, 0, 0], fov, fovSeconds = 1.5, stiffness = 1.6, maxSpeed = LIMITS.dolly, soft } = {}) {
     const name = typeof subject === 'string' ? subject.split('.')[0] : subject.actor;
     const offsetNow = typeof offset === 'function' ? offset : null;
     const posSpec = { actor: name, part: 'feet', offset: offsetNow ? offsetNow() : offset, local };
@@ -406,7 +409,7 @@ export function createDirector({ camera, world, shots = {}, lint = true }) {
     const f0 = rig.fov;
     const f1 = fov ?? f0;
     held = null;
-    return begin('follow', `follow ${name}`, m => {
+    const handle = begin('follow', `follow ${name}`, m => {
       if (offsetNow) posSpec.offset = offsetNow();
       resolve(posSpec, goalP);
       resolve(lookSpec, goalT);
@@ -415,6 +418,8 @@ export function createDirector({ camera, world, shots = {}, lint = true }) {
       rig.fov = f0 + (f1 - f0) * EASE.inOut(fovSeconds > 0 ? Math.min(1, m.elapsed / fovSeconds) : 1);
       return false;
     }, { continuous: true });
+    mode.soft = soft;
+    return handle;
   }
 
   /**
@@ -613,6 +618,9 @@ export function createDirector({ camera, world, shots = {}, lint = true }) {
     get time() { return time; },
     get mode() { return mode?.kind ?? 'still'; },
     get busy() { return Boolean(mode && !mode.continuous); },
+    /** Metres from the camera past which this shot is out of focus (engine/soft-focus.js), 0 for a sharp one. */
+    get soft() { return mode?.soft ?? held?.soft ?? 0; },
+    get cuts() { return cuts; },
     get handheldLevel() { return hand.level; },
     cut, move, orbit, push, lookAt, zoom, follow, drive, explore, look, hint, handheld, stop, update, apply,
     shadowFocus, effectiveFov, poseOf,

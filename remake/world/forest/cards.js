@@ -127,6 +127,8 @@ export function bakeGeometry(model, scale, dx, dy) {
  * card) and bottom the model's lowest point, or null for a model without a card; cardOf the same for the very model of an entry (a
  * chapter's own tree or a prop, whose shape is not the variant's own). The first entry of a name and variant is the one card() gives.
  * `cell`: pixels a cell (CELL, for trees 150 m off and more; a place whose cards stand nearer has bigger ones), `columns` across.
+ * `samples`: draws the pictures with that many samples a pixel, so an outline is smooth where a card is drawn larger than its picture
+ * (the cut-out follows the alpha between the pixels, which without samples is all or nothing and gives steps).
  * `into`: the two pictures of an atlas made before, drawn into again (this function's own, below).
  */
 export function createCardAtlas(renderer, entries, options) {
@@ -137,7 +139,7 @@ export function createCardAtlas(renderer, entries, options) {
  * createCardAtlas as steps (slices.js): a model at a time, and each of the two drawings (their shaders are made in them) in a step of
  * its own, after which the renderer is as it was, for the frames between the steps are drawn with it.
  */
-export function* createCardAtlasSteps(renderer, entries, { leafTone = 1, cell: CELL_PX = CELL, columns: COLUMNS = DEFAULT_COLUMNS, into = null } = {}) {
+export function* createCardAtlasSteps(renderer, entries, { leafTone = 1, cell: CELL_PX = CELL, columns: COLUMNS = DEFAULT_COLUMNS, samples = 0, into = null } = {}) {
   const rows = Math.max(1, Math.ceil(entries.length / COLUMNS));
   const cells = new Map();
   const named = new Map(), byModel = new Map();
@@ -158,7 +160,7 @@ export function* createCardAtlasSteps(renderer, entries, { leafTone = 1, cell: C
   let texture, data, targets = [], drawAgain = null;
   if (renderer && typeof renderer.setRenderTarget === 'function') {
     const target = colorSpace => new THREE.WebGLRenderTarget(COLUMNS * CELL_PX, rows * CELL_PX, {
-      colorSpace, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true,
+      colorSpace, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true, samples,
     });
     targets = into ?? [target(THREE.SRGBColorSpace), target(THREE.NoColorSpace)];
     if (!into) {
@@ -252,7 +254,7 @@ export function createCardMaterial(atlas, { coverage = false, fade = createCardF
   material.name = 'far-tree-cards';
   material.userData.cardFade = fade;
   const key = `far-tree-cards-lit${coverage ? '-a2c' : ''}${haze ? `-${haze.key}` : ''}${wind ? '-wind' : ''}`;
-  const windUniforms = wind ? { uWindTime: wind.uWindTime, uWindStrength: wind.uWindStrength, uWindDirection: wind.uWindDirection, uBeats: wind.uBeats, uTreeTap: wind.uTreeTap, uTreeSide: wind.uTreeSide } : {};
+  const windUniforms = wind ? { ...(wind.uCloud ? { uCloud: wind.uCloud } : {}), uWindTime: wind.uWindTime, uWindStrength: wind.uWindStrength, uWindDirection: wind.uWindDirection, uBeats: wind.uBeats, uTreeTap: wind.uTreeTap, uTreeSide: wind.uTreeSide } : {};
   return patchLambert(material, key, { uTranslucency: { value: 0.55 }, uCardFade: fade, uCardData: { value: atlas.data }, ...haze?.uniforms, ...windUniforms }, {
     vertexHead: `${haze ? `${haze.head}\n` : ''}${wind ? `attribute vec4 aWind;\nattribute float aTree;\n${WIND_GLSL}\n` : ''}attribute vec2 aCorner;\nattribute vec2 aSize;\nattribute vec3 aCard;\nvarying vec3 vCardSide;\nvarying vec3 vCardUp;\nvarying vec3 vCardFace;\nvarying float vCardSky;\nvarying float vCardFade;\n${CARD_FADE_GLSL}`,
     vertexAfter: [
