@@ -135,7 +135,8 @@ const FEN_SHOTS = {
     position: { actor: 'egill', part: 'feet', offset: HEAD_DOWN_CAMERA.offset, local: true },
     target: { actor: 'egill', part: 'feet', offset: [2.2, 2.2, 0], local: true }, fov: HEAD_DOWN_CAMERA.fov,
   },
-  // Scene 6: as the lift begins, where the camera that rides up with Egill on her head (LIFT_CAMERA) stands then, at his right.
+  // Scene 6 under reduced motion: as the lift begins, where the camera that rides up with Egill on her head (LIFT_CAMERA) stands then,
+  // at his right.
   fen_lift: { position: { actor: 'egill', part: 'feet', offset: LIFT_CAMERA.offset, local: true }, target: 'egill.head', fov: LIFT_CAMERA.fov },
   // Scene 4: the berry hummocks east of Mosi (kept for the planting; the search looks from behind Egill: fen_pick).
   fen_berries: { position: [13, 1.45, -14.5], target: [16.5, 0.6, -4], fov: 50 },
@@ -650,7 +651,8 @@ export const chapter = {
         ],
         // the two conifers whose tops she bites (their crowns from 3 or 4 m up): the north one 8.5 m tall, its top level with her head
         // as she stands and below Egill on it at the top of her lift, and her head's way down to him and up again with him on it just
-        // clear of its crown (her snout brushes it); the south-east one 9.5 m, so that he looks out over both; a white snag 10.5 m tall for Flugeðla to perch on;
+        // clear of its crown (her snout brushes it); the south-east one 9.5 m, so that he looks out over both; a white snag 10.5 m tall for
+        // Flugeðla to perch on;
         // Uggeðla has a separate floating reed bed with the far friends.
         plants: [
           { name: 'swampConifer', position: [7.6, -11.1], scale: 0.72, variant: 7 },

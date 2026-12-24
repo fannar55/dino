@@ -92,11 +92,12 @@ export const flightShots = {
  * while its lens opens, till the falls, the river and the whole land to the mountains are in the frame and she is tiny in it.
  */
 export function overTheFalls({ at, scale, seconds }) {
-  const travel = (t, eye, aim) => calmShots.crest(t, eye, aim);
   const slowed = seconds * scale; // seconds of the flight's own time
   const room = t => (t < at + slowed ? (t - at) / scale : seconds + t - at - slowed); // seconds of the room's time since `at`
-  travel.leave = { gone: t => ease((room(t) - .1) / 1.95), to: [-1317, 57, 141], aim: [-1400, 53, 127], lens: 63 };
-  return travel;
+  return Object.assign((t, eye, aim) => calmShots.crest(t, eye, aim), {
+    leave: { gone: t => ease((room(t) - .1) / 1.95), to: [-1317, 57, 141], aim: [-1400, 53, 127], lens: 63 },
+    tall: 2, // on a tablet held upright: the whole width of the falls, and she is not lost over them
+  });
 }
 
 // Crossings of the canopy, the shadow under the wing and the cliff pillars.

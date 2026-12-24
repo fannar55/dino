@@ -2,7 +2,8 @@
 // chapter's scenes call (the third task of the plan), with their constants and helpers:
 //   thorsedlaLife(s, c)  she lives: idle, a nod or a bite every 7 to 12 s, eyes on the nearer of Egill and Mosi while her head is down
 //   headDown(s, c)       her head comes down out of the conifers to Egill's eyes and holds there
-//   liftUp(s, c)         he floats onto the back of her head and she lifts him to nine metres; Mosi comes round to catch him later
+//   liftUp(s, c)         he floats onto the back of her head and she lifts him to nine metres, seen through his eyes (throughHisEyes);
+//                        Mosi comes round to catch him later
 //   slideDown(s, c)      she bends her neck and he slides down it into the saddle on Mosi
 //   tailSwish(s, c)      her tail swishes from side to side; tapOnHer(s, c): that, and leaves falling from her mouth (a tap on her)
 // `c` is the chapter's shared state (its cast as s.actor wrappers, world, saddle, ring); each piece leaves `c.phase` saying where it
@@ -27,7 +28,7 @@ export const LOOKOUT_HEAD = [3.85, 9.68, -9.0];
 // him): it looks out under their crowns, not up into them, tilted up LOOK_UP degrees at most, so that her face comes down into the
 // frame as a face, and the sun shows over Mosi's head to wink (STYLE.md 8: 35 degrees up or down at most).
 export const HEAD_DOWN_CAMERA = { offset: [-2.8, 0.95, 0.7], local: true, fov: 50 };
-// Up with him on his right, 3 m back and 3 m out, as fast as he rises (up to 2.4 m/s: the camera moves with him, not past anything):
+// The lift under reduced motion (else it is seen through his eyes): up with him on his right, 3 m back and 3 m out, as fast as he rises (up to 2.4 m/s: the camera moves with him, not past anything):
 // the north conifer, ahead of him on his left, stays behind him and below his head, so that he rises against the sky with her face
 // in profile below him. From SWING.from of the rise, his head above the treetop by then, it swings round behind him to his left
 // (swingRound) and begins to look down past him at Mosi coming round below (liftLook); at the top it looks all the way down
@@ -706,7 +707,7 @@ function betweenHimAndHer(c) {
 }
 
 // The lift through his eyes (the owner, 2026-12-23): between her two conifers, their crowns sliding down past him, and out over them.
-// Seconds of the rise's share: [share, degrees to the right of the way he faces, degrees up, lens].
+// Rows of [share of the rise, degrees to the right of the way he faces, degrees up, lens].
 export const HIS_EYES = 'Með augum Egils upp';
 const RISE_LOOK = [[0, 20, -3, 50], [.22, 14, 6, 50], [.5, 8, 5, 54], [.76, -5, -5, 63], [1, -16, -17, 68]];
 const LOOK_OUT = 1.7; // seconds he looks out over it all before the camera leaves his eyes

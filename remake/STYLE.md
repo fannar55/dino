@@ -165,7 +165,7 @@ face), misty far forest, forest wall.
 ## 8. Camera
 
 - **Lens** (vertical fov): normal 38 to 45, close-up 28 to 34, wide or awe 45 to 55. Above 55 only
-  for a deliberate low awe shot.
+  for a deliberate low awe shot, and above 60 only in the film shots (Kvikmyndaskot, below).
 - **Height:** 0.8 to 1.6 m for shots of the characters; a child's eye is about 1.1 m. Low hero
   angles at 0.3 to 0.6 m make the dinosaurs grand. Wide opening shots may rise to about 7 m. Never
   look down more than 35 degrees: no top-down views.
@@ -189,7 +189,8 @@ Flugmyndavélin (`engine/camera/flight-camera.js`, `FLIGHT_RULES`) hefur eigin r
 Flugeðla flýgur 7 til 25 m/s og myndavélin fer með henni. Hún skráir brot í `director.warnings` sem `flight: …`.
 
 - **Bundin skot** fylgja henni (eltiskot, framan á Egil, frá hlið, hringsól). Staða myndavélarinnar er í ramma hennar séð
-  ofan frá: stefnan hennar, ekki hallinn eða klifrið. Miðað við hana hreyfist myndavélin mest 1,2 m/s og snýst mest 15°/s.
+  ofan frá: stefnan hennar, ekki hallinn eða klifrið. Miðað við hana hreyfist myndavélin mest 1,2 m/s og snýst mest 15°/s
+  (hraðaskotin mega meira: sjá Kvikmyndaskot).
 - **Halli:** myndavélin hallar um þriðjung af halla hennar og mest 8° (hún sjálf allt að 30°). Ekkert hallast í kyrrum
   skotum. Ef beðið er um minni hreyfingu helmingast hallinn.
 - **Kyrr skot** standa á bakkanum, við fossinn eða hátt í gljúfrinu og snúast til að halda henni í mynd, mest 40°/s. Þau
@@ -251,6 +252,26 @@ ofan; hraðamörkin standa óbreytt.
   „Stopp!“ er haldið á froskunum (`set_frogs_air`, öll fimm laufblöðin neðarlega í rammanum): klippt er á stökk, tveir hanga
   í loftinu undir orðinu þegar allt frýs og myndavélin heldur áfram hægu hringsóli um þá, því að hreyfing myndavélar í kyrrum
   heimi er það sem segir „frosið“. Egill er svo sýndur frosinn í miðju stökki, og í sama skoti lendir hann þegar allt fer af stað.
+
+### Kvikmyndaskot (kaflar 3, 4 og 6)
+
+Eigandinn bað um þau 2026-12-23. Þau brjóta mörkin hér að ofan viljandi, hvert á sínum stað, og önnur skot gera það ekki nema hann
+biðji um það. Orðin í skotlýsingunni eru `aerial` (há staða, horft niður) og `anyLens` (linsa utan 24 til 60°). Ef beðið er um
+minni hreyfingu kemur ekkert þeirra: þá standa gömlu skotin.
+
+- **Með augum Egils** (kafli 3, lyftan; `throughHisEyes` í `kafli3-thorsedla.js`): myndavélin er í augum hans alla leið upp og horfir
+  svo yfir skóginn í 1,7 s. Sjóndeildarhringurinn er láréttur þótt höfuð Þórseðlu hallist, og linsan víkkar úr 50 í 68° á leiðinni.
+  Trén tvö við höfuð hennar eru ekki hærri en augun hans þar (`fen.test.mjs`).
+- **Hitchcock-skotið** (`dollyZoom` í `engine/camera/dolly-zoom.js`): sá sem horft er á heldur stærð sinni og stað í rammanum á meðan
+  linsan opnast og myndavélin fer nær (heimurinn hrapar frá honum) eða lokast og hún fer fjær (heimurinn rís upp að baki honum). Það
+  stendur kyrrt fyrst, rúllar í 2 til 2,4 s og er á tveimur stöðum: „Vá… Mosi er pínulítill!“ (kafli 3, `TINY`) og þegar Grameðla
+  kemur úr skýinu (kafli 6, `LOOMS`). Oftar missir það máttinn. Á uppréttum skjá opnast linsan mest 110° upp og niður.
+- **Hraði** (kafli 4; `rush` í `kafli4-shots.js`): linsan opnast í 80 til 82° og myndavélin fer um leið nær Flugeðlu, svo hún heldur
+  stærð sinni en landið þýtur fram hjá á jöðrunum: í dýfunni, yfir ánni og í gilinu. Miðað við hana má myndavélin þar fara 6 m/s og
+  snúast 35°/s (`FLIGHT_RULES.rush`).
+- **Stærð** (kafli 4; `overTheFalls`): um leið og tíminn hægir á sér yfir fossbrúninni sleppir myndavélin henni og dregst út yfir
+  gilið á 2 s, þar til fossinn, áin og fjöllin eru öll í rammanum og hún pínulítil, en sést þó alltaf. Svo fer myndavélin hring um þau
+  tvö, frá andlitunum að því sem þau sjá (`wonder`).
 
 ## 9. Motion
 
