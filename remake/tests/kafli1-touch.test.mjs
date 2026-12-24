@@ -99,8 +99,9 @@ test('a finger shows where to tap: after a moment, on the thing itself, followin
   const end = tapFinger({ world, doc, at, after: 2 });
   const finger = () => doc.body.children.find(e => e.classList.contains('tap-finger'));
   tick(1.9);
-  assert.equal(finger(), undefined, 'the child may see it alone first');
+  assert.equal(finger().classList.contains('waits'), true, 'there, so the device has its hand ready, but not seen: the child may see the thing alone first');
   tick(0.2);
+  assert.equal(finger().classList.contains('waits'), false);
   assert.equal(finger().getAttribute('aria-hidden'), 'true');
   assert.match(finger().children.map(e => e.textContent).join(''), /👆/, 'the device\'s own hand: nothing drawn, nothing loaded');
   const x = 50 + 50 * (1 / 5) / (1.6 * Math.tan(THREE.MathUtils.degToRad(27)));
@@ -126,7 +127,7 @@ test('a finger shows where to tap: after a moment, on the thing itself, followin
   early();
   tick(3);
   assert.equal(finger(), undefined, 'tapped before it came');
-  assert.match(fs.readFileSync(new URL('../style.css', import.meta.url), 'utf8'), /\.tap-finger \{[^}]*pointer-events: none/);
+  assert.match(fs.readFileSync(new URL('../style.css', import.meta.url), 'utf8'), /\.tap-finger \{[^}]*pointer-events: none[^]*\.tap-finger\.waits \{ opacity: \.01; \}/);
   stop();
 });
 

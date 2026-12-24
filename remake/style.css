@@ -1007,7 +1007,8 @@ body.byrjun:has(#book:not([hidden])) :is(#start, .byrjun-aftur, #byrjun-dyr, .by
 /* The finger that shows where to tap (chapters/tap-finger.js, which sets left and top to the thing's place on the screen): the device's own
    👆, whose tip is at the top, two fifths across. It comes from the right (from the left near the right edge), clear of Egill who stands
    below the letter; it presses, and a ring opens where it lands. */
-.tap-finger { position: fixed; z-index: 1; width: 0; height: 0; pointer-events: none; font-size: clamp(76px, 16vmin, 156px); line-height: 1; }
+.tap-finger { position: fixed; z-index: 1; width: 0; height: 0; pointer-events: none; font-size: clamp(76px, 16vmin, 156px); line-height: 1; transition: opacity .3s; }
+.tap-finger.waits { opacity: .01; }
 .tap-finger[hidden] { display: none; }
 .tap-finger span {
   position: absolute; left: -.4em; top: .06em; width: 1.3em; transform-origin: 31% 0; rotate: -58deg; filter: drop-shadow(0 .035em .05em #100d2ed9);

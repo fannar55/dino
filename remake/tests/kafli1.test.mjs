@@ -1101,7 +1101,7 @@ async function letterMorning(options) {
       const mosi = world.actors.get('mosi');
       frames.push({
         t: stage.s.time, scene: world.chapterTimeline.at(-1)?.scene, hangs: pointer.targets.has('fannar-heart'), seen: save.get().seen.includes(LETTER),
-        finger: world.page.body.children.some(e => e.classList.contains('tap-finger') && !e.hidden), x: mosi.root.position.x, walking: mosi.walking,
+        finger: world.page.body.children.some(e => e.classList.contains('tap-finger') && !e.classList.contains('waits') && !e.hidden), x: mosi.root.position.x, walking: mosi.walking,
       });
     },
   });
