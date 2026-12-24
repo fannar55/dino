@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import * as THREE from 'three';
 import { createEffects } from '../engine/effects.js';
 import { createClock } from '../engine/clock.js';
@@ -7,9 +8,11 @@ import { addMosiCloud, createSunFace } from '../engine/sun-face.js';
 import { bringClearingToLife, sceneryHit } from '../chapters/kafli1-touch.js';
 import { createFirstStar, STAR_RISE } from '../chapters/kafli1-star.js';
 import { heartTree, markTree } from '../chapters/kafli1-storybook.js';
+import { tapFinger } from '../chapters/tap-finger.js';
 import { LETTER } from '../engine/book/keepsakes.js';
 import { loadStoryModels } from '../world/story-models.js';
 import { loadGlb } from './glb.mjs';
+import { FakeDocument } from './fake-dom.mjs';
 
 function clearing(reduced = false) {
   const scene = new THREE.Scene();
@@ -71,13 +74,13 @@ test('the golden letter is collected once and leaves the heart-shaped trunk in t
   assert.deepEqual(Object.keys(world.storyModels), ['hjartatre']);
   world.forest.placements = [{ name: 'araucaria', x: -18, y: 0, z: -15.7 }];
   const c = { world, s, heartTree: heartTree(world, [12.6, 1.25, 6.4]) };
-  const end = markTree(c);
+  const letter = markTree(c);
   const tap = taps.get('fannar-heart');
   s.seeking = true;
   tap();
   assert.equal(c.hasLetter, undefined);
   s.seeking = false;
-  tap(); tap(); end();
+  tap(); tap(); letter.take(); letter.end();
   assert.equal(c.hasLetter, true);
   assert.deepEqual(seen, [LETTER]);
   assert.equal(sound.filter(name => name === 'letter').length, 1);
@@ -86,6 +89,44 @@ test('the golden letter is collected once and leaves the heart-shaped trunk in t
   assert.ok(world.scene.getObjectByName('Hjartatré'));
   c.heartTree.dispose();
   assert.ok(!world.scene.getObjectByName('Hjartatré'));
+  stop();
+});
+
+test('a finger shows where to tap: after a moment, on the thing itself, following it, never in the way of a touch, and gone with it', () => {
+  const { world, tick, stop } = clearing();
+  const doc = new FakeDocument([]);
+  const at = new THREE.Vector3(1, 1.5, 0); // a little right of the middle, level with the eye
+  const end = tapFinger({ world, doc, at, after: 2 });
+  const finger = () => doc.body.children.find(e => e.classList.contains('tap-finger'));
+  tick(1.9);
+  assert.equal(finger(), undefined, 'the child may see it alone first');
+  tick(0.2);
+  assert.equal(finger().getAttribute('aria-hidden'), 'true');
+  assert.match(finger().children.map(e => e.textContent).join(''), /👆/, 'the device\'s own hand: nothing drawn, nothing loaded');
+  const x = 50 + 50 * (1 / 5) / (1.6 * Math.tan(THREE.MathUtils.degToRad(27)));
+  assert.ok(Math.abs(parseFloat(finger().style.left) - x) < 0.2 && Math.abs(parseFloat(finger().style.top) - 50) < 0.2, `${finger().style.left}, ${finger().style.top}`);
+  world.camera.rotation.y = 0.1; // the child looks a little to the left
+  world.camera.updateMatrixWorld();
+  tick(0.05);
+  assert.ok(parseFloat(finger().style.left) > x + 5, 'it stays on the thing');
+  assert.equal(finger().classList.contains('from-left'), false);
+  world.camera.rotation.y = 0.45;
+  world.camera.updateMatrixWorld();
+  tick(0.05);
+  assert.equal(finger().classList.contains('from-left'), true, 'near the right edge the hand comes from the left, all of it in the picture');
+  world.camera.rotation.y = 1.4;
+  world.camera.updateMatrixWorld();
+  tick(0.05);
+  assert.equal(finger().hidden, true, 'out of the picture: no finger either');
+  end();
+  assert.equal(finger(), undefined);
+  tick(0.05);
+  const early = tapFinger({ world, doc, at, after: 2 });
+  tick(1);
+  early();
+  tick(3);
+  assert.equal(finger(), undefined, 'tapped before it came');
+  assert.match(fs.readFileSync(new URL('../style.css', import.meta.url), 'utf8'), /\.tap-finger \{[^}]*pointer-events: none/);
   stop();
 });
 

@@ -3,6 +3,7 @@ import { LETTER, STAMP, MESSAGE, NARRATION, note } from '../engine/book/keepsake
 import { sparkleBurst } from '../world/props/sparkles.js';
 import { sceneryHit } from './kafli1-touch.js';
 import { clip } from './kafli1-visitors.js';
+import { tapFinger } from './tap-finger.js';
 import { storyGeometry } from '../world/story-models.js';
 
 const docOf = c => c.world.page ?? globalThis.document;
@@ -103,6 +104,8 @@ export function heartKinds() {
   return [knot];
 }
 
+const FINGER_AFTER = 2; // seconds the letter hangs there before a finger shows that it may be tapped
+
 // In the waiting shot the path passes a tree on the right. Pick the actual
 // bark at the current detail level; on a bare hill use a low wooden post.
 export function markTree(c) {
@@ -144,25 +147,29 @@ export function markTree(c) {
   scene.add(knot);
   knot.scale.setScalar(size);
   const name = 'fannar-heart';
-  s.target(name, { point: at, radius: size * 1.45 });
+  s.target(name, { point: at, radius: size * 3.4 }); // wide enough that a tap on the hand that points at it (tap-finger.js) counts too
   const start = s.time;
   let live = true;
+  const endFinger = s.seeking ? () => {} : tapFinger({ world, at, after: FINGER_AFTER });
   function end() {
     if (!live) return;
     live = false;
+    endFinger();
     off();
     s.target(name, null);
     knot.removeFromParent();
     for (const mesh of knot.children) { mesh.geometry.dispose(); mesh.material.dispose(); }
   }
-  const off = s.onTap(name, () => {
-    if (!live || s.seeking || s.journal.isOpen) return;
+  /** It goes into the book, with its sparkles: tapped, or by itself when nobody has (kafli1.js morning). */
+  function take() {
+    if (!live) return;
     c.hasLetter = true;
     s.journal.seen(LETTER);
     s.sfx('letter');
     sparkleBurst(world, at, { count: c.reduced ? 4 : 22, spread: size * 2.4, size: size * 0.85, seed: name });
     end();
-  });
+  }
+  const off = s.onTap(name, () => { if (!s.seeking && !s.journal.isOpen) take(); });
   world.effects.add({ update() {
     if (!live) return false;
     const age = s.time - start;
@@ -175,7 +182,7 @@ export function markTree(c) {
     }
     return true;
   } });
-  return end;
+  return { take, end };
 }
 
 export function* readLetter(c) {

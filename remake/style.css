@@ -1004,6 +1004,26 @@ body.byrjun:has(#book:not([hidden])) :is(#start, .byrjun-aftur, #byrjun-dyr, .by
   @keyframes hint-breathe { 0%, 100% { opacity: .5; } 50% { opacity: 1; } }
 }
 
+/* The finger that shows where to tap (chapters/tap-finger.js, which sets left and top to the thing's place on the screen): the device's own
+   👆, whose tip is at the top, two fifths across. It comes from the right (from the left near the right edge), clear of Egill who stands
+   below the letter; it presses, and a ring opens where it lands. */
+.tap-finger { position: fixed; z-index: 1; width: 0; height: 0; pointer-events: none; font-size: clamp(76px, 16vmin, 156px); line-height: 1; }
+.tap-finger[hidden] { display: none; }
+.tap-finger span {
+  position: absolute; left: -.4em; top: .06em; width: 1.3em; transform-origin: 31% 0; rotate: -58deg; filter: drop-shadow(0 .035em .05em #100d2ed9);
+  animation: finger-taps 1.5s cubic-bezier(.4, 0, .3, 1) infinite;
+}
+.tap-finger i {
+  position: absolute; inset: -.46em; width: .92em; height: .92em; box-sizing: border-box; border-radius: 50%;
+  border: .05em solid #fff6cd; box-shadow: 0 0 .12em .03em #ffc94c, inset 0 0 .1em #ffc94c; animation: finger-ring 1.5s ease-out infinite;
+}
+.tap-finger.from-left span { rotate: 58deg; scale: -1 1; }
+@keyframes finger-taps { 0%, 100% { transform: translateY(.34em); } 34%, 46% { transform: none; } 40% { transform: scale(.93); } }
+@keyframes finger-ring { 0%, 37% { opacity: 0; transform: scale(.16); } 42% { opacity: 1; } 88%, 100% { opacity: 0; transform: scale(1.1); } }
+@media (prefers-reduced-motion: reduce) {
+  .tap-finger span, .tap-finger i { animation: hint-breathe 2.4s ease-in-out infinite; }
+}
+
 /* Mobile phone responsive overrides (portrait <= 600 px and landscape <= 480 px height). Desktop/tablet rules above stay unchanged. */
 @media (max-width: 600px) {
   .choices {
