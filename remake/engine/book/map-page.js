@@ -4,6 +4,7 @@ import { storyComplete, MAP_CHAPTERS } from './map-chapters.js';
 import { defaultChapter } from '../save.js';
 import { travelLeaf, leafStage } from './travel-leaf.js';
 import { medallion, RELIEFS } from './medallions.js';
+import { firefly } from './keepsakes.js';
 import { FRIENDS, STAR_SVG, friendOf, placeHue } from '../scene/journal-data.js';
 
 // The book's map, Kortið (spec section 7, the fifth ribbon): a painted watercolour map of the whole journey (assets/book/map.webp):
@@ -337,6 +338,11 @@ export function renderMap(leaf, { save, onTap = null, asks = null, audio = null,
         line.style.filter = 'drop-shadow(0 2px 2px #285b73)';
       }
       group.append(mask, ahead, line);
+      // The book's gilt centre follows the existing reveal exactly. Keep the
+      // ferry's dotted crossing, and the chapter transition map, unchanged.
+      if (piece.id !== 'c') group.append(svgEl('path', {
+        class: 'map-route-gold', d: piece.d, display: 'none', mask: `url(#${maskId})`,
+      }));
       svg.append(group);
       piece.groups.push(group);
       piece.reveals.push(reveal);
@@ -387,6 +393,23 @@ export function renderMap(leaf, { save, onTap = null, asks = null, audio = null,
     pressable(el, { audio, win, onTap: () => tap(place.id) }); // the book's tap, as every control's; a place found says more
     markers.set(place.id, { el, sticker, star, glitter });
     halves[half].append(el);
+  }
+
+  // Share one visitor between the unread pins. Tapping the firefly is a
+  // tap on its friend. The map never adds a charm to the collection.
+  let guide = null;
+  function pointAt(id) {
+    const target = markers.get(id)?.el;
+    if (!target || !target.classList.contains('has-unseen')) {
+      guide?.remove();
+      return;
+    }
+    if (!guide) {
+      guide = make('span', 'map-firefly');
+      guide.setAttribute('aria-hidden', 'true');
+      guide.innerHTML = firefly;
+    }
+    if (guide.parentNode !== target) target.append(guide);
   }
 
   /** The little bounce of a tap that is heard: a slot's button or a name springs out and back (scale is a property of its own, so it goes with whatever transform the element has). */
@@ -690,6 +713,7 @@ export function renderMap(leaf, { save, onTap = null, asks = null, audio = null,
     stopLife,
     dispose,
     alive: () => lives.some(layer => layer?.running),
+    pointAt,
     drawPieces,
     bounds,
     markers: new Map([...markers].map(([id, marker]) => [id, marker.el])),

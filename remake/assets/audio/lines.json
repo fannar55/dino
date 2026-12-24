@@ -8938,5 +8938,35 @@
   "src": "assets/audio/book/book_mosi_tonleikar.mp3",
   "duration": 4.57,
   "mouth": "0afdbcfb3000aeefb700000000000009ee7d4dfa0eb408d520cddddc4effa0bd0000dcfb0ffc09eca60000000000"
+ },
+ "book_gull_mosi_nytt": {
+  "src": "assets/audio/book/book_gull_mosi_nytt.mp3",
+  "duration": 3.85,
+  "mouth": "5effffeb800000000000009fedbaaea3bfffdea00eb5400c90dfea06fffdcc269840000000000"
+ },
+ "book_gull_mosi_vinkona": {
+  "src": "assets/audio/book/book_gull_mosi_vinkona.mp3",
+  "duration": 2.97,
+  "mouth": "dffeb400ddb00ca5be60ecedddd000beacedb0aeffcb907ab30000000000"
+ },
+ "book_gull_egill_lauf": {
+  "src": "assets/audio/book/book_gull_egill_lauf.mp3",
+  "duration": 2.65,
+  "mouth": "0306edfefb7000000000bd0e8ca9eff4007d75400000000000000"
+ },
+ "book_gull_egill_thorsedla": {
+  "src": "assets/audio/book/book_gull_egill_thorsedla.mp3",
+  "duration": 2.73,
+  "mouth": "00ef004ddadf9b900000000000affd0009ec9476500000000000000"
+ },
+ "book_gull_egill_aftur": {
+  "src": "assets/audio/book/book_gull_egill_aftur.mp3",
+  "duration": 2.33,
+  "mouth": "00aef43900004efd5fdc0cb0fd000000000000000000000"
+ },
+ "book_gull_mosi_allt": {
+  "src": "assets/audio/book/book_gull_mosi_allt.mp3",
+  "duration": 2.97,
+  "mouth": "bffdffddcf909dddada4604ded8e70efa4300000009ddb75000000000000"
  }
 }

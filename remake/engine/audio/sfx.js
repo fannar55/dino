@@ -36,6 +36,12 @@ export const KAFLI6_PICKED = {
 };
 const picked = name => (KAFLI6_PICKED[name] ?? []).map(file => new URL(`../../assets/audio/kafli6/hljod/${file}`, import.meta.url).href);
 export const SAMPLES = {
+  // The field guide: light cloth, a page, a small clasp, and two glass effects.
+  bookOpen: { url: new URL('../../assets/audio/book-fx/open.mp3', import.meta.url).href, level: .34 },
+  bookTurn: { url: new URL('../../assets/audio/book-fx/turn.mp3', import.meta.url).href, level: .25 },
+  bookSeal: { url: new URL('../../assets/audio/book-fx/seal.mp3', import.meta.url).href, level: .40 },
+  bookGlint: { url: new URL('../../assets/audio/book-fx/glint.mp3', import.meta.url).href, level: .20 },
+  bookDone: { url: new URL('../../assets/audio/book-fx/done.mp3', import.meta.url).href, level: .28 },
   concertCount: { url: new URL('../../assets/audio/kafli5/song/dj-count-in.mp3', import.meta.url).href, level: .78 },
   gladeHum: { url: new URL('../../assets/audio/kafli1/k1_mosi_hum.mp3', import.meta.url).href, level: .64, instead: 'callChime' },
   festivalLaugh: { url: new URL('../../assets/audio/kafli4/k4_egill_laugh.mp3', import.meta.url).href, level: .64, instead: 'littleLight' },

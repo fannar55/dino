@@ -50,14 +50,15 @@ function siteOf(source) {
  * The card viewer inside `root` (the book's #book), over the book's pictures (`media`, parseManifest) and sound (`audio`), with
  * the picture zoom (`zoom`: open(img), openModel(canvas, back), close(), isOpen). `models` are the 3D pages' models by src (parseModels),
  * for the ⓘ. `onClose(card)` is told when a card is shut. `skeleton` is the 3D page's model view (createSkeletonView's: canvas, mount,
- * show, hide, and onTap, which is set here), made here when none is given. Returns
+ * show, hide, and onTap, which is set here), made here when none is given. On the last page, nextDiscovery(card) may offer a
+ * picture for the way back. onFindMore() is called after the card closes, when the child chose that picture. Returns
  *   open(card, fromRect = null, page = 0)   shows a card; false when one is open already. It grows from `fromRect`, the
  *                                           rectangle of the tile's picture, or from just below its own place without one
  *   close(instant = false)                  shuts it and stops the narration; instant skips the motion (the book is being shut)
  *   next(), prev()                          flip a page; false at the ends and while a flip is still going on
  *   page, card, isOpen                      the page's number (the first is 0), the card shown, and whether one is open
  */
-export function createCardViewer(doc, root, { media = new Map(), models: modelInfo = new Map(), videos = [], save = null, audio = null, zoom = null, onClose = null, onWatch = null, onAsk = null, win = globalThis.window, skeleton = null } = {}) {
+export function createCardViewer(doc, root, { media = new Map(), models: modelInfo = new Map(), videos = [], save = null, audio = null, zoom = null, onClose = null, onWatch = null, onAsk = null, nextDiscovery = null, onFindMore = null, win = globalThis.window, skeleton = null } = {}) {
   const make = (tag, className) => {
     const element = doc.createElement(tag);
     element.className = className;
@@ -221,6 +222,34 @@ export function createCardViewer(doc, root, { media = new Map(), models: modelIn
     zoom?.openModel?.(models.canvas, () => models.mount(figure));
   }
 
+  // Use the existing last-page control: its space stays free of the picture,
+  // the speaker and the conversation button even on a short phone screen.
+  function lastButton() {
+    const item = onFindMore && nextDiscovery?.(current);
+    const more = item && (item.kind !== 'card' || item.id !== current.id);
+    done.classList.toggle('card-find-more', Boolean(more));
+    if (!more) {
+      done.setAttribute('aria-label', back.getAttribute('aria-label'));
+      done.innerHTML = root.getAttribute('data-tab') === 'discovery' ? ICONS.contents : ICONS.animals;
+      return;
+    }
+    done.setAttribute('aria-label', 'Finna fleira · ' + item.name);
+    const art = make('span', 'card-find-icon');
+    art.setAttribute('aria-hidden', 'true');
+    const picture = item.tile?.querySelector('img') ?? item.tile?.querySelector('svg');
+    if (picture?.cloneNode) {
+      const thumbnail = picture.cloneNode(true);
+      thumbnail.removeAttribute('class');
+      art.append(thumbnail);
+    } else art.innerHTML = ICONS.contents;
+    const label = make('span', 'card-find-label');
+    label.textContent = 'Finna fleira';
+    const arrow = make('span', 'card-find-arrow');
+    arrow.setAttribute('aria-hidden', 'true');
+    arrow.innerHTML = ICONS.arrow;
+    done.replaceChildren(art, label, arrow);
+  }
+
   /** Shows page `i`: its picture, text and dots, the arrows that make sense there, and the ⓘ for a picture that is not our own. */
   function show(i) {
     index = i;
@@ -235,6 +264,7 @@ export function createCardViewer(doc, root, { media = new Map(), models: modelIn
     prevButton.hidden = i === 0;
     nextButton.hidden = last;
     done.hidden = !last;
+    if (last) lastButton();
     credits(image, 'Mynd');
   }
 
@@ -420,12 +450,8 @@ export function createCardViewer(doc, root, { media = new Map(), models: modelIn
     imgs = [];
   }
 
-  function shrink() {
+  function shrink(after) {
     const at = halt();
-    if (!canAnimate() || card.hidden) {
-      finishClose();
-      return;
-    }
     card.classList.add('closing');
     const from = at?.opacity ?? 1;
     const animations = reducedMotion(win)
@@ -436,7 +462,11 @@ export function createCardViewer(doc, root, { media = new Map(), models: modelIn
       ];
     const mine = { animations };
     motion = mine;
-    const settle = () => { if (motion === mine) finishClose(); };
+    const settle = () => {
+      if (motion !== mine) return;
+      finishClose();
+      after?.();
+    };
     animations[0].onfinish = settle;
     setTimeout(settle, SHRINK_MS + SAFETY_MS)?.unref?.();
   }
@@ -447,6 +477,7 @@ export function createCardViewer(doc, root, { media = new Map(), models: modelIn
     fingers.clear();
     drag = null;
     current = shown;
+    back.setAttribute('aria-label', root.getAttribute('data-tab') === 'discovery' ? 'Aftur í bókina' : 'Aftur á dýrasíðuna');
     ask.hidden = !onAsk || shown.group !== 'dinosaur' || !isUnlocked(shown, bookState(save));
     const matched = videoForCard(current.id, videos);
     currentVideo = matched && (!save || isVideoUnlocked(matched, bookState(save))) ? matched : null;
@@ -456,6 +487,7 @@ export function createCardViewer(doc, root, { media = new Map(), models: modelIn
     origin = fromRect;
     isOpen = true;
     card.setAttribute('data-card', current.id);
+    card.setAttribute('data-group', current.group ?? 'animal');
     card.setAttribute('aria-label', current.name);
     fill();
     show(Math.max(0, Math.min(pages.length - 1, start)));
@@ -468,7 +500,7 @@ export function createCardViewer(doc, root, { media = new Map(), models: modelIn
     return true;
   }
 
-  function close(instant = false) {
+  function close(instant = false, after = null) {
     if (!isOpen) return false;
     const shut = current;
     isOpen = false;
@@ -479,9 +511,11 @@ export function createCardViewer(doc, root, { media = new Map(), models: modelIn
     hideModel();
     closeCredit();
     audio?.stop?.(); // nothing reads on after the card is shut
-    if (instant) finishClose();
-    else shrink();
+    const animate = !instant && canAnimate() && !card.hidden;
+    if (animate) shrink(after);
+    else finishClose();
     onClose?.(shut);
+    if (!animate) after?.();
     return true;
   }
 
@@ -500,7 +534,9 @@ export function createCardViewer(doc, root, { media = new Map(), models: modelIn
     onAsk(current, ask);
   } });
   pressable(videoButton, { audio, sound: 'tile', win, onTap: () => { if (isOpen && currentVideo) onWatch?.(currentVideo, videoButton.getBoundingClientRect()); } });
-  pressable(done, { audio, win, onTap: () => close() });
+  pressable(done, { audio, win, onTap: () => {
+    if (!done.hidden && !zoom?.isOpen) close(false, done.classList.contains('card-find-more') ? onFindMore : null);
+  } });
   pressable(prevButton, { audio, sound: null, win, onTap: () => prev() }); // a flip sounds `turn` itself
   pressable(nextButton, { audio, sound: null, win, onTap: () => next() });
   pressable(replay, { audio, win, onTap: () => read() });

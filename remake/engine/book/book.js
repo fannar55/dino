@@ -2,6 +2,8 @@ import { pressable, reducedMotion } from './fx.js';
 import { pictureButton, gamePictures } from './picture.js';
 import { CONCERT_TITLES } from '../save.js';
 import { createKeepsakes } from './keepsakes.js';
+import { createDiscoveries } from './discoveries.js';
+import { createDiscoverySpread } from './discovery-spread.js';
 import { ICONS } from './icons.js';
 import { createZoom } from './zoom.js';
 import { createCardViewer } from './card-viewer.js';
@@ -65,7 +67,7 @@ import { restoreSolo } from '../yatzy-junior/rules.js';
 // asks for less motion, the book opens and turns at once (it fades in and out).
 
 const TABS = ['dinosaurs', 'animals', 'games', 'map', 'fossils', 'videos', 'contents'];
-const LABELS = { dinosaurs: 'Risaeðlur', animals: 'Dýrin', games: 'Leikir', map: 'Kortið', fossils: 'Safnið', videos: 'Myndbönd', contents: 'Kaflar' };
+const LABELS = { dinosaurs: 'Risaeðlur', animals: 'Dýrin', games: 'Leikir', map: 'Kortið', fossils: 'Safnið', videos: 'Myndbönd', contents: 'Kaflar', discovery: 'Nýtt í bókinni' };
 const festivalOpen = state => hasAllChapterStars(state.stars) &&
   (state.seen.includes('hatid') || state.seen.includes(STORY_COMPLETE));
 const DINOSAUR_FIND_ME = 'book_mosi_later'; // Mosi, for a dinosaur not met yet: "Hana hittum við seinna!"
@@ -271,6 +273,8 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     return leaf;
   });
   const leaves = new Map(TABS.map(name => [name, name === 'animals' ? animalLeaves[0] : makeLeaf(name)]));
+  // This is the inside cover, before the seven permanent tabs.
+  leaves.set('discovery', makeLeaf('discovery'));
   const allLeaves = [...[...leaves.values()].filter(leaf => leaf !== animalLeaves[0]), ...animalLeaves];
   /** The leaf a ribbon shows now: its own, or for the Dýrin ribbon the spread's. */
   const leafOf = name => (name === 'animals' ? animalLeaves[spreadIndex] : leaves.get(name));
@@ -293,6 +297,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
   const activity = (id, label, description) => {
     const tile = pictureButton(doc, { ...gamePictures[id], label,
       className: id === 'tjornin' ? 'pond-book' : 'pond-book festival-book' });
+    tile.setAttribute('data-activity', id);
     tile.setAttribute('aria-label', label + ', ' + description);
     const badge = make('span', 'badge-new');
     badge.textContent = 'Nýtt!';
@@ -362,6 +367,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
   root.replaceChildren(spread);
   const keepsakes = createKeepsakes(doc, {
     root, spread, save, audio, claim, onChange: () => renderRibbonNew(),
+    onClose: () => shelf.resume(),
     press: (button, onTap) => pressable(button, { audio, win, sound: null, onTap }),
   });
   const friends = createBookFriends(doc, {
@@ -401,6 +407,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
   const favourite = createFavourite(win, () => {
     videoPlayer?.refresh();
     videosPage?.render();
+    shelf.render();
   });
   const onWatchVideo = (video, fromRect) => {
     videoPlayer.close(true);
@@ -416,7 +423,9 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     win,
     onWatch: onWatchVideo,
     onAsk: friends.ask,
-    onClose: () => { friends.close(); animals.render(); dinosaurs.render(); renderRibbonNew(); },
+    nextDiscovery: current => tab === 'discovery' ? newItems.find(item => item.kind !== 'card' || item.id !== current.id) : null,
+    onFindMore: () => shelf.findMore(),
+    onClose: () => { friends.close(); animals.render(); dinosaurs.render(); renderRibbonNew(); shelf.resume(); },
   });
   videoPlayer = createVideoPlayer(doc, root, {
     audio, win, favourite,
@@ -426,7 +435,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
       renderRibbonNew();
     },
     onOpen: () => onVideo?.(true),
-    onClose: () => { onVideo?.(false); videosPage?.render(); renderRibbonNew(); },
+    onClose: () => { onVideo?.(false); videosPage?.render(); renderRibbonNew(); shelf.resume(); },
   });
   // A "3D myndbönd" show plays in a frame of its own chapter over the open book (show-player.js); closing it is the Myndbönd page again.
   showPlayer = createShowPlayer(doc, root, {
@@ -439,6 +448,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
       renderRibbonNew();
       onShow?.(false);
       if (entry.play) returnFromGame();
+      else shelf.resume();
     },
   });
   // The new page on a familiar animal (the frog in the Fen) is its own
@@ -483,20 +493,25 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     }
     collection.el.classList.toggle('show-awards', inAwards);
     awardsButton.setAttribute('aria-expanded', String(inAwards));
-    awardsButton.textContent = inAwards ? '← Steingervingar' : '★ Límmiðar og miðar';
+    awardsButton.textContent = inAwards ? '← Steingervingar' : 'Límmiðar og miðar';
     if (inAwards) museum.stop();
   }
   let newAwards = [];
-  pressable(awardsButton, { win, audio, sound: 'turn', onTap: () => {
+  function toggleAwards() {
     showAwards(!inAwards);
     if (inAwards && newAwards.length) {
       for (const id of newAwards) save.addSeen(id);
       newAwards = [];
     }
     renderRibbonNew();
-  } });
+  }
+  pressable(awardsButton, { win, audio, sound: 'turn', onTap: toggleAwards });
 
   function backInBook() {
+    if (tab === 'discovery') {
+      leaveDiscoveries();
+      return true;
+    }
     if (tab === 'videos' && videosPage.back()) return true;
     if (tab !== 'fossils' || !inAwards) return false;
     showAwards(false);
@@ -540,19 +555,20 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
       }
     },
   });
+  function visitPlace(id) {
+    const row = chapterAsked(id, save, chapterId);
+    if (row) mapAsk.open(row, { picture: MAP_PICTURES[id], hue: placeHue(id) });
+    else {
+      audio?.narrate?.(id === 'gramedla' ? DINOSAUR_FIND_ME : `k2_mosi_map_${id}`);
+      if (save.addSeen('map-place:' + id)) renderRibbonNew();
+    }
+  }
   const map = renderMap(leaves.get('map'), {
     save,
     audio,
     win,
     asks: id => chapterAsked(id, save, chapterId),
-    onTap: id => {
-      const row = chapterAsked(id, save, chapterId);
-      if (row) mapAsk.open(row, { picture: MAP_PICTURES[id], hue: placeHue(id) });
-      else {
-        audio?.narrate?.(id === 'gramedla' ? DINOSAUR_FIND_ME : `k2_mosi_map_${id}`);
-        if (save.addSeen('map-place:' + id)) renderRibbonNew();
-      }
-    },
+    onTap: visitPlace,
     ...(liveMap ? { liveMap } : {}),
   });
 
@@ -567,6 +583,51 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
       ? { picture: MAP_PICTURES[row.place], hue: placeHue(row.place) }
       : { picture: MOSI_RIBBON_PICTURE, hue: '#dd9836' }),
   });
+  const discoveries = createDiscoveries({ cards, videos: [...BOOK_VIDEOS, ...BOOK_3D, ...BOOK_SHOWS] });
+  let newItems = [];
+  let previousTab = 'dinosaurs';
+  const bookInFront = () => isOpen && holder === 'child' && tutorialTarget === null &&
+    !friends.front && !keepsakes.isOpen && !isGameOpen?.() && !zoom.isOpen && !mapAsk.isOpen &&
+    !showPlayer.isOpen && !videoPlayer.isOpen && !cardViewer.isOpen;
+  const shelf = createDiscoverySpread(doc, {
+    win, audio, root, leaf: leaves.get('discovery'), bar: keepsakes.bar,
+    open: openDiscoveries, back: leaveDiscoveries, enter: visitDiscovery,
+    ready: () => tab === 'discovery' && bookInFront(),
+  });
+  // The film page has already updated its network markers at this point.
+  win?.addEventListener?.('online', shelf.render);
+  win?.addEventListener?.('offline', shelf.render);
+  function openDiscoveries() {
+    if (tutorialTarget !== null || isGameOpen?.() || (isOpen && !bookInFront())) return false;
+    renderIfNeeded();
+    if (!newItems.length) return false;
+    if (tab !== 'discovery') previousTab = tab;
+    open('discovery', 'child');
+    return true;
+  }
+  function leaveDiscoveries() {
+    if (tab === 'discovery' && bookInFront()) turnTo(previousTab);
+  }
+  // Go through each item's real entry point. Merely seeing a poster here
+  // must never claim a discovery or mark a film with a blocked start as seen.
+  function visitDiscovery(item, rect) {
+    if (!bookInFront() || tab !== 'discovery' || !newItems.some(row => row.key === item.key)) return;
+    const { kind, id } = item;
+    switch (kind) {
+      case 'card': return (item.tab === 'dinosaurs' ? dinosaurs : animals).enter(id, rect);
+      case 'keepsake': return keepsakes.enter(id);
+      case 'video': return videosPage.enter(id, rect);
+      case 'game': return playGame(id);
+      case 'fossil': return museum.enter(id, rect);
+      case 'place':
+        turnTo('map');
+        return visitPlace(id);
+      case 'awards':
+        turnTo('fossils');
+        return toggleAwards();
+    }
+  }
+
   const stateKey = () => JSON.stringify([bookState(save), save.getValley?.(), STICKER_KINDS.map(kind => kind.read(save)), halsOpen(save), save.getLastGame?.()]);
   let renderedKey = null;
 
@@ -651,6 +712,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
       else tile.removeAttribute('aria-description');
     }
     leaf.fresh = fresh;
+    if (leaf.el.getAttribute('data-tab') === 'videos') best = videosPage.preferred(fresh) ?? best;
     if (leaf.latest !== best) {
       leaf.latest?.classList.remove('latest');
       best?.classList.add('latest');
@@ -710,6 +772,13 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     // The closed journal and the open book always report the same discoveries,
     // including the ones on another spread or inside a film category.
     unreadTabs = status.filter(([, fresh]) => fresh).map(([name]) => name);
+    newItems = discoveries.update({
+      state, leaves: allLeaves, map, newAwards, awardsButton,
+      keepsakes: root.querySelectorAll('.egill-token'), videos: videosPage.tiles(),
+    });
+    videosPage.highlight(newItems.find(item => item.kind === 'video')?.id);
+    map.pointAt(newItems.find(item => item.kind === 'place')?.id);
+    shelf.update(newItems, state);
     notifyJournal?.(hasUnread());
   }
 
@@ -914,6 +983,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
   function returnFromGame() {
     render();
     greetLastGame(true);
+    shelf.resume();
   }
 
   function greetLastGame(returned = false) {
@@ -934,6 +1004,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
   function lockTutorial(target = null) {
     stopPageHint();
     tutorialTarget = target;
+    shelf.lock(target !== null);
     root.classList.toggle('guiding', target !== null);
     if (target?.startsWith('tab:')) ribbons.get(target.slice(4))?.scrollIntoView?.({ inline: 'center', block: 'nearest' });
     root._tutorialAllow = target === null ? null : el => {
@@ -964,6 +1035,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
   /** The page an open book shows, told to onTab (a callback that fails must not stop the book). On the map the trail not yet seen
    *  draws itself in once the page has settled (the book's growing or turning); on any other page it is off view. */
   function tellTab() {
+    shelf.show(tab === 'discovery');
     greetLastGame();
     if (tab === 'videos' && holder === 'child' && !storyComplete(bookState(save))) videosPage.greet();
     if (tab === 'map') map.show(TURN_MS);
@@ -1061,7 +1133,10 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     const fadeIn = duration => root.animate([{ opacity: at?.opacity ?? 0 }, { opacity: 1 }], { duration, easing: 'ease-out' });
     const animations = calm
       ? [fadeIn(FADE_MS)]
-      : [spread.animate([{ transform: at?.transform ?? over(origin()) }, { transform: 'none' }], { duration: OPEN_MS, easing: OPEN_EASE }), fadeIn(OPEN_MS * 0.4)];
+      : [spread.animate([
+        { transform: at?.transform ?? over(origin()) + ' rotate(9deg) rotateY(-26deg)' },
+        { transform: 'none' },
+      ], { duration: OPEN_MS, easing: OPEN_EASE }), fadeIn(OPEN_MS * 0.4)];
     const mine = { animations, timer: null };
     moving = mine;
     const settle = () => {
@@ -1087,7 +1162,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     const animations = calm
       ? [root.animate([{ opacity: from }, { opacity: 0 }], { duration: FADE_MS, fill: 'forwards' })]
       : [
-        spread.animate([{ transform: at?.transform ?? 'none' }, { transform: over(origin()) }], { duration: CLOSE_MS, easing: CLOSE_EASE, fill: 'forwards' }),
+        spread.animate([{ transform: at?.transform ?? 'none' }, { transform: over(origin()) + ' rotate(8deg) rotateY(-28deg)' }], { duration: CLOSE_MS, easing: CLOSE_EASE, fill: 'forwards' }),
         root.animate([{ opacity: from }, { opacity: from, offset: 0.6 }, { opacity: 0 }], { duration: CLOSE_MS, fill: 'forwards' }), // solid until it is small
       ];
     const mine = { animations, timer: null };
@@ -1124,6 +1199,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     const into = next.pages[forward ? 0 : 1]; // and the new page on the other side of the spine
     old.el.hidden = false; // the old pages stay while one of them turns
     spread.classList.add('page-turning'); // the corners keep out of the way of a turning page
+    shelf.dust(forward);
     const half = TURN_MS / 2;
     const [lift, land] = [hinge(out), hinge(into)];
     out.style.setProperty('transform-origin', lift.origin);
@@ -1164,6 +1240,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     stopPageHint();
     ribbons.get(next)?.classList.remove('beckon');
     if (next === tab) return;
+    shelf.cancel();
     const from = tab;
     const film = next === 'videos' && suggestedVideo;
     suggestedVideo = null;
@@ -1179,6 +1256,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     if (film) videosPage.reveal(film, willTurn ? TURN_MS : 0);
     showTab(willTurn ? old : null);
     audio?.sfx?.('turn');
+    audio?.charm?.('turn');
     if (willTurn) pageTurn(old, nextLeaf, TABS.indexOf(next) > TABS.indexOf(from));
     if (isOpen) tellTab();
     celebrateIfShown(canAnimate() && !reducedMotion(win) ? TURN_MS : 0); // once the page has landed
@@ -1205,6 +1283,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     renderIfNeeded();
     showTab(willTurn ? old : null);
     audio?.sfx?.('turn');
+    audio?.charm?.('turn');
     if (willTurn) pageTurn(old, nextLeaf, forward);
   }
 
@@ -1219,7 +1298,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
 
   let returnFocus = null;
   function open(next = tab, by = 'script', { find = null, nod = null, preferUnread = false } = {}) {
-    if (!TABS.includes(next)) throw new TypeError(`The book has no page "${next}": it has ${TABS.slice(0, -1).join(', ')} and ${TABS.at(-1)}`);
+    if (!leaves.has(next)) throw new TypeError(`The book has no page "${next}": it has ${TABS.slice(0, -1).join(', ')} and ${TABS.at(-1)}`);
     const found = next === 'animals' ? cardOfFind(find) : null; // a find asks for its spread, and its tile nods there
     if (isOpen) {
       if (by === 'child') claim();
@@ -1253,6 +1332,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     showTab();
     if (holder === 'child') pause(true);
     audio?.sfx?.('open');
+    audio?.charm?.('open');
     grow();
     if (holder === 'child') {
       try { closeEl.focus?.({ preventScroll: true }); } catch {}
@@ -1273,6 +1353,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     if (!isOpen) return;
     const was = holder;
     isOpen = false;
+    shelf.show(false);
     holder = null;
     root.classList.remove('child-open');
     audio?.stop?.(); // nothing reads on after the book is shut
@@ -1281,6 +1362,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     finishTurn();
     map.hide(); // a trail still drawing in is finished: the page is off view
     audio?.sfx?.('close');
+    audio?.charm?.('seal');
     shrink();
     const back = returnFocus?.isConnected !== false ? returnFocus : doc.getElementById?.('journal-button');
     returnFocus = null;
@@ -1405,6 +1487,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
   }
   pressable(closeEl, { audio, sound: null, win, onTap: () => close() }); // close() plays its own sound
   function claimControl(target) {
+    shelf.cancel();
     stopPageHint();
     if (tutorialTarget !== null) return; // a locked book tutorial never pauses the scene or lets stray taps claim the book
     if (target === closeEl || closeEl.contains?.(target)) return; // shutting a script's book does not make it the child's
@@ -1412,7 +1495,11 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     claim();
   }
   root.addEventListener('pointerdown', event => claimControl(event.target), true);
+  root.addEventListener('pointerup', event => {
+    if (bookInFront()) shelf.remember(event.target);
+  }, true);
   root.addEventListener('keydown', event => {
+    shelf.cancel();
     stopPageHint();
     if (event.repeat && (event.key === 'Enter' || event.key === ' ')) event.preventDefault();
   }, true);
@@ -1430,6 +1517,7 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
     }
     if (node !== root) return false;
     claimControl(el);
+    if (bookInFront()) shelf.remember(el);
     return true;
   };
   root.addEventListener('contextmenu', event => event.preventDefault()); // a long press is a tap, never the browser's menu
@@ -1438,6 +1526,8 @@ export function createBook(doc, { cards = [], media = new Map(), models = new Ma
 
   return {
     open,
+    openDiscoveries,
+    get discoveries() { return newItems; },
     close,
     /** The close pulses to be tapped (on), as when a scene has opened the book and waits for the child to shut it. */
     beckonClose(on = true) { closeEl.classList.toggle('beckon', Boolean(on)); },

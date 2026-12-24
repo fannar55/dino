@@ -25,9 +25,10 @@ function rig(save = createSave(null)) {
   };
   const button = doc.getElementById('journal-button');
   const badge = doc.getElementById('journal-badge');
-  const calls = [], stops = [], timers = new Map();
+  const calls = [], stops = [], timers = new Map(), charms = [];
   const audio = {
     sfx() {}, stop() {},
+    charm(id) { charms.push(id); },
     narrate(id) {
       calls.push(id);
       return { cancel() { stops.push(id); } };
@@ -55,8 +56,173 @@ function rig(save = createSave(null)) {
   }
   const clickBook = () => button.dispatchEvent(new Event('click'));
   const hints = () => calls.filter(id => id.startsWith('book_mosi_'));
-  return { doc, root, book, journal, button, badge, save, offer, advance, audio, hints, stops, tap, clickBook };
+  return { doc, root, book, journal, button, badge, save, offer, advance, audio, hints, stops, tap, clickBook, calls, charms };
 }
+
+test('the gold flag is a shortcut, the cover and a guided press still go to the requested page', () => {
+  const a = rig();
+  assert.equal(a.book.openDiscoveries(), false);
+  assert.equal(a.root.querySelector('.discover-more').hidden, true);
+  a.save.addFinding('frog');
+  a.book.refresh();
+  const flag = new Event('click');
+  Object.defineProperty(flag, 'target', { value: a.badge });
+  a.button.dispatchEvent(flag);
+  assert.equal(a.book.tab, 'discovery');
+  assert.equal(a.book.isChildOpen, true);
+  assert.equal(a.badge.hidden, false);
+  a.book.close();
+  a.clickBook();
+  assert.equal(a.book.tab, 'animals');
+  a.book.close();
+  a.journal.lockTutorial('button');
+  assert.equal(a.book.openDiscoveries(), false);
+  a.button.dispatchEvent(flag);
+  assert.equal(a.book.isChildOpen, false);
+  assert.equal(a.book.tab, 'animals');
+  assert.equal(a.root.querySelector('.discover-more').hidden, true);
+  a.journal.lockTutorial(null);
+  a.book.close();
+});
+
+test('the spread cancels an unplayed prompt, returns to its origin, and celebrates the last read after closing the card', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const a = rig();
+  a.save.addFinding('frog');
+  a.book.open('contents', 'child');
+  const shortcut = a.root.querySelector('.discover-more');
+  a.tap(shortcut);
+  assert.equal(a.book.tab, 'discovery');
+  a.tap(shortcut);
+  assert.equal(a.book.tab, 'contents');
+  t.mock.timers.tick(1500);
+  assert.ok(!a.calls.includes('book_gull_mosi_nytt'));
+  a.tap(shortcut);
+  t.mock.timers.tick(1500);
+  assert.equal(a.calls.at(-1), 'book_gull_mosi_nytt');
+  a.tap(a.root.querySelector('.discovery-lead'));
+  assert.ok(a.stops.includes('book_gull_mosi_nytt'));
+  assert.ok(a.book.cardViewer.isOpen);
+  assert.ok(a.save.get().seen.includes('frog'));
+  assert.equal(a.badge.hidden, true);
+  assert.equal(a.book.discoveries.length, 0);
+  assert.equal(a.book.openDiscoveries(), false);
+  t.mock.timers.tick(3000);
+  assert.ok(!a.calls.includes('book_gull_mosi_allt'));
+  a.book.cardViewer.close(true);
+  t.mock.timers.tick(1000);
+  assert.equal(a.calls.at(-1), 'book_gull_mosi_allt');
+  assert.ok(a.charms.includes('done'));
+  assert.ok(shortcut.hidden);
+  a.tap(a.root.querySelector('.discovery-again'));
+  assert.equal(a.book.tab, 'contents');
+  a.book.close();
+});
+
+test('browsing a keepsake is distinct from playing it and never speaks over another reader', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  for (const id of [TICKET, LEAF, FIREFLY]) {
+    const a = rig();
+    a.journal.seen(id);
+    a.audio.speaking = true;
+    assert.ok(a.book.openDiscoveries());
+    t.mock.timers.tick(1100);
+    assert.ok(!a.calls.some(line => line.startsWith('book_gull_')));
+    a.book.close();
+    a.audio.speaking = false;
+    a.book.openDiscoveries();
+    t.mock.timers.tick(1100);
+    assert.equal(a.calls.at(-1), 'book_gull_' + (id === LEAF ? 'egill_lauf' : id === FIREFLY ? 'mosi_vinkona' : 'egill_aftur'));
+    a.tap(a.root.querySelector('.discovery-lead'));
+    if (id !== FIREFLY) {
+      assert.equal(a.book.discoveries.length, 1);
+      assert.equal(a.badge.hidden, false);
+      a.root.querySelector('.egill-letter-backdrop video').dispatchEvent(new Event('playing'));
+    }
+    assert.ok(a.save.get().seen.includes('keepsake:' + id));
+    assert.equal(a.badge.hidden, true);
+    a.book.close();
+    t.mock.timers.tick(1200);
+    assert.ok(!a.calls.includes('book_gull_mosi_allt'));
+  }
+});
+
+test('a late movie remains new until playback while a swipe and an old button cannot start a second activity', () => {
+  const a = rig();
+  a.save.addStar('k1_kambedla');
+  a.save.addStar('k2_uggedla');
+  a.book.openDiscoveries();
+  const leaf = a.root.querySelector('.discovery-leaf');
+  const first = leaf.querySelector('.discovery-lead');
+  const swipe = (from, to) => {
+    leaf.dispatchEvent(pointerEvent('pointerdown', { x: from }));
+    leaf.dispatchEvent(pointerEvent('pointerup', { x: to }));
+  };
+  swipe(200, 30);
+  assert.notEqual(leaf.querySelector('.discovery-lead'), first);
+  a.tap(first);
+  assert.equal(a.book.cardViewer.isOpen, false);
+  swipe(30, 200);
+  const left = a.book.discoveries.length;
+  for (let i = 0; i < Math.ceil(left / 5) && !leaf.querySelector('[data-discovery="video:grannar"]'); i++) swipe(200, 30);
+  a.tap(leaf.querySelector('[data-discovery="video:grannar"]'));
+  assert.equal(a.book.discoveries.length, left);
+  assert.equal(a.book.videoPlayer.isOpen, true);
+  a.tap(leaf.querySelector('.discovery-lead'));
+  assert.equal(a.book.discoveries.length, left);
+  a.book.videoPlayer.screen.dispatchEvent(new Event('playing'));
+  assert.equal(a.book.discoveries.length, left - 1);
+  assert.ok(a.save.get().seen.includes(videoSeenId('grannar')));
+  a.book.close();
+});
+
+test('direct map, sticker, fossil and game choices share their original actions', () => {
+  const a = rig();
+  const pick = expected => {
+    a.book.refresh();
+    a.book.openDiscoveries();
+    const main = a.root.querySelector('.discovery-lead');
+    assert.equal(main.getAttribute('data-discovery'), expected);
+    a.tap(main);
+  };
+  a.save.addPlace('sloedla');
+  pick('place:sloedla');
+  assert.equal(a.book.tab, 'map');
+  assert.ok(a.save.get().seen.includes('map-place:sloedla'));
+  a.save.addSticker('junior');
+  pick('awards:awards');
+  assert.ok(a.save.get().seen.includes('sticker:yatzy-junior'));
+  assert.equal(a.book.tab, 'fossils');
+  a.save.addHalsFound('tooth');
+  pick('fossil:tooth');
+  assert.ok(a.book.cardViewer.isOpen);
+  a.book.cardViewer.close(true);
+  a.book.close();
+  a.save.addStar('k1_kambedla');
+  a.book.openDiscoveries();
+  a.tap(a.root.querySelector('[data-discovery="game:eitt"]'));
+  assert.ok(a.save.get().seen.includes('eitt'));
+  a.book.close();
+});
+
+test('hidden, locked, closed and completed books never start an unsolicited discovery line', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  for (const condition of ['hidden', 'locked', 'closed', 'finished']) {
+    const a = rig();
+    a.save.addStar('k2_thorsedla');
+    if (condition === 'finished') {
+      for (const { star } of MAP_CHAPTERS) a.save.addStar(star);
+      a.save.addSeen(STORY_COMPLETE);
+    }
+    a.book.openDiscoveries();
+    if (condition === 'locked') a.journal.lockTutorial('none');
+    if (condition === 'hidden') a.doc.hidden = true;
+    if (condition === 'closed') a.book.close();
+    t.mock.timers.tick(2500);
+    assert.ok(!a.calls.some(id => id.startsWith('book_gull_')), condition);
+    a.book.close();
+  }
+});
 
 test('the journal follows unread cards across the map, partial reading, reload and a second encounter', () => {
   const save = createSave(null);
@@ -121,15 +287,19 @@ test('a map introduction stays new until the child touches the friend, and a rep
   assert.equal(a.book.tab, 'map');
   const marker = a.root.querySelector('.map-marker[data-place="sloedla"]');
   assert.ok(marker.classList.contains('has-unseen'));
+  assert.ok(marker.querySelector('.map-firefly'));
   a.tap(marker);
   assert.ok(a.save.get().seen.includes('map-place:sloedla'));
+  assert.equal(a.root.querySelector('.map-firefly'), null);
   assert.equal(a.badge.hidden, true);
   a.save.addPlace('flugedla');
   a.book.refresh();
   assert.ok(a.book.unreadTabs.includes('map'));
+  assert.ok(a.root.querySelector('.map-marker[data-place="flugedla"]').querySelector('.map-firefly'));
   a.save.addStar('k4_flugedla');
   a.book.refresh();
   assert.ok(!a.book.unreadTabs.includes('map'));
+  assert.equal(a.root.querySelector('.map-firefly'), null);
   a.book.close();
 });
 

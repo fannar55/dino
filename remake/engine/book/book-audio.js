@@ -16,6 +16,7 @@ import { TITLE_MIX } from './story-titles.js';
 // at once, and it is said once in the console.
 
 const DIP_SECONDS = 0.08; // how quickly the effects dip under the narrator and come back (a time constant)
+const FOLEY = { open: 'bookOpen', turn: 'bookTurn', seal: 'bookSeal', glint: 'bookGlint', done: 'bookDone' };
 
 /**
  * The book's narrator and effects on `context` (an AudioContext, or null for silent effects), heard through `output`, tuned to
@@ -36,7 +37,10 @@ export function createBookAudio({ context = null, output = null, theme = null, l
     own.gain.value = 1;
     own.connect(output ?? context.destination);
   }
-  const effects = createSfx({ context, theme, output: own, sounds: bookSounds, gaps: BOOK_GAPS });
+  const effects = createSfx({
+    context, theme, output: own, sounds: bookSounds, recorded: Object.values(FOLEY),
+    gaps: { ...BOOK_GAPS, bookOpen: .4, bookTurn: .32, bookSeal: .26, bookGlint: .35, bookDone: 2 },
+  });
 
   function dip(on) {
     own?.gain.setTargetAtTime(on ? 10 ** (DUCK_DB / 20) : 1, context.currentTime, DIP_SECONDS);
@@ -148,6 +152,11 @@ export function createBookAudio({ context = null, output = null, theme = null, l
       return effects.play(name, detail);
     },
     get muted() { return muted; },
+    charm(name) {
+      if (muted || !Object.hasOwn(FOLEY, name)) return false;
+      wake();
+      return effects.play(FOLEY[name], { rate: 1 });
+    },
     get speaking() { return line !== null; },
     set muted(value) {
       muted = Boolean(value);

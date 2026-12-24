@@ -946,5 +946,11 @@
  { "id": "book_val_kaflar", "speaker": "mosi", "text": "Snertu hátalarann til að heyra hvað kaflinn heitir." },
  { "id": "book_mosi_punktur", "speaker": "mosi", "text": "Sérðu gula punktinn, Egill? Þar er eitthvað nýtt í bókinni!" },
  { "id": "book_mosi_kikja", "speaker": "mosi", "text": "Egill, eigum við að kíkja í bókina? Þar er eitthvað nýtt!" },
- { "id": "book_mosi_tonleikar", "speaker": "mosi", "text": "Heyrðu, Egill! Við getum horft á tónleikana aftur í bókinni!" }
+ { "id": "book_mosi_tonleikar", "speaker": "mosi", "text": "Heyrðu, Egill! Við getum horft á tónleikana aftur í bókinni!" },
+ { "id": "book_gull_mosi_nytt", "speaker": "mosi", "text": "Egill! Sjáðu hvað hefur bæst í bókina okkar!", "say": "\"/ˈeiːjɪtl/\"! Sjáðu hvað hefur bæst í bókina okkar!", "seed": 42 },
+ { "id": "book_gull_mosi_vinkona", "speaker": "mosi", "text": "Manstu eftir þessari litlu vinkonu okkar?" },
+ { "id": "book_gull_egill_lauf", "speaker": "egill", "text": "Vá! Þetta er laufið mitt!" },
+ { "id": "book_gull_egill_thorsedla", "speaker": "egill", "text": "Þarna er hann! Þórseðla!" },
+ { "id": "book_gull_egill_aftur", "speaker": "egill", "text": "Ég ætla að skoða þetta aftur!" },
+ { "id": "book_gull_mosi_allt", "speaker": "mosi", "text": "Nú erum við búnir að skoða allt, Egill!" }
 ]

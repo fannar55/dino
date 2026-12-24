@@ -1,0 +1,93 @@
+/* Give the featured picture more paper without moving the familiar shelves,
+   changing keyboard order, or hiding any of the smaller posters. */
+#book .film-grid[data-count="2"]:has(> .latest:not([hidden])) {
+  grid-template-rows: 1.16fr .84fr;
+}
+#book .film-grid[data-count="2"]:has(> :not([hidden]) ~ .latest:not([hidden])) {
+  grid-template-rows: .84fr 1.16fr;
+}
+#book .film-grid[data-count="1"]:has(> .latest:not([hidden])) {
+  inset: 8cqh 6cqw;
+}
+#book .film-inside .film-grid[data-count="1"]:has(> .latest:not([hidden])) {
+  inset: max(54px, 16cqh) 6cqw 6cqh;
+}
+#book .film-group.latest {
+  --flag-size: clamp(12px, 4.1cqmin, 25px);
+  border-color: transparent;
+  background: var(--page-inkwell) padding-box, var(--page-gilt) border-box;
+}
+#book .film-group.latest .pc-label {
+  padding: .18em .35em .34em;
+  color: var(--page-ivory);
+  min-height: 0;
+  line-height: 1.04;
+  box-shadow: inset 0 1px #ffcf65;
+}
+#book .film-group .film-preview-name {
+  margin: .14em 0 0;
+  font-size: clamp(11px, 3.64cqmin, 24px);
+  font-weight: 500;
+  line-height: 1.08;
+  color: #ffdf90;
+}
+#book .film-grid .video-tile.latest .tile-name {
+  color: var(--page-ivory);
+  border-color: #ffe695;
+}
+#book .film-grid[data-count="1"] .video-tile.latest .tile-name {
+  font-size: clamp(14px, 5.4cqmin, 36px);
+}
+#book .film-grid .video-tile.latest .video-play-badge {
+  width: clamp(20px, 9.5cqmin, 59px);
+  border-color: #5e391a;
+  box-shadow: inset 0 0 0 1px #fffaad, 0 2px #75421f, 0 3px 7px #20113466;
+}
+/* The two small documentary stills have subtitles along the lower edge. */
+#book .film-grid[data-count="3"] > .video-tile:not(.film-lead) .video-play-badge {
+  inset: 5% auto auto 4%;
+  width: clamp(16px, 5.3cqmin, 34px);
+}
+
+/* The bonus art includes lyrics on the left. Documentary stills have
+   captions, titles and credits right at the edges. Frame each full poster
+   like a film strip, both on the shelf and on its own page. */
+#book .film-grid :is([data-films="learn"], [data-films="bonus"]) .pc-art,
+#book .film-grid .video-tile:not(.video-tile-show, .video-tile-3d) .tile-picture {
+  --holes: radial-gradient(ellipse at center, #fadd924d 38%, transparent 43%) repeat-y;
+  --reel: clamp(6px, 2.2cqmin, 16px);
+  background:
+    var(--holes) left 1.7% top / var(--reel) var(--reel),
+    var(--holes) right 1.7% top / var(--reel) var(--reel),
+    linear-gradient(#1b294c, #11142e);
+}
+#book .film-grid :is([data-films="learn"], [data-films="bonus"]) .pc-art::before,
+#book .film-grid :is([data-films="learn"], [data-films="bonus"]) .pc-art::after { display: none; }
+#book .film-grid :is([data-films="learn"], [data-films="bonus"]) .pc-fill,
+#book .film-grid .video-tile:not(.video-tile-show, .video-tile-3d) .tile-picture img {
+  object-fit: contain;
+  object-position: center;
+}
+#book .film-grid .video-bonus:is(.needs-net, .kept) {
+  --flag-inset: 5% 2% auto auto;
+  --badge-gap: clamp(5px, 2cqmin, 12px);
+}
+#book .film-grid .video-bonus:is(.needs-net, .kept) .tile-picture::before {
+  top: auto; right: 3%; bottom: 4%;
+}
+@container (max-height: 380px) or (max-width: 325px) {
+  #book .film-grid .film-group .pc-label { min-height: 1.7em; }
+  #book .film-grid .film-group.latest .pc-label { font-size: clamp(13px, 5cqmin, 17px); }
+  #book .film-grid .video-bonus .video-bonus-tag { font-size: 10px; }
+  #book .film-grid[data-count="2"]:has(> .latest:not([hidden])) {
+    grid-template-rows: 1.1fr .9fr;
+  }
+  #book .film-grid[data-count="2"]:has(> :not([hidden]) ~ .latest:not([hidden])) {
+    grid-template-rows: .9fr 1.1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #book .film-grid .latest::after,
+  #book .film-grid .latest .badge-new,
+  #book .film-grid .latest .badge-new::before { animation: none; }
+}

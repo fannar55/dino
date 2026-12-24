@@ -446,10 +446,20 @@ export function createVideosPage(leaf, { save, favourite = null, audio = null, w
     { id: 'bonus', name: 'Bónusefni', color: 'plum', entries: bonus },
   ];
   let section = null, pageIndex = 0, greeted = false, grouped = false;
+  let latest = null, landing = null;
+  const unread = row => row.tile.classList.contains('new');
+  // Spreads are balanced (12 posters become 4 + 4 + 4). Invert the same
+  // boundaries for both Mosi's invitation and the poster on a shelf.
+  const pageOf = (list, item) => Math.floor(list.indexOf(item) * Math.ceil(list.length / FILMS_PER_SPREAD) / list.length);
+  const preferred = fresh => {
+    if (fresh.has(landing?.tile)) return landing.tile;
+    return fresh.has(section?.preview?.tile) ? section.preview.tile : null;
+  };
   function showCategory(group) {
     audio?.stop?.();
     section = group;
-    pageIndex = 0;
+    landing = group.preview;
+    pageIndex = landing ? pageOf(group.available, landing) : 0;
     arrange();
     onChange?.();
     up.focus?.({ preventScroll: true });
@@ -464,6 +474,7 @@ export function createVideosPage(leaf, { save, favourite = null, audio = null, w
     if (!section) return false;
     const previous = section;
     section = null;
+    landing = null;
     pageIndex = 0;
     arrange();
     onChange?.();
@@ -481,26 +492,35 @@ export function createVideosPage(leaf, { save, favourite = null, audio = null, w
     audio?.narrate?.('book_val_myndir');
   }
 
-  // Never mount a bonus thumbnail before the last chimes. Use an earned
-  // poster on category covers so the picture never gives away a later scene.
-  function cover(group) {
-    const hero = group.available.find(row => row.video.id === 'veisla') ?? group.available[0];
-    const poster = hero.video.poster;
-    if (!group.button || group.poster !== poster) {
-      group.poster = poster;
-      group.button?.remove();
-      group.button = pictureButton(doc, { art: poster, color: group.color, label: group.name, className: 'film-group' });
+  // The cover previews the actual film the child will see on opening this
+  // shelf. Change just the image, so focus stays on the same button.
+  function updateCover(group, create = false) {
+    const featured = group.available.includes(latest) && unread(latest);
+    group.preview = featured ? latest : group.available.find(unread);
+    const hero = group.preview ?? group.available.find(row => row.video.id === 'veisla') ?? group.available[0];
+    // Never mount a bonus thumbnail before the last chimes.
+    if (!hero || (!group.button && !create)) return;
+    if (!group.button) {
+      group.poster = hero.video.poster;
+      group.button = pictureButton(doc, { art: group.poster, color: group.color, label: group.name, className: 'film-group' });
       group.button.setAttribute('data-films', group.id);
+      group.caption = make('small', 'film-preview-name');
+      group.button.querySelector('.pc-label').append(group.caption);
       if (group.id === 'glasses') {
         const lenses = make('span', 'film-glasses');
         lenses.setAttribute('aria-hidden', 'true');
         group.button.querySelector('.pc-art').append(lenses);
       }
       pressable(group.button, { audio, win, sound: 'turn', onTap: () => showCategory(group) });
+    } else if (group.poster !== hero.video.poster) {
+      group.poster = hero.video.poster;
+      group.button.querySelector('.pc-fill').src = group.poster;
     }
-    const news = group.available.some(row => row.tile.classList.contains('new'));
-    group.button.classList.toggle('has-unseen', news);
-    group.button.setAttribute('aria-label', group.name + (news ? ', nýtt' : ''));
+    group.button.classList.toggle('has-unseen', !!group.preview);
+    group.button.classList.toggle('latest', featured && !section && grouped);
+    group.caption.hidden = !featured;
+    group.caption.textContent = featured ? hero.video.name : '';
+    group.button.setAttribute('aria-label', group.name + (group.preview ? ', nýtt, ' + hero.video.name : ''));
     return group.button;
   }
 
@@ -515,8 +535,7 @@ export function createVideosPage(leaf, { save, favourite = null, audio = null, w
     pageIndex = Math.max(0, Math.min(total - 1, pageIndex));
     const start = Math.ceil(pageIndex * list.length / total);
     const end = Math.ceil((pageIndex + 1) * list.length / total);
-    const spread = grouped && !section ? groups.map(cover) : list.slice(start, end).map(row => row.tile);
-    const unread = row => row.tile.classList.contains('new');
+    const spread = grouped && !section ? groups.map(group => updateCover(group, true)) : list.slice(start, end).map(row => row.tile);
     prev.classList.toggle('has-unseen', list.slice(0, start).some(unread));
     next.classList.toggle('has-unseen', list.slice(end).some(unread));
     toolbar.hidden = !section;
@@ -536,6 +555,12 @@ export function createVideosPage(leaf, { save, favourite = null, audio = null, w
     const split = Math.ceil(spread.length / 2);
     for (const [i, page] of pages.entries()) {
       const row = i ? spread.slice(split) : spread.slice(0, split);
+      // On a five-film spread, the first three share a page. Give the
+      // advertised poster the wide slot and hold it there through playback.
+      if (row.length === 3 && row.includes(landing?.tile)) {
+        row.splice(row.indexOf(landing.tile), 1);
+        row.unshift(landing.tile);
+      }
       page.setAttribute('data-count', String(row.length));
       // Keep native keyboard order aligned with the two illustrated pages.
       const current = Array.from(page.children).filter(el => row.includes(el));
@@ -611,13 +636,14 @@ export function createVideosPage(leaf, { save, favourite = null, audio = null, w
     if (!group) return;
     const list = grouped ? group.available : items.filter(row => row.available);
     section = grouped ? group : null;
-    pageIndex = Math.floor(list.indexOf(item) * Math.ceil(list.length / FILMS_PER_SPREAD) / list.length);
+    landing = item;
+    pageIndex = pageOf(list, item);
     arrange();
     onChange?.();
     nod(id, delay);
   }
 
-  function tap(item, fromContents = false) {
+  function tap(item, fromContents = false, fromRect = null) {
     const state = bookState(save);
     if (!isVideoUnlocked(item.video, state)) {
       wiggle(item);
@@ -633,7 +659,7 @@ export function createVideosPage(leaf, { save, favourite = null, audio = null, w
       render();
       if (wasNew) onChange?.();
       onOpenShow?.(item.video);
-    } else onOpenVideo?.(item.video, fromContents ? null : item.picture.getBoundingClientRect());
+    } else onOpenVideo?.(item.video, fromContents ? null : fromRect ?? item.picture.getBoundingClientRect());
   }
 
   for (const item of items) pressable(item.tile, { audio, sound: null, win, onTap: () => tap(item) });
@@ -644,5 +670,14 @@ export function createVideosPage(leaf, { save, favourite = null, audio = null, w
     const item = items.find(entry => entry.video.id === id);
     if (item && storyComplete(bookState(save))) tap(item, true);
   }
-  return { render, hasNew, nod, reveal, replay, reset, back, greet };
+  function enter(id, fromRect) {
+    const item = items.find(row => row.video.id === id);
+    if (item) tap(item, false, fromRect);
+  }
+  function highlight(id) {
+    latest = id ? items.find(row => row.video.id === id && row.available && unread(row)) : null;
+    for (const group of categories) updateCover(group);
+  }
+  const tiles = items.map(item => item.tile);
+  return { render, hasNew, nod, reveal, replay, reset, back, greet, enter, highlight, preferred, tiles: () => tiles };
 }

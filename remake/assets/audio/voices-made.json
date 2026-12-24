@@ -541,6 +541,42 @@
    "duration": 9.45,
    "model": "eleven_v4"
   },
+  "book/book_gull_egill_aftur": {
+   "key": "9658f57e4b339fd98ae5203d5e8e5c79b8892ac411955923e5c3cb9dd18b5bae",
+   "mp3": "13f30ed8a1dbd10a7f14c4e7023494f255cf03ddc5faa31b347161bb143931d4",
+   "duration": 2.33,
+   "model": "eleven_v4"
+  },
+  "book/book_gull_egill_lauf": {
+   "key": "dd319f444daf668892976f9d68badc14b86b683fb608a90b80714975b6f6faa6",
+   "mp3": "36337b4a88cfc4cb5fc6c9b581d7732fc19749eafbfc8bca09786be2cbc56e1a",
+   "duration": 2.65,
+   "model": "eleven_v4"
+  },
+  "book/book_gull_egill_thorsedla": {
+   "key": "dc33edaaba7b712e2dbd40c935397537e0eee72c3848fb1768c180ff7f2331ac",
+   "mp3": "a43a76afea89fa4b6b5ceb87ffde3e9396b32294e6fe61e4abcf72bda8f1ffe2",
+   "duration": 2.73,
+   "model": "eleven_v4"
+  },
+  "book/book_gull_mosi_allt": {
+   "key": "36b3535790a69b5b4384ad8f14b8a2b385406e9381e5fcd9fbe26b7fa05bb29a",
+   "mp3": "8859df987b930c497969e569bd36f3c2383cb126f7dcdee6ec8afe07eff3589a",
+   "duration": 2.97,
+   "model": "eleven_v4"
+  },
+  "book/book_gull_mosi_nytt": {
+   "key": "f06e5f22a41067f09f50b75634bfc38058a7ee9384e6eca9ead16b705a1fed28",
+   "mp3": "1e08ac6982c531fb4cf55fe303237958ab0621e043145414ae7ddcfe1d6ad2a6",
+   "duration": 3.85,
+   "model": "eleven_v4"
+  },
+  "book/book_gull_mosi_vinkona": {
+   "key": "818154df8e3706c8694f120b484a43b20e36f39388b72e437fb615070b0226f7",
+   "mp3": "e9655fe134487b6e549f249fbf3e033d6d3a138570f63b7bca217e717b1b4ef4",
+   "duration": 2.97,
+   "model": "eleven_v4"
+  },
   "book/book_k1_letter": {
    "key": "24c11bf4c8c41e72edff6b42c09c184be48d30771e2575734603dbcc7539e95f",
    "mp3": "cf843b1f4a648b79241a602b0e8b82bd4ff702ae200758321c45b3b4fb34efd2",

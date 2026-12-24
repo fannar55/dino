@@ -1,4 +1,5 @@
 import { defaultChapter } from '../save.js';
+import { SLOT_ART as star } from '../scene/star-cut.js';
 import { chapterDone, MAP_CHAPTERS, storyComplete } from './map-chapters.js';
 import { chapterLabel, titleOf, titleVoice } from './story-titles.js';
 import { ICONS } from './icons.js';
@@ -19,7 +20,6 @@ const memories = {
   kafli4: 'flugedla-3', kafli5: 'sloedla-1', kafli6: 'sporin-2',
 };
 const posters = { formali: 'formali', hatid: 'veisla', ferdin: 'ferdin' };
-const star = '<svg aria-hidden="true" viewBox="0 0 40 40"><path d="M20 3 25.5 13.7 37.5 15.6 29 24.3 30.8 36 20 30.7 9.2 36 11 24.3 2.5 15.6 14.5 13.7Z" stroke-linejoin="round"/></svg>';
 const lock = '<svg aria-hidden="true" viewBox="0 0 40 40"><path d="M12 18v-5a8 8 0 0 1 16 0v5" fill="none" stroke="currentColor" stroke-width="4"/><rect x="7" y="16" width="26" height="19" rx="5" fill="currentColor"/><path d="M20 24v4" stroke="#fff4d8" stroke-linecap="round" stroke-width="4"/></svg>';
 
 // The page mirrors the map's checkpoints. Looking up or hearing a name never

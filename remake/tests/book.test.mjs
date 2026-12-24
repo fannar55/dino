@@ -1946,6 +1946,55 @@ test('closing the book stops narration', () => withAudio(() => {
   assert.equal(FakeAudio.made[0].paused, true, 'nothing reads on after the book is shut');
 }));
 
+test('Finna fleira previews a remaining discovery on the final page and guides once, only after the card closes', () => {
+  const doc = new FakeDocument(['book']);
+  const root = doc.getElementById('book');
+  root.setAttribute('data-tab', 'discovery');
+  const events = [];
+  const card = { id: 'frog', name: 'Froskur', pages: [{ text: 'Halló!' }, { text: 'Sjáumst!' }] };
+  let next = { kind: 'keepsake', id: FIREFLY, name: 'Gullna ljósflugan' };
+  const viewer = createCardViewer(doc, root, {
+    nextDiscovery: () => next,
+    onClose: () => events.push('close'),
+    onFindMore: () => events.push('guide'),
+  });
+  const tap = el => {
+    el.dispatchEvent(pointerEvent('pointerdown', { x: 10, y: 10 }));
+    el.dispatchEvent(pointerEvent('pointerup', { x: 10, y: 10 }));
+  };
+  const done = root.querySelector('.card-done');
+  const article = root.querySelector('.card');
+  viewer.open(card);
+  assert.equal(done.hidden, true);
+  viewer.next();
+  assert.equal(done.hidden, false);
+  assert.equal(done.getAttribute('aria-label'), 'Finna fleira · Gullna ljósflugan');
+  tap(root.querySelector('.card-back'));
+  assert.deepEqual(events, ['close'], 'plain back does not guide');
+
+  viewer.open(card, null, 1);
+  const animations = [];
+  article.animate = () => {
+    const motion = { cancel() {} };
+    animations.push(motion);
+    return motion;
+  };
+  tap(done);
+  tap(done);
+  assert.deepEqual(events, ['close', 'close']);
+  animations[0].onfinish();
+  animations[0].onfinish();
+  assert.equal(article.hidden, true);
+  assert.deepEqual(events, ['close', 'close', 'guide']);
+
+  delete article.animate;
+  next = null;
+  viewer.open(card, null, 1);
+  assert.equal(done.classList.contains('card-find-more'), false);
+  tap(done);
+  assert.deepEqual(events, ['close', 'close', 'guide', 'close']);
+});
+
 // Review Focus 1: a child who taps the arrow again and again turns one page per flip, and never past the last page.
 test('rapid taps on next turn one page per settled flip and stop at the last page', () => {
   const doc = new FakeDocument(['book']);

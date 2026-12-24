@@ -145,7 +145,7 @@ export function createMuseumPage(leaf, { save, audio = null, win = globalThis.wi
    * A tap on a sticker. A found one is seen (so it is new no more), then opens its card if the book has one, or else says its name and a
    * fact, shows its name over it and sparkles. An unfound one wiggles.
    */
-  function tap(sticker) {
+  function tap(sticker, fromRect) {
     const { tile, kind, card } = sticker;
     const { open, seen } = access(sticker, bookState(save));
     if (!open) {
@@ -157,7 +157,7 @@ export function createMuseumPage(leaf, { save, audio = null, win = globalThis.wi
     if (wasNew) onChange?.();
     if (card) {
       audio?.sfx?.('tile');
-      onOpenCard?.(card, sticker.picture.getBoundingClientRect());
+      onOpenCard?.(card, fromRect ?? sticker.picture.getBoundingClientRect());
       return;
     }
     audio?.narrate?.(`hals_fossil_${kind.id}`);
@@ -166,6 +166,14 @@ export function createMuseumPage(leaf, { save, audio = null, win = globalThis.wi
       tile.animate([{ scale: '1' }, { scale: '1.1' }, { scale: '1' }], { duration: 480, easing: 'cubic-bezier(.3, 1.6, .5, 1)' });
     }
     showName(sticker);
+  }
+
+  // Use the same access and seen keys as taps here, including uncollected guide entries.
+  function enter(id, fromRect) {
+    const sticker = stickers.find(item => item.kind.id === id || item.card?.id === id);
+    if (!sticker || !access(sticker, bookState(save)).open) return false;
+    tap(sticker, fromRect);
+    return true;
   }
 
   function celebrate({ delay = 0 } = {}) {
@@ -206,5 +214,5 @@ export function createMuseumPage(leaf, { save, audio = null, win = globalThis.wi
 
   for (const sticker of stickers) pressable(sticker.tile, { audio, sound: null, win, onTap: () => tap(sticker) });
   render();
-  return { render, hasNew, celebrate, stop };
+  return { render, enter, hasNew, celebrate, stop };
 }

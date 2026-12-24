@@ -195,11 +195,12 @@ function lightLetter(doc, card, save, audio) {
   return { read, stop() { clear(); clearTimeout(notes); reading = null; } };
 }
 
-export function createKeepsakes(doc, { root, spread, save, audio, claim, press, onChange }) {
+export function createKeepsakes(doc, { root, spread, save, audio, claim, press, onChange, onClose }) {
   const bar = doc.createElement('div');
   bar.className = 'egill-keepsakes';
   spread.append(bar);
   const items = new Map();
+  let firstShelf = true;
   let dialog = null, origin = null, movie = null, letter = null;
   function close() {
     if (!dialog) return;
@@ -218,6 +219,7 @@ export function createKeepsakes(doc, { root, spread, save, audio, claim, press, 
     audio?.stop?.();
     origin?.focus?.({ preventScroll: true });
     origin = null;
+    onClose?.();
   }
   function hold() { if (doc.hidden) movie?.pause(); }
   function markRead(btn, id) {
@@ -333,6 +335,7 @@ export function createKeepsakes(doc, { root, spread, save, audio, claim, press, 
   function render() {
     const state = save.get();
     const complete = storyComplete(state);
+    let arriving = 0;
     for (const [id, label, icon] of [
       [LETTER, 'Bréf frá Fannari', envelope], [STAMP, 'Gullstimpill', seal],
       [TICKET, 'Ferjumiði Egils', ticket], [LEAF, 'Gulllauf Þórseðlu', leaf],
@@ -356,6 +359,15 @@ export function createKeepsakes(doc, { root, spread, save, audio, claim, press, 
       btn.setAttribute('data-keepsake', id);
       btn.setAttribute('aria-label', label);
       btn.innerHTML = icon;
+      // Only a new delivery should fly in. An old collection opens at rest.
+      // Animate the drawing, leaving the full button tappable from the start.
+      if (!firstShelf) {
+        btn.classList.add('token-arriving');
+        btn.style.setProperty('--token-delay', (arriving++ * 95) + 'ms');
+        btn.addEventListener('animationend', event => {
+          if (event.animationName === 'charm-arrives') btn.classList.remove('token-arriving');
+        });
+      }
       press(btn, () => show(btn, id));
       bar.append(btn);
       items.set(id, btn);
@@ -368,8 +380,17 @@ export function createKeepsakes(doc, { root, spread, save, audio, claim, press, 
       if (fresh) btn.setAttribute('aria-description', 'Nýtt!');
       else btn.removeAttribute('aria-description');
     }
+    firstShelf = false;
     bar.hidden = !items.size;
   }
+  // The discoveries spread opens the same note or player as the charm. In
+  // particular, a film remains new until the player has actually started it.
+  function enter(id) {
+    const btn = items.get(id);
+    if (!btn || btn.parentNode !== bar) return false;
+    show(btn, id);
+    return true;
+  }
   const hasNew = () => [...items.values()].some(btn => btn.classList.contains('has-unseen'));
-  return { close, render, hasNew, get isOpen() { return Boolean(dialog); } };
+  return { bar, enter, close, render, hasNew, get isOpen() { return Boolean(dialog); } };
 }

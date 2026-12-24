@@ -1,12 +1,14 @@
 import { pressable, reducedMotion } from './fx.js';
 import { isUnlocked, isNew, bookState, FIND_ME } from './cards.js';
+import { friendOf } from '../scene/journal-data.js';
+import { SLOT_ART } from '../scene/star-cut.js';
 
 // The animals page (spec section 3.2), which the book makes twice: the Dýrin pages' (the animal cards, one taped photo of each in card
 // order, the critters) and the Risaeðlur page's (the dinosaur cards: one leaf of two pages, four tiles on the left and three on the
 // right). Each card's spread (cards.js) is a leaf of two pages of its own: chapter 1's animals on the first, the Fen's on the second
 // (book.js turns between them). A tile shows its card's picture (cards.js `picture`) and its name in big letters, and it is one of three:
-//   found    full colour, breathing, with a twinkle now and then
-//   new      found but not opened yet: it glows, rocks a little and wears its "Nýtt!" until its card is opened
+//   found    full colour, with an earned star for a dinosaur friend
+//   new      found but not opened yet: it wears the journal's new marker until its card is opened
 //   unfound  the same picture as a dark silhouette with a big "?"; a tap wiggles it and the narrator says where it is (its spread's
 //            find-me line: "Finndu mig í skóginum!", or "Finndu mig í Feninu!" for the Fen's; the page's own `findMe` when it is
 //            given: Mosi's "Hana hittum við seinna!" on the Risaeðlur page) and no card opens
@@ -27,6 +29,7 @@ const MISSING = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' vi
  * pictures (`media`, parseManifest) and the `save`, with the book's sound (`audio`). `onOpenCard(card, fromRect)` shows a found card.
  * `findMe`, when given, is the narrator's line for every tile not found yet, in place of its card's. Returns
  *   render()          shows what the save holds now: which animals are found, which are new
+ *   enter(id, rect)   opens an available card from another part of the book, e.g. the discoveries spread
  *   nod(id, delay)    the card's tile nods, after `delay` ms (a new animal, where the book has opened for it)
  *   dispose()         takes the page away
  */
@@ -56,21 +59,37 @@ export function createAnimalsPage(doc, roots, { cards = [], media = new Map(), s
     img.alt = '';
     img.draggable = false;
     picture.append(img);
+    const star = card.group === 'dinosaur' && !card.unlock?.start ? make('span', 'friend-star') : null;
+    if (star) {
+      star.setAttribute('aria-hidden', 'true');
+      star.innerHTML = SLOT_ART;
+      picture.append(star);
+    }
     const name = make('span', 'tile-name');
     name.textContent = card.name;
     el.append(picture, name);
     const badge = make('span', 'badge-new');
     badge.textContent = 'Nýtt!';
     badge.setAttribute('aria-hidden', 'true');
-    const tile = { card, el, picture, name, badge, undo: null };
+    const tile = { card, el, picture, name, badge, star, undo: null };
     tile.undo = pressable(el, { audio, sound: null, win, onTap: () => tap(tile) }); // the tile plays its own sound
     return tile;
   }
 
-  function tap(tile) {
-    if (!isUnlocked(tile.card, bookState(save))) wiggle(tile);
-    else if (tile.card.pages.length === 0) say(tile);
-    else openCard(tile);
+  function tap(tile, fromRect) {
+    if (!isUnlocked(tile.card, bookState(save))) {
+      wiggle(tile);
+      return false;
+    }
+    if (tile.card.pages.length) return openCard(tile, fromRect);
+    say(tile);
+    return true;
+  }
+
+  function enter(id, fromRect) {
+    const tile = tiles.get(id);
+    if (!tile || !isUnlocked(tile.card, bookState(save))) return false;
+    return tap(tile, fromRect);
   }
 
   /** A teaser found (a dinosaur whose card is not written yet): it is seen, nods, and Mosi says what the card says. No card opens. */
@@ -83,15 +102,16 @@ export function createAnimalsPage(doc, roots, { cards = [], media = new Map(), s
     if (wasNew) onChange?.();
   }
 
-  function openCard(tile) {
+  function openCard(tile, fromRect) {
     const now = Date.now();
-    if (now - lastOpen < SAME_TAP_MS) return; // a double tap opens one card
+    if (now - lastOpen < SAME_TAP_MS) return false; // a double tap opens one card
     lastOpen = now;
     audio?.sfx?.('tile');
     const wasNew = save.addSeen(tile.card.id) || refound?.has(tile.card.id);
-    onOpenCard?.(tile.card, tile.picture.getBoundingClientRect());
+    onOpenCard?.(tile.card, fromRect ?? tile.picture.getBoundingClientRect());
     render(); // "Nýtt!" is gone behind the card
     if (wasNew) onChange?.();
+    return true;
   }
 
   /** An animal not found yet: it wiggles, the narrator says where it is (or Mosi's map teaser for far friends spotted in chapter 3), and the card stays shut. */
@@ -136,6 +156,7 @@ export function createAnimalsPage(doc, roots, { cards = [], media = new Map(), s
       tile.el.classList.toggle('new', fresh);
       tile.el.classList.toggle('unfound', !found);
       tile.name.textContent = found ? card.name : '?';
+      if (tile.star) tile.star.hidden = !found || !state.stars.some(id => friendOf(id) === card.id);
       tile.el.setAttribute('aria-label', found ? card.name : `${card.name} (ófundið)`);
       if (fresh && tile.badge.parentNode !== tile.el) tile.el.append(tile.badge);
       if (!fresh) tile.badge.remove();
@@ -159,5 +180,5 @@ export function createAnimalsPage(doc, roots, { cards = [], media = new Map(), s
   }
 
   render();
-  return { render, hasNew, nod, dispose };
+  return { render, enter, hasNew, nod, dispose };
 }
