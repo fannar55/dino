@@ -35,6 +35,9 @@ export const SIGHT = 100; // metres from the camera (seen from above) to a secti
 // ...and in the flight more than that: so far that each of its trees with a card is its card (batch.js cardReach) and its other
 // plants nothing yet (their cut, banks.js FAR_CUT) when it comes, so its coming changes nothing seen (showReach)
 export const DOWNWASH = 8; // metres round her body within which the reeds and the plants bend away from her
+// Half of what the widest of the usual lenses (60°: STYLE.md 8) shows a metre in front, across a 16:10 screen. One wider (the flight's
+// rushes: 82°) draws everything smaller and shows far more trees, so each is its card as much nearer: the same picture, a fifth fewer triangles.
+const WIDEST = Math.tan(Math.PI / 6) * 1.6;
 // metres from a still camera (seen from above) within which a tree has its finest leaves too (`fresh`): they are a third level to keep in
 // memory, and at 20 m the far pool's buffers are 6 MB more than without it (18 MB at 30)
 export const FINEST = 20;
@@ -213,6 +216,9 @@ export function createArdalur(world, { grey = false, seed = 4, route = createRou
   // over it) and its other plants nothing (10 m to spare); a chapter that stands still (`at`), or one with no cards, keeps SIGHT
   const showReach = () => (at || !real || !Number.isFinite(cardFrom) ? SIGHT : Math.max(SIGHT, cardReach(cardFrom) + 5, FAR_CUT + 10));
   const reach0 = showReach();
+  // metres past which a tree is its card this frame (WIDEST; a narrower screen keeps the width: director.js effectiveFov). The reach
+  // above stays, so no section comes or goes with the lens.
+  const cardsPast = ({ fov, aspect }) => (at ? cardFrom : cardFrom * Math.min(1, WIDEST / (Math.tan(fov * Math.PI / 360) * Math.min(aspect, 1.6))));
   const needed = sections.list.map(() => Infinity);
   const p = new THREE.Vector3();
   for (let t = 0; t <= BEATS.END; t += 1) {
@@ -376,7 +382,8 @@ export function createArdalur(world, { grey = false, seed = 4, route = createRou
       const t = world.flightTime ?? -1;
       const farOn = farLand.shown && t >= FAR.from && t < FAR.to;
       for (const i of lastVisible) if (belts[i]) belts[i].group.visible = !farOn;
-      setCardFade(real.cardFade, cardFrom); // the shaders fade a tree into its card over the band the cull draws both in
+      const cardsFrom = cardsPast(world.camera);
+      setCardFade(real.cardFade, cardsFrom); // the shaders fade a tree into its card over the band the cull draws both in
       let layerRemade = false;
       if (!at && layer.dirty && (farOn || !queue.busy)) { remakeLayer(); layerRemade = true; }
       world.camera.getWorldDirection(curDir);
@@ -386,7 +393,7 @@ export function createArdalur(world, { grey = false, seed = 4, route = createRou
         || camera.distanceToSquared(lastCullPos) > RECULL_MOVE_SQ
         || curDir.dot(lastCullDir) < RECULL_COS
         || visChanged || layerRemade
-        || cardFrom !== lastCullCardFrom || farOn !== lastCullFarOn || sightActive !== lastCullSight
+        || cardsFrom !== lastCullCardFrom || farOn !== lastCullFarOn || sightActive !== lastCullSight
         || fogDensity !== lastCullFog || world.camera.far !== lastCullFar
         || world.camera.fov !== lastCullFov || world.camera.aspect !== lastCullAspect
         || cullSigOf() !== lastCullSig
@@ -395,7 +402,7 @@ export function createArdalur(world, { grey = false, seed = 4, route = createRou
         lastCullCam = world.camera;
         lastCullPos.copy(camera);
         lastCullDir.copy(curDir);
-        lastCullCardFrom = cardFrom;
+        lastCullCardFrom = cardsFrom;
         lastCullFarOn = farOn;
         lastCullSight = sightActive;
         lastCullFog = fogDensity;
@@ -410,9 +417,9 @@ export function createArdalur(world, { grey = false, seed = 4, route = createRou
           crowns.room = room;
           seen.length = 0;
           for (const i of lastVisible) for (const mesh of plantMeshes[i]) seen.push(mesh);
-          cullBatches(seen, world.camera, 1.5, hide, cardFrom, 0, crowns, split);
+          cullBatches(seen, world.camera, 1.5, hide, cardsFrom, 0, crowns, split);
           stats.crowns = crowns.drawn;
-        } else for (const i of lastVisible) cullBatches(plantMeshes[i], world.camera, 1.5, hide, cardFrom);
+        } else for (const i of lastVisible) cullBatches(plantMeshes[i], world.camera, 1.5, hide, cardsFrom);
         lastCullSig = cullSigOf();
         // the far layer: the cards of the sections not shown, while the far land stands under them
         if (layer.mesh) {

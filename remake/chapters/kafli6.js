@@ -66,6 +66,7 @@ import { preloadSamples } from '../engine/audio/sfx.js';
 import { echoStar } from './kafli6-star.js';
 import { mountainScore, tuneFor, COLOURS } from './kafli6-score.js';
 import { mountainEffects } from './kafli6-effects.js';
+import { dollyZoom } from '../engine/camera/dolly-zoom.js';
 import { memories, livingValley, slopeFrame, valleyKinds } from './kafli6-view.js';
 import { cottonKinds } from './kafli6-fifa.js';
 import { gardenKinds } from './kafli6-garden.js';
@@ -194,6 +195,9 @@ const MEET_FRAMES = {
 };
 /** An upright screen (a tablet held tall): shots take their `tall` frame there. */
 const tallScreen = c => c.world.camera.aspect < 1;
+// She looms up behind them (Hitchcock's shot, engine/camera/dolly-zoom.js): from behind Egill on Mosi's back, [back, right, up] m from his
+// head, the lens closing as the camera rolls away; `held`: seconds before it does.
+export const LOOMS = { label: 'Grameðla gnæfir yfir', off: [3, -.85, .62], from: 76, to: 24, seconds: 2.4, screen: [.62, .58], held: .5 };
 /** Scene 6's shot `name` for Mosi at `stand` on `ground` (MEET_FRAMES, its `tall` frame when `tall`, else the route's meetShot). */
 function meetFrame(name, stand, ground, tall = false) {
   const frame = tall && MEET_FRAMES[name]?.tall ? MEET_FRAMES[name].tall : MEET_FRAMES[name];
@@ -1252,7 +1256,14 @@ function* sheComes(s, c) {
     yield s.wait(5.45);
   }
   else yield s.camera.move(reveal, { duration: 5.45 });
-  if (!c.reduced) cut(s,c,shot('she_comes'));
+  if (!c.reduced) {
+    // Egill and Mosi stay as big as they are, and she looms up behind them
+    const a = THREE.MathUtils.degToRad(mosi.raw.heading), [back, side, up] = LOOMS.off;
+    const way = [-Math.cos(a) * back - Math.sin(a) * side, up, -Math.sin(a) * back + Math.cos(a) * side];
+    const looming = dollyZoom({ ...LOOMS, way, distance: Math.hypot(back, side, up), subject: 'egill.head', point: out => egill.raw.headPosition(out), now: () => s.time, viewOf: s.camera.viewOf });
+    cut(s, c, looming);
+    s.after(LOOMS.held, () => looming.start());
+  }
   yield s.all(s.wait(3.65), s.after(.22, () => say(s, c, 'egill', 'k6_egill_mist', { hold: .16 })));
   cut(s,c,shot('eye'));
   c.gramedla.blink();

@@ -33,7 +33,7 @@ import { flightPlay, PLAY, panOf } from './kafli4-flight-play.js';
 import { wingFlaps } from './kafli4-flugedla.js';
 import { leafPuff } from './kafli4-wind.js';
 import { splash } from '../world/props/splash.js';
-import { flightShots, passSounds } from './kafli4-shots.js';
+import { flightShots, overTheFalls, passSounds } from './kafli4-shots.js';
 import { createWake } from './kafli4-wake.js';
 
 // The flight's lines (plan Task 15's WORDS, verbatim from spec 5 and 6; the full chapter adds the rest). The three marked * are the plan's
@@ -465,7 +465,7 @@ function* beats(s, c) {
   yield* at(fallsTop.from);
   fallsTop.cut({ tall: 1.48 }); // the last of the climb from over the lip: the rainbow in the spray (flight-camera.js)
   yield* at(fallsTop.to);
-  camera.shot('chase', { travel: flightShots.crest });
+  camera.shot('chase', { travel: overTheFalls(SLOW) });
   yield* at(SLOW.at);
   if (!c.reduced) {
     // the music plays on through the slow second (the owner, 2026-11-04: it going down there sounded wrong). Its playhead belongs to
@@ -483,6 +483,10 @@ function* beats(s, c) {
 
   yield* at(JUICE.wow);
   say('egill', 'k4_egill_wow', { ifQuiet: true }); // out of the spray into the gold
+  if (!c.reduced) {
+    yield* at(120);
+    camera.shot('side', { travel: flightShots.wonder }); // round them, from their faces to what they see
+  }
 
   // F. Up into the golden light (2:05–2:30): the whole land wide; Grameðla beyond the mountains; her biggest call over the land, seen
   // from down among the herd (a call shot), and the answers from everywhere; then the last part of a slow circle round them as the

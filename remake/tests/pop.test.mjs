@@ -726,6 +726,39 @@ test('a section is drawn before any of its trees is near enough to be a mesh, an
   }
 });
 
+test('a lens wider than 60° (the flight\'s rushes) makes a tree its card as much nearer as it draws it smaller, and no section comes or goes with the lens', () => {
+  const valley = valleyOf(true), { place, world: { camera } } = valley;
+  const { fov, aspect } = camera, { cardFrom } = FOREST.lod;
+  /** Low over the river, as the rush there: metres to the farthest tree still its mesh, the shaders' band, the sections shown. */
+  const through = (up, wide) => {
+    camera.fov = up;
+    camera.aspect = wide;
+    flyTo(valley, 31.4, 3);
+    let far = 0, fade = null;
+    for (const i of place.visible) {
+      for (const mesh of sectionMeshes(place.stats.sections[i])) {
+        if (mesh.userData.cards) fade ??= mesh.material.userData.cardFade.value.toArray();
+        for (const drawn of [mesh, mesh.userData.twin]) for (const r of drawn?.userData.cull.kept ?? []) if (r.carded) far = Math.max(far, r.ref.distanceTo(camera.position));
+      }
+    }
+    return { far, fade, shown: place.visible.join(' ') };
+  };
+  const usual = through(50, 1.6), most = through(60, 1.6), rush = through(82, 1.6);
+  // the same 60° on a tablet held upright: the director keeps its width, so the lens is 112° up and down (director.js effectiveFov)
+  const upright = through(2 * Math.atan(Math.tan(30 * DEG) * 1.6 / 0.625) / DEG, 0.625);
+  camera.fov = fov;
+  camera.aspect = aspect;
+  camera.updateProjectionMatrix();
+  for (const [name, seen] of Object.entries({ usual, most, upright })) {
+    assert.deepEqual(seen.fade, batch.cardBand(cardFrom), `${name}: the cards take over where they always have`);
+    assert.ok(seen.far > batch.cardBand(cardFrom)[0] || name === 'upright', `${name}: trees are meshes out to there (${seen.far.toFixed(0)} m)`);
+  }
+  const nearer = cardFrom * Math.tan(30 * DEG) / Math.tan(41 * DEG);
+  assert.deepEqual(rush.fade.map(Math.round), batch.cardBand(nearer).map(Math.round), 'the rush: the shaders\' band is as much nearer');
+  assert.ok(rush.far <= batch.cardReach(nearer) && rush.far > nearer * 0.7, `the rush: no tree is its mesh past the band (${rush.far.toFixed(0)} m)`);
+  assert.equal(rush.shown, usual.shown, 'the same sections are drawn whatever the lens');
+});
+
 test('a card, the sections\' ground and the far land at one point past 250 m take the same haze, while the far land shows', async () => {
   const farLandJs = await import('../world/ardalur/far-land.js');
   assert.equal(typeof farLandJs.farHazeAt, 'function', 'how much of the far land\'s haze a thing so far off takes (far-land.js farHazeAt)');

@@ -4,7 +4,8 @@
 //   farFriends(s, c, spots)  the three of them and Grameðla (world/props/far-friends.js), made after the start button shows
 //                            (kafli3.js: later), or before the first frame of the Fen
 //   haze(c, factor, seconds) the air thickens round the lookout (the fog's density, eased): the Fen far below reads far below
-//   lookDown(s, c)           at the top, the camera looks down past Egill at Mosi: "Vá… Mosi er pínulítill!", and Mosi's answer
+//   lookDown(s, c)           at the top, the camera looks down over Egill at Mosi, who shrinks far under him: "Vá… Mosi er pínulítill!",
+//                            and Mosi's answer
 //   findFriends(s, c)        "Horfðu vel, Egill…", the camera turns out over the Fen to the north-west and the child looks round for
 //                            Slóeðla and Flugeðla. A hint for each (a pan there and Mosi's line) at 12, 24 and 36 s, and at 48 s she is
 //                            found for the child; each found glitters, does what she does (far-friends.js: react), flies onto the map and
@@ -18,6 +19,7 @@
 import * as THREE from 'three';
 import { spyglass, greeting, scatter } from './kafli3-glass.js';
 import { createFarFriends } from '../world/props/far-friends.js';
+import { dollyZoom } from '../engine/camera/dolly-zoom.js';
 import { LOOKOUT_CAMERA, LOOKOUT_HEAD, MOSI_HEAD, downToMosi } from './kafli3-thorsedla.js';
 
 // The friends, in the order the script hints them (Slóeðla, Flugeðla: k2_mosi_hint_far1..2; then Uggeðla waves): where each stands in the
@@ -74,6 +76,8 @@ export const TEASE = { fov: 30, zoom: 3.03, aim: [-127.5, 2.59, -68.9], back: 3 
 // The roar is the recorded one (2.4 s, engine/audio/sfx.js SAMPLES), and her breath out comes as it ends; Mosi's line waits for
 // the roar's peak, so the roar is heard and not talked over (the owner, 2026-10-27).
 const ROAR = { line: 1.8, exhale: 2.3, walk: 0.5, speed: 2.3, ahead: 9, out: 10 };
+// Hitchcock's shot of Mosi growing tiny (engine/camera/dolly-zoom.js), from in front of Egill and over him; `held`: seconds before it rolls.
+export const TINY = { label: 'Mosi verður pínulítill', way: [.92, .62, -.2], distance: 10.7, from: 24, to: 78, seconds: 2, screen: [.66, .28], held: 1 };
 const HAZE = { up: 1.6, rise: 4 }; // the fog 1.6 times as thick at the lookout (twice washed the friends out), eased in over the lift's first 4 s
 const SCRATCH_FEET = new THREE.Vector3();
 const SCRATCH_PROJ = new THREE.Vector3();
@@ -137,15 +141,22 @@ export function haze(c, factor, seconds) {
 export const hazeUp = c => haze(c, HAZE.up, HAZE.rise);
 
 /**
- * At the top of the lift: he looks down at Mosi, small below on the bank beside her withers, and the camera looks down past him
- * (Task 3's LOOKOUT_CAMERA with its look down, kafli3-thorsedla.js): "Vá… Mosi er pínulítill!" once it has turned down to Mosi, so the
- * child sees what he sees. Mosi looks up at him: "Ég er ekki lítill, ég er langt í burtu!"
+ * At the top of the lift: he looks down at Mosi on the bank beside her withers, and the camera looks down over him: Egill stays as big
+ * as he is while Mosi and the whole Fen fall away under him (TINY), "Vá… Mosi er pínulítill!". Under reduced motion it follows him and
+ * looks down past him (LOOKOUT_CAMERA, kafli3-thorsedla.js). Mosi looks up at him: "Ég er ekki lítill, ég er langt í burtu!"
  */
 export function* lookDown(s, c) {
   const { egill, mosi } = c;
   yield egill.lookAt(MOSI_HEAD, { weight: 0.9, maxAngle: 60, maxPitch: 50 });
-  s.camera.follow('egill', { ...LOOKOUT_CAMERA, look: downToMosi(c) });
-  yield s.wait(1.4);
+  if (c.reduced) {
+    s.camera.follow('egill', { ...LOOKOUT_CAMERA, look: downToMosi(c) });
+    yield s.wait(1.4);
+  } else {
+    const falling = dollyZoom({ ...TINY, subject: 'egill.head', point: out => egill.raw.headPosition(out), now: () => s.time, viewOf: s.camera.viewOf });
+    s.camera.cut(falling);
+    yield s.wait(TINY.held);
+    falling.start();
+  }
   yield* c.say('egill', 'k2_egill_tiny');
   yield mosi.lookAt('egill.head', { weight: 0.85, maxAngle: 50, maxPitch: 50 });
   yield* c.say('mosi', 'k2_mosi_notsmall');

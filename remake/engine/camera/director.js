@@ -120,11 +120,16 @@ export function createDirector({ camera, world, shots = {}, lint = true }) {
     return deg(2 * Math.atan(Math.tan(halfWidth) / clamped));
   }
 
+  /** Half of what this screen shows through an authored lens, a metre in front of it: { across, up }. */
+  function viewOf(fov) {
+    const up = Math.tan(rad(effectiveFov(fov)) / 2);
+    return { across: up * (camera.aspect || AUTHORED_ASPECT), up };
+  }
+
   // Aim so that `subject` lands exactly at screen position [u, v] seen from `position` with `fov`:
   // find the tilt that gives the subject's ray the right height, then the turn that lines it up.
   function compose(position, subject, [u, v], fov, out) {
-    const tanV = Math.tan(rad(effectiveFov(fov)) / 2);
-    const tanH = tanV * (camera.aspect || AUTHORED_ASPECT);
+    const { across: tanH, up: tanV } = viewOf(fov);
     const s = va.set((u - 0.5) * 2 * tanH, (0.5 - v) * 2 * tanV, -1).normalize(); // camera space
     const d = vb.copy(subject).sub(position);
     const distance = d.length() || 1;
@@ -161,7 +166,8 @@ export function createDirector({ camera, world, shots = {}, lint = true }) {
   // Static rules for where a shot ends up: lens, height, no top-down, faces clear of the UI.
   function lintShot(label, s, position, target, fov) {
     const [minLens, maxLens] = LIMITS.lens;
-    if (fov < minLens || fov > maxLens) warn(`shot "${label}" uses a ${fov.toFixed(0)} degree lens (keep it between ${minLens} and ${maxLens})`);
+    // `anyLens` (a shot spec's own word): this one cut may use a lens past the rule (a dolly zoom, a ride through his eyes)
+    if (!s.anyLens && (fov < minLens || fov > maxLens)) warn(`shot "${label}" uses a ${fov.toFixed(0)} degree lens (keep it between ${minLens} and ${maxLens})`);
     // `aerial` (a shot spec's own word): this one cut may stand high and look down (the festival's last look at the top from over
     // Egill as the seventh star lifts him, spec 4: "Fjallstoppurinn ljómar lítill fyrir neðan")
     // On a boat shot the visible floor is the waterline. A submerged lens still needs clearance above the bed.
@@ -630,6 +636,6 @@ export function createDirector({ camera, world, shots = {}, lint = true }) {
     get cuts() { return cuts; },
     get handheldLevel() { return hand.level; },
     cut, move, orbit, push, lookAt, zoom, follow, drive, explore, look, hint, handheld, stop, update, apply,
-    shadowFocus, effectiveFov, poseOf,
+    shadowFocus, effectiveFov, viewOf, poseOf,
   };
 }

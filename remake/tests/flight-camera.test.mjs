@@ -10,6 +10,8 @@ import { createDirector } from '../engine/camera/director.js';
 import { createFlier, rideFlier } from '../engine/flier.js';
 import { createFlightCamera, FLIGHT_RULES, CLEAR, stillViews } from '../engine/camera/flight-camera.js';
 import { createRoute, BEATS, CALL_SHOTS, STILLS, NESTS } from '../chapters/kafli4-route.js';
+import { flightShots, overTheFalls } from '../chapters/kafli4-shots.js';
+import { SLOW } from '../chapters/kafli4-flight.js';
 import { createTerrain } from '../world/ardalur/terrain.js';
 import { rainbowLevel } from '../world/props/waterfall.js';
 import { pickLook } from '../engine/looks.js';
@@ -512,4 +514,105 @@ test('the shot over the lip looks away from the chapter sun as she comes up the 
   });
   assert.ok(frames > 70);
   done();
+});
+
+// The shots the owner asked for on 2026-12-23 (chapters/kafli4-shots.js): the feeling of speed from the lens, the falls from far out as
+// time slows over their edge, and round the two of them from their faces to what they see.
+const V3 = THREE.Vector3;
+/** The scored shot `travel` as the chapter plays it from one flight second to another, `each(t, what is seen)` every frame. Returns the camera's warnings. */
+function score(name, travel, [from, till], { aspect = 1.6, reduced = false, ...options }, each) {
+  const { director, flier, camera, done } = setUp({ reduced });
+  world.camera.aspect = aspect;
+  world.camera.updateProjectionMatrix();
+  flier.update(from);
+  updateActors(world.actors.values(), DT);
+  camera.shot(name, { ...options, travel });
+  const head = flugedla.model.getObjectByName('Head'), bones = [];
+  flugedla.model.traverse(o => { if (o.isBone) bones.push(o); });
+  const on = p => { const q = p.project(world.camera); return { x: (q.x + 1) / 2, v: (1 - q.y) / 2, ahead: q.z < 1 }; };
+  for (let t = from, dt = 0; t <= till + 1e-9; t += dt) {
+    dt = t >= SLOW.at && t < SLOW.at + SLOW.seconds * SLOW.scale ? DT * SLOW.scale : DT; // the chapter's clock runs at a quarter there
+    flier.update(t);
+    updateActors(world.actors.values(), dt);
+    director.update(dt);
+    world.scene.updateMatrixWorld(true);
+    const eye = world.camera.position, body = flugedla.root.localToWorld(new V3(0.06, 2.6, 0)), view = world.camera.getWorldDirection(new V3());
+    const across = bones.map(bone => on(bone.getWorldPosition(new V3())).x);
+    each(t, {
+      eye, body, lens: world.camera.fov, off: eye.distanceTo(body), egill: on(egill.headPosition(new V3())), head: on(head.getWorldPosition(new V3())),
+      wide: Math.max(...across) - Math.min(...across), // her share of the frame's width, wing tip to wing tip
+      size: 1 / (body.clone().sub(eye).dot(view) * Math.tan(THREE.MathUtils.degToRad(world.camera.fov) / 2)), // a metre of her, in the frame's height
+    });
+  }
+  const warned = director.warnings.map(w => w.message);
+  world.camera.aspect = 1.6;
+  world.camera.updateProjectionMatrix();
+  done();
+  return warned;
+}
+const inFrame = ({ x, v, ahead }, edge = 0.05) => ahead && x > edge && x < 1 - edge && v > 0.08 && v < 0.7;
+const where = ({ x, v }) => `at ${x.toFixed(2)}, ${v.toFixed(2)}`;
+const shapes = [['16:10', 1.6], ['upright', 0.625]];
+// the shot, its flight seconds, one just before the lens opens and one while it is widest
+const RUSHES = [
+  ['chase', 'tunnel', [15, 20.7], 15.2, 17.5],
+  ['chase', 'river', [28.3, 35], 29.1, 32],
+  ['chase', 'narrows', [80, 83], 80.4, 82],
+  ['chase', 'low', [88.9, 91.5], 88.9, 90, { quick: true }],
+];
+
+test('in a rush the lens opens to 80 degrees and she keeps her size: only the land goes by faster', () => {
+  for (const [name, row, span, calm, fast, options = {}] of RUSHES) for (const [shape, aspect] of shapes) {
+    let before = null, open = null;
+    const warned = score(name, flightShots[row], span, { aspect, ...options }, (t, seen) => {
+      assert.ok(inFrame(seen.egill) && inFrame(seen.head), `${row}, ${shape}, ${t.toFixed(1)} s: Egill ${where(seen.egill)}, her head ${where(seen.head)}`);
+      assert.ok(seen.eye.y - world.heightAt(seen.eye.x, seen.eye.z) > CLEAR - 1e-6, `${row}, ${shape}: the camera clear of the ground`);
+      if (t >= calm - 1e-6) before ??= seen;
+      if (t >= fast - 1e-6) open ??= seen;
+    });
+    assert.deepEqual(warned, [], `${row}, ${shape}`);
+    if (aspect === 1.6) assert.ok(open.lens >= 78 && open.lens <= 82.5, `${row}: a ${open.lens.toFixed(0)} degree lens`);
+    assert.ok(open.size > before.size * 0.75 && open.size < before.size * 1.6, `${row}, ${shape}: she is ${(open.size / before.size).toFixed(2)} of her size`);
+    assert.ok(open.off < before.off * 0.85, `${row}, ${shape}: and the camera nearer her, ${open.off.toFixed(1)} m for ${before.off.toFixed(1)}`);
+  }
+});
+
+test('over the falls the camera lets her go as time slows, far out over the gorge, and she stays in the picture, tiny', () => {
+  for (const [shape, aspect] of shapes) {
+    let last = null, least = Infinity;
+    const warned = score('chase', overTheFalls(SLOW), [116, 120], { aspect }, (t, seen) => {
+      if (t <= SLOW.at) assert.ok(seen.off < 9, `${shape}: with her until time slows (${seen.off.toFixed(1)} m off)`);
+      assert.ok(inFrame(seen.egill, 0.08), `${shape}, ${t.toFixed(2)} s: Egill ${where(seen.egill)}`);
+      const over = seen.eye.y - world.heightAt(seen.eye.x, seen.eye.z);
+      assert.ok(over > 2, `${shape}, ${t.toFixed(2)} s: the camera ${over.toFixed(1)} m over the ground`);
+      for (let k = 0.05; k < 0.97; k += 0.02) {
+        const p = seen.eye.clone().lerp(seen.body, k);
+        assert.ok(world.heightAt(p.x, p.z) < p.y, `${shape}, ${t.toFixed(2)} s: the land hides her (${(k * 100).toFixed(0)} %)`);
+      }
+      if (last) assert.ok(t < SLOW.at + 1.5 || seen.eye.distanceTo(last) < 1e-6, `${shape}: it comes to rest`);
+      last = seen.eye.clone();
+      least = Math.min(least, seen.wide);
+    });
+    assert.deepEqual(warned, [], shape);
+    assert.ok(last.distanceTo(new V3(-1317, 57, 141)) < 0.01, `${shape}: where it was sent`);
+    assert.ok(least > (aspect < 1 ? 0.05 : 0.025), `${shape}: she is at least ${(least * 100).toFixed(1)} % of the frame's width`);
+  }
+});
+
+test('after the falls the camera goes round them, and both of them are in the picture all the way', () => {
+  for (const [shape, aspect] of shapes) {
+    const warned = score('side', flightShots.wonder, [120, 125], { aspect }, (t, seen) => {
+      for (const [who, at] of [['Egill', seen.egill], ['her head', seen.head]]) assert.ok(inFrame(at, 0.2), `${shape}, ${t.toFixed(1)} s: ${who} ${where(at)}`);
+    });
+    assert.deepEqual(warned, [], shape);
+  }
+});
+
+test('reduced motion: none of these shots moves on its own or changes its lens', () => {
+  for (const [name, travel, span] of [...RUSHES.map(([name, row, span]) => [name, flightShots[row], span]), ['chase', overTheFalls(SLOW), [116, 120]], ['side', flightShots.wonder, [120, 125]]]) {
+    const lens = new Set(), off = [];
+    score(name, travel, span, { reduced: true }, (t, seen) => { lens.add(seen.lens.toFixed(3)); off.push(seen.off); });
+    assert.equal(lens.size, 1, `${name}: lenses ${[...lens].slice(0, 5)}`);
+    assert.ok(Math.max(...off) - Math.min(...off) < 1.2, `${name}: ${Math.min(...off).toFixed(1)} to ${Math.max(...off).toFixed(1)} m from her`);
+  }
 });

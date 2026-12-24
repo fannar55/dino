@@ -324,6 +324,8 @@ test('Þórseðla\'s standing points are clear of plants', () => {
   const conifers = plan.placements.filter(p => p.name === 'swampConifer' && Math.hypot(p.x - head[0], p.z - head[2]) < 8);
   assert.ok(conifers.length >= 2, `${conifers.length} conifers before her head`);
   for (const c of conifers) assert.ok(c.model.height * c.scale > 8.5 && c.model.height * c.scale < 13, `a conifer she bites is ${(c.model.height * c.scale).toFixed(1)} m tall`);
+  // and none of them hides the Fen from him on her head at the top of the lift, seen through his eyes (the owner, 2026-12-23)
+  for (const c of conifers) assert.ok(terrain.heightAt(c.x, c.z) + c.model.height * c.scale < LOOKOUT_HEAD[1] + 0.1, `he looks out over a conifer ${(c.model.height * c.scale).toFixed(1)} m tall`);
   // the far friends are far out, 60 to 120 m from the middle of the Fen
   for (const [name, [x, z]] of Object.entries(layout.farFriends)) {
     const d = Math.hypot(x - layout.clearing.center[0], z - layout.clearing.center[1]);
