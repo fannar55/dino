@@ -3,7 +3,7 @@
 // only the installed app, never a tab, and never the home server.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { lineFor, missingOf, percentOf, unusedOf, isInstalled, mayRegister, installHintFor } from '../engine/offline/plan.js';
+import { lineFor, missingOf, percentOf, unusedOf, isInstalled, mayRegister, installWay, isHandheld, chromeUrlFor } from '../engine/offline/plan.js';
 
 const NB = ' ';
 
@@ -51,31 +51,33 @@ test('only the installed app downloads, and the home server never registers', ()
   assert.equal(mayRegister(win(app, { serviceWorker: null })), false, 'a browser with no service workers');
 });
 
-test('installHintFor picks the right install button or hint per platform and stays quiet when installed or dismissed', () => {
+test('installWay names the card that fits the device, and none where there is nothing to ask', () => {
   const app = 'https://mosi.fannar55.workers.dev/remake/';
-  const androidChrome = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/130.0.0.0 Mobile Safari/537.36';
-  const androidFirefox = 'Mozilla/5.0 (Android 14; Mobile; rv:131.0) Gecko/131.0 Firefox/131.0';
-  const androidFb = 'Mozilla/5.0 (Linux; Android 14; Pixel 8; wv) AppleWebKit/537.36 [FBAN/MessengerForiOS;FBAV/450.0]';
-  const iosSafari = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_6 like Mac OS X) AppleWebKit/605.1.15 Version/17.6 Mobile/15E148 Safari/604.1';
-  const ipadDesktop = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/17.6 Safari/605.1.15';
-  const iosFb = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_6 like Mac OS X) AppleWebKit/605.1.15 [FBAN/FBIOS;FBAV/450.0]';
-
-  // Android Chrome: quiet before beforeinstallprompt, native prompt button once it fires
-  assert.equal(installHintFor(win(app, { userAgent: androidChrome })), null);
-  assert.deepEqual(installHintFor(win(app, { userAgent: androidChrome }), { canPrompt: true }), { kind: 'prompt', label: 'Setja upp forrit', detail: null });
-
-  // Already installed, dismissed, or home server without ?forrit=: never shown
-  assert.equal(installHintFor(win(app, { display: 'fullscreen', userAgent: androidChrome }), { canPrompt: true }), null);
-  assert.equal(installHintFor(win(app, { standalone: true, userAgent: iosSafari })), null);
-  assert.equal(installHintFor(win(app, { userAgent: androidChrome }), { canPrompt: true, dismissed: true }), null);
-  assert.equal(installHintFor(win('http://localhost:4190/remake/', { userAgent: androidChrome }), { canPrompt: true }), null);
-
-  // Embedded in-app browsers point to Chrome or Safari
-  assert.deepEqual(installHintFor(win(app, { userAgent: androidFb })), { kind: 'inapp', label: 'Opnaðu í Chrome til að setja upp', detail: null });
-  assert.deepEqual(installHintFor(win(app, { userAgent: iosFb })), { kind: 'inapp', label: 'Opnaðu í Safari til að setja upp', detail: null });
-
-  // iPhone / iPad Safari & Android Firefox offer a tap-to-reveal one-line hint
-  assert.equal(installHintFor(win(app, { userAgent: iosSafari }))?.kind, 'ios');
-  assert.equal(installHintFor(win(app, { userAgent: ipadDesktop, maxTouchPoints: 5 }))?.kind, 'ios');
-  assert.equal(installHintFor(win(app, { userAgent: androidFirefox }))?.kind, 'android-menu');
+  const chrome = 'Mozilla/5.0 (Linux; Android 16; K) AppleWebKit/537.36 Chrome/158.0.0.0 Mobile Safari/537.36';
+  const firefox = 'Mozilla/5.0 (Android 16; Mobile; rv:141.0) Gecko/141.0 Firefox/141.0';
+  const messenger = 'Mozilla/5.0 (Linux; Android 16; HNX; wv) AppleWebKit/537.36 [FB_IAB/Orca-Android;FBAV/530.0.0;]';
+  const iphone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 Version/26.1 Mobile/15E148 Safari/604.1';
+  const ipad = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/26.1 Safari/605.1.15';
+  const iosMessenger = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 [FBAN/MessengerForiOS;FBAV/530.0]';
+  const pc = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/159.0.0.0 Safari/537.36';
+  const way = (userAgent, options, more = {}, href = app) => installWay(win(href, { userAgent, ...more }), options);
+  assert.equal(way(chrome, { canPrompt: true }), 'bod');
+  assert.equal(way(chrome), 'bod', 'before the offer too: the tap can bring it');
+  assert.equal(way(firefox), 'android', 'Firefox never offers: the steps at once');
+  assert.equal(way(messenger), 'chrome');
+  assert.equal(way(iosMessenger), 'safari');
+  assert.equal(way(iphone), 'iphone');
+  assert.equal(way(ipad, {}, { maxTouchPoints: 5 }), 'ipad');
+  assert.equal(way(pc, { canPrompt: true }), 'bod');
+  // nothing to ask: a PC whose browser offers nothing, a Mac, the installed app, a device that has it, the home server
+  assert.equal(way(pc), null);
+  assert.equal(way(ipad, {}, { maxTouchPoints: 0 }), null);
+  assert.equal(way(chrome, { canPrompt: true }, { display: 'fullscreen' }), null);
+  assert.equal(way(iphone, {}, { standalone: true }), null);
+  assert.equal(way(chrome, { kept: true }), null);
+  assert.equal(way(chrome, { kept: true, canPrompt: true }), 'bod', 'taken off the device again: the browser offers it');
+  assert.equal(way(chrome, { canPrompt: true }, {}, 'http://localhost:4190/remake/'), null);
+  assert.deepEqual([chrome, iphone, pc].map(userAgent => isHandheld(win(app, { userAgent }))), [true, true, false]);
+  assert.equal(isHandheld(win(app, { userAgent: ipad, maxTouchPoints: 5 })), true);
+  assert.equal(chromeUrlFor(new URL(app)), 'intent://mosi.fannar55.workers.dev/remake/#Intent;scheme=https;package=com.android.chrome;end');
 });

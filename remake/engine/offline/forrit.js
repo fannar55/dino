@@ -10,12 +10,21 @@
 // The line under Byrja (index.html #forrit-lina) says how far it is, only on the start screen and only in the installed app.
 // A browser tab never downloads the game; a tab beside the installed app (a PC or Android, where the two share one store and the
 // worker answers both) keeps the kept version fresh, quietly. The rules themselves are in plan.js.
-import { lineFor, missingOf, percentOf, unusedOf, isInstalled, mayRegister, installHintFor } from './plan.js';
+//
+// In a browser it also asks the player to install the game, on the start screen only. The browser's offer (beforeinstallprompt) comes a
+// second or two into the page, before this code has: index.html keeps it from the first moment (window.__uppsetning), or no player would ever
+// be asked. On a tablet or a phone the card (install-card.js) comes by itself once the cover has stood CARD_AFTER ms, once a visit, until
+// „Spila í vafranum“ has been the answer ASK_AT_MOST times; the button in the corner stays.
+import { lineFor, missingOf, percentOf, unusedOf, isInstalled, isHandheld, mayRegister, installWay, chromeUrlFor } from './plan.js';
+import { createInstallCard } from './install-card.js';
 
 const FILES = 'mosi-skrar';
 const LISTS = 'mosi-listar';
 const LIST_URL = '/remake/offline.json';
-const DISMISS_KEY = 'mosi:install-dismissed';
+const ASKED_KEY = 'mosi:uppsetning-spurt'; // how often the player has chosen to go on in the browser
+const ASK_AT_MOST = 3;
+const CARD_AFTER = 1600; // ms the cover stands alone before the card
+const OFFER_WAIT = 2500; // ms the card's button waits for an offer that its own tap may bring
 const listKey = name => `/remake/__listar__/${name}`;
 const fileKey = hash => `/remake/__skrar__/${hash}`;
 const lastPart = url => url.slice(url.lastIndexOf('/') + 1);
@@ -56,22 +65,25 @@ export function createForrit({
   win = globalThis.window, doc = globalThis.document, line = doc?.getElementById('forrit-lina'),
   installBox = doc?.getElementById?.('forrit-uppsetning') ?? null,
   installBtn = doc?.getElementById?.('forrit-setja-upp') ?? null,
-  installText = doc?.getElementById?.('forrit-setja-upp-texti') ?? null,
-  dismissBtn = doc?.getElementById?.('forrit-loka') ?? null,
-  detailEl = doc?.getElementById?.('forrit-leidbeining') ?? null,
   fetchImpl, cachesImpl, subtle, reload, channel,
+  later = (fn, ms) => { const timer = setTimeout(fn, ms); return () => clearTimeout(timer); },
 } = {}) {
   let phase = null;        // { phase, percent } for lineFor
   let installed = false;   // the line belongs to the installed app only
   let onStartScreen = false;
   let started = false;
   let gone = false;        // the brake
-  let deferredPrompt = null;
+  let offer = win?.__uppsetning ?? null; // the browser's, until it is used
+  let offerCame = null;    // the card's button, waiting for one
+  let refused = 0;         // times the browser would not open its dialog
   let appInstalled = false;
-  let showDetail = false;
-  let promptDismissed = (() => {
-    try { return win?.localStorage?.getItem?.(DISMISS_KEY) === '1'; } catch { return false; }
-  })();
+  let kept = true;         // whether this device already has the app's store; true until it is known
+  let due = false;         // the cover has stood its moment
+  let asked = false;       // once a visit
+  let putOff = null;
+  const timesAsked = () => { try { return Number(win.localStorage.getItem(ASKED_KEY)) || 0; } catch { return 0; } };
+  const card = doc?.body && win?.location ? createInstallCard(doc, { chromeUrl: chromeUrlFor(win.location), onInstall: () => { void install(); }, onStay: stay }) : null;
+  const way = () => (appInstalled || gone || !onStartScreen || started ? null : installWay(win, { canPrompt: Boolean(offer), kept }));
 
   function show() {
     if (line) {
@@ -81,63 +93,78 @@ export function createForrit({
       }
       line.hidden = !(installed && phase && onStartScreen && !started && !gone);
     }
-    if (!installBox) return;
-    const hint = (!appInstalled && !gone && onStartScreen && !started)
-      ? installHintFor(win, { canPrompt: Boolean(deferredPrompt), dismissed: promptDismissed })
-      : null;
-    installBox.hidden = !hint;
-    if (!hint) {
-      if (detailEl) detailEl.hidden = true;
-      return;
-    }
-    if (installText) installText.textContent = hint.label;
-    else if (installBtn) installBtn.textContent = hint.label;
-    if (installBtn) installBtn.disabled = hint.kind === 'inapp';
-    if (detailEl) {
-      detailEl.textContent = hint.detail ?? '';
-      detailEl.hidden = !(hint.detail && showDetail);
-    }
+    if (installBox) installBox.hidden = !way();
   }
   const setPhase = next => { phase = next; show(); };
+
+  /** The card, by itself, on a tablet or a phone. */
+  function ask() {
+    if (!due || asked || !card || card.state || !isHandheld(win) || timesAsked() >= ASK_AT_MOST) return;
+    const state = way();
+    if (!state) return;
+    asked = true;
+    card.show(state);
+  }
+  function stay() {
+    try { win.localStorage.setItem(ASKED_KEY, String(timesAsked() + 1)); } catch { /* private mode */ }
+    card.close();
+    show();
+  }
+  /** The device's own dialog: from the card, or straight from the button in the corner. */
+  async function install() {
+    let use = offer;
+    if (!use) {
+      card?.wait();
+      use = await new Promise(resolve => {
+        const giveUp = later(() => resolve(null), OFFER_WAIT);
+        offerCame = event => { giveUp(); resolve(event); };
+      });
+      offerCame = null;
+      if (!card?.state) return; // put away meanwhile
+      if (!use) { card.show('android'); return; }
+    }
+    offer = win.__uppsetning = null;
+    try {
+      await use.prompt();
+    } catch {
+      offer ??= use; // the tap was too old by then: kept for the next one
+      if (card?.state) card.show(++refused > 1 ? 'android' : 'bod');
+      show();
+      return;
+    }
+    if ((await use.userChoice)?.outcome === 'accepted') {
+      if (!appInstalled && isHandheld(win) && !started) card?.show('vinnur');
+      appInstalled = true;
+    } else if (card?.state) card.show('bod');
+    show();
+  }
 
   win?.addEventListener?.('beforeinstallprompt', event => {
     if (isInstalled(win) || appInstalled) return;
     event.preventDefault?.();
-    deferredPrompt = event;
+    offer = event;
+    if (offerCame) offerCame(event);
+    else if (card?.state === 'android') card.show('bod');
     show();
+    ask();
   });
   win?.addEventListener?.('appinstalled', () => {
     appInstalled = true;
-    deferredPrompt = null;
-    showDetail = false;
+    offer = null;
+    if (isHandheld(win) && onStartScreen && !started) card?.show('komid');
     show();
   });
-  installBtn?.addEventListener?.('click', async () => {
-    if (deferredPrompt) {
-      const prompt = deferredPrompt;
-      deferredPrompt = null;
-      try {
-        await prompt.prompt?.();
-        const choice = await prompt.userChoice;
-        if (choice?.outcome === 'accepted') appInstalled = true;
-      } catch {
-        // user dismissed or browser declined the prompt
-      }
-      show();
-      return;
-    }
-    const hint = installHintFor(win, { canPrompt: false, dismissed: promptDismissed });
-    if (hint?.detail) {
-      showDetail = !showDetail;
-      show();
-    }
+  installBtn?.addEventListener?.('click', () => {
+    if (offer || !card) void install();
+    else if (way()) card.show(way());
   });
-  dismissBtn?.addEventListener?.('click', () => {
-    promptDismissed = true;
-    showDetail = false;
-    try { win?.localStorage?.setItem?.(DISMISS_KEY, '1'); } catch { /* private mode */ }
-    show();
-  });
+  if (win?.location && installWay(win, { canPrompt: true })) {
+    void (async () => {
+      try { kept = await (cachesImpl ?? win.caches).has(LISTS); } catch { kept = false; }
+      show();
+      ask();
+    })();
+  }
 
   async function run() {
     if (!mayRegister(win)) return;
@@ -295,9 +322,18 @@ export function createForrit({
 
   return {
     /** The start screen shows Byrja: the line may show. */
-    startScreen() { onStartScreen = true; show(); },
+    startScreen() {
+      onStartScreen = true;
+      show();
+      putOff ??= later(() => { due = true; ask(); }, CARD_AFTER);
+    },
     /** The child pressed Byrja (or the page plays at once): the line goes, and the download takes one file at a time. */
-    started() { started = true; show(); },
+    started() {
+      started = true;
+      putOff?.();
+      card?.close();
+      show();
+    },
     done,
   };
 }

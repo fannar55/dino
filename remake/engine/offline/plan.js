@@ -70,23 +70,24 @@ const isIos = win => {
 const isAndroid = win => /Android/i.test(uaOf(win));
 const isInAppBrowser = win => /FBAN|FBAV|Instagram|Messenger|WhatsApp|Line\/|MicroMessenger|Snapchat|TikTok|;\s*wv\)/i.test(uaOf(win));
 
+/** A tablet or a phone: there the card asks by itself (forrit.js); a PC has the button in the corner. */
+export const isHandheld = win => isAndroid(win) || isIos(win);
+
 /**
- * The quiet install hint shown under Byrja on the start screen (never in the installed app, never when dismissed, never on the home
- * server without ?forrit=). Android/PC Chrome & Edge show the native install button once `beforeinstallprompt` fires (`canPrompt`),
- * in-app browsers (Messenger, WhatsApp, etc.) point the parent to Chrome/Safari, and iPad/iPhone Safari & Android Firefox offer a
- * tap-to-reveal one-line hint.
+ * How this browser puts the game on the home screen, as the name of the card that says it (install-card.js), or null where there is
+ * nothing to ask: in the installed app, on a device that already has it (`kept`: its store is there), on the home server without ?forrit=,
+ * and on a PC whose browser has not offered it. `canPrompt`: the browser has offered (beforeinstallprompt), so the game's button opens the
+ * device's own dialog. Android's Chrome gets that button before the offer too: the tap on it can be what the browser was waiting for.
  */
-export function installHintFor(win, { canPrompt = false, dismissed = false } = {}) {
-  if (!win || dismissed || isInstalled(win) || !mayRegister(win)) return null;
-  if (canPrompt) return { kind: 'prompt', label: 'Setja upp forrit', detail: null };
-  if (isInAppBrowser(win)) {
-    return { kind: 'inapp', label: isIos(win) ? 'Opnaðu í Safari til að setja upp' : 'Opnaðu í Chrome til að setja upp', detail: null };
-  }
-  if (isIos(win)) {
-    return { kind: 'ios', label: 'Setja á heimaskjá', detail: 'Ýttu á Deila-táknið og veldu „Bæta á heimaskjá“' };
-  }
-  if (isAndroid(win) && /Firefox/i.test(uaOf(win))) {
-    return { kind: 'android-menu', label: 'Setja upp forrit', detail: 'Ýttu á valmyndina (⋮) og veldu „Setja upp“' };
-  }
+export function installWay(win, { canPrompt = false, kept = false } = {}) {
+  if (!win || isInstalled(win) || !mayRegister(win)) return null;
+  if (canPrompt) return 'bod';
+  if (kept) return null;
+  if (isInAppBrowser(win)) return isIos(win) ? 'safari' : 'chrome';
+  if (isIos(win)) return /iPhone|iPod/i.test(uaOf(win)) ? 'iphone' : 'ipad';
+  if (isAndroid(win)) return /Firefox/i.test(uaOf(win)) ? 'android' : 'bod';
   return null;
 }
+
+/** The address that opens this page in Chrome from inside another Android app (Messenger, Facebook). */
+export const chromeUrlFor = ({ host, pathname }) => `intent://${host}${pathname}#Intent;scheme=https;package=com.android.chrome;end`;
