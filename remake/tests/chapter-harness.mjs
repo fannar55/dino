@@ -228,7 +228,7 @@ export function fakeBook() {
  * it appears and drags each flower to Kambeðla's mouth. `noseAt` is for a child who taps only Mosi's nose: the seconds after it
  * becomes a target at which each tap comes. `earlyTap` ({ name, after }) is for a child who taps one target `after` seconds after
  * it appears, and nothing else. `shaped` plays on each place's own ground and water (groundOnly) instead of a flat floor, and
- * `onFrame({ t, world, stage, director, pointer, ui, shot })` is called after every frame, for a test that watches something as it goes.
+ * `onFrame({ t, world, stage, director, pointer, ui, book, save, seen, shot })` is called after every frame, for a test that watches something as it goes.
  * `draws`: a firstDraws() (first-draws.mjs), which finds what the chapter builds as the child watches.
  *
  * As main.js has it, the chapter's later things (chapter.later.make: chapter 2's far friends) are made before the first frame
@@ -760,7 +760,7 @@ export async function playUnattended(chapterModule, { limit = 600, seeking = tru
     }
     const warming = draws?.onFrame({ t, world, locations });
     if (warming) await warming; // the first frame's: the game stands still while the warm-ups' models load
-    onFrame?.({ t, world, stage, director, pointer, sunFace, ui, book, seen, shot: shotNow });
+    onFrame?.({ t, world, stage, director, pointer, sunFace, ui, book, save, seen, shot: shotNow });
     for (const [name, jaw] of jaws) {
       const actor = world.actors.get(name);
       if (!actor.talking || !lastLine.has(name)) continue;

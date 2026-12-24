@@ -62,10 +62,10 @@ const playedByAnEagerChild = () => (eager ??= playUnattended(kafli1, { seeking: 
 const words = text => text.replace(/\[[^\]]*\]\s*/g, '').trim(); // what is said, without the voice's tags
 
 test('kafli1 uses only lines that exist', async () => {
-  // Retain the old guided tour's recordings in the archive, never in the story.
-  const retired = /^k1_mosi_book(?:_(?:close|reopen|dinos|videos|map|games|done))?$/;
-  const source = new Map(SOURCE.filter(l => !retired.test(l.id)).map(line => [line.id, line]));
-  assert.equal(Object.keys(chapter.lines).some(id => retired.test(id)), false);
+  // The long speech that began the book's tour stays in the archive: finding the butterfly's picture took its place (23 December 2026).
+  const retired = 'k1_mosi_book';
+  const source = new Map(SOURCE.filter(l => l.id !== retired).map(line => [line.id, line]));
+  assert.ok(!(retired in chapter.lines));
   // Each of the chapter's lines is a recording the game has, with the words it was recorded with. The invitation to "Eitt!" is one of
   // the card game's lines (the eitt set).
   for (const [id, line] of Object.entries(chapter.lines)) {
@@ -242,9 +242,9 @@ test('every required wait has an auto option for seeking: the chapter plays to i
   for (let i = 1; i < timeline.length; i++) assert.ok(timeline[i].at > timeline[i - 1].at + 5, `scene ${i + 1} comes well after scene ${i}`);
   assert.equal(world.location, 'burknalaut');
   assert.equal(seen.kambedlaInClearing, false, 'Kambeðla never shows in the clearing');
-  assert.equal(journal.hasSeen(LETTER), false);
+  assert.equal(journal.hasSeen(LETTER), true, 'the letter is collected whether or not anybody taps it');
   assert.equal(journal.hasSeen(STAMP), false);
-  assert.equal(seen.spoken.has('k1_mosi_letter'), false);
+  assert.equal(seen.spoken.has('k1_mosi_letter'), true, 'and read');
   assert.equal(world.actors.get('kambedla').root.visible, true);
   // The flowers were all found and picked, her plates all lit, the star is in the book and the book is open.
   const flowers = world.scene.children.filter(o => /^Glow flower (stone|ferns|tree)$/.test(o.name));
@@ -253,9 +253,13 @@ test('every required wait has an auto option for seeking: the chapter plays to i
   assert.deepEqual(journal.stars, ['k1_kambedla']);
   assert.deepEqual(book.opened, [
     ['animals', 'script'],
+    ['animals', 'script'],
+    ['dinosaurs', 'script'],
+    ['videos', 'script'],
+    ['map', 'script'],
     ['games', 'script'],
     ['games', 'script'],
-  ], 'the butterfly leads straight to the dice, then scene 10 ends in games');
+  ], 'scene 5 leads the child through the book (the butterfly, closed and opened again, dinosaurs, videos, map, games), and scene 10 ends in games');
   assert.equal(journal.isOpen, true);
   assert.equal(winks.length, 2, 'the sun winks twice: "Sólin bíður ekki" and the star');
   assert.deepEqual(seen.held, { atTray: 3, atMmm: [2, 1, 0] }, 'the three flowers stay in his hands until each goes into her mouth');
@@ -321,7 +325,7 @@ test('the map comes up as the ride begins: piece a drawn before "Haltu þér fas
     const [moment] = moments;
     assert.deepEqual(moment.ids, ['a'], `${how}: the leg from the clearing to the fern glade`);
     // After the book and the butterfly, before "Haltu þér fast", with Mosi's line about the map beside it.
-    assert.ok(moment.saidBefore.has('k1_mosi_book_find'), `${how}: it comes after the butterfly discovery`);
+    for (const id of ['find', 'close', 'reopen', 'dinos', 'videos', 'map', 'games', 'done']) assert.ok(moment.saidBefore.has(`k1_mosi_book_${id}`), `${how}: it comes after the whole book (${id})`);
     assert.ok(!moment.saidBefore.has('k1_mosi_hold') && !moment.saidBefore.has('k1_mosi_map_ride'), `${how}: and before "Haltu þér fast", Mosi's line not yet said`);
     const said = captions.filter(c => c.text === ride.text);
     assert.equal(said.length, 1, `${how}: Mosi says where they are going, once`);
@@ -366,13 +370,17 @@ test('a child who plays the chapter again, with piece a seen already, sees the m
   const run = await playUnattended(kafli1, { seenBefore: ['map-route-a'], limit: first.moments[0].goneAt + 3 });
   assert.equal(run.moments.length, 1, 'the moment still plays');
   const [moment] = run.moments;
-  assert.deepEqual(moment.seenBefore, ['map-route-a'], 'the piece was seen already');
+  assert.deepEqual(moment.seenBefore, ['map-route-a', LETTER], 'the piece was seen already');
   assert.equal(moment.drawMs, 3250, 'and is drawn again, over the slide');
   assert.deepEqual(moment.states, { a: ['drawing'] }, 'drawing in the overlay');
-  assert.deepEqual(run.save.get().seen, ['map-route-a'], 'seen once, as before');
+  assert.deepEqual(run.save.get().seen.filter(id => id !== LETTER), ['map-route-a'], 'seen once, as before');
   assert.ok(run.seen.spoken.has('k1_mosi_map_ride'), 'with Mosi saying where they go');
   assert.deepEqual(run.book.opened, [
     ['animals', 'script'],
+    ['animals', 'script'],
+    ['dinosaurs', 'script'],
+    ['videos', 'script'],
+    ['map', 'script'],
     ['games', 'script'],
   ], 'the book was opened by scene 5\'s tutorial as before, and by the map moment not at all');
   assert.equal(run.doc.body.children.filter(e => e.classList.contains('map-moment')).length, 0, 'nothing left behind');
@@ -384,7 +392,7 @@ test('with less motion the map comes and goes without sliding or drawing, the li
   const [moment] = run.moments;
   assert.equal(moment.drawMs, 0, 'no slide to wait for, no drawing');
   assert.deepEqual(moment.states, { a: ['drawn'] }, 'piece a is simply there');
-  assert.deepEqual(moment.seenAfter, ['map-route-a'], 'and kept as seen');
+  assert.deepEqual(moment.seenAfter, [LETTER, 'map-route-a'], 'and kept as seen');
   assert.equal(moment.closeMs, 0, 'it goes at once');
   const line = run.stage.s.lineDuration('k1_mosi_map_ride');
   assert.ok(Math.abs(moment.closeAt - moment.at - (line + LINE_HOLD + MOMENT_HOLD)) < 0.15, `the map waits for Mosi's line, then stands 0.8 s (${(moment.closeAt - moment.at).toFixed(2)} s)`);
@@ -451,7 +459,7 @@ test('the leaf from the prologue lands once and reaches the book with or without
 test('a child who finds Mosi\'s nose late still has time to make him sneeze: the window grows after the tickle', async () => {
   // The first tap comes near the end of the extended welcome window, the second 2.5 s after the giggle.
   const giggle = RECORDED.k1_mosi_tickle.duration + 0.5; // the line and its hold
-  const { world, captions, added } = await playUnattended(kafli1, { seeking: false, limit: 100, noseAt: [3.5, 3.5 + giggle + 2.5] });
+  const { world, captions, added } = await playUnattended(kafli1, { seeking: false, limit: 150, noseAt: [3.5, 3.5 + giggle + 2.5] });
   const said = id => captions.filter(c => c.text === chapter.lines[id].text);
   assert.equal(said('k1_mosi_tickle').length, 1, 'the first tap tickles');
   assert.equal(said('k1_mosi_sneeze').length, 1, 'and the second, after the tickle, makes him sneeze');
@@ -476,7 +484,7 @@ test('the "atsjú!" is the last burst of the sneeze\'s mouth track, 1.5 s in whe
 });
 
 test('a double tap during the welcome queues both reactions, never two voices at once', async () => {
-  const { captions } = await playUnattended(kafli1, { seeking: false, limit: 100, noseAt: [0.1, 0.2] });
+  const { captions } = await playUnattended(kafli1, { seeking: false, limit: 150, noseAt: [0.1, 0.2] });
   const said = captions.filter(c => ['welcome', 'k1_mosi_tickle', 'k1_mosi_sneeze'].some(id => c.text === chapter.lines[id].text));
   assert.deepEqual(said.map(c => c.text), ['welcome', 'k1_mosi_tickle', 'k1_mosi_sneeze'].map(id => chapter.lines[id].text));
   assert.ok(said[1].at >= said[0].at + RECORDED[chapter.lines.welcome.audio].duration);
@@ -497,7 +505,6 @@ test('a swipe up lifts Egill even when the spell has barely started', async () =
   const cue = run.soundLog.find(e => e.name === 'liftOff');
   assert.ok(swipe !== null && cue && cue.at - swipe < 0.12, 'the swipe alone was enough');
   assert.equal(run.pointer.targets.has('saddle'), false);
-  assert.equal(run.journal.hasSeen(LETTER), false);
 });
 
 test('the short captions preserve every word and advance at the recorded pauses', () => {
@@ -862,7 +869,7 @@ test('a child who taps Egill before Mosi is near makes him call at once, and onl
 
 /** Where the sun is in every view taken while a gesture of the script's went on: on the screen, its hands too, and nobody in front. */
 function assertInView(views, why) {
-  assert.ok(views.length >= 5, `${why}: ${views.length} views`);
+  assert.ok(views.length >= 4, `${why}: ${views.length} views`); // one every 0.2 s, and the "o" lasts about a second
   for (const v of views) {
     assert.ok(Math.abs(v.x) < 0.85 && Math.abs(v.y) < 0.85, `${why}: the sun at ${v.x.toFixed(2)}, ${v.y.toFixed(2)} at ${v.at.toFixed(1)} s`);
     assert.ok(v.hands.every(([x, y]) => Math.abs(x) < 0.97 && Math.abs(y) < 0.97), `${why}: its hands off the screen at ${v.at.toFixed(1)} s`);
@@ -1051,13 +1058,87 @@ test('the hero butterfly on Mosi\'s horn pulses with finite scale while glitteri
   assert.equal(rjodurHero.scale.x, 1, 'hero butterfly scale reset to 1 after being tapped');
 });
 
+// The child who taps each thing a moment after it lights up, with the dice card the game itself has (the tests' other runs have none).
+let toured = null;
+const taughtTheBook = () => (toured ??= (async () => {
+  const lit = [], cards = [], loose = [];
+  const run = await playUnattended(kafli1, {
+    seeking: false, eager: true, limit: 330,
+    onFrame({ stage, world, book, seen }) {
+      world.gameInvite ??= { open(id) { cards.push({ id, at: stage.s.time, open: book.isOpen, tab: book.tab }); return { choice: 'continue', reveal() {}, close() {} }; } };
+      const now = book.beckoningClose ? 'close' : world.page.getElementById('journal-button').classList.contains('beckon') ? 'button' : book.beckoningTab ?? null;
+      if (now && lit.at(-1)?.what !== now) lit.push({ what: now, at: stage.s.time, lock: book.lockedTutorial, talking: world.actors.get('mosi').talking });
+      if (seen.spoken.has('k1_mosi_book_done') && !cards.length && book.isOpen && book.lockedTutorial === null) loose.push(stage.s.time);
+    },
+  });
+  return { run, lit, cards, loose };
+})());
+
+test('Mosi teaches the whole book again: he names each page, only then does its ribbon light, and nothing else answers until it is tapped', async () => {
+  const { run, lit } = await taughtTheBook();
+  assert.deepEqual(lit.map(step => step.what), ['close', 'button', 'dinosaurs', 'videos', 'map', 'games']);
+  assert.deepEqual(lit.map(step => step.lock), ['close', 'button', 'tab:dinosaurs', 'tab:videos', 'tab:map', 'tab:games'], 'every other control is locked');
+  assert.ok(lit.every(step => !step.talking), 'he has finished his sentence first');
+  const said = run.captions.map(c => c.text), at = id => said.indexOf(chapter.lines[id].text);
+  const order = ['find', 'close', 'reopen', 'dinos', 'videos', 'map', 'games', 'done'].map(id => at(`k1_mosi_book_${id}`));
+  assert.ok(order.every((n, i) => n >= 0 && (i === 0 || n > order[i - 1])), `his lines come in the book's order: ${order}`);
+});
+
+test('the dice come last: first a moment in which the whole book is the child\'s, then the card on the games page, and the ride after it', async () => {
+  const { run, cards, loose } = await taughtTheBook();
+  assert.equal(cards[0].id, 'yatzy-junior');
+  assert.deepEqual([cards[0].open, cards[0].tab], [true, 'games']);
+  assert.ok(loose.length > 90, `"Þú getur skoðað þig um núna" is true for a few seconds (${loose.length} frames)`);
+  assert.ok(run.seen.spoken.has('k1_mosi_map_ride'), 'and the story goes on');
+});
+
+// Scene 1, the letter on the heart-shaped trunk: the morning's first minute, played by one child or another.
+async function letterMorning(options) {
+  const frames = [];
+  const run = await playUnattended(kafli1, {
+    seeking: false, limit: 52, ...options,
+    onFrame({ stage, world, pointer, save }) {
+      const mosi = world.actors.get('mosi');
+      frames.push({
+        t: stage.s.time, scene: world.chapterTimeline.at(-1)?.scene, hangs: pointer.targets.has('fannar-heart'), seen: save.get().seen.includes(LETTER),
+        finger: world.page.body.children.some(e => e.classList.contains('tap-finger') && !e.classList.contains('waits') && !e.hidden), x: mosi.root.position.x, walking: mosi.walking,
+      });
+    },
+  });
+  const hangs = frames.filter(f => f.hangs), second = frames.find(f => f.scene === 2);
+  return { run, frames, hangs, from: hangs[0].t, until: hangs.at(-1).t, second };
+}
+
+test('the letter waits for a tap as long as a six-year-old needs, a finger showing how, and is collected even if nobody taps', async () => {
+  const { frames, from, until, second } = await letterMorning();
+  assert.ok(until - from > 19 && until - from < 21, `it hangs there for 20 s (${(until - from).toFixed(1)})`);
+  const finger = frames.filter(f => f.finger);
+  assert.ok(finger[0].t - from > 1 && finger[0].t - from < 3, `the finger comes after a moment (${(finger[0].t - from).toFixed(1)} s)`);
+  assert.ok(finger.at(-1).t <= until + 0.1, 'and goes with the letter');
+  assert.ok(!frames.some(f => f.seen && f.t < until - 0.1) && second.seen, 'nobody taps: it goes into the book by itself');
+  const edge = frames.filter(f => f.t > from + 7 && f.t < until - 0.2);
+  assert.ok(edge.every(f => !f.walking && Math.abs(f.x + 24) < 1), 'Mosi stands at the edge of the clearing meanwhile');
+  assert.ok(second.t - until < 2.5 && second.x > -24.5 && second.x < -21, `and comes on as it goes (${second.x.toFixed(1)})`);
+});
+
+test('a child who taps the letter at once loses no time, and one who needs a while goes on as soon as the letter is taken', async () => {
+  const quick = await letterMorning({ eager: true, limit: 27 });
+  assert.ok(Math.abs(quick.second.t - 22.9) < 0.1, `scene 2 begins as it always has (${quick.second.t.toFixed(2)})`);
+  assert.ok(quick.frames.filter(f => f.t > 3 && f.t < 26).every(f => f.walking), 'Mosi never stops');
+  assert.ok(!quick.frames.some(f => f.finger), 'no finger for one who knows');
+  const slow = await letterMorning({ earlyTap: { name: 'fannar-heart', after: 11 }, limit: 34 });
+  assert.ok(Math.abs(slow.until - slow.from - 11) < 0.2 && slow.second.t - slow.until < 2.5, `the scene goes on ${(slow.second.t - slow.until).toFixed(1)} s after the tap`);
+  const capture = await letterMorning({ seeking: true, limit: 27 });
+  assert.ok(Math.abs(capture.second.t - 22.9) < 0.1 && !capture.frames.some(f => f.finger) && capture.second.seen, 'a capture keeps its times, with the letter in hand');
+});
+
 test('at the end of the book tutorial the player is left free inside the open book without a forced X prompt, and closing it sets off', async () => {
   const exploreFrames = [];
   const run = await playUnattended(kafli1, {
     seeking: false,
     eager: true,
     bookExploreSeconds: 22,
-    limit: 278, // includes finding and hearing Fannar's letter
+    limit: 330, // Fannar's letter and the whole book first
     onFrame({ stage, book, seen }) {
       if (book.isChildOpen) {
         exploreFrames.push({
@@ -1075,7 +1156,6 @@ test('at the end of the book tutorial the player is left free inside the open bo
   assert.ok(exploreFrames.every(f => f.beckoningClose === false), 'X close button never pulses at the end of the tutorial');
   assert.ok(exploreFrames.every(f => f.lockedTutorial === null), 'tutorial lock is released so every tab and game is unlocked');
   assert.ok(exploreFrames.every(f => !f.mapRideSaid), 'the ride waits until the player closes the book');
-  const prompts = run.captions.filter(c => c.text === chapter.lines.k1_mosi_book_find.text);
-  assert.equal(prompts.length, 1, 'Mosi only asks about one picture, once');
+  for (const id of ['k1_mosi_book_find', 'k1_mosi_book_done']) assert.equal(run.captions.filter(c => c.text === chapter.lines[id].text).length, 1, `${id} once: he never nags while the player looks around`);
   assert.ok(run.seen.spoken.has('k1_mosi_map_ride') && run.seen.spoken.has('k1_mosi_hold'), 'closing the book resumes into the map moment and ride');
 });

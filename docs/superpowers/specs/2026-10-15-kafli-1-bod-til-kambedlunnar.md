@@ -35,7 +35,7 @@ T-rexinn er ekki í þessum kafla; hann kemur síðar.
 - **Skot:** vítt yfir trjátoppana í sólarupprás og brosandi sólin á himninum. Hæg ferð niður og inn í rjóðrið í gegnum sólargeisla. Tré og strá sveiflast í takt við stefið. Þegar myndin birtist veifar sólin barninu halló með annarri af tveimur litlum teiknimyndahöndum sínum og brosir breitt; þess á milli brosir hún rólega og deplar augunum annað slagið. (bætt við eftir prufuspilun 17. október)
 - Í rjóðrinu heyrast tónlist, fuglasöngur og skrjáf. Ef sólin sýnir hjarta getur Egill sagt „Vá…“ Þegar lauf falla getur hann kallað „Lauf á hausinn!“ Ef fugl flýgur upp flissar hann stundum.
 - **Barnið:** getur dregið fingur til að líta aðeins í kringum sig og pikkað á glitrandi fiðrildi sem flögrar upp.
-- Pikki barnið á gullna hjartað á trénu fær það bréf frá Fannari í landkönnuðabókina. Í þriðju senu segir Mosi frá bréfinu og sögukonan les það upp. Annars heldur sagan áfram eins og venjulega.
+- Gullið bréf frá Fannari hangir í hjartanu á trénu og bíður í 20 sekúndur. Eftir 2 sekúndur kemur putti (👆) sem sýnir að það megi pikka á það. Barnið pikkar og bréfið fer í landkönnuðabókina; geri barnið ekkert fer það þangað sjálft. Mosi stendur í skógarjaðrinum á meðan og kemur um leið og bréfið er tekið. Í þriðju senu segir Mosi alltaf frá bréfinu og sögukonan les það upp. (lengri bið og putti: eigandinn, 24. desember 2026)
 
 ### 2. Mosi kemur (um 20 s)
 
@@ -76,14 +76,15 @@ T-rexinn er ekki í þessum kafla; hann kemur síðar.
     - Mosi: „Hókus pókus, hnakkur! Upp með þig, Egill!“
     - Egill, uppi í hnakknum: „Vá! Ég sé yfir allt!“
     - Fiðrildið sem settist á horn Mosa í senu 4 fer í bókina, fyrsta dýrið þar, og bókin opnast í fyrsta sinn (bætt við eftir prufuspilun 25. október): nærmynd yfir öxl Egils á hornið og fiðrildið, sem glitrar. Mosi: „Æ, þetta fiðrildi er alveg fyrir mér! Smelltu á það fyrir mig, Egill.“ Við smell flýgur það upp og burt og myndin af því svífur í bókartakkann; geri barnið ekkert í 8 s flýgur það sjálft í bókina. Bókin opnast sjálf á dýrasíðunni með fiðrildinu.
-    - Mosi: „Sjáðu! Fiðrildið flaug beint í Landkönnuðabókina þína. Þangað fara öll dýrin sem við finnum og risaeðlurnar sem við hittum. Í henni er líka kort af skóginum, og leikir sem við lærum á leiðinni.“
-    - Mosi: „Ýttu á krossinn til að loka bókinni og halda áfram. Þú getur alltaf opnað hana aftur.“ Krossinn glóir og bifast á meðan; barnið lokar bókinni, og geri það ekkert lokast hún sjálf.
-    - Leiðsögn í gegnum bókina skref fyrir skref (bætt við eftir prufuspilun 10. nóvember): bókartakkinn uppi í horninu glóir og bifast og Mosi segir: „Prófaðu nú að smella á bókina uppi í horninu til að opna hana aftur!“ Þegar bókin opnast glóa fliparnir einn af öðrum og Mosi leiðir barnið í gegnum þá (eða opnar næsta skref sjálfur ef ekkert er smellt):
+    - Bókin opnast á Dýrin og myndin af fiðrildinu glitrar. Mosi: „Sjáðu, Egill! Fiðrildið flaug inn í bókina þína. Finnurðu það?“ Barnið pikkar á hana; geri það ekkert finnst hún sjálf eftir 8 sekúndur. (kom 23. desember í stað langrar kynningar, sem er geymd í upptökunum en ekki sögð lengur: „Sjáðu! Fiðrildið flaug beint í Landkönnuðabókina þína. Þangað fara öll dýrin sem við finnum og risaeðlurnar sem við hittum. Í henni er líka kort af skóginum, og leikir sem við lærum á leiðinni.“)
+    - Mosi: „Ýttu á krossinn til að loka bókinni og halda áfram. Þú getur alltaf opnað hana aftur.“ Þegar Mosi hefur lokið setningunni glóir krossinn og bifast, og ekkert annað svarar; Mosi biður aftur á 10 sekúndna fresti þar til barnið lokar bókinni.
+    - Leiðsögn í gegnum bókina skref fyrir skref (bætt við eftir prufuspilun 10. nóvember): bókartakkinn uppi í horninu glóir og bifast og Mosi segir: „Prófaðu nú að smella á bókina uppi í horninu til að opna hana aftur!“ Þegar bókin opnast glóa fliparnir einn af öðrum og Mosi leiðir barnið í gegnum þá á sama hátt. (kennslan datt út 23. desember og var sett aftur inn 24. desember að ósk eigandans; hún á að vera hér. Þeir sem hafa lokið allri sögunni fá hana ekki aftur)
         - Mosi: „Hér eru myndir af dýrunum. Smelltu á Risaeðlur flipann til að sjá myndir af mér og vinum mínum!“
         - Mosi: „Smelltu nú á Myndbönd flipann! Þar eru skemmtileg myndbönd sem þú getur horft á.“
         - Mosi: „Og smelltu á Kortið! Þar sjáum við skóginn og hvar vinir mínir eiga heima.“
         - Mosi: „Smelltu svo á Leikir! Þar er Litla Yatzy leikurinn minn, og fleiri leikir bætast við á leiðinni.“
-        - Mosi: „Flott! Þú getur skoðað þig um núna, eða komið aftur seinna.“ Kennslulæsingin losnar og barnið er skilið eftir frjálst í bókinni og ræður sjálft hvenær það lokar henni til að leggja af stað.
+        - Mosi: „Flott! Þú getur skoðað þig um núna, eða komið aftur seinna.“ Læsingin losnar í 4 sekúndur; snerti barnið bókina er hún þess þar til það lokar henni.
+    - Teningur veltur á síðuna Leikir og Mosi býður barninu að kasta með sér í Litla Yatzy (sama boð og í öðrum köflum, `inviteGame`). Hafi barnið lokað bókinni sjálft spyr Mosi það augliti til auglitis. Barnið velur leikinn eða að halda áfram, og svo lokast bókin.
     - Kortið rennur upp yfir leikinn (bætt við 28. október; sjá `2026-10-28-kortid-lifandi-og-i-ferdalaginu-design.md`, 3. kafla): rauða línan teiknast frá rjóðrinu að burknalautinni á meðan Mosi segir þetta, kortið stendur kyrrt í 0,8 s og rennur burt, og ekkert er klippt. Mosi: „Sjáðu, kortið! Við förum eftir stígnum að Burknalautinni, til Kambeðlu.“
     - Mosi: „Haltu þér fast. Af stað!“
 - **Barnið:** pikkar á Egil og hann svífur upp í hnakkinn. Geri barnið ekkert svífur hann sjálfur eftir smá stund. Pikkar svo á fiðrildið á horninu og lokar bókinni.

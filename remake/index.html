@@ -2,6 +2,7 @@
 <html lang="is">
 <head>
 <meta charset="utf-8">
+<script>/* the browser may offer to install the game a second or two into the page, long before its code has come: kept here for engine/offline/forrit.js */ addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.__uppsetning = e; });</script>
 <link rel="icon" href="./assets/icons/stjarna-192.png">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./assets/icons/stjarna-180.png">
@@ -36,14 +37,10 @@
 <button id="byrjun-dyr" type="button" aria-label="Opna dyrnar í skóginum" hidden></button>
 <p id="forrit-lina" class="forrit-lina" aria-live="polite" hidden></p>
 <div id="forrit-uppsetning" class="forrit-uppsetning" hidden>
-  <div class="forrit-uppsetning-rad">
-    <button id="forrit-setja-upp" class="forrit-setja-upp" type="button">
-      <svg class="forrit-setja-upp-takn" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0-4-4m4 4 4-4M5 18h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      <span id="forrit-setja-upp-texti">Setja upp forrit</span>
-    </button>
-    <button id="forrit-loka" class="forrit-loka" type="button" aria-label="Fela ábendingu">×</button>
-  </div>
-  <p id="forrit-leidbeining" class="forrit-leidbeining" aria-live="polite" hidden></p>
+  <button id="forrit-setja-upp" class="forrit-setja-upp" type="button">
+    <svg class="forrit-setja-upp-takn" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0-4-4m4 4 4-4M5 18h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span>Setja upp leikinn</span>
+  </button>
 </div>
 <button id="journal-button" class="journal-button" type="button" aria-label="Landkönnuðabók Egils" hidden>
   <img class="journal-icon" src="./assets/book/landkonnudabok.svg" alt="" draggable="false">
