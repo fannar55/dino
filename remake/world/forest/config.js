@@ -216,7 +216,8 @@ export const FOREST = {
   // crowns in view above crownSize[0] get the fine level, others the middle one above crownSize[1].
   // The cap keeps the fine crowns' cost bounded in every frame, wherever the camera is.
   actorWarm: 0.5, // strength of the lighter, warmer ground and grass round characters (STYLE.md 5.1); halved, it read as a spotlight following Mosi in the tracking shot
-  // cardFrom: metres to a tree's mid-height past which a tree that has a card (cards.js) is drawn as it (chapter 4's land only)
+  // cardFrom: metres to a tree's mid-height past which a tree that has a card (cards.js) is drawn as it (chapter 4's land only; nearer
+  // through a lens wider than 60 degrees: world/ardalur/index.js WIDEST)
   lod: { switch: [10, 32], switchSmall: [8, 22], crownSize: [0.3, 0.19], crownFine: 3, cardFrom: 150 },
   // Lush trees, for a place whose layout says `lush: true` (chapter 1): the same trees and the same file, shown as the class-photo video
   // shows them. Off, a place is as it was, to the pixel.

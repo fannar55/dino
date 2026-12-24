@@ -268,7 +268,8 @@ minni hreyfingu kemur ekkert þeirra: þá standa gömlu skotin.
   kemur úr skýinu (kafli 6, `LOOMS`). Oftar missir það máttinn. Á uppréttum skjá opnast linsan mest 110° upp og niður.
 - **Hraði** (kafli 4; `rush` í `kafli4-shots.js`): linsan opnast í 80 til 82° og myndavélin fer um leið nær Flugeðlu, svo hún heldur
   stærð sinni en landið þýtur fram hjá á jöðrunum: í dýfunni, yfir ánni og í gilinu. Miðað við hana má myndavélin þar fara 6 m/s og
-  snúast 35°/s (`FLIGHT_RULES.rush`).
+  snúast 35°/s (`FLIGHT_RULES.rush`). Víða linsan sér miklu fleiri tré, svo fjarlæg tré verða þá að myndaspjöldum sínum þeim mun nær
+  (`WIDEST` í `world/ardalur/index.js`): myndin er eins en þunginn ekki meiri en í hinum skotunum.
 - **Stærð** (kafli 4; `overTheFalls`): um leið og tíminn hægir á sér yfir fossbrúninni sleppir myndavélin henni og dregst út yfir
   gilið á 2 s, þar til fossinn, áin og fjöllin eru öll í rammanum og hún pínulítil, en sést þó alltaf. Svo fer myndavélin hring um þau
   tvö, frá andlitunum að því sem þau sjá (`wonder`).
