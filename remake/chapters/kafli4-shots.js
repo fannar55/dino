@@ -13,29 +13,24 @@ function frame(eye, aim, x, y, z, a, b, d, degrees) {
 
 const half = degrees => Math.tan(degrees * Math.PI / 360);
 
+// A shot that moves faster round her than the others may (engine/camera/flight-camera.js: FLIGHT_RULES.rush).
+const RUSH = { rush: true };
+
 /**
- * The feeling of speed (the owner, 2026-12-23): between flight seconds `from` and `to` the lens opens to `lens` (over `up` s, and back
- * over `down` s) and the camera goes nearer her, so that she keeps `keep` of her size (1: all of it) while the land rushes past the
- * edges. A `rush` shot moves faster round her than the others may (engine/camera/flight-camera.js: FLIGHT_RULES.rush).
+ * The feeling of speed (the owner, 2026-12-23): `shot`, but between flight seconds `from` and `to` the lens opens to `lens` degrees
+ * (over `up` s, and back over `down` s) and the camera goes nearer her and `low` m down, so that she keeps nearly all of her size
+ * while the land rushes past the edges.
  */
-function rush(shot, rows) {
-  const travel = (t, eye, aim) => {
+function rush(shot, { from, up, to, down, lens, low = 0 }) {
+  return Object.assign((t, eye, aim) => {
     const calm = shot(t, eye, aim);
-    let lens = calm;
-    for (const { from, up, to, down, lens: open, keep = .85, low = 0, near = 0 } of rows) {
-      const k = ease((t - from) / up) * (1 - ease((t - to + down) / down));
-      if (k <= 0) continue;
-      const degrees = calm + (open - calm) * k;
-      const closer = (half(calm) / half(degrees)) ** keep;
-      for (let i = 0; i < 3; i++) eye[i] *= closer;
-      eye[1] -= low * k;
-      eye[2] *= 1 - near * k;
-      lens = degrees;
-    }
-    return lens;
-  };
-  travel.rush = true;
-  return travel;
+    const k = ease((t - from) / up) * (1 - ease((t - to + down) / down));
+    const open = calm + (lens - calm) * k;
+    const nearer = (half(calm) / half(open)) ** .85;
+    for (let i = 0; i < 3; i++) eye[i] *= nearer;
+    eye[1] -= low * k;
+    return open;
+  }, RUSH);
 }
 
 const calmShots = {
@@ -80,24 +75,25 @@ const calmShots = {
 
 export const flightShots = {
   ...calmShots,
-  tunnel: rush(calmShots.tunnel, [{ from: 15.3, up: .9, to: 20.7, down: 1.5, lens: 80, low: .5 }]),
-  river: rush(calmShots.river, [{ from: 29.2, up: 1.3, to: 34.9, down: 1.4, lens: 82, low: 1.9 }]),
-  narrows: rush(calmShots.narrows, [{ from: 80.5, up: .8, to: 84, down: .9, lens: 82, low: .5 }]),
-  low: rush(calmShots.low, [{ from: 88.8, up: .5, to: 91.5, down: .6, lens: 82 }]),
-  wonder(t, eye, aim) {
+  tunnel: rush(calmShots.tunnel, { from: 15.3, up: .9, to: 20.7, down: 1.5, lens: 80, low: .5 }),
+  river: rush(calmShots.river, { from: 29.2, up: 1.3, to: 34.9, down: 1.4, lens: 82, low: 1.9 }),
+  narrows: rush(calmShots.narrows, { from: 80.5, up: .8, to: 84, down: .9, lens: 82, low: .5 }),
+  low: rush(calmShots.low, { from: 88.8, up: .5, to: 91.5, down: .6, lens: 82 }),
+  // round the two of them after the falls, from their faces to what they see; a taller frame than the others' on a tablet held upright,
+  // where both of them have to fit
+  wonder: Object.assign((t, eye, aim) => {
     const k = ease((t - 120) / 5);
     return frame(eye, aim, 2.3 - 5.3*k, 1 + .8*k, 5.3 + .1*k, .4 + 4*k, .55 - .1*k, -.5*k, 46 + 5*k);
-  },
+  }, RUSH, { tall: 2.2 }),
 };
 
 /**
- * Over the edge of the falls: as time slows (`slow`: the chapter's SLOW) she hangs there and the camera draws back out over the gorge
- * and up while its lens opens, till the falls, the river and the whole land to the mountains are in the frame and she is tiny in it.
+ * Over the edge of the falls: as time slows (the chapter's SLOW) she hangs there and the camera draws back out over the gorge and up
+ * while its lens opens, till the falls, the river and the whole land to the mountains are in the frame and she is tiny in it.
  */
-flightShots.wonder.rush = true;
 export function overTheFalls({ at, scale, seconds }) {
   const travel = (t, eye, aim) => calmShots.crest(t, eye, aim);
-  const slowed = seconds * scale;
+  const slowed = seconds * scale; // seconds of the flight's own time
   const room = t => (t < at + slowed ? (t - at) / scale : seconds + t - at - slowed); // seconds of the room's time since `at`
   travel.leave = { gone: t => ease((room(t) - .1) / 1.95), to: [-1317, 57, 141], aim: [-1400, 53, 127], lens: 63 };
   return travel;

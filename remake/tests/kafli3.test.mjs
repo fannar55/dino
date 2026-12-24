@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as THREE from 'three';
 import * as kafli3 from '../chapters/kafli3.js';
+import { HIS_EYES } from '../chapters/kafli3-thorsedla.js';
+import { TINY } from '../chapters/kafli3-lookout.js';
 import * as kafli2 from '../chapters/kafli2.js';
 import { LOOKS } from '../engine/looks.js';
 import { shapeGround } from '../world/forest/forest.js';
@@ -249,20 +251,32 @@ function skinsMeet(her, egill, reach = 1.6) {
   return { inside, deepest, air, seat: under.length ? bottom.y - Math.max(...under) : Infinity };
 }
 
+/** What the camera has of Egill and of Mosi now: where his head is, how big a metre of each is in the frame's height, how level it is. */
+function viewOf(world) {
+  const cam = world.camera, ahead = cam.getWorldDirection(new V3()), head = world.actors.get('egill').headPosition(new V3());
+  const big = p => 1 / (p.clone().sub(cam.position).dot(ahead) * 2 * Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2));
+  const at = head.clone().project(cam);
+  return {
+    eye: cam.position.clone(), lens: cam.fov, off: cam.position.distanceTo(head), egill: big(head), mosi: big(world.actors.get('mosi').centre()),
+    u: (at.x + 1) / 2, v: (1 - at.y) / 2, tilt: Math.abs(new V3(1, 0, 0).applyQuaternion(cam.quaternion).y),
+  };
+}
+
 let played = null;
 function playTheFen() {
   played ??= (async () => {
     const draws = firstDraws();
-    const seen = { phases: [], headDown: null, liftTilt: 0, lifting: 0, top: null, landed: null, life: [], ripples: 0, meet: [], lights: new Map() };
+    const seen = { phases: [], headDown: null, liftTilt: 0, lifting: 0, top: null, landed: null, life: [], ripples: 0, meet: [], lights: new Map(), views: [] };
     let phase = null;
     let liftFrom = null;
     let midway = false;
     let eyesOf = null; // her eyes' midpoint, carried by her Head bone (the face pass's eyes)
     const run = await playUnattended(kafli3, {
       limit: IDLE_LIMIT, shaped: true, draws,
-      onFrame({ world, stage, pointer }) {
+      onFrame({ world, stage, pointer, shot }) {
         const c = world.chapterState;
         if (!c) return;
+        if (shot === HIS_EYES || shot === TINY.label) seen.views.push({ shot, phase: c.phase, ...viewOf(world) });
         let lights = 0;
         world.scene.traverseVisible(o => { if (o.isLight) lights++; });
         if (!seen.lights.has(lights)) seen.lights.set(lights, stage.s.time);
@@ -428,6 +442,24 @@ test('the head comes down to Egill\'s eyes and the lift keeps him level', async 
   // On the back of her head (the coordinator's ruling of 22 October: a seat 0.55 m over Neck5 buried him in her neck), his root ends
   // 9.52 m above the bed of her pool, a little over the plan's 9.5: the bound is that height and 0.1 m.
   assert.ok(seen.top.up >= 8 && seen.top.up <= 9.62, `the seat ends ${seen.top.up.toFixed(2)} m above the ground she stands on`);
+});
+
+test('the lift is seen through Egill\'s eyes, and then Mosi shrinks far under him while he himself keeps his size', async () => {
+  const { seen } = await playTheFen();
+  const up = seen.views.filter(v => v.shot === HIS_EYES), fall = seen.views.filter(v => v.shot === TINY.label);
+  assert.ok(up.length > 30 * 7, `${(up.length / 30).toFixed(1)} s through his eyes`);
+  for (const v of up) {
+    assert.ok(v.off < 0.45, `the camera is ${v.off.toFixed(2)} m from the middle of his head`);
+    assert.ok(v.tilt < 0.01 && v.lens <= 68.01, `level, a ${v.lens.toFixed(0)} degree lens`);
+  }
+  assert.ok(up.at(-1).eye.y - up[0].eye.y > 6.5, `it goes up ${(up.at(-1).eye.y - up[0].eye.y).toFixed(1)} m with him`);
+  assert.ok(up.filter(v => v.phase === 'lookout').length > 30 * 1.5, 'and he looks out over the Fen from the top');
+  assert.ok(fall.length > 30 * 4, `${(fall.length / 30).toFixed(1)} s on Mosi under him`);
+  for (const v of fall) {
+    assert.ok(Math.abs(v.egill / fall[0].egill - 1) < 0.03, `Egill is ${(v.egill / fall[0].egill).toFixed(3)} of his size`);
+    assert.ok(Math.abs(v.u - TINY.screen[0]) < 0.02 && Math.abs(v.v - TINY.screen[1]) < 0.02, `his head at ${v.u.toFixed(2)}, ${v.v.toFixed(2)}`);
+  }
+  assert.ok(fall.at(-1).mosi < fall[0].mosi * 0.5, `Mosi ends at ${(fall.at(-1).mosi / fall[0].mosi).toFixed(2)} of his size`);
 });
 
 test('no lamp is put into the scene along the way: a light more or fewer builds everything lit again, and the picture stands still', async () => {

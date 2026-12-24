@@ -75,7 +75,8 @@ export const TEASE = { fov: 30, zoom: 3.03, aim: [-127.5, 2.59, -68.9], back: 3 
 // The roar is the recorded one (2.4 s, engine/audio/sfx.js SAMPLES), and her breath out comes as it ends; Mosi's line waits for
 // the roar's peak, so the roar is heard and not talked over (the owner, 2026-10-27).
 const ROAR = { line: 1.8, exhale: 2.3, walk: 0.5, speed: 2.3, ahead: 9, out: 10 };
-const TINY = { way: [.92, .62, -.2], distance: 10.7, from: 24, to: 78, seconds: 2, screen: [.66, .28], held: 1 };
+// Hitchcock's shot of Mosi growing tiny (engine/camera/dolly-zoom.js), from in front of Egill and over him; `held`: seconds before it rolls.
+export const TINY = { label: 'Mosi verður pínulítill', way: [.92, .62, -.2], distance: 10.7, from: 24, to: 78, seconds: 2, screen: [.66, .28], held: 1 };
 const HAZE = { up: 1.6, rise: 4 }; // the fog 1.6 times as thick at the lookout (twice washed the friends out), eased in over the lift's first 4 s
 const SCRATCH_FEET = new THREE.Vector3();
 const SCRATCH_PROJ = new THREE.Vector3();
@@ -150,8 +151,8 @@ export function* lookDown(s, c) {
     s.camera.follow('egill', { ...LOOKOUT_CAMERA, look: downToMosi(c) });
     yield s.wait(1.4);
   } else {
-    // Hitchcock's shot: Egill stays as big as he is, and Mosi and the whole Fen fall away under him.
-    const falling = dollyZoom({ ...TINY, subject: 'egill.head', point: out => egill.raw.headPosition(out), now: () => s.time });
+    // Egill stays as big as he is, and Mosi and the whole Fen fall away under him.
+    const falling = dollyZoom({ ...TINY, subject: 'egill.head', point: out => egill.raw.headPosition(out), now: () => s.time, viewOf: s.camera.viewOf });
     s.camera.cut(falling);
     yield s.wait(TINY.held);
     falling.start();

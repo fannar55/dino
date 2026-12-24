@@ -54,6 +54,7 @@ function playIt({ seeking = true, aspect = 1.6, reduced = false, child = null, p
       seen.sky.push({ time: c.s.time, scene: c.scene, shown: SKY.filter(name => world.scene.getObjectByName(name)?.visible) });
       if (c.scene === 2 && c.stones) watchFord(world, c, seen);
       world.camera.updateMatrixWorld();
+      if (frame.shot === kafli6.LOOMS.label) watchLooming(world, seen);
       const time = c.s.time;
       // never more than three big characters outside the farewell
       if (typeof c.scene === 'number' && c.scene > 1) {
@@ -735,6 +736,29 @@ function musicAt(calls, t) {
   }
   return valueAt(ramp, t);
 }
+
+/** What the camera has while she looms up behind them: where the two and she are, and how big a metre of each is in the frame's height. */
+function watchLooming(world, seen) {
+  const cam = world.camera, ahead = cam.getWorldDirection(new THREE.Vector3());
+  const of = who => {
+    const head = world.actors.get(who).headPosition(new THREE.Vector3());
+    return { shown: inFrame(head, cam), size: 1 / (head.clone().sub(cam.position).dot(ahead) * 2 * Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2)) };
+  };
+  (seen.looming ??= []).push({ egill: of('egill'), mosi: of('mosi'), gramedla: of('gramedla'), up: cam.position.y - world.heightAt(cam.position.x, cam.position.z), lens: cam.fov });
+}
+test('as she comes out of the cloud Egill keeps his size and she looms up behind him, at both shapes of screen', async () => {
+  for (const [shape, run] of [['16:10', await untouched()], ['upright', await upright()]]) {
+    const { looming } = run.watched, first = looming?.[0], last = looming?.at(-1);
+    assert.ok(looming?.length > 30 * 3, `${shape}: ${((looming?.length ?? 0) / 30).toFixed(1)} s of it`);
+    for (const now of looming) {
+      assert.ok(now.egill.shown && now.mosi.shown && now.gramedla.shown, `${shape}: all three in the picture`);
+      assert.ok(Math.abs(now.egill.size / first.egill.size - 1) < 0.05, `${shape}: Egill is ${(now.egill.size / first.egill.size).toFixed(3)} of his size`);
+      assert.ok(now.up > 1, `${shape}: the camera ${now.up.toFixed(1)} m over the ground`);
+      assert.ok(now.lens < 111, `${shape}: a ${now.lens.toFixed(0)} degree lens`);
+    }
+    assert.ok(last.gramedla.size > first.gramedla.size * 1.5, `${shape}: she grows to ${(last.gramedla.size / first.gramedla.size).toFixed(2)} of her size`);
+  }
+});
 
 test('her answer is quieter and duller the further off she is: 60, 30 and 12 m in that order', async () => {
   const { farRoarAt } = kafli6;

@@ -707,6 +707,7 @@ function betweenHimAndHer(c) {
 
 // The lift through his eyes (the owner, 2026-12-23): between her two conifers, their crowns sliding down past him, and out over them.
 // Seconds of the rise's share: [share, degrees to the right of the way he faces, degrees up, lens].
+export const HIS_EYES = 'Með augum Egils upp';
 const RISE_LOOK = [[0, 20, -3, 50], [.22, 14, 6, 50], [.5, 8, 5, 54], [.76, -5, -5, 63], [1, -16, -17, 68]];
 const LOOK_OUT = 1.7; // seconds he looks out over it all before the camera leaves his eyes
 const EYES_AHEAD = .3; // metres in front of the middle of his head: his own hair and knees stay out of it
@@ -733,7 +734,7 @@ export function throughHisEyes(c) {
     return out;
   };
   return {
-    label: 'Með augum Egils upp', aerial: true, dollyZoom: true,
+    label: HIS_EYES, aerial: true, anyLens: true,
     position: eyes,
     target: out => {
       const k = share(), a = way(along(RISE_LOOK, k, 1)), up = THREE.MathUtils.degToRad(along(RISE_LOOK, k, 2));

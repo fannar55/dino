@@ -311,7 +311,9 @@ export function createFlightCamera(director, flier, { world = null, egill = null
     if (bound) {
       // Score-driven moves are absolute in flight time. The same frame is reached on
       // slower devices, in captures, and after the pause for a visit to the book.
-      if (bound.travel) rig.fov = lensFor(bound.travel(flier.t, bound.offset, bound.look.at), 1.5);
+      // `tall`: the most its frame grows in height on a tall screen, 1.5 unless the shot says its own.
+      const tall = bound.travel?.tall ?? 1.5;
+      if (bound.travel) rig.fov = lensFor(bound.travel(flier.t, bound.offset, bound.look.at), tall);
       let offset;
       if (bound.radius) {
         orbitAt += dt;
@@ -350,7 +352,7 @@ export function createFlightCamera(director, flier, { world = null, egill = null
       if (gone > 0) {
         rig.position.lerp(dir.fromArray(leave.to), gone);
         rig.target.lerp(dir.fromArray(leave.aim), gone);
-        rig.fov += (leave.lens - rig.fov) * gone;
+        rig.fov += (lensFor(leave.lens, tall) - rig.fov) * gone;
         rig.roll = state.roll *= 1 - gone;
       }
     } else if (fixed) {
